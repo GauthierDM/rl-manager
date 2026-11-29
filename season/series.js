@@ -1,14 +1,17 @@
 // Résolveur de série pour le moteur de tournois.
-// Le moteur appelle (idA, idB, bestOf) et attend { winnerId, scoreA, scoreB }.
+// Le moteur appelle (idA, idB, bestOf, match) et attend { winnerId, scoreA, scoreB }.
 
 // Même formule que la V2 : écart de rating / 8.
-const winChance = (ra, rb) => 1 / (1 + Math.exp(-(ra - rb) / 8));
+export const winChance = (ra, rb) => 1 / (1 + Math.exp(-(ra - rb) / 8));
 
-export function makeSeriesResolver(teamById, pressure, rate, onGame) {
-  return (aId, bId, bo) => {
+// onGame(game) peut renvoyer un compte rendu de manche : il est collecté et passé à onSeries.
+// onSeries({ a, b, bestOf, match, scoreA, scoreB, winnerId, games, pressure }) est appelé à la fin de chaque série.
+export function makeSeriesResolver(teamById, pressure, rate, onGame, onSeries) {
+  return (aId, bId, bo, match) => {
     const a = teamById[aId];
     const b = teamById[bId];
     const need = Math.floor(bo / 2) + 1;
+    const games = [];
     let wa = 0;
     let wb = 0;
     while (wa < need && wb < need) {
@@ -17,8 +20,10 @@ export function makeSeriesResolver(teamById, pressure, rate, onGame) {
       const aWins = Math.random() < winChance(ra.avg, rb.avg);
       if (aWins) wa++;
       else wb++;
-      onGame?.({ a, b, aWins, pressure, ra, rb });
+      games.push(onGame?.({ a, b, aWins, pressure, ra, rb }) ?? null);
     }
-    return { winnerId: wa > wb ? aId : bId, scoreA: wa, scoreB: wb };
+    const result = { winnerId: wa > wb ? aId : bId, scoreA: wa, scoreB: wb };
+    onSeries?.({ a, b, bestOf: bo, match, games, pressure, ...result });
+    return result;
   };
 }

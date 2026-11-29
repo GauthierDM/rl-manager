@@ -1,0 +1,178 @@
+// Saison découpée en étapes jouables une par une.
+// L'état (run) ne contient que des données sérialisables : il est sauvegardé entre deux étapes.
+import { LcqRegional, WorldsStage } from "../tournament/engine.js";
+import { PRESSURE, WORLDS_BONUS_SLOTS, WORLDS_DIRECT, PLAY_IN_SIZE, LCQ_REGIONS, LCQ_ENTRANTS } from "./config.js";
+import { resolveSlots, resolveWorldsQuota } from "./slots.js";
+import { qualifyForMajor, bestRegionAtMajors, regionalWorldsQualifiers } from "./qualification.js";
+import { makeSeriesResolver } from "./series.js";
+import { simulateOpen, simulateMajor } from "./tournaments.js";
+
+// Ordre de la saison. "window" = fenêtre de transferts entre les deux splits (rien n'y est simulé).
+export const SEASON_STEPS = [
+  { id: "open1", kind: "open", split: 1, open: 1, title: "Open 1" },
+  { id: "open2", kind: "open", split: 1, open: 2, title: "Open 2" },
+  { id: "open3", kind: "open", split: 1, open: 3, title: "Open 3" },
+  { id: "major1", kind: "major", split: 1, title: "Major 1" },
+  { id: "window", kind: "window", split: 1, title: "Transfer window" },
+  { id: "open4", kind: "open", split: 2, open: 4, title: "Open 4" },
+  { id: "open5", kind: "open", split: 2, open: 5, title: "Open 5" },
+  { id: "open6", kind: "open", split: 2, open: 6, title: "Open 6" },
+  { id: "major2", kind: "major", split: 2, title: "Major 2" },
+  { id: "lcq", kind: "lcq", split: 2, title: "Last Chance Qualifier" },
+  { id: "worlds", kind: "worlds", split: 2, title: "World Championship" },
+];
+
+export const openName = (n, region) => `Open ${n} (${region})`;
+export const majorName = (split) => `Major ${split}`;
+export const lcqName = (region) => `LCQ ${region}`;
+export const WORLDS_NAME = "World Championship";
+
+const groupByRegion = (teams) => {
+  const byRegion = {};
+  for (const t of teams) (byRegion[t.region] ??= []).push(t);
+  return byRegion;
+};
+const zeros = (teams) => Object.fromEntries(teams.map((t) => [t.id, 0]));
+
+// regionSlots : répartition issue du dernier bilan des régions ({ major, worlds }), sinon celle de config.js.
+export function createSeasonRun(teams, season = 1, regionSlots = null) {
+  const regions = Object.keys(groupByRegion(teams));
+  return {
+    season,
+    stepIndex: 0,
+    regions,
+    slots: resolveSlots(regions, regionSlots?.major),
+    worldsQuota: resolveWorldsQuota(regions, regionSlots?.worlds),
+    totals: zeros(teams),
+    majorPoints: zeros(teams),
+    splits: [1, 2].map((split) => ({ split, splitPoints: zeros(teams), opens: [], major: null })),
+    worldsPrep: null,
+    worlds: null,
+  };
+}
+
+export const currentStep = (run) => SEASON_STEPS[run.stepIndex] ?? null;
+export const isRunFinished = (run) => run.stepIndex >= SEASON_STEPS.length;
+
+/**
+ * Joue l'étape suivante et avance le curseur.
+ * options : { rate, onGame, onSeries } ; onSeries reçoit en plus eventName (ex. "Open 2 (EU)").
+ * Renvoie l'étape jouée.
+ */
+export function playNextStep(run, teams, { rate, onGame, onSeries } = {}) {
+  const step = currentStep(run);
+  if (!step) throw new Error("Season is already finished");
+  const teamById = Object.fromEntries(teams.map((t) => [t.id, t]));
+  const resolver = (pressure, eventName) =>
+    makeSeriesResolver(teamById, pressure, rate, onGame, onSeries && ((s) => onSeries({ ...s, eventName })));
+  const ctx = { run, teams, teamById, byRegion: groupByRegion(teams), resolver };
+
+  if (step.kind === "open") playOpen(ctx, step);
+  else if (step.kind === "major") playMajor(ctx, step);
+  else if (step.kind === "lcq") playLcq(ctx);
+  else if (step.kind === "worlds") playWorlds(ctx);
+  run.stepIndex++;
+  return step;
+}
+
+// Un Open par région, joués en même temps.
+function playOpen({ run, byRegion, resolver }, step) {
+  const split = run.splits[step.split - 1];
+  for (const region of run.regions) {
+    const name = openName(step.open, region);
+    const res = simulateOpen(byRegion[region], resolver(PRESSURE.open, name), name);
+    split.opens.push({ name, split: step.split, region, ...res });
+    for (const [id, pts] of Object.entries(res.points)) {
+      split.splitPoints[id] += pts;
+      run.totals[id] += pts;
+    }
+  }
+}
+
+// Major du split : seuls les points de ce split comptent pour la qualification.
+function playMajor({ run, byRegion, resolver }, step) {
+  const split = run.splits[step.split - 1];
+  const name = majorName(step.split);
+  const qualified = qualifyForMajor(byRegion, split.splitPoints, run.slots);
+  const major = simulateMajor(qualified, resolver(PRESSURE.major, name));
+  for (const [id, pts] of Object.entries(major.points)) {
+    run.totals[id] += pts;
+    run.majorPoints[id] += pts;
+  }
+  split.major = { name, field: qualified.map((t) => t.id), ...major };
+}
+
+// Qualifiés Worlds (quota + slot bonus), puis LCQ régionaux des 8 meilleurs non-qualifiés.
+function playLcq({ run, byRegion, resolver }) {
+  const byTotals = (a, b) => run.totals[b.id] - run.totals[a.id] || b.rating - a.rating;
+  const quota = { ...(run.worldsQuota ?? resolveWorldsQuota(run.regions)) };
+  const bonusRegion = bestRegionAtMajors(run.majorPoints, byRegion);
+  if (bonusRegion) quota[bonusRegion] = (quota[bonusRegion] ?? 0) + WORLDS_BONUS_SLOTS;
+
+  const qualifiers = [...regionalWorldsQualifiers(byRegion, quota, run.totals)].sort(byTotals);
+  const qualifiedIds = new Set(qualifiers.map((t) => t.id));
+  const lcqEntrants = [];
+  const lcqWinners = [];
+  const lcq = [];
+  for (const region of LCQ_REGIONS) {
+    const pool = (byRegion[region] ?? []).filter((t) => !qualifiedIds.has(t.id)).sort(byTotals).slice(0, LCQ_ENTRANTS);
+    if (pool.length < LCQ_ENTRANTS) continue; // région absente ou trop petite : pas de LCQ
+    const data = new LcqRegional(region, pool.map((t) => t.id)).play(resolver(PRESSURE.lcq, lcqName(region))).toData();
+    lcq.push(data);
+    lcqWinners.push(data.winnerId);
+    lcqEntrants.push(...pool.map((t) => t.id));
+  }
+
+  run.worldsPrep = {
+    quota,
+    bonusRegion,
+    direct: qualifiers.slice(0, WORLDS_DIRECT).map((t) => t.id),
+    qualifiersToPlayIn: qualifiers.slice(WORLDS_DIRECT).map((t) => t.id),
+    qualifiedIds: [...qualifiedIds],
+    lcqEntrants,
+    lcqWinners,
+    lcq,
+  };
+}
+
+// Worlds : seeds 1 à 12 en groupes directs, play-in de 8 (qualifiés restants, vainqueurs LCQ, repêchés).
+function playWorlds({ run, teams, teamById, resolver }) {
+  const prep = run.worldsPrep;
+  const byTotals = (a, b) => run.totals[b.id] - run.totals[a.id] || b.rating - a.rating;
+  const taken = new Set([...prep.qualifiedIds, ...prep.lcqEntrants]);
+  const toPlayIn = [...prep.qualifiersToPlayIn, ...prep.lcqWinners].map((id) => teamById[id]);
+  const freeSpots = Math.max(0, PLAY_IN_SIZE - toPlayIn.length);
+  const fillers = teams.filter((t) => !taken.has(t.id)).sort(byTotals).slice(0, freeSpots);
+  const playInPool = [...toPlayIn, ...fillers].sort(byTotals).map((t) => t.id);
+
+  const qualifiedVia = {};
+  for (const id of prep.direct) qualifiedVia[id] = "direct";
+  for (const id of playInPool) qualifiedVia[id] = "play_in";
+
+  const stage = new WorldsStage(WORLDS_NAME, prep.direct, playInPool).play(resolver(PRESSURE.worlds, WORLDS_NAME)).toData();
+  run.worlds = {
+    quota: prep.quota,
+    bonusRegion: prep.bonusRegion,
+    direct: prep.direct,
+    playIn: playInPool,
+    lcqWinners: prep.lcqWinners,
+    lcq: prep.lcq,
+    qualifiedVia,
+    field: [...prep.direct, ...playInPool],
+    ranking: stage.ranking,
+    stage,
+  };
+}
+
+// Résultat de saison complet, au format attendu par applySeason et la visionneuse.
+export function seasonResult(run) {
+  if (!isRunFinished(run)) throw new Error("Season is not finished");
+  return {
+    season: run.season,
+    slots: run.slots,
+    splits: run.splits,
+    totals: run.totals,
+    majorPoints: run.majorPoints,
+    worlds: run.worlds,
+  };
+}
