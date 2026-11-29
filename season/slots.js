@@ -1,10 +1,11 @@
 import { MAJOR_SLOTS, WORLDS_QUOTA, EXTRA_SLOT_REGION } from "./config.js";
 
 // Répartit les 16 slots de Major. Les slots d'une région absente et le 16e slot vont à EXTRA_SLOT_REGION.
-export function resolveSlots(activeRegions) {
+// base : répartition issue d'un bilan des régions (16 slots déjà répartis), à la place de MAJOR_SLOTS.
+export function resolveSlots(activeRegions, base = null) {
   const slots = {};
-  let spare = 1; // le 16e slot
-  for (const [region, n] of Object.entries(MAJOR_SLOTS)) {
+  let spare = base ? 0 : 1; // le 16e slot
+  for (const [region, n] of Object.entries(base ?? MAJOR_SLOTS)) {
     if (activeRegions.includes(region)) slots[region] = n;
     else spare += n;
   }
@@ -13,13 +14,42 @@ export function resolveSlots(activeRegions) {
 }
 
 // Même principe pour les quotas Worlds. Le slot bonus est ajouté plus tard.
-export function resolveWorldsQuota(activeRegions) {
+export function resolveWorldsQuota(activeRegions, base = null) {
   const quota = {};
   let spare = 0;
-  for (const [region, n] of Object.entries(WORLDS_QUOTA)) {
+  for (const [region, n] of Object.entries(base ?? WORLDS_QUOTA)) {
     if (activeRegions.includes(region)) quota[region] = n;
     else spare += n;
   }
   quota[EXTRA_SLOT_REGION] = (quota[EXTRA_SLOT_REGION] ?? 0) + spare;
   return quota;
+}
+
+/**
+ * Nouvelle répartition proportionnelle aux parts de puissance (shares, somme 1), au même total de slots.
+ * Chaque région reste entre min et max et ne bouge que de maxStep slot(s) par rapport à current.
+ * Pure et déterministe (égalités départagées par le nom de la région).
+ */
+export function reallocateSlots(current, shares, { min = 1, max = 6, maxStep = 1 } = {}) {
+  const regions = Object.keys(current).sort();
+  const total = regions.reduce((s, r) => s + current[r], 0);
+  const ideal = Object.fromEntries(regions.map((r) => [r, total * (shares[r] ?? 0)]));
+  const lo = (r) => Math.max(min, current[r] - maxStep);
+  const hi = (r) => Math.min(max, current[r] + maxStep);
+  const next = Object.fromEntries(regions.map((r) => [r, Math.min(hi(r), Math.max(lo(r), Math.round(ideal[r])))]));
+  let sum = regions.reduce((s, r) => s + next[r], 0);
+  // Trop de slots : on retire à la région la plus servie par rapport à sa part ; pas assez : on ajoute à la moins servie.
+  while (sum > total) {
+    const r = regions.filter((x) => next[x] > lo(x)).sort((a, b) => next[b] - ideal[b] - (next[a] - ideal[a]))[0];
+    if (!r) break;
+    next[r]--;
+    sum--;
+  }
+  while (sum < total) {
+    const r = regions.filter((x) => next[x] < hi(x)).sort((a, b) => ideal[b] - next[b] - (ideal[a] - next[a]))[0];
+    if (!r) break;
+    next[r]++;
+    sum++;
+  }
+  return next;
 }

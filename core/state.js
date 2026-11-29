@@ -3,6 +3,7 @@
 export const state = {
   players: {},
   teams: [],
+  formerTeams: [], // équipes dont une nouvelle structure a repris le roster : plus en jeu, mais leur nom et leur palmarès restent
   user: null,
   career: null,
   seasonStats: {},
@@ -10,4 +11,5 @@ export const state = {
   viewerIndex: 0,
 };
 
-export const teamById = (id) => state.teams.find((t) => t.id === id);
+// Une équipe en jeu, ou une ancienne équipe (historique, palmarès).
+export const teamById = (id) => state.teams.find((t) => t.id === id) ?? state.formerTeams.find((t) => t.id === id);
