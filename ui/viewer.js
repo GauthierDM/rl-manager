@@ -1,10 +1,12 @@
 import { $ } from "../core/dom.js";
 import { state, teamById } from "../core/state.js";
 import { esc } from "../core/format.js";
+import { t, tr } from "../core/i18n.js";
 import { saveCareer } from "../core/auth.js";
 import { lastSeason } from "../sim/career.js";
 import { openCard, groupsPlayoffsHTML, playInHTML, lcqSummaryHTML, playoffsHTML, LCQ_COLUMNS } from "./tournamentView.js";
 import { majorTablesHTML, worldsTablesHTML } from "./qualifyTables.js";
+import { teamLinkHTML } from "./teamSheet.js";
 
 // ---------- Contenu de chaque page ----------
 function openPageHTML(open, uid) {
@@ -13,15 +15,15 @@ function openPageHTML(open, uid) {
 
 function majorPageHTML(result, split, team) {
   return `${majorTablesHTML(result, split, team)}
-    <p class="hint">Teams: ${split.major.field.map((id) => esc(teamById(id).name)).join(", ")}</p>
+    <p class="hint">${t("Teams:")} ${split.major.field.map((id) => teamLinkHTML(id)).join(", ")}</p>
     ${groupsPlayoffsHTML(split.major.stage, team.id, split.major.name)}`;
 }
 
 function lcqPageHTML(l, team) {
   const won = l.winnerId === team.id;
   const text = won
-    ? "Your team wins the LCQ and goes to the Worlds play-in."
-    : `Your team is eliminated. Winner: ${esc(teamById(l.winnerId).name)}.`;
+    ? t("Your team wins the LCQ and goes to the Worlds play-in.")
+    : t("Your team is eliminated. Winner: {team}.", { team: teamLinkHTML(l.winnerId) });
   return `<p>${text}</p>${playoffsHTML(l.bracket.matches, team.id, LCQ_COLUMNS)}`;
 }
 
@@ -30,15 +32,15 @@ function worldsPageHTML(result, team) {
 }
 
 function worldsSpectatorHTML(result, team) {
-  return `<p>Your team is not in the Worlds. You are watching the whole event.</p>
-    <h4>LCQ summary</h4>${lcqSummaryHTML(result, team.id)}
+  return `<p>${t("Your team is not in the Worlds. You are watching the whole event.")}</p>
+    <h4>${t("LCQ summary")}</h4>${lcqSummaryHTML(result, team.id)}
     <h4>Play-in</h4>${playInHTML(result.worlds.stage, team.id)}
     ${worldsTablesHTML(result, team)}
     ${groupsPlayoffsHTML(result.worlds.stage, team.id, "World Championship")}`;
 }
 
 // ---------- Construction des pages ----------
-// Chaque page est { title, html() }.
+// Chaque page est { title, phase, step, html() } : phase et step alimentent la frise de la saison.
 export function buildPages(result, team) {
   const uid = team.id;
   const pages = [];
@@ -46,29 +48,39 @@ export function buildPages(result, team) {
   for (const s of result.splits) {
     s.opens
       .filter((o) => o.region === team.region)
-      .forEach((o) => pages.push({ title: `Split ${s.split} · ${o.name}`, html: () => openPageHTML(o, uid) }));
+      .forEach((o) => pages.push({ title: o.name, phase: `Split ${s.split}`, step: o.name, html: () => openPageHTML(o, uid) }));
     if (s.major.field.includes(uid)) {
-      pages.push({ title: `Split ${s.split} · ${s.major.name}`, html: () => majorPageHTML(result, s, team) });
+      pages.push({ title: s.major.name, phase: `Split ${s.split}`, step: s.major.name, html: () => majorPageHTML(result, s, team) });
     }
   }
 
   const lcqMine = result.worlds.lcq?.find((l) => l.bracket.matches.some((m) => m.teamA === uid || m.teamB === uid));
-  if (lcqMine) pages.push({ title: `LCQ · ${lcqMine.region}`, html: () => lcqPageHTML(lcqMine, team) });
+  if (lcqMine) pages.push({ title: `LCQ ${lcqMine.region}`, phase: "Worlds", step: `LCQ ${lcqMine.region}`, html: () => lcqPageHTML(lcqMine, team) });
 
   const status = result.worlds.qualifiedVia[uid];
   if (status) {
     if (result.worlds.lcq?.length) {
-      pages.push({ title: "LCQ · summary", html: () => lcqSummaryHTML(result, uid) });
+      pages.push({ title: "LCQ summary", phase: "Worlds", step: "LCQ summary", html: () => lcqSummaryHTML(result, uid) });
     }
-    pages.push({ title: "Worlds · Play-in", html: () => playInHTML(result.worlds.stage, uid) });
-    pages.push({ title: "World Championship", html: () => worldsPageHTML(result, team) });
+    pages.push({ title: "Worlds play-in", phase: "Worlds", step: "Play-in", html: () => playInHTML(result.worlds.stage, uid) });
+    pages.push({ title: "World Championship", phase: "Worlds", step: "Championship", html: () => worldsPageHTML(result, team) });
   } else {
-    pages.push({ title: "World Championship (spectator)", html: () => worldsSpectatorHTML(result, team) });
+    pages.push({ title: "World Championship (spectator)", phase: "Worlds", step: "Spectator", html: () => worldsSpectatorHTML(result, team) });
   }
   return pages;
 }
 
 // ---------- Affichage ----------
+function timelineHTML(pages, current) {
+  return pages
+    .map((p, i) => {
+      const cls = i < current ? " is-done" : "";
+      const aria = i === current ? ` aria-current="step"` : "";
+      return `<li><button type="button" class="tl-step${cls}" data-page="${i}"${aria}><small>${esc(tr(p.phase))}</small><span>${esc(tr(p.step))}</span></button></li>`;
+    })
+    .join("");
+}
+
 export function renderPage(i) {
   if (!state.viewerPages?.length) return;
   state.viewerIndex = Math.max(0, Math.min(i, state.viewerPages.length - 1));
@@ -76,10 +88,13 @@ export function renderPage(i) {
   $("home").style.display = "none";
   $("viewer").style.display = "block";
   $("v-progress").textContent = `${state.viewerIndex + 1} / ${state.viewerPages.length}`;
-  $("v-title").textContent = page.title;
+  $("v-title").textContent = tr(page.title);
+  $("v-timeline").innerHTML = timelineHTML(state.viewerPages, state.viewerIndex);
+  // Sur petit écran la frise défile : garde l'étape en cours visible.
+  $("v-timeline").querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   $("v-content").innerHTML = page.html();
   $("v-prev").disabled = state.viewerIndex === 0;
-  $("v-next").textContent = state.viewerIndex === state.viewerPages.length - 1 ? "End" : "Next";
+  $("v-next").textContent = t(state.viewerIndex === state.viewerPages.length - 1 ? "End" : "Next");
   window.scrollTo(0, 0);
 }
 
@@ -118,6 +133,11 @@ export function exitViewer() {
 
 // À appeler une fois au démarrage : boutons précédent / suivant du navigateur.
 export function initViewer() {
+  // Clic sur une étape de la frise : délégation sur la liste.
+  $("v-timeline").addEventListener("click", (e) => {
+    const step = e.target.closest("[data-page]");
+    if (step) goPage(+step.dataset.page);
+  });
   window.addEventListener("hashchange", () => {
     const m = location.hash.match(/^#p(\d+)$/);
     if (m && lastSeason()) {

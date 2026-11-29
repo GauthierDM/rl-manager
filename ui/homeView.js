@@ -1,14 +1,63 @@
 import { state, teamById } from "../core/state.js";
-import { esc, ordinal, sortByPoints, topText } from "../core/format.js";
-import { PLACE_MEDALS } from "../data/constants.js";
+import { playerName } from "../data/careerStore.js";
+import { lineupIds } from "../sim/lineup.js";
+import { esc, ordinal, sortByPoints, topText, formatMoney } from "../core/format.js";
 import { overall } from "../data/loader.js";
 import { noteOf } from "../sim/stats.js";
+import { coachingOf } from "../sim/coach.js";
+import { titlesOf, awardsOf, awardCount, windowIsOpen } from "../sim/career.js";
+import { assignedPosition, positionOf } from "../sim/positions.js";
+import { POSITIONS } from "../data/playerRules.js";
+import { t, tr } from "../core/i18n.js";
+import { realMajorTitles, realWorldTitles, seasonYear } from "../data/honours.js";
+import { injuryEventsLeft } from "../sim/injuries.js";
+import { teamLinkHTML } from "./teamSheet.js";
 
-// Médaille et libellé "Top N" d'une équipe dans un classement (1er en premier).
+// Worlds affichés : titres réels (données de référence) + titres gagnés dans cette carrière (sauvegarde).
+export const worldTitlesOf = (p) => realWorldTitles(p.name) + titlesOf(p.id).worlds;
+// Majors affichés : Majors réels avant 2026 (data/majorChampions.js) + Majors gagnés dans cette carrière.
+export const majorTitlesOf = (p) => realMajorTitles(p.name) + titlesOf(p.id).majors;
+
+// Paliers de note, communs à l'OVR et au potentiel : [seuil minimal, classe CSS], du plus haut au plus bas.
+const RATING_TIERS = [
+  [90, "ovr--elite"],
+  [85, "ovr--gold"],
+  [81, "ovr--blue"],
+];
+const OVR_LOW = 75;
+
+const tierClass = (v) => RATING_TIERS.find(([min]) => v >= min)?.[1] ?? (v < OVR_LOW ? "ovr--low" : "");
+
+// Note (OVR ou potentiel) dans une pastille colorée selon son palier.
+function ratingHTML(value) {
+  if (value == null || Number.isNaN(+value)) return `<span class="dim">-</span>`;
+  const v = Math.round(value);
+  const cls = tierClass(v);
+  return `<span class="ovr${cls ? ` ${cls}` : ""}">${v}</span>`;
+}
+const ovrHTML = ratingHTML;
+
+// Potentiel affiché : celui de coach pour un coach, sinon celui de joueur.
+const potentialOf = (p) => (p.role === "coach" ? p.coachPotential : p.potential);
+
+// Libellé "Top N" d'une équipe dans un classement (1er en premier). rank = 0 si absente.
 export function placement(ranking, id) {
   const i = ranking.indexOf(id);
-  if (i < 0) return { medal: "", text: "Not qualified" };
-  return { medal: PLACE_MEDALS[i] ?? "", text: topText(i + 1) };
+  if (i < 0) return { rank: 0, text: t("Not qualified") };
+  return { rank: i + 1, text: topText(i + 1) };
+}
+
+// Pastille de place : vert pour une victoire, discrète si non qualifié.
+function placeHTML(p) {
+  const cls = p.rank === 1 ? " place--win" : p.rank === 0 ? " place--none" : "";
+  return `<span class="place${cls}">${esc(p.text)}</span>`;
+}
+
+// Chiffres du bandeau du club (budget, masse salariale, mentalité de recrutement et objectif).
+export function clubFiguresHTML(budget, salaries, ambition = null) {
+  return `<div><dt>${t("Budget")}</dt><dd>${formatMoney(budget)}</dd></div>
+    <div><dt>${t("Salary cost")}</dt><dd>${formatMoney(salaries)}<small>${t("per season")}</small></dd></div>` +
+    (ambition ? `<div><dt>${t("Ambition")}</dt><dd>${esc(ambition.label)}<small>${esc(ambition.goal)}</small></dd></div>` : "");
 }
 
 // Explique en clair pourquoi l'équipe est ou n'est pas qualifiée pour les Worlds.
@@ -20,60 +69,87 @@ export function whyHTML(result, team) {
   const total = result.totals[team.id] ?? 0;
 
   if (status === "direct") {
-    return `<p>You have ${total} season points. You are ${ordinal(rank)} in ${esc(team.region)}, which has ${quota} Worlds qualifier(s). The 12 best qualifiers by season points go straight to the groups, so you qualify directly.</p>`;
+    return `<p class="summary-why">${t("You have {total} season points. You are {rank} in {region}, which has {quota} Worlds qualifier(s). The 12 best qualifiers by season points go straight to the groups, so you qualify directly.", { total, rank: ordinal(rank), region: esc(team.region), quota })}</p>`;
   }
   if (status === "play_in") {
-    return `<p>You have ${total} season points. You are ${ordinal(rank)} in ${esc(team.region)}. You are not among the 12 best qualifiers, so you play the Worlds play-in: 4 of the 8 play-in teams reach the groups.</p>`;
+    return `<p class="summary-why">${t("You have {total} season points. You are {rank} in {region}. You are not among the 12 best qualifiers, so you play the Worlds play-in: 4 of the 8 play-in teams reach the groups.", { total, rank: ordinal(rank), region: esc(team.region) })}</p>`;
   }
-  return `<p>You have ${total} season points and are ${ordinal(rank)} in ${esc(team.region)}. ${esc(team.region)} has ${quota} Worlds qualifier(s), and you did not earn one.</p>`;
+  return `<p class="summary-why">${t("You have {total} season points and are {rank} in {region}. {region} has {quota} Worlds qualifier(s), and you did not earn one.", { total, rank: ordinal(rank), region: esc(team.region), quota })}</p>`;
 }
 
 export function summaryHTML(result, team) {
   const status = result.worlds.qualifiedVia[team.id];
   const worldsText =
-    status === "direct" ? "Qualified for Worlds (direct)"
-    : status === "play_in" ? "Worlds play-in"
-    : "Not qualified for Worlds";
+    status === "direct" ? t("Qualified (direct)")
+    : status === "play_in" ? t("Play-in")
+    : t("Not qualified");
 
+  const figures = `<dl class="summary-figures">
+      <div><dt>${t("Season total points")}</dt><dd>${result.totals[team.id] ?? 0}</dd></div>
+      <div><dt>${t("Worlds")}</dt><dd${status ? ` class="is-good"` : ""}>${worldsText}</dd></div>
+      <div><dt>${t("{year} champion", { year: seasonYear(result.season) })}</dt><dd>${teamLinkHTML(result.champion)}</dd></div>
+    </dl>`;
+
+  // Feuille de résultats : une ligne par Major, puis les Worlds.
   const splitRows = result.splits
     .map((s) => {
-      const p = placement(s.major.ranking, team.id);
       const pts = s.splitPoints[team.id] ?? 0;
-      return `<div class="row"><span class="medal">${p.medal}</span><b>${esc(s.major.name)}</b> : ${p.text} | split points: ${pts}</div>`;
+      return `<tr><td>${esc(tr(s.major.name))}</td><td>${placeHTML(placement(s.major.ranking, team.id))}</td><td class="num">${pts}</td></tr>`;
     })
     .join("");
-
-  const w = placement(result.worlds.ranking, team.id);
-  const wRow = status ? `<div class="row"><span class="medal">${w.medal}</span><b>World Championship</b> : ${w.text}</div>` : "";
-
-  const mvp = result.mvp;
-  const mvpBox = mvp
-    ? `<div class="mvp-box">🏆 Season MVP: <b>${esc(state.players[mvp]?.name ?? "?")}</b> (${esc(state.players[mvp]?.teamName ?? "")}) | note ${noteOf(result.players[mvp])} / 10</div>`
+  const wRow = status
+    ? `<tr><td>${t("World Championship")}</td><td>${placeHTML(placement(result.worlds.ranking, team.id))}</td><td class="num dim">-</td></tr>`
     : "";
 
-  return `<p>Season ${result.season} champion: <b>${esc(teamById(result.champion).name)}</b></p>
-    <p>Season total points: <b>${result.totals[team.id] ?? 0}</b> | ${worldsText}</p>
+  return `${figures}
     ${whyHTML(result, team)}
-    ${mvpBox}${splitRows}${wRow}`;
+    <table class="sheet">
+      <thead><tr><th>${t("Event")}</th><th>${t("Result")}</th><th class="num">${t("Split points")}</th></tr></thead>
+      <tbody>${splitRows}${wRow}</tbody>
+    </table>
+    ${awardsHTML(result)}`;
+}
+
+// Badge d'un joueur blessé : nombre d'événements avant son retour (sim/injuries.js).
+function injuryBadge(p) {
+  const left = injuryEventsLeft(p);
+  if (!left) return "";
+  return ` <span class="injury" title="${t("Out for {n} more event(s)", { n: left })}">${t("Injured")} · ${left}</span>`;
+}
+
+// Bouton « Libérer » d'une ligne du Roster : actif seulement pendant une fenêtre de transferts (app.js ouvre la modale).
+function releaseCell(id, coach) {
+  const open = windowIsOpen();
+  const attrs = open ? "" : ` disabled title="${t("Only during a transfer window.")}"`;
+  return `<td><button class="btn--danger" data-release="${esc(id)}"${coach ? " data-coach" : ""}${attrs}>${t("Release")}</button></td>`;
 }
 
 export function rosterHTML(team, sp) {
-  const head = `<tr><th>Player</th><th>OVR</th><th>Pressure</th><th>Salary ($K)</th><th>Worlds</th><th>Goals</th><th>Saves</th><th>Points</th><th>Note</th></tr>`;
-  const rows = team.playerIds
+  const starters = new Set(lineupIds(team, state.players));
+  const head = `<thead><tr><th>${t("Player")}</th><th>${t("Role")}</th><th class="num">${t("Age")}</th><th class="num">OVR</th><th class="num">${t("Pot.")}</th><th class="num">${t("Pressure")}</th><th class="num">${t("Salary ($K)")}</th><th class="num">${t("Contract")}</th><th class="num" title="${t("Worlds won")}">Worlds</th><th class="num" title="${t("Majors won")}">Majors</th><th class="num">${t("Goals")}</th><th class="num">${t("Saves")}</th><th class="num">${t("Points")}</th><th class="num">${t("Note")}</th><th></th></tr></thead>`;
+  const ids = [...team.playerIds, ...(team.coachId ? [team.coachId] : [])];
+  // Le coach affiche sa note de coaching (impact sur la force de l'équipe, voir sim/coach.js).
+  const coachLabel = (id) => (starters.has(id) ? t("Coach (plays)") : t("Coach · {value} coaching", { value: Math.round(coachingOf(state.players[id])) }));
+  // Poste tenu (1st, 2nd, 3rd man) ; signalé s'il n'est pas le poste préféré du joueur.
+  const posLabel = (p) => `${t(POSITIONS.short[assignedPosition(p)])}${assignedPosition(p) !== positionOf(p) ? ` ${t("(prefers {pos})", { pos: t(POSITIONS.short[positionOf(p)]) })}` : ""}`;
+  const roleOf = (id) => (id === team.coachId ? coachLabel(id) : `${t(starters.has(id) ? "Starter" : "Bench")} · ${posLabel(state.players[id])}`);
+  const rows = ids
     .map((id) => {
       const p = state.players[id];
       const s = sp[id];
-      return `<tr><td>${esc(p.name)}</td><td>${Math.round(overall(p))}</td><td>${p.stats.pressure}</td><td>${p.salary}</td><td>${state.career.worlds?.[id] ?? 0}</td><td>${s?.goals ?? 0}</td><td>${s?.saves ?? 0}</td><td>${s?.points ?? 0}</td><td>${noteOf(s)}</td></tr>`;
+      const role = roleOf(id);
+      const roleCls = starters.has(id) ? " role--starter" : "";
+      return `<tr><td><b>${esc(p.name)}</b>${injuryBadge(p)}</td><td><span class="role${roleCls}">${role}</span></td><td class="num">${p.age}</td><td class="num">${id === team.coachId ? `<span class="dim">–</span>` : ovrHTML(overall(p))}</td><td class="num">${ratingHTML(id === team.coachId ? p.coachPotential : p.potential)}</td><td class="num">${Math.round(p.stats.pressure)}</td><td class="num">${p.contract.salary}</td><td class="num">${p.contract.seasonsLeft}</td><td class="num">${worldTitlesOf(p)}</td><td class="num">${majorTitlesOf(p)}</td><td class="num">${s?.goals ?? 0}</td><td class="num">${s?.saves ?? 0}</td><td class="num">${s?.points ?? 0}</td><td class="num">${noteOf(s)}</td>${releaseCell(id, id === team.coachId)}</tr>`;
     })
     .join("");
-  return head + rows;
+  return `${head}<tbody>${rows}</tbody>`;
 }
 
 export function leadersHTML(sp) {
   const rows = Object.entries(sp)
     .filter(([, s]) => s.games > 0)
     .map(([id, s]) => ({
-      name: state.players[id]?.name ?? id,
+      name: playerName(id),
       goals: s.goals,
       saves: s.saves,
       points: s.points,
@@ -81,7 +157,10 @@ export function leadersHTML(sp) {
     }));
   const block = (title, key, fmt) => {
     const top = [...rows].sort((a, b) => b[key] - a[key]).slice(0, 5);
-    return `<div><h4>${title}</h4><ol>${top.map((r) => `<li>${esc(r.name)} : ${fmt(r)}</li>`).join("")}</ol></div>`;
+    const lines = top
+      .map((r, i) => `<tr><td class="rank">${i + 1}</td><td>${esc(r.name)}</td><td class="num">${fmt(r)}</td></tr>`)
+      .join("");
+    return `<div><h3>${t(title)}</h3><table><tbody>${lines}</tbody></table></div>`;
   };
   return (
     block("Note", "note", (r) => r.note.toFixed(2)) +
@@ -91,15 +170,89 @@ export function leadersHTML(sp) {
   );
 }
 
-// Trié par note de saison si une saison a été jouée, puis par OVR.
-export function allPlayersHTML(sp) {
-  const seasonNote = (id) => (sp[id]?.games ? sp[id].score / sp[id].games : -1);
-  const list = Object.values(state.players).sort(
-    (a, b) => seasonNote(b.id) - seasonNote(a.id) || overall(b) - overall(a)
-  );
-  const head = `<tr><th>Player</th><th>Team</th><th>OVR</th><th>Worlds</th><th>Note</th></tr>`;
-  const rows = list
-    .map((p) => `<tr><td>${esc(p.name)}</td><td>${esc(p.teamName)}</td><td>${Math.round(overall(p))}</td><td>${state.career.worlds?.[p.id] ?? 0}</td><td>${noteOf(sp[p.id])}</td></tr>`)
+// ---------- Tableau de tous les joueurs, triable ----------
+
+// Trophées individuels de la saison (sim/awards.js) : un par ligne, avec la note ou la stat qui l'a fait gagner.
+const AWARD_LABELS = {
+  seasonMvp: { label: "Season MVP", unit: "note" },
+  worldsMvp: { label: "Worlds MVP", unit: "note" },
+  bestStriker: { label: "Best striker", unit: "goals" },
+  bestPlaymaker: { label: "Best playmaker", unit: "assists" },
+  bestDefender: { label: "Best defender", unit: "saves" },
+  rookie: { label: "Rookie of the year", unit: "note" },
+};
+const awardValue = (a) => (AWARD_LABELS[a.kind].unit === "note" ? `${a.value.toFixed(2)} / 10` : t("{value} {unit} per game", { value: a.value.toFixed(2), unit: t(AWARD_LABELS[a.kind].unit) }));
+
+function awardsHTML(result) {
+  // Anciennes sauvegardes : seulement le MVP de saison.
+  const awards = result.awards ?? (result.mvp ? [{ kind: "seasonMvp", playerId: result.mvp, value: (result.players[result.mvp]?.score ?? 0) / (result.players[result.mvp]?.games || 1) }] : []);
+  if (!awards.length) return "";
+  const teamOf = (id) => state.players[id]?.teamName ?? state.career.retired?.[id]?.teamName ?? "";
+  const rows = awards
+    .map((a) => `<tr><td>${t(AWARD_LABELS[a.kind].label)}</td><td><b>${esc(playerName(a.playerId))}</b> <span class="role">${teamLinkHTML(a.teamId || teamOf(a.playerId))}</span></td><td class="num">${awardValue(a)}</td></tr>`)
     .join("");
-  return head + rows;
+  return `<table class="sheet">
+      <caption>${t("Season awards (Worlds players only)")}</caption>
+      <thead><tr><th>${t("Award")}</th><th>${t("Player")}</th><th class="num">${t("Value")}</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+// Infobulle des trophées d'un joueur : « Season MVP ×2, Best striker ×1 ».
+const awardsTitle = (id) => Object.entries(awardsOf(id)).map(([k, n]) => `${t(AWARD_LABELS[k]?.label ?? k)} ×${n}`).join(", ");
+const awardsCell = (id) => {
+  const n = awardCount(id);
+  return n ? `<td class="num" title="${esc(awardsTitle(id))}">${n}</td>` : `<td class="num dim">0</td>`;
+};
+
+// Colonnes triables : texte en ordre alphabétique d'abord, nombres du plus grand au plus petit d'abord.
+// Un nouveau clic sur la même colonne inverse l'ordre.
+const SORT_COLUMNS = {
+  player: { label: "Player", firstDir: 1, value: (p) => p.name.toLowerCase() },
+  team: { label: "Team", firstDir: 1, value: (p) => (p.teamName ?? "").toLowerCase() },
+  region: { label: "Region", firstDir: 1, value: (p) => (p.region ?? "").toLowerCase() },
+  age: { label: "Age", firstDir: 1, num: true, value: (p) => p.age },
+  ovr: { label: "OVR", firstDir: -1, num: true, value: (p) => overall(p) },
+  pot: { label: "Pot.", firstDir: -1, num: true, value: (p) => potentialOf(p) ?? 0 },
+  worlds: { label: "Worlds won", firstDir: -1, num: true, value: (p) => worldTitlesOf(p) },
+  majors: { label: "Majors won", firstDir: -1, num: true, value: (p) => majorTitlesOf(p) },
+  awards: { label: "Awards", firstDir: -1, num: true, value: (p) => awardCount(p.id) },
+  earnings: { label: "Earnings", firstDir: -1, num: true, value: (p) => p.careerEarnings ?? 0 },
+  note: { label: "Note", firstDir: -1, num: true, value: (p, sp) => (sp[p.id]?.games ? sp[p.id].score / sp[p.id].games : -1) },
+};
+const playersSort = { key: "note", dir: -1 };
+
+/** Clic sur un en-tête : trie par cette colonne, ou inverse l'ordre si elle est déjà active. */
+export function initAllPlayersSort(/** @type {HTMLElement} */ table, /** @type {() => void} */ onChange) {
+  table.addEventListener("click", (e) => {
+    const key = e.target.closest?.("[data-sort]")?.dataset.sort;
+    if (!key || !SORT_COLUMNS[key]) return;
+    playersSort.dir = playersSort.key === key ? -playersSort.dir : SORT_COLUMNS[key].firstDir;
+    playersSort.key = key;
+    onChange();
+  });
+}
+
+// Trié selon la colonne choisie (par défaut : note de saison, puis OVR). Les joueurs du club sont surlignés.
+export function allPlayersHTML(sp, team) {
+  const mine = new Set(team?.playerIds ?? []);
+  const col = SORT_COLUMNS[playersSort.key];
+  const cmp = (a, b) => {
+    const [x, y] = [col.value(a, sp), col.value(b, sp)];
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * playersSort.dir || overall(b) - overall(a);
+  };
+  // Joueurs actifs seulement : un coach (même ancien joueur ou coach-joueur) n'apparaît plus ici.
+  const list = Object.values(state.players).filter((p) => p.role !== "coach").sort(cmp);
+  const th = (key) => {
+    const c = SORT_COLUMNS[key];
+    const active = playersSort.key === key;
+    const arrow = active ? (playersSort.dir === 1 ? " ▲" : " ▼") : "";
+    const aria = active ? ` aria-sort="${playersSort.dir === 1 ? "ascending" : "descending"}"` : "";
+    return `<th${c.num ? ` class="num"` : ""}${aria}><button type="button" data-sort="${key}" style="all:unset;cursor:pointer">${t(c.label)}${arrow}</button></th>`;
+  };
+  const head = `<thead><tr>${Object.keys(SORT_COLUMNS).map(th).join("")}</tr></thead>`;
+  const rows = list
+    .map((p) => `<tr${mine.has(p.id) ? ` class="mine"` : ""}><td>${esc(p.name)}</td><td class="dim">${teamLinkHTML(p.teamId || p.teamName || "", { fallback: p.teamName ?? "" })}</td><td class="dim">${esc(p.region ?? "")}</td><td class="num">${p.age}</td><td class="num">${ovrHTML(overall(p))}</td><td class="num">${ratingHTML(potentialOf(p))}</td><td class="num">${worldTitlesOf(p)}</td><td class="num">${majorTitlesOf(p)}</td>${awardsCell(p.id)}<td class="num">${formatMoney(p.careerEarnings ?? 0)}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`)
+    .join("");
+  return `${head}<tbody>${rows}</tbody>`;
 }

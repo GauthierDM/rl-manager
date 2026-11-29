@@ -4,104 +4,208 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <!-- Dark background from the first paint, before styles.css loads -->
-  <style>html, body { background: #0f1720; color: #e6edf3; }</style>
+  <meta name="description" content="Rocket League esports management game: run a club through a full RLCS season." data-i18n-attr="content">
+  <!-- Fond sombre dès le premier rendu, avant le chargement de styles.css (même valeur que --color-paper) -->
+  <style>:root { --color-paper: #0b1220; } html, body { background: var(--color-paper); }</style>
   <title>RL Manager</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Albert+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="liveMatch.css">
+  <link rel="stylesheet" href="teams.css">
+  <link rel="stylesheet" href="eventModal.css">
 </head>
 <body>
-  <header>
-    <h1>RL Manager</h1>
-    <button id="logout" class="ghost" style="display:none">Log out</button>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <span class="wordmark">RL Manager</span>
+      <!-- Onglets de l'écran du club (ui/tabs.js) : visibles sur tous les écrans du jeu -->
+      <nav id="main-nav" class="main-nav" aria-label="Club sections" data-i18n-attr="aria-label" hidden>
+        <div class="main-nav-list" role="tablist">
+          <button type="button" role="tab" data-tab="overview" data-i18n>Overview</button>
+          <button type="button" role="tab" data-tab="qualification" data-i18n>Qualification</button>
+          <button type="button" role="tab" data-tab="roster" data-i18n>Roster</button>
+          <button type="button" role="tab" data-tab="leaders" data-i18n>Leaders</button>
+          <button type="button" role="tab" data-tab="summary" data-i18n>Season summary</button>
+          <button type="button" role="tab" data-tab="market" data-i18n>Transfer window</button>
+          <button type="button" role="tab" data-tab="players" data-i18n>All players</button>
+          <button type="button" role="tab" data-tab="rosters" data-i18n>All rosters</button>
+        </div>
+      </nav>
+      <div class="topbar-tools">
+        <select id="lang" class="lang-select" aria-label="Language" data-i18n-attr="aria-label"></select>
+        <button id="logout" class="btn btn--quiet" style="display:none" data-i18n>Log out</button>
+      </div>
+    </div>
   </header>
 
-  <section id="auth" class="card" style="display:none">
-    <h2>Log in</h2>
-    <input id="email" type="email" placeholder="Email">
-    <input id="password" type="password" placeholder="Password (min. 6 characters)">
-    <div class="actions">
-      <button id="login">Log in</button>
-      <button id="signup">Create account</button>
+  <!-- Écran titre : connexion -->
+  <section id="auth" style="display:none">
+   <div class="title-screen container">
+    <div class="title-block">
+      <h1 class="title-mark">RL Manager</h1>
+      <p class="title-sub" data-i18n>Run a Rocket League club through a full RLCS season.</p>
     </div>
-    <p id="msg"></p>
+    <form class="panel auth-panel" onsubmit="return false">
+      <h2 data-i18n>Log in</h2>
+      <label class="field">
+        <span data-i18n>Email</span>
+        <input id="email" type="email" placeholder="Email" data-i18n-attr="placeholder" autocomplete="email">
+      </label>
+      <label class="field">
+        <span data-i18n>Password</span>
+        <input id="password" type="password" placeholder="Password (min. 6 characters)" data-i18n-attr="placeholder" autocomplete="current-password">
+      </label>
+      <div class="actions">
+        <button id="login" class="btn btn--primary" data-i18n>Log in</button>
+        <button id="signup" class="btn btn--secondary" data-i18n>Create account</button>
+      </div>
+      <p id="msg" role="status"></p>
+    </form>
+   </div>
   </section>
 
-  <section id="setup" class="card" style="display:none">
-    <h2>New career</h2>
-    <p>Choose the team you will manage:</p>
-    <select id="team-select"></select>
-    <button id="new-career">Start career</button>
+  <!-- Nouvelle carrière : choix de l'équipe (ui/teamPicker.js) -->
+  <section id="setup" style="display:none">
+   <div class="setup-screen container">
+    <div class="setup-head">
+      <h1 class="title-mark" data-i18n>New career</h1>
+      <p class="title-sub" data-i18n>Choose the team you will manage.</p>
+    </div>
+    <div id="team-picker"></div>
+    <div class="setup-actions">
+      <button id="new-career" class="btn btn--primary" data-i18n>Start career</button>
+    </div>
+   </div>
   </section>
 
   <section id="game" style="display:none">
-    <!-- Home: team header, summary, roster, leaders, all players -->
+    <!-- Écran du club : bandeau, puis un onglet à la fois (ui/tabs.js) -->
     <div id="home">
-      <div class="card">
-        <h2 id="team-title"></h2>
-        <p id="team-info"></p>
-        <div class="actions">
-          <button id="sim">Simulate season</button>
-          <button id="view-season" style="display:none">Watch the season</button>
-          <button id="reset" class="danger">Reset career</button>
+      <div class="club-band">
+        <div class="container club-inner">
+          <div id="team-crest" class="club-crest" aria-hidden="true"></div>
+          <div class="club-id">
+            <h1 id="team-title"></h1>
+            <p id="team-season" class="club-season"></p>
+          </div>
+          <dl id="team-info" class="club-figures"></dl>
+          <div class="actions club-actions">
+            <button id="sim" class="btn btn--primary" data-i18n>Play season</button>
+            <button id="view-season" class="btn btn--secondary" style="display:none" data-i18n>Last season recap</button>
+            <button id="reset" class="btn btn--danger" data-i18n>Reset career</button>
+          </div>
         </div>
       </div>
 
-      <details class="card info">
-        <summary><b>How the season works (click to read)</b></summary>
+      <!-- Un panneau par onglet ; un seul est visible à la fois -->
+      <div class="container tab-panels">
+        <div data-tab-panel="overview">
+          <div id="overview"></div>
+          <details class="panel guide">
+            <summary data-i18n>How the season works</summary>
+            <div class="guide-body">
+              <div>
+                <h3 data-i18n>Vocabulary</h3>
+                <p data-i18n><b>Open</b>: a regional online tournament with 16 teams from one region. Each region plays 3 Opens per split.</p>
+                <p data-i18n><b>Split</b>: half of the season. Split 1 = Opens 1 to 3, split 2 = Opens 4 to 6.</p>
+                <p data-i18n><b>Major</b>: an international LAN event. There are 2 per season, one at the end of each split.</p>
+                <p data-i18n><b>Worlds</b>: the World Championship, the final LAN of the season, with the best teams of the year.</p>
+                <p data-i18n><b>Split points</b>: points won in the Opens of one split only. They decide who goes to that split’s Major.</p>
+                <p data-i18n><b>Total</b>: all points of the season, = points from the 6 Opens + points from the 2 Majors. The total decides who qualifies for the Worlds.</p>
+                <p data-i18n><b>Top N</b>: the furthest round a team reached. Top 1 is the winner, Top 2 the finalist, Top 4 the semi-finals, Top 8 the quarter-finals, and so on.</p>
+              </div>
+              <div>
+                <h3 data-i18n>Major and Worlds format</h3>
+                <p data-i18n>16 teams are split into 4 groups of 4. Each group plays 3 rounds of Bo3. The group winner goes to the Upper bracket, 2nd goes to the Lower bracket, 3rd and 4th are eliminated.</p>
+                <p data-i18n>The Worlds add a play-in of 8 teams (4 reach the groups). The 12 best qualifiers go straight to the groups.</p>
+                <p data-i18n>The LCQ is a regional knockout for the teams that did not qualify. Each LCQ winner goes to the Worlds play-in.</p>
+                <h3 data-i18n>Playing the season</h3>
+                <p data-i18n>Click “Play season”. The season moves forward event by event. Your matches are played live, one by one: watch them on the field, speed them up, or skip to the result. Every other match is simulated instantly. Your progress is saved after each match.</p>
+                <p data-i18n>“Last season recap” shows every event of the previous season on its own page.</p>
+              </div>
+            </div>
+          </details>
+        </div>
 
-        <h4>Vocabulary</h4>
-        <p><b>Open</b>: a regional online tournament with 16 teams from one region. Each region plays 3 Opens per split.</p>
-        <p><b>Split</b>: half of the season. Split 1 = Opens 1 to 3, split 2 = Opens 4 to 6.</p>
-        <p><b>Major</b>: an international LAN event. There are 2 per season, one at the end of each split.</p>
-        <p><b>Worlds</b>: the World Championship, the final LAN of the season, with the best teams of the year.</p>
-        <p><b>Split points</b>: points won in the Opens of one split only. They decide who goes to that split's Major.</p>
-        <p><b>Total</b>: all points of the season, = points from the 6 Opens + points from the 2 Majors. The total decides who qualifies for the Worlds.</p>
-        <p><b>Top N</b>: the furthest round a team reached. Top 1 is the winner, Top 2 the finalist, Top 4 the semi-finals, Top 8 the quarter-finals, and so on.</p>
+        <section class="panel" data-tab-panel="qualification" hidden>
+          <h2 data-i18n>Qualification</h2>
+          <div id="qualification"></div>
+        </section>
 
-        <h4>Major and Worlds format</h4>
-        <p>16 teams are split into 4 groups of 4. Each group plays 3 rounds of Bo3. The group winner goes to the Upper bracket, 2nd goes to the Lower bracket, 3rd and 4th are eliminated.</p>
-        <p>The Worlds add a play-in of 8 teams (4 reach the groups). The 12 best qualifiers go straight to the groups.</p>
-        <p>The LCQ is a regional knockout for the teams that did not qualify. Each LCQ winner goes to the Worlds play-in.</p>
+        <section class="panel" data-tab-panel="roster" hidden>
+          <h2 data-i18n>Your roster</h2>
+          <div class="scroll scroll--page"><table id="roster" class="sheet"></table></div>
+        </section>
 
-        <h4>Watching the season</h4>
-        <p>Click "Watch the season". Each Open of your region, each Major you qualified for, and the Worlds are shown on their own page. Use Next and Previous to move between them.</p>
-      </details>
+        <section class="panel" data-tab-panel="leaders" hidden>
+          <h2 data-i18n>Leaders (last season)</h2>
+          <div id="leaders" class="leaders"></div>
+        </section>
 
-      <div class="layout">
-        <main>
-          <div class="card">
-            <h3>Season summary</h3>
-            <div id="summary"></div>
-          </div>
-          <div class="card">
-            <h3>Your roster</h3>
-            <div class="scroll"><table id="roster"></table></div>
-          </div>
-          <div class="card">
-            <h3>Leaders (last season)</h3>
-            <div id="leaders" class="leaders"></div>
-          </div>
-        </main>
-        <aside class="card sidebar">
-          <h3>All players</h3>
-          <div class="scroll"><table id="all-players"></table></div>
-        </aside>
+        <section class="panel" data-tab-panel="summary" hidden>
+          <h2 data-i18n>Season summary</h2>
+          <div id="summary"></div>
+        </section>
+
+        <!-- Fenêtre de transferts : #market est rempli par ui/marketView.js -->
+        <div data-tab-panel="market" hidden>
+          <section id="market" class="panel"></section>
+          <section id="market-closed" class="panel">
+            <h2 data-i18n>Transfer window</h2>
+            <p class="hint" data-i18n>The transfer window is closed. It opens before the season, between the two splits and after the Worlds.</p>
+          </section>
+        </div>
+
+        <section class="panel" data-tab-panel="players" hidden>
+          <h2 data-i18n>All players</h2>
+          <div class="scroll scroll--page"><table id="all-players" class="sheet sheet--players"></table></div>
+        </section>
+
+        <!-- Toutes les équipes et leur composition : #all-rosters est rempli par ui/rostersView.js -->
+        <section class="panel" data-tab-panel="rosters" hidden>
+          <h2 data-i18n>All rosters</h2>
+          <div id="all-rosters"></div>
+        </section>
       </div>
     </div>
 
-    <!-- Viewer: one page per step of the season -->
+    <!-- Visionneuse : une page par étape de la saison -->
     <div id="viewer" style="display:none">
-      <div class="card viewer-bar">
-        <button id="v-back" class="ghost">Menu</button>
-        <span id="v-progress"></span>
-        <div class="actions">
-          <button id="v-prev" class="ghost">Previous</button>
-          <button id="v-next">Next</button>
+      <div class="viewer-bar">
+        <div class="container viewer-bar-inner">
+          <button id="v-back" class="btn btn--quiet" data-i18n>Menu</button>
+          <span id="v-progress"></span>
+          <div class="actions">
+            <button id="v-prev" class="btn btn--secondary" data-i18n>Previous</button>
+            <button id="v-next" class="btn btn--primary" data-i18n>Next</button>
+          </div>
         </div>
+        <nav class="container" aria-label="Season stages" data-i18n-attr="aria-label">
+          <ol id="v-timeline" class="timeline"></ol>
+        </nav>
       </div>
-      <div class="card">
+      <div class="container viewer-body">
         <h2 id="v-title"></h2>
         <div id="v-content"></div>
+      </div>
+    </div>
+
+    <!-- Saison en cours : étape suivante, prochain match, direct, résultats -->
+    <div id="season-flow" style="display:none">
+      <div class="viewer-bar">
+        <div class="container viewer-bar-inner">
+          <span id="f-progress"></span>
+        </div>
+        <nav class="container" aria-label="Season steps" data-i18n-attr="aria-label">
+          <ol id="f-timeline" class="timeline"></ol>
+        </nav>
+      </div>
+      <div class="container flow-body">
+        <h2 id="f-title"></h2>
+        <div id="f-content"></div>
       </div>
     </div>
   </section>

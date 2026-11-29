@@ -1,7 +1,9 @@
 import { state, teamById } from "../core/state.js";
 import { esc, sortByPoints } from "../core/format.js";
+import { t } from "../core/i18n.js";
 import { REGION_ORDER } from "../data/constants.js";
 import { logoHTML } from "./logo.js";
+import { teamLinkHTML } from "./teamSheet.js";
 
 // Surligne l'équipe de l'utilisateur et les qualifiés.
 function rowCls(t, team, qualified) {
@@ -12,11 +14,11 @@ function rowCls(t, team, qualified) {
 }
 
 function regionCard(title, hint, headers, rows) {
-  return `<div class="card region">
+  return `<div class="region">
     <h4>${title}</h4>
     <p class="hint">${hint}</p>
     <div class="scroll"><table>
-      <tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr>${rows}
+      <thead><tr>${headers.map((h) => `<th${/pts|Total|Majors/.test(h) ? ` class="num"` : ""}>${t(h)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody>
     </table></div>
   </div>`;
 }
@@ -28,13 +30,13 @@ function majorRegionCard(result, split, team, region) {
   const rows = list
     .map((t, i) => {
       const q = field.has(t.id);
-      return `<tr${rowCls(t, team, q)}><td>${i + 1}</td><td>${logoHTML(t)} ${esc(t.name)}</td><td>${split.splitPoints[t.id] ?? 0}</td><td>${q ? "Major" : ""}</td></tr>`;
+      return `<tr${rowCls(t, team, q)}><td>${i + 1}</td><td><span class="cell-team">${logoHTML(t)} ${teamLinkHTML(t)}</span></td><td class="num">${split.splitPoints[t.id] ?? 0}</td><td>${q ? "Major" : ""}</td></tr>`;
     })
     .join("");
   const slots = result.slots[region] ?? 0;
   return regionCard(
     esc(region),
-    `${slots} slot(s) at this Major. Split ${split.split} points only.`,
+    t("{slots} slot(s) at this Major. Split {split} points only.", { slots, split: split.split }),
     ["#", "Team", "Split pts", "Status"],
     rows
   );
@@ -43,18 +45,19 @@ function majorRegionCard(result, split, team, region) {
 // Tableau de qualification Worlds d'une région, avec le total de saison.
 function worldsRegionCard(result, team, region) {
   const q = result.worlds.qualifiedVia;
+  const playInLabel = t("Play-in");
   const list = sortByPoints(state.teams.filter((t) => t.region === region), result.totals);
   const rows = list
     .map((t, i) => {
-      const status = q[t.id] === "direct" ? "Worlds" : q[t.id] === "play_in" ? "Play-in" : "";
-      return `<tr${rowCls(t, team, !!status)}><td>${i + 1}</td><td>${logoHTML(t)} ${esc(t.name)}</td><td>${result.totals[t.id] ?? 0}</td><td>${result.majorPoints[t.id] ?? 0}</td><td>${status}</td></tr>`;
+      const status = q[t.id] === "direct" ? "Worlds" : q[t.id] === "play_in" ? playInLabel : "";
+      return `<tr${rowCls(t, team, !!status)}><td>${i + 1}</td><td><span class="cell-team">${logoHTML(t)} ${teamLinkHTML(t)}</span></td><td class="num">${result.totals[t.id] ?? 0}</td><td class="num">${result.majorPoints[t.id] ?? 0}</td><td>${status}</td></tr>`;
     })
     .join("");
   const quota = result.worlds.quota[region] ?? 0;
-  const bonus = result.worlds.bonusRegion === region ? " (includes the bonus slot)" : "";
+  const bonus = result.worlds.bonusRegion === region ? ` ${t("(includes the bonus slot)")}` : "";
   return regionCard(
     esc(region),
-    `${quota} Worlds qualifier(s)${bonus}. Top 12 qualifiers go direct, the others play the play-in. Total = 6 Opens + 2 Majors.`,
+    t("{quota} Worlds qualifier(s){bonus}. Top 12 qualifiers go direct, the others play the play-in. Total = 6 Opens + 2 Majors.", { quota, bonus }),
     ["#", "Team", "Total", "Majors", "Worlds"],
     rows
   );
@@ -64,12 +67,12 @@ export function worldsTablesHTML(result, team) {
   const tables = REGION_ORDER.filter((r) => state.teams.some((t) => t.region === r))
     .map((r) => worldsRegionCard(result, team, r))
     .join("");
-  return `<h4>Worlds qualification (total season points)</h4><div class="tables">${tables}</div>`;
+  return `<h4>${t("Worlds qualification (total season points)")}</h4><div class="tables">${tables}</div>`;
 }
 
 export function majorTablesHTML(result, split, team) {
   const tables = REGION_ORDER.filter((r) => state.teams.some((t) => t.region === r))
     .map((r) => majorRegionCard(result, split, team, r))
     .join("");
-  return `<h4>Major ${split.split} qualification (split ${split.split} points)</h4><div class="tables">${tables}</div>`;
+  return `<h4>${t("Major {n} qualification (split {n} points)", { n: split.split })}</h4><div class="tables">${tables}</div>`;
 }
