@@ -5,7 +5,6 @@ export const REGION_LEVEL = { EU: 72, NA: 68, SAM: 64, OCE: 62, APAC: 58, MENA: 
 export const REGION_BUDGET = { EU: 1000, NA: 900, SAM: 700, OCE: 600, APAC: 600, MENA: 700, SSA: 600 };
 
 // Économie.
-export const PRIZES = [300, 150, 100, 75, 50, 40, 30, 20];
 export const SPONSOR_RATE = 0.3;
 
 // Affichage.
@@ -22,4 +21,4 @@ export const TEAM_COLORS = {
   "ninjas-in-pyjamas": "#2e9e4f",
   "team-falcons": "#1f8a3b",
   nrg: "#f07c1e",
-};
+};

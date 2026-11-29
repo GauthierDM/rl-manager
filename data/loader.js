@@ -1,5 +1,9 @@
 import { state } from "../core/state.js";
-import { STATS, STAT_WEIGHTS, REGION_LEVEL, REGION_BUDGET, TEAM_COLORS } from "./constants.js";
+import { STATS, TEAM_COLORS } from "./constants.js";
+import { ovrOf, initialProfile, startingTreasury, regionLevel, shiftOvr, isOrg } from "./players.js";
+import { COACH_DEFAULT_OVR, COACH_GROWTH } from "./playerRules.js";
+import { teamRating } from "../sim/lineup.js";
+import { initialPositions } from "../sim/positions.js";
 
 // Hash déterministe d'une chaîne : même joueur, mêmes stats à chaque chargement.
 export function hash(str) {
@@ -10,7 +14,7 @@ export function hash(str) {
 
 // Stats d'un joueur : niveau de la région ± jitter, puis surcharges de stats.json.
 export function makeStats(id, region, override) {
-  const base = REGION_LEVEL[region] ?? 60;
+  const base = regionLevel(region);
   const stats = {};
   for (const s of STATS) {
     const jitter = (hash(id + s) % 11) - 5;
@@ -20,25 +24,61 @@ export function makeStats(id, region, override) {
 }
 
 // Note globale d'un joueur (OVR), pondérée par STAT_WEIGHTS.
-export function overall(p) {
-  return Object.entries(STAT_WEIGHTS).reduce((sum, [k, w]) => sum + p.stats[k] * w, 0);
+export const overall = ovrOf;
+
+// Note d'équipe : moyenne des OVR des titulaires.
+export const teamOverall = (team) => teamRating(team, state.players);
+
+// Coach (optionnel dans teams.json : "coach": { "id", "name" }). Il ne joue que s'il manque un titulaire.
+// Ses stats viennent de stats.json (pic de carrière ajusté à son âge), sinon 40 à 50 d'OVR.
+function makeCoach(t, overrides, careers) {
+  if (!t.coach) return null;
+  const { salary, age, potential, position, ...statOverride } = overrides[t.coach.id] ?? {};
+  const coach = {
+    id: t.coach.id,
+    name: t.coach.name,
+    role: "coach",
+    teamId: t.id,
+    teamName: t.name,
+    region: t.region,
+    stats: makeStats(t.coach.id, t.region, statOverride),
+  };
+  if (!Object.keys(statOverride).length) {
+    const [min, max] = COACH_DEFAULT_OVR;
+    shiftOvr(coach, min + (hash(t.coach.id + "coach") % (max - min + 1)) - ovrOf(coach));
+  }
+  initialProfile(coach, hash, { age, potential });
+  coach.careerEarnings = realEarnings(careers, coach.id);
+  // Note de coaching = mental du coach ; son potentiel de coach est plus haut s'il est jeune.
+  coach.stats.coaching ??= coach.stats.mental;
+  coach.coachPotential = Math.min(COACH_GROWTH.max, coach.stats.coaching + Math.max(1, Math.round((38 - coach.age) / 2)));
+  if (salary != null) coach.contract.salary = salary;
+  if (!isOrg(t)) coach.contract.salary = 0; // équipe sans org : le coach vit des cash prizes
+  state.players[coach.id] = coach;
+  return coach.id;
 }
 
-// Moyenne des OVR des joueurs d'une équipe.
-export function teamOverall(team) {
-  return team.playerIds.reduce((s, id) => s + overall(state.players[id]), 0) / team.playerIds.length;
-}
-
-// Charge teams.json et stats.json, remplit state.players et state.teams.
+// Charge teams.json, stats.json et careers.json, remplit state.players et state.teams.
+// stats.json peut surcharger les stats, ainsi que age, potential et salary.
+// Un joueur au-delà du 3e dans teams.json est remplaçant (le meilleur OVR joue).
 export async function loadData() {
-  const [rawTeams, overrides] = await Promise.all([
+  const [rawTeams, overrides, careers] = await Promise.all([
     fetch("data/teams.json").then((r) => r.json()),
     fetch("data/stats.json").then((r) => r.json()),
+    fetch("data/careers.json").then((r) => r.json()),
   ]);
+  buildBaseData(rawTeams, overrides, careers);
+}
+
+// Gains réels avant la carrière (careers.json, en $, source Liquipedia) convertis en milliers comme careerEarnings.
+const realEarnings = (careers, id) => Math.round((careers[id]?.earnings ?? 0) / 1000);
+
+// Construit l'état de départ à partir des données brutes (séparé pour les tests Node).
+export function buildBaseData(rawTeams, overrides, careers = {}) {
   state.players = {};
   state.teams = rawTeams.map((t) => {
     const playerIds = t.players.map((p) => {
-      const { salary, ...statOverride } = overrides[p.id] ?? {};
+      const { salary, age, potential, position, ...statOverride } = overrides[p.id] ?? {};
       const player = {
         id: p.id,
         name: p.name,
@@ -46,19 +86,26 @@ export async function loadData() {
         teamName: t.name,
         region: t.region,
         stats: makeStats(p.id, t.region, statOverride),
-        salary: 0,
       };
-      player.salary = salary ?? Math.round(overall(player) * 1.2);
+      initialProfile(player, hash, { age, potential });
+      player.careerEarnings = realEarnings(careers, p.id);
+      if (salary != null) player.contract.salary = salary;
+      if (!isOrg(t)) player.contract.salary = 0; // équipe sans org : pas de salaire, seulement les cash prizes
       state.players[p.id] = player;
       return p.id;
     });
+    // Postes : ceux de stats.json d'abord, puis 1er / 2e / 3e homme selon le profil de jeu.
+    const positions = initialPositions(playerIds.map((id) => state.players[id]), Object.fromEntries(playerIds.map((id) => [id, overrides[id]?.position])));
+    for (const id of playerIds) state.players[id].position = positions[id];
     const team = {
       id: t.id,
       name: t.name,
       region: t.region,
-      budget: REGION_BUDGET[t.region] ?? 600,
+      org: isOrg(t),
+      budget: startingTreasury(t),
       color: TEAM_COLORS[t.id] ?? null,
       playerIds,
+      coachId: makeCoach(t, overrides, careers),
       rating: 0,
     };
     team.rating = teamOverall(team);
