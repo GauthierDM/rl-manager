@@ -1,1826 +1,2441 @@
 [
-    {
-        "id": "karmine-corp",
-        "name": "Karmine Corp",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-vatira",
-                "name": "Vatira"
-            },
-            {
-                "id": "eu-atow",
-                "name": "Atow"
-            },
-            {
-                "id": "eu-juicy",
-                "name": "Juicy"
-            }
-        ]
-    },
-    {
-        "id": "gentle-mates",
-        "name": "Gentle Mates",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-archie",
-                "name": "Archie"
-            },
-            {
-                "id": "eu-nass",
-                "name": "nass"
-            },
-            {
-                "id": "eu-oski",
-                "name": "Oski"
-            }
-        ]
-    },
-    {
-        "id": "team-vitality",
-        "name": "Team Vitality",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-zen",
-                "name": "Zen"
-            },
-            {
-                "id": "eu-exotiik",
-                "name": "ExoTiiK"
-            },
-            {
-                "id": "eu-stizzy",
-                "name": "Stizzy"
-            }
-        ]
-    },
-    {
-        "id": "ninjas-in-pyjamas",
-        "name": "Ninjas in Pyjamas",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-joreuz",
-                "name": "Joreuz"
-            },
-            {
-                "id": "eu-crr",
-                "name": "crr"
-            },
-            {
-                "id": "eu-oaly",
-                "name": "Oaly"
-            }
-        ]
-    },
-    {
-        "id": "manchester-city-esports",
-        "name": "Manchester City Esports",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-seikoo",
-                "name": "Seikoo"
-            },
-            {
-                "id": "eu-ejby",
-                "name": "ejby"
-            },
-            {
-                "id": "eu-accro",
-                "name": "accro"
-            }
-        ]
-    },
-    {
-        "id": "geekay-esports",
-        "name": "Geekay Esports",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-apparentlyjack",
-                "name": "ApparentlyJack"
-            },
-            {
-                "id": "eu-joyo",
-                "name": "Joyo"
-            },
-            {
-                "id": "eu-mtzr",
-                "name": "mtzR"
-            }
-        ]
-    },
-    {
-        "id": "magnifico",
-        "name": "Magnifico",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-atomik",
-                "name": "AtomiK"
-            },
-            {
-                "id": "eu-rezears",
-                "name": "Rezears"
-            },
-            {
-                "id": "eu-tox",
-                "name": "Tox"
-            }
-        ]
-    },
-    {
-        "id": "novo-esports",
-        "name": "NOVO Esports",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-acronik",
-                "name": "AcroniK."
-            },
-            {
-                "id": "eu-nico",
-                "name": "Nico"
-            },
-            {
-                "id": "eu-giuk",
-                "name": "GiuK"
-            }
-        ]
-    },
-    {
-        "id": "gentlebench",
-        "name": "GentleBench",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-radosin",
-                "name": "Radosin"
-            },
-            {
-                "id": "eu-yujin",
-                "name": "yujin"
-            },
-            {
-                "id": "eu-tempoh",
-                "name": "TempoH"
-            }
-        ]
-    },
-    {
-        "id": "team-bsk",
-        "name": "Team BSK",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-whiisky",
-                "name": "Whiisky"
-            },
-            {
-                "id": "eu-tehqqqe",
-                "name": "TehQqqe"
-            },
-            {
-                "id": "eu-tho",
-                "name": "ThO."
-            }
-        ]
-    },
-    {
-        "id": "ght",
-        "name": "GHT",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-tms",
-                "name": "tms"
-            },
-            {
-                "id": "eu-hydree",
-                "name": "Hydree"
-            },
-            {
-                "id": "eu-gramma",
-                "name": "Gramma"
-            }
-        ]
-    },
-    {
-        "id": "wip-esports",
-        "name": "WIP Esports",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-ivan",
-                "name": "Ivan"
-            },
-            {
-                "id": "eu-stake",
-                "name": "Stake"
-            },
-            {
-                "id": "eu-dmented",
-                "name": "DmentEd"
-            }
-        ]
-    },
-    {
-        "id": "dreifach-reset",
-        "name": "Dreifach-Reset",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-vorceful",
-                "name": "vorceful"
-            },
-            {
-                "id": "eu-ne0n",
-                "name": "Ne0n"
-            },
-            {
-                "id": "eu-motion",
-                "name": "motion"
-            }
-        ]
-    },
-    {
-        "id": "hogan-mode",
-        "name": "Hogan Mode",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-growlii",
-                "name": "Growlii"
-            },
-            {
-                "id": "eu-rehzzy",
-                "name": "rehzzy"
-            },
-            {
-                "id": "eu-rxii",
-                "name": "Rxii"
-            }
-        ]
-    },
-    {
-        "id": "sonics",
-        "name": "Sonics",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-toxiic",
-                "name": "Toxiic"
-            },
-            {
-                "id": "eu-mikeboy",
-                "name": "Mikeboy"
-            },
-            {
-                "id": "eu-smokez",
-                "name": "Smokez"
-            }
-        ]
-    },
-    {
-        "id": "cloud-esport",
-        "name": "Cloud eSport",
-        "region": "EU",
-        "players": [
-            {
-                "id": "eu-jweyts",
-                "name": "JWeyts"
-            },
-            {
-                "id": "eu-badnezz",
-                "name": "badnezz"
-            },
-            {
-                "id": "eu-wozyen",
-                "name": "wozyen"
-            }
-        ]
-    },
-    {
-        "id": "nrg",
-        "name": "NRG",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-atomic",
-                "name": "Atomic"
-            },
-            {
-                "id": "na-beastmode",
-                "name": "BeastMode"
-            },
-            {
-                "id": "na-daniel",
-                "name": "Daniel"
-            }
-        ]
-    },
-    {
-        "id": "shopify-rebellion",
-        "name": "Shopify Rebellion",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-firstkiller",
-                "name": "Firstkiller"
-            },
-            {
-                "id": "na-2piece",
-                "name": "2Piece"
-            },
-            {
-                "id": "na-paarth",
-                "name": "Paarth"
-            }
-        ]
-    },
-    {
-        "id": "spacestation-gaming",
-        "name": "Spacestation Gaming",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-lj",
-                "name": "Lj"
-            },
-            {
-                "id": "na-chicago",
-                "name": "Chicago"
-            },
-            {
-                "id": "na-hockser",
-                "name": "hockser"
-            }
-        ]
-    },
-    {
-        "id": "virtuspro",
-        "name": "Virtus.pro",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-chronic",
-                "name": "Chronic"
-            },
-            {
-                "id": "na-cheese",
-                "name": "CHEESE"
-            },
-            {
-                "id": "na-jstn",
-                "name": "jstn."
-            }
-        ]
-    },
-    {
-        "id": "fut-esports",
-        "name": "FUT Esports",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-wahvey",
-                "name": "Wahvey"
-            },
-            {
-                "id": "na-tawk",
-                "name": "Tawk"
-            },
-            {
-                "id": "na-kofyr",
-                "name": "kofyr"
-            }
-        ]
-    },
-    {
-        "id": "geng-mobil-1-racing",
-        "name": "Gen.G Mobil 1 Racing",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-retals",
-                "name": "Retals"
-            },
-            {
-                "id": "na-majicbear",
-                "name": "majicbear"
-            },
-            {
-                "id": "na-ayyjayy",
-                "name": "AyyJayy"
-            }
-        ]
-    },
-    {
-        "id": "dignitas",
-        "name": "Dignitas",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-arsenal",
-                "name": "Arsenal"
-            },
-            {
-                "id": "na-evoh",
-                "name": "Evoh"
-            },
-            {
-                "id": "na-gyro",
-                "name": "Gyro."
-            }
-        ]
-    },
-    {
-        "id": "lotus-8-esports",
-        "name": "Lotus 8 Esports",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-alraz",
-                "name": "AlRaz"
-            },
-            {
-                "id": "na-kinseh",
-                "name": "Kinseh"
-            },
-            {
-                "id": "na-andy",
-                "name": "Andy"
-            }
-        ]
-    },
-    {
-        "id": "m80",
-        "name": "M80",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-nass",
-                "name": "Nass"
-            },
-            {
-                "id": "na-reveal",
-                "name": "reveal"
-            },
-            {
-                "id": "na-zach",
-                "name": "zach"
-            }
-        ]
-    },
-    {
-        "id": "strictly-business",
-        "name": "Strictly Business",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-lionblaze",
-                "name": "LionBlaze"
-            },
-            {
-                "id": "na-zineel",
-                "name": "Zineel"
-            },
-            {
-                "id": "na-percy",
-                "name": "Percy."
-            }
-        ]
-    },
-    {
-        "id": "shuffles-kittens",
-        "name": "SHUFFLE'S KITTENS",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-sosa",
-                "name": "Sosa"
-            },
-            {
-                "id": "na-kraziks",
-                "name": "kraziks"
-            },
-            {
-                "id": "na-blaze",
-                "name": "blaze"
-            }
-        ]
-    },
-    {
-        "id": "team-silenced",
-        "name": "Team Silenced",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-taroco",
-                "name": "Taroco"
-            },
-            {
-                "id": "na-missing-team-silenced",
-                "name": "Missing Player"
-            },
-            {
-                "id": "na-aris",
-                "name": "aris"
-            }
-        ]
-    },
-    {
-        "id": "next2nu-esports",
-        "name": "Next2Nu Esports",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-frosty",
-                "name": "Frosty"
-            },
-            {
-                "id": "na-scruf",
-                "name": "scruF"
-            },
-            {
-                "id": "na-missing-next2nu",
-                "name": "Missing Player"
-            }
-        ]
-    },
-    {
-        "id": "unreal-nightmare",
-        "name": "Unreal Nightmare",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-fiveup",
-                "name": "FiveUp"
-            },
-            {
-                "id": "na-tuster",
-                "name": "Tuster"
-            },
-            {
-                "id": "na-fabe",
-                "name": "Fabe"
-            }
-        ]
-    },
-    {
-        "id": "krakenseas",
-        "name": "KrakenSeas",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-comm",
-                "name": "Comm"
-            },
-            {
-                "id": "na-noly",
-                "name": "Noly"
-            },
-            {
-                "id": "na-jknaps",
-                "name": "JKnaps"
-            }
-        ]
-    },
-    {
-        "id": "90210",
-        "name": "90210",
-        "region": "NA",
-        "players": [
-            {
-                "id": "na-squishymuffinz",
-                "name": "SquishyMuffinz"
-            },
-            {
-                "id": "na-aqua",
-                "name": "Aqua"
-            },
-            {
-                "id": "na-gimmick",
-                "name": "Gimmick"
-            }
-        ]
-    },
-    {
-        "id": "team-falcons",
-        "name": "Team Falcons",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-rw9",
-                "name": "RW9"
-            },
-            {
-                "id": "mena-kiileerrz",
-                "name": "Kiileerrz"
-            },
-            {
-                "id": "mena-dralii",
-                "name": "dralii"
-            }
-        ]
-    },
-    {
-        "id": "twisted-minds",
-        "name": "Twisted Minds",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-trk511",
-                "name": "trk511"
-            },
-            {
-                "id": "mena-nwpo",
-                "name": "Nwpo"
-            },
-            {
-                "id": "mena-m0nkeym00n",
-                "name": "M0nkey M00n"
-            }
-        ]
-    },
-    {
-        "id": "roc-esports",
-        "name": "ROC Esports",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-smw",
-                "name": "smw"
-            },
-            {
-                "id": "mena-faisal",
-                "name": "Faisal"
-            },
-            {
-                "id": "mena-b2",
-                "name": "B2"
-            }
-        ]
-    },
-    {
-        "id": "team-vision",
-        "name": "Team Vision",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-venom",
-                "name": "Venom"
-            },
-            {
-                "id": "mena-t7lm",
-                "name": "T7LM"
-            },
-            {
-                "id": "mena-ops",
-                "name": "Ops"
-            }
-        ]
-    },
-    {
-        "id": "al-qadsiah",
-        "name": "Al Qadsiah",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-nadr",
-                "name": "Nadr"
-            },
-            {
-                "id": "mena-ix",
-                "name": "ix"
-            },
-            {
-                "id": "mena-drknown",
-                "name": "Drknown"
-            }
-        ]
-    },
-    {
-        "id": "r8-esports",
-        "name": "R8 Esports",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-suspect",
-                "name": "Suspect"
-            },
-            {
-                "id": "mena-legend",
-                "name": "Legend"
-            },
-            {
-                "id": "mena-motawaq",
-                "name": "Motawaq"
-            }
-        ]
-    },
-    {
-        "id": "team-reds",
-        "name": "Team Reds",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-mesho",
-                "name": "Mesho"
-            },
-            {
-                "id": "mena-imp",
-                "name": "Imp"
-            },
-            {
-                "id": "mena-ams",
-                "name": "Ams"
-            }
-        ]
-    },
-    {
-        "id": "rule-one",
-        "name": "Rule One",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-khalid",
-                "name": "Khalid"
-            },
-            {
-                "id": "mena-ahmad",
-                "name": "Ahmad"
-            },
-            {
-                "id": "mena-senzo",
-                "name": "Senzo"
-            }
-        ]
-    },
-    {
-        "id": "bravado-gaming",
-        "name": "Bravado Gaming",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-sky",
-                "name": "Sky"
-            },
-            {
-                "id": "mena-snow",
-                "name": "Snow"
-            },
-            {
-                "id": "mena-wi11",
-                "name": "Wi11"
-            }
-        ]
-    },
-    {
-        "id": "dragons-esports",
-        "name": "Dragons Esports",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-hla",
-                "name": "hla"
-            },
-            {
-                "id": "mena-fahad",
-                "name": "fahad"
-            },
-            {
-                "id": "mena-glorious",
-                "name": "Glorious"
-            }
-        ]
-    },
-    {
-        "id": "zntrx",
-        "name": "ZNTRX",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-hero",
-                "name": "Hero"
-            },
-            {
-                "id": "mena-dark",
-                "name": "Dark"
-            },
-            {
-                "id": "mena-axe",
-                "name": "Axe"
-            }
-        ]
-    },
-    {
-        "id": "atlantic-esports",
-        "name": "Atlantic Esports",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-creeper",
-                "name": "Creeper"
-            },
-            {
-                "id": "mena-hmd",
-                "name": "HMD"
-            },
-            {
-                "id": "mena-n9",
-                "name": "N9"
-            }
-        ]
-    },
-    {
-        "id": "g3-esports",
-        "name": "G3 Esports",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-m7md",
-                "name": "M7md"
-            },
-            {
-                "id": "mena-rayan",
-                "name": "Rayan"
-            },
-            {
-                "id": "mena-ali",
-                "name": "Ali"
-            }
-        ]
-    },
-    {
-        "id": "oreo",
-        "name": "Oreo",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-z9",
-                "name": "Z9"
-            },
-            {
-                "id": "mena-exi",
-                "name": "Exi"
-            },
-            {
-                "id": "mena-swift",
-                "name": "Swift"
-            }
-        ]
-    },
-    {
-        "id": "fog-esports",
-        "name": "FOG E-SPORTS",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-ixl",
-                "name": "ixL"
-            },
-            {
-                "id": "mena-tnt",
-                "name": "Tnt"
-            },
-            {
-                "id": "mena-shadow",
-                "name": "Shadow"
-            }
-        ]
-    },
-    {
-        "id": "sleeping",
-        "name": "Sleeping",
-        "region": "MENA",
-        "players": [
-            {
-                "id": "mena-ghost",
-                "name": "Ghost"
-            },
-            {
-                "id": "mena-rex",
-                "name": "Rex"
-            },
-            {
-                "id": "mena-skyfall",
-                "name": "Skyfall"
-            }
-        ]
-    },
-    {
-        "id": "pwr",
-        "name": "PWR",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-fiberr",
-                "name": "Fiberr"
-            },
-            {
-                "id": "oce-gus",
-                "name": "gus"
-            },
-            {
-                "id": "oce-bananahead",
-                "name": "Bananahead"
-            }
-        ]
-    },
-    {
-        "id": "wildcard",
-        "name": "Wildcard",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-fever",
-                "name": "Fever"
-            },
-            {
-                "id": "oce-torsos",
-                "name": "Torsos"
-            },
-            {
-                "id": "oce-superlachie",
-                "name": "Superlachie"
-            }
-        ]
-    },
-    {
-        "id": "canterbury-bankstown-bulldogs",
-        "name": "Canterbury-Bankstown Bulldogs",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-amphis",
-                "name": "Amphis"
-            },
-            {
-                "id": "oce-kaka",
-                "name": "Kaka"
-            },
-            {
-                "id": "oce-scrub",
-                "name": "Scrub"
-            }
-        ]
-    },
-    {
-        "id": "take-flyte",
-        "name": "Take Flyte",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-finn",
-                "name": "Finn"
-            },
-            {
-                "id": "oce-shorez",
-                "name": "Shorez"
-            },
-            {
-                "id": "oce-hntr",
-                "name": "Hntr"
-            }
-        ]
-    },
-    {
-        "id": "team-abyssal",
-        "name": "Team Abyssal",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-hawk",
-                "name": "Hawk"
-            },
-            {
-                "id": "oce-leduck",
-                "name": "Le Duck"
-            },
-            {
-                "id": "oce-bakedpotato",
-                "name": "Baked Potato"
-            }
-        ]
-    },
-    {
-        "id": "nokar-esport",
-        "name": "NOKAR Esport",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-mock",
-                "name": "Mock"
-            },
-            {
-                "id": "oce-lax",
-                "name": "Lax"
-            },
-            {
-                "id": "oce-cobbo",
-                "name": "Cobbo"
-            }
-        ]
-    },
-    {
-        "id": "nerve",
-        "name": "nerve",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-dez",
-                "name": "Dez"
-            },
-            {
-                "id": "oce-vortexioz",
-                "name": "Vortexioz"
-            },
-            {
-                "id": "oce-caleb",
-                "name": "Caleb"
-            }
-        ]
-    },
-    {
-        "id": "gg-gaming-game",
-        "name": "GG gaming game",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-snowy",
-                "name": "Snowy"
-            },
-            {
-                "id": "oce-tom",
-                "name": "Tom"
-            },
-            {
-                "id": "oce-change",
-                "name": "change"
-            }
-        ]
-    },
-    {
-        "id": "batman-on-wheels",
-        "name": "Batman on wheels",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-tango",
-                "name": "Tango"
-            },
-            {
-                "id": "oce-zayd",
-                "name": "zayd"
-            },
-            {
-                "id": "oce-spratt",
-                "name": "spratt"
-            }
-        ]
-    },
-    {
-        "id": "miami-metro",
-        "name": "Miami Metro",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-syli",
-                "name": "syli"
-            },
-            {
-                "id": "oce-frosty",
-                "name": "frosty"
-            },
-            {
-                "id": "oce-macka",
-                "name": "macka"
-            }
-        ]
-    },
-    {
-        "id": "aight",
-        "name": "aight",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-blade",
-                "name": "blade"
-            },
-            {
-                "id": "oce-dante",
-                "name": "dante"
-            },
-            {
-                "id": "oce-rexp",
-                "name": "rexp"
-            }
-        ]
-    },
-    {
-        "id": "team-freez",
-        "name": "Team FreeZ",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-trice",
-                "name": "trice"
-            },
-            {
-                "id": "oce-slater",
-                "name": "slater"
-            },
-            {
-                "id": "oce-cynic",
-                "name": "cynic"
-            }
-        ]
-    },
-    {
-        "id": "the-beasts-from-beyond",
-        "name": "The Beasts From Beyond",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-zeddo",
-                "name": "zeddo"
-            },
-            {
-                "id": "oce-sour",
-                "name": "sour"
-            },
-            {
-                "id": "oce-scarth",
-                "name": "scarth"
-            }
-        ]
-    },
-    {
-        "id": "bgns",
-        "name": "BGNS",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-squigly",
-                "name": "squigly"
-            },
-            {
-                "id": "oce-zep",
-                "name": "zep"
-            },
-            {
-                "id": "oce-cryptic",
-                "name": "cryptic"
-            }
-        ]
-    },
-    {
-        "id": "surge-esports",
-        "name": "Surge Esports",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-finch",
-                "name": "finch"
-            },
-            {
-                "id": "oce-zenox",
-                "name": "zenox"
-            },
-            {
-                "id": "oce-blitz",
-                "name": "blitz"
-            }
-        ]
-    },
-    {
-        "id": "club-sandwich",
-        "name": "Club Sandwich",
-        "region": "OCE",
-        "players": [
-            {
-                "id": "oce-storm",
-                "name": "storm"
-            },
-            {
-                "id": "oce-levcn",
-                "name": "levcn"
-            },
-            {
-                "id": "oce-orang",
-                "name": "Orang"
-            }
-        ]
-    },
-    {
-        "id": "tsm",
-        "name": "TSM",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-catalysm",
-                "name": "Catalysm"
-            },
-            {
-                "id": "apac-kevin",
-                "name": "Kevin"
-            },
-            {
-                "id": "apac-sphinx",
-                "name": "Sphinx"
-            }
-        ]
-    },
-    {
-        "id": "kinotrope-gaming",
-        "name": "KINOTROPE gaming",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-kash",
-                "name": "Kash"
-            },
-            {
-                "id": "apac-maxeew",
-                "name": "Maxeew"
-            },
-            {
-                "id": "apac-virtuoso",
-                "name": "virtuoso"
-            }
-        ]
-    },
-    {
-        "id": "3cats",
-        "name": "3CATS",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-realize",
-                "name": "ReaLize"
-            },
-            {
-                "id": "apac-lct",
-                "name": "LCT"
-            },
-            {
-                "id": "apac-kamii",
-                "name": "Kamii"
-            }
-        ]
-    },
-    {
-        "id": "northstar",
-        "name": "NORTHSTAR",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-lunatic",
-                "name": "Lunatic"
-            },
-            {
-                "id": "apac-mikan",
-                "name": "mikan"
-            },
-            {
-                "id": "apac-burn",
-                "name": "Burn"
-            }
-        ]
-    },
-    {
-        "id": "jungle-juicers",
-        "name": "Jungle Juicers",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-olds",
-                "name": "OLDS"
-            },
-            {
-                "id": "apac-mitsuhide",
-                "name": "mitsuhide"
-            },
-            {
-                "id": "apac-abis",
-                "name": "abis"
-            }
-        ]
-    },
-    {
-        "id": "god-speed",
-        "name": "God Speed",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-sigms",
-                "name": "sigms"
-            },
-            {
-                "id": "apac-doom",
-                "name": "doom"
-            },
-            {
-                "id": "apac-popcorn",
-                "name": "popcorn"
-            }
-        ]
-    },
-    {
-        "id": "dreamstation",
-        "name": "Dreamstation",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-tenuki",
-                "name": "tenuki"
-            },
-            {
-                "id": "apac-maru",
-                "name": "maru"
-            },
-            {
-                "id": "apac-shaolon",
-                "name": "Shaolon"
-            }
-        ]
-    },
-    {
-        "id": "nagatomo-ninjas",
-        "name": "Nagatomo Ninjas",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-nemoto",
-                "name": "Nemoto"
-            },
-            {
-                "id": "apac-tetu",
-                "name": "tetu"
-            },
-            {
-                "id": "apac-kanaru",
-                "name": "Kanaru"
-            }
-        ]
-    },
-    {
-        "id": "rhhs",
-        "name": "RHHS",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-aris",
-                "name": "aris"
-            },
-            {
-                "id": "apac-riya",
-                "name": "riya"
-            },
-            {
-                "id": "apac-hire",
-                "name": "hire"
-            }
-        ]
-    },
-    {
-        "id": "bearclaw-gaming",
-        "name": "BearClaw Gaming",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-akira",
-                "name": "akira"
-            },
-            {
-                "id": "apac-kuro",
-                "name": "kuro"
-            },
-            {
-                "id": "apac-ree",
-                "name": "ree"
-            }
-        ]
-    },
-    {
-        "id": "ground-zero-gaming-apac",
-        "name": "Ground Zero Gaming (APAC)",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-zen",
-                "name": "zen"
-            },
-            {
-                "id": "apac-tinny",
-                "name": "Tinny"
-            },
-            {
-                "id": "apac-nai",
-                "name": "nai"
-            }
-        ]
-    },
-    {
-        "id": "sailing-esports",
-        "name": "Sailing Esports",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-jb0x",
-                "name": "jB0X"
-            },
-            {
-                "id": "apac-furlashh",
-                "name": "furlashh"
-            },
-            {
-                "id": "apac-blue",
-                "name": "Blue"
-            }
-        ]
-    },
-    {
-        "id": "sigmawolfgang",
-        "name": "Sigmawolfgang",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-omexy",
-                "name": "Omexy"
-            },
-            {
-                "id": "apac-awkwavey",
-                "name": "Awkwavey"
-            },
-            {
-                "id": "apac-bunnydummy",
-                "name": "BunnyDummy"
-            }
-        ]
-    },
-    {
-        "id": "eighty-six",
-        "name": "eighty-six",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-fk9",
-                "name": "fk9."
-            },
-            {
-                "id": "apac-mildpork",
-                "name": "mildpork"
-            },
-            {
-                "id": "apac-ruztybolt",
-                "name": "RuztyBolt"
-            }
-        ]
-    },
-    {
-        "id": "uhuh",
-        "name": "UHUH",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-vhroom",
-                "name": "Vhroom"
-            },
-            {
-                "id": "apac-eco",
-                "name": "eco"
-            },
-            {
-                "id": "apac-tank",
-                "name": "Tank"
-            }
-        ]
-    },
-    {
-        "id": "gracesblaze",
-        "name": "GracesBlaze",
-        "region": "APAC",
-        "players": [
-            {
-                "id": "apac-madhin",
-                "name": "Madhin"
-            },
-            {
-                "id": "apac-hashir",
-                "name": "hashir"
-            },
-            {
-                "id": "apac-zeyqoh",
-                "name": "Zeyqoh"
-            }
-        ]
-    },
-    {
-        "id": "limitless",
-        "name": "Limitless",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "2die4",
-                "name": "2Die4"
-            },
-            {
-                "id": "darth",
-                "name": "Darth"
-            },
-            {
-                "id": "sweaty",
-                "name": "Sweaty"
-            }
-        ]
-    },
-    {
-        "id": "young-money-clan",
-        "name": "Young Money Clan",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "snowyy",
-                "name": "Snowyy"
-            },
-            {
-                "id": "skillsteal",
-                "name": "Skillsteal"
-            },
-            {
-                "id": "kamz",
-                "name": "Kamz"
-            }
-        ]
-    },
-    {
-        "id": "white-rabbit-gaming",
-        "name": "White Rabbit Gaming",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "daisy",
-                "name": "Daisy"
-            },
-            {
-                "id": "happymeal",
-                "name": "Happymeal"
-            },
-            {
-                "id": "wiil",
-                "name": "WiiL"
-            }
-        ]
-    },
-    {
-        "id": "bravado-gaming-ssa",
-        "name": "Bravado Gaming",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "dp",
-                "name": "DP"
-            },
-            {
-                "id": "zee9",
-                "name": "Zee9"
-            },
-            {
-                "id": "luc",
-                "name": "Luc"
-            }
-        ]
-    },
-    {
-        "id": "nixuh",
-        "name": "Nixuh",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "crane",
-                "name": "Crane"
-            },
-            {
-                "id": "schlink",
-                "name": "Schlink"
-            },
-            {
-                "id": "real",
-                "name": "ReaL"
-            }
-        ]
-    },
-    {
-        "id": "orlando-pirates-exiles",
-        "name": "Orlando Pirates Exiles",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "mrlow99",
-                "name": "MrLow99"
-            },
-            {
-                "id": "weep",
-                "name": "Weep"
-            },
-            {
-                "id": "melio",
-                "name": "Melio"
-            }
-        ]
-    },
-    {
-        "id": "astronic-esports",
-        "name": "Astronic Esports",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "eli",
-                "name": "Eli"
-            },
-            {
-                "id": "h4wk",
-                "name": "H4wk"
-            },
-            {
-                "id": "mas",
-                "name": "Mas"
-            }
-        ]
-    },
-    {
-        "id": "french-toast",
-        "name": "French Toast",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "wiz",
-                "name": "WiZ"
-            },
-            {
-                "id": "kay9",
-                "name": "Kay9"
-            },
-            {
-                "id": "zepp",
-                "name": "Zepp"
-            }
-        ]
-    },
-    {
-        "id": "sunburst",
-        "name": "Sunburst",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "zero",
-                "name": "Zero"
-            },
-            {
-                "id": "blaze",
-                "name": "Blaze"
-            },
-            {
-                "id": "strykr",
-                "name": "Strykr"
-            }
-        ]
-    },
-    {
-        "id": "knights-of-the-round",
-        "name": "Knights of the Round",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "arthur",
-                "name": "Arthur"
-            },
-            {
-                "id": "lancelot",
-                "name": "Lancelot"
-            },
-            {
-                "id": "galahad",
-                "name": "Galahad"
-            }
-        ]
-    },
-    {
-        "id": "delta-esports",
-        "name": "Delta Esports",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "kyro",
-                "name": "Kyro"
-            },
-            {
-                "id": "vex",
-                "name": "Vex"
-            },
-            {
-                "id": "shade",
-                "name": "Shade"
-            }
-        ]
-    },
-    {
-        "id": "apex-predator",
-        "name": "Apex Predator",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "talon",
-                "name": "Talon"
-            },
-            {
-                "id": "fang",
-                "name": "Fang"
-            },
-            {
-                "id": "venom",
-                "name": "Venom"
-            }
-        ]
-    },
-    {
-        "id": "valkyrie",
-        "name": "Valkyrie",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "nova",
-                "name": "Nova"
-            },
-            {
-                "id": "echo",
-                "name": "Echo"
-            },
-            {
-                "id": "pulse",
-                "name": "Pulse"
-            }
-        ]
-    },
-    {
-        "id": "ghost-recon",
-        "name": "Ghost Recon",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "phantom",
-                "name": "Phantom"
-            },
-            {
-                "id": "spectre",
-                "name": "Spectre"
-            },
-            {
-                "id": "shadow",
-                "name": "Shadow"
-            }
-        ]
-    },
-    {
-        "id": "rift-esports",
-        "name": "Rift Esports",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "void",
-                "name": "Void"
-            },
-            {
-                "id": "rift",
-                "name": "Rift"
-            },
-            {
-                "id": "vortex",
-                "name": "Vortex"
-            }
-        ]
-    },
-    {
-        "id": "outlaws",
-        "name": "Outlaws",
-        "region": "SSA",
-        "players": [
-            {
-                "id": "bandit",
-                "name": "Bandit"
-            },
-            {
-                "id": "renegade",
-                "name": "Renegade"
-            },
-            {
-                "id": "maverick",
-                "name": "Maverick"
-            }
-        ]
+  {
+    "id": "gentle-mates",
+    "name": "Gentle Mates",
+    "region": "EU",
+    "players": [
+      {
+        "id": "eu-atow",
+        "name": "Atow"
+      },
+      {
+        "id": "eu-vatira",
+        "name": "Vatira"
+      },
+      {
+        "id": "eu-zen",
+        "name": "zen"
+      }
+    ],
+    "coach": {
+      "id": "eu-coach-ferra",
+      "name": "Ferra"
     }
+  },
+  {
+    "id": "team-vitality",
+    "name": "Team Vitality",
+    "region": "EU",
+    "players": [
+      {
+        "id": "eu-diaz",
+        "name": "diaz"
+      },
+      {
+        "id": "eu-nass",
+        "name": "nass"
+      },
+      {
+        "id": "eu-oski",
+        "name": "Oski"
+      }
+    ],
+    "coach": {
+      "id": "eu-coach-eversax",
+      "name": "Eversax"
+    }
+  },
+  {
+    "id": "all-gamers-global",
+    "name": "All Gamers Global",
+    "region": "EU",
+    "players": [
+      {
+        "id": "eu-archie",
+        "name": "Archie"
+      },
+      {
+        "id": "eu-joyo",
+        "name": "Joyo"
+      },
+      {
+        "id": "eu-oaly",
+        "name": "oaly"
+      }
+    ],
+    "coach": {
+      "id": "eu-coach-eekso",
+      "name": "eekso"
+    }
+  },
+  {
+    "id": "ninjas-in-pyjamas",
+    "name": "Ninjas in Pyjamas",
+    "region": "EU",
+    "players": [
+      {
+        "id": "eu-crr",
+        "name": "crr"
+      },
+      {
+        "id": "eu-prozy",
+        "name": "prozy"
+      },
+      {
+        "id": "eu-stizzy",
+        "name": "stizzy"
+      }
+    ],
+    "coach": {
+      "id": "eu-coach-violentpanda",
+      "name": "ViolentPanda"
+    }
+  },
+  {
+    "id": "manchester-city-esports",
+    "name": "Manchester City Esports",
+    "region": "EU",
+    "players": [
+      {
+        "id": "eu-accro",
+        "name": "accro"
+      },
+      {
+        "id": "eu-rise",
+        "name": "rise"
+      },
+      {
+        "id": "eu-tempoh",
+        "name": "TempoH"
+      }
+    ],
+    "coach": {
+      "id": "eu-coach-n0ah",
+      "name": "n0ah"
+    }
+  },
+  {
+    "id": "team-heretics",
+    "name": "Team Heretics",
+    "region": "EU",
+    "players": [
+      {
+        "id": "eu-ajg",
+        "name": "ajg"
+      },
+      {
+        "id": "eu-atomik",
+        "name": "AtomiK"
+      },
+      {
+        "id": "eu-dorito",
+        "name": "Dorito"
+      }
+    ],
+    "coach": {
+      "id": "eu-coach-braan",
+      "name": "Braan"
+    }
+  },
+  {
+    "id": "karmine-corp",
+    "name": "Karmine Corp",
+    "region": "EU",
+    "players": [
+      {
+        "id": "eu-bibbaba",
+        "name": "bibbaba"
+      },
+      {
+        "id": "eu-m0nkeym00n",
+        "name": "M0nkey M00n"
+      },
+      {
+        "id": "eu-reyyn",
+        "name": "reyyn"
+      }
+    ],
+    "coach": {
+      "id": "eu-coach-extra",
+      "name": "Extra"
+    }
+  },
+  {
+    "id": "geekay-esports",
+    "name": "Geekay Esports",
+    "region": "EU",
+    "players": [
+      {
+        "id": "eu-seikoo",
+        "name": "Seikoo"
+      },
+      {
+        "id": "eu-juicy",
+        "name": "juicy"
+      },
+      {
+        "id": "eu-mtzr",
+        "name": "mtzr"
+      }
+    ],
+    "coach": {
+      "id": "eu-coach-kassio",
+      "name": "Kassio"
+    }
+  },
+  {
+    "id": "big",
+    "name": "BIG",
+    "region": "EU",
+    "players": [
+      {
+        "id": "eu-tox",
+        "name": "Tox"
+      },
+      {
+        "id": "eu-nico",
+        "name": "Nico"
+      },
+      {
+        "id": "eu-osaft",
+        "name": "osaft"
+      }
+    ],
+    "coach": {
+      "id": "eu-coach-kasper",
+      "name": "Kasper"
+    }
+  },
+  {
+    "id": "radosin-corp",
+    "name": "Radosin Corp",
+    "region": "EU",
+    "org": false,
+    "players": [
+      {
+        "id": "eu-ejby",
+        "name": "ejby"
+      },
+      {
+        "id": "eu-radosin",
+        "name": "Radosin"
+      },
+      {
+        "id": "eu-mozzarella",
+        "name": "Mozzarella"
+      }
+    ],
+    "coach": {
+      "id": "eu-coach-freakii",
+      "name": "FreaKii."
+    }
+  },
+  {
+    "id": "ikkaku",
+    "name": "Ikkaku",
+    "region": "EU",
+    "org": false,
+    "players": [
+      {
+        "id": "eu-exotiik",
+        "name": "ExoTiiK"
+      },
+      {
+        "id": "eu-rezears",
+        "name": "Rezears"
+      },
+      {
+        "id": "eu-yujin",
+        "name": "yujin"
+      }
+    ],
+    "coach": {
+      "id": "eu-coach-ekon",
+      "name": "Ekon"
+    }
+  },
+  {
+    "id": "pirate-token",
+    "name": "Pirate Token",
+    "region": "EU",
+    "org": false,
+    "players": [
+      {
+        "id": "eu-growlii",
+        "name": "Growlii"
+      },
+      {
+        "id": "eu-toxiic",
+        "name": "Toxiic"
+      },
+      {
+        "id": "eu-motion",
+        "name": "motion"
+      }
+    ],
+    "coach": {
+      "id": "eu-coach-oscillon",
+      "name": "Oscillon"
+    }
+  },
+  {
+    "id": "ogc-fc",
+    "name": "OGC FC",
+    "region": "EU",
+    "players": [
+      {
+        "id": "eu-zamberg",
+        "name": "Zamberg"
+      },
+      {
+        "id": "eu-flexx",
+        "name": "flexx"
+      },
+      {
+        "id": "eu-viktor",
+        "name": "Viktor"
+      },
+      {
+        "id": "eu-gylfen",
+        "name": "Gylfen"
+      }
+    ]
+  },
+  {
+    "id": "wlt-gaming",
+    "name": "WLT Gaming",
+    "region": "EU",
+    "players": [
+      {
+        "id": "eu-reeho",
+        "name": "reeho!"
+      },
+      {
+        "id": "eu-pukis",
+        "name": "pukis"
+      },
+      {
+        "id": "eu-prysm",
+        "name": "prysm!"
+      }
+    ],
+    "coach": {
+      "id": "eu-coach-majic",
+      "name": "majic"
+    }
+  },
+  {
+    "id": "rmh-ez",
+    "name": "RMH EZ",
+    "region": "EU",
+    "org": false,
+    "players": [
+      {
+        "id": "eu-mikeboy",
+        "name": "Mikeboy"
+      },
+      {
+        "id": "eu-hyderr",
+        "name": "Hyderr"
+      },
+      {
+        "id": "eu-rustez95",
+        "name": "rust ez95"
+      }
+    ]
+  },
+  {
+    "id": "frites-esports-club",
+    "name": "Frites Esports Club",
+    "region": "EU",
+    "players": [
+      {
+        "id": "eu-jweyts",
+        "name": "JWeyts"
+      },
+      {
+        "id": "eu-wozyen",
+        "name": "wozyen"
+      },
+      {
+        "id": "eu-kiroxsinho",
+        "name": "Kiroxsinho"
+      }
+    ]
+  },
+  {
+    "id": "fut-esports",
+    "name": "FUT Esports",
+    "region": "NA",
+    "players": [
+      {
+        "id": "na-cheese",
+        "name": "CHEESE."
+      },
+      {
+        "id": "na-justin",
+        "name": "justin."
+      },
+      {
+        "id": "na-lj",
+        "name": "Lj"
+      },
+      {
+        "id": "na-gear",
+        "name": "gear"
+      }
+    ],
+    "coach": {
+      "id": "na-coach-laf",
+      "name": "Laf"
+    }
+  },
+  {
+    "id": "geng-mobil1-racing",
+    "name": "Gen.G Mobil1 Racing",
+    "region": "NA",
+    "players": [
+      {
+        "id": "na-beastmode",
+        "name": "BeastMode"
+      },
+      {
+        "id": "na-chronic",
+        "name": "Chronic"
+      },
+      {
+        "id": "na-tawk",
+        "name": "Tawk"
+      }
+    ],
+    "coach": {
+      "id": "na-coach-apparentlyjack",
+      "name": "ApparentlyJack"
+    }
+  },
+  {
+    "id": "shopify-rebellion",
+    "name": "Shopify Rebellion",
+    "region": "NA",
+    "players": [
+      {
+        "id": "na-firstkiller",
+        "name": "Firstkiller"
+      },
+      {
+        "id": "na-atomic",
+        "name": "Atomic"
+      },
+      {
+        "id": "na-daniel",
+        "name": "Daniel"
+      }
+    ],
+    "coach": {
+      "id": "na-coach-satthew",
+      "name": "Satthew"
+    }
+  },
+  {
+    "id": "spacestation-gaming",
+    "name": "Spacestation Gaming",
+    "region": "NA",
+    "players": [
+      {
+        "id": "na-reveal",
+        "name": "reveal"
+      },
+      {
+        "id": "na-zach",
+        "name": "zach"
+      },
+      {
+        "id": "na-solar",
+        "name": "solar"
+      }
+    ],
+    "coach": {
+      "id": "na-coach-xpére",
+      "name": "Xpére"
+    }
+  },
+  {
+    "id": "nrg",
+    "name": "NRG",
+    "region": "NA",
+    "players": [
+      {
+        "id": "na-2piece",
+        "name": "2Piece"
+      },
+      {
+        "id": "na-frosty",
+        "name": "frosty"
+      },
+      {
+        "id": "na-wahvey",
+        "name": "Wahvey"
+      },
+      {
+        "id": "na-mizu",
+        "name": "Mizu"
+      }
+    ],
+    "coach": {
+      "id": "na-coach-adam_baguette",
+      "name": "adam_baguette"
+    }
+  },
+  {
+    "id": "m80",
+    "name": "M80",
+    "region": "NA",
+    "players": [
+      {
+        "id": "na-drufinho",
+        "name": "DRUFINHO"
+      },
+      {
+        "id": "na-joreuz",
+        "name": "Joreuz"
+      },
+      {
+        "id": "na-motta",
+        "name": "Motta"
+      }
+    ],
+    "coach": {
+      "id": "na-coach-nick",
+      "name": "Nick"
+    }
+  },
+  {
+    "id": "lsf",
+    "name": "lsf",
+    "region": "NA",
+    "org": false,
+    "players": [
+      {
+        "id": "na-aqua",
+        "name": "Aqua"
+      },
+      {
+        "id": "na-hazo",
+        "name": "hazo"
+      },
+      {
+        "id": "na-speed",
+        "name": "Speed"
+      }
+    ],
+    "coach": {
+      "id": "na-coach-ostyn",
+      "name": "ostyn"
+    }
+  },
+  {
+    "id": "wassup",
+    "name": "WASSUP",
+    "region": "NA",
+    "org": false,
+    "players": [
+      {
+        "id": "na-alxx",
+        "name": "Alxx"
+      },
+      {
+        "id": "na-scythe",
+        "name": "scythe"
+      },
+      {
+        "id": "na-xpurt",
+        "name": "xpurt"
+      }
+    ],
+    "coach": {
+      "id": "na-coach-axfood",
+      "name": "Axfood"
+    }
+  },
+  {
+    "id": "tubby-troubles",
+    "name": "Tubby Troubles",
+    "region": "NA",
+    "org": false,
+    "players": [
+      {
+        "id": "na-crispy",
+        "name": "Crispy"
+      },
+      {
+        "id": "na-fiv3up",
+        "name": "Fiv3Up"
+      },
+      {
+        "id": "na-rehzzy",
+        "name": "rehzzy"
+      }
+    ]
+  },
+  {
+    "id": "next2nu-esports",
+    "name": "Next2Nu Esports",
+    "region": "NA",
+    "players": [
+      {
+        "id": "na-evoh",
+        "name": "Evoh"
+      },
+      {
+        "id": "na-majicbear",
+        "name": "MaJicBear"
+      },
+      {
+        "id": "na-pndh",
+        "name": "PNDH"
+      }
+    ],
+    "coach": {
+      "id": "na-coach-rawgreg",
+      "name": "RawGreg"
+    }
+  },
+  {
+    "id": "1",
+    "name": "1",
+    "region": "NA",
+    "org": false,
+    "players": [
+      {
+        "id": "na-justuszzz",
+        "name": "justuszzz"
+      },
+      {
+        "id": "na-matt",
+        "name": "Matt"
+      },
+      {
+        "id": "na-royales",
+        "name": "Royales"
+      }
+    ],
+    "coach": {
+      "id": "na-coach-pxress",
+      "name": "pxress"
+    }
+  },
+  {
+    "id": "passion-fc",
+    "name": "Passion FC",
+    "region": "NA",
+    "players": [
+      {
+        "id": "na-life",
+        "name": "life"
+      },
+      {
+        "id": "na-mech",
+        "name": "Mech"
+      },
+      {
+        "id": "na-plexi",
+        "name": "plexi"
+      }
+    ],
+    "coach": {
+      "id": "na-coach-blau",
+      "name": "blau"
+    }
+  },
+  {
+    "id": "arancini",
+    "name": "arancini",
+    "region": "NA",
+    "org": false,
+    "players": [
+      {
+        "id": "na-dvo",
+        "name": "dvo"
+      },
+      {
+        "id": "na-sosa",
+        "name": "sosa"
+      },
+      {
+        "id": "na-tms",
+        "name": "tms"
+      }
+    ]
+  },
+  {
+    "id": "team-silenced",
+    "name": "Team Silenced",
+    "region": "NA",
+    "players": [
+      {
+        "id": "na-creamz",
+        "name": "Creamz"
+      },
+      {
+        "id": "na-pigeon",
+        "name": "pIGEON."
+      },
+      {
+        "id": "na-resonal",
+        "name": "resonal"
+      },
+      {
+        "id": "na-tide.",
+        "name": "tide."
+      }
+    ],
+    "coach": {
+      "id": "na-coach-tyzuko",
+      "name": "Tyzuko"
+    }
+  },
+  {
+    "id": "gulp",
+    "name": "Gulp",
+    "region": "NA",
+    "org": false,
+    "players": [
+      {
+        "id": "na-aris",
+        "name": "aris"
+      },
+      {
+        "id": "na-eris",
+        "name": "Eris"
+      },
+      {
+        "id": "na-impoh",
+        "name": "Impoh"
+      }
+    ]
+  },
+  {
+    "id": "lob",
+    "name": "LOB",
+    "region": "NA",
+    "org": false,
+    "players": [
+      {
+        "id": "na-ahduhm",
+        "name": "Ahduhm"
+      },
+      {
+        "id": "na-ivan",
+        "name": "ivan"
+      },
+      {
+        "id": "na-oath",
+        "name": "oath"
+      }
+    ]
+  },
+  {
+    "id": "team-falcons",
+    "name": "Team Falcons",
+    "region": "MENA",
+    "players": [
+      {
+        "id": "mena-rw9",
+        "name": "Rw9"
+      },
+      {
+        "id": "mena-kiileerrz",
+        "name": "Kiileerrz"
+      },
+      {
+        "id": "mena-dralii",
+        "name": "dralii"
+      }
+    ],
+    "coach": {
+      "id": "mena-coach-d7oom-24",
+      "name": "d7oom-24"
+    }
+  },
+  {
+    "id": "twisted-minds",
+    "name": "Twisted Minds",
+    "region": "MENA",
+    "players": [
+      {
+        "id": "mena-nwpo",
+        "name": "Nwpo"
+      },
+      {
+        "id": "mena-trk511",
+        "name": "trk511"
+      },
+      {
+        "id": "mena-ghaazi",
+        "name": "Ghaazi"
+      }
+    ],
+    "coach": {
+      "id": "mena-coach-creepy",
+      "name": "creepy"
+    }
+  },
+  {
+    "id": "not",
+    "name": "NOT",
+    "region": "MENA",
+    "org": false,
+    "players": [
+      {
+        "id": "mena-trook",
+        "name": "Trook"
+      },
+      {
+        "id": "mena-nush",
+        "name": "Nush"
+      },
+      {
+        "id": "mena-ops",
+        "name": "ops"
+      }
+    ]
+  },
+  {
+    "id": "5head",
+    "name": "5Head",
+    "region": "MENA",
+    "players": [
+      {
+        "id": "mena-abdullah",
+        "name": "Abdullah"
+      },
+      {
+        "id": "mena-drknown",
+        "name": "DrKnown"
+      },
+      {
+        "id": "mena-m7md",
+        "name": "M7md"
+      },
+      {
+        "id": "mena-hatem",
+        "name": "Hatem"
+      }
+    ],
+    "coach": {
+      "id": "mena-coach-zez0nix",
+      "name": "Zez0nix"
+    }
+  },
+  {
+    "id": "team-x",
+    "name": "Team X",
+    "region": "MENA",
+    "players": [
+      {
+        "id": "mena-suspect",
+        "name": "Suspect"
+      },
+      {
+        "id": "mena-t7lm",
+        "name": "T7LM"
+      },
+      {
+        "id": "mena-twiz",
+        "name": "Twiz"
+      }
+    ]
+  },
+  {
+    "id": "b3den-nsme",
+    "name": "b3den nsme",
+    "region": "MENA",
+    "org": false,
+    "players": [
+      {
+        "id": "mena-glowz",
+        "name": "Glowz"
+      },
+      {
+        "id": "mena-jsm",
+        "name": "JSM"
+      },
+      {
+        "id": "mena-m6r",
+        "name": "M6R"
+      }
+    ]
+  },
+  {
+    "id": "room-mate-london",
+    "name": "Room Mate London",
+    "region": "MENA",
+    "org": false,
+    "players": [
+      {
+        "id": "mena-hmod",
+        "name": "Hmod"
+      },
+      {
+        "id": "mena-isl6nii",
+        "name": "iSL6Nii"
+      },
+      {
+        "id": "mena-sqqp",
+        "name": "SQQP"
+      }
+    ]
+  },
+  {
+    "id": "shmn8a-mr7",
+    "name": "shmn8a mr7",
+    "region": "MENA",
+    "org": false,
+    "players": [
+      {
+        "id": "mena-b2sel",
+        "name": "B2seL"
+      },
+      {
+        "id": "mena-nadr",
+        "name": "Nadr"
+      },
+      {
+        "id": "mena-o0vvl",
+        "name": "o0vvl"
+      }
+    ],
+    "coach": {
+      "id": "mena-coach-venom",
+      "name": "Venom"
+    }
+  },
+  {
+    "id": "buried",
+    "name": "Buried",
+    "region": "MENA",
+    "org": false,
+    "players": [
+      {
+        "id": "mena-ztro",
+        "name": "ztro"
+      },
+      {
+        "id": "mena-v3ziz",
+        "name": "v3ziz."
+      },
+      {
+        "id": "mena-lynx17",
+        "name": "lynx17"
+      }
+    ]
+  },
+  {
+    "id": "the-white-horse",
+    "name": "The white horse",
+    "region": "MENA",
+    "org": false,
+    "players": [
+      {
+        "id": "mena-bang",
+        "name": "Bang"
+      },
+      {
+        "id": "mena-israkan",
+        "name": "isRakan"
+      },
+      {
+        "id": "mena-nmj",
+        "name": "nmj"
+      }
+    ]
+  },
+  {
+    "id": "thefirst",
+    "name": "TheFirst",
+    "region": "MENA",
+    "players": [
+      {
+        "id": "mena-fahad506",
+        "name": "Fahad506"
+      },
+      {
+        "id": "mena-nory",
+        "name": "Nory"
+      },
+      {
+        "id": "mena-snixy",
+        "name": "Snixy"
+      }
+    ]
+  },
+  {
+    "id": "we-don-t-know",
+    "name": "We don't know",
+    "region": "MENA",
+    "org": false,
+    "players": [
+      {
+        "id": "mena-z4",
+        "name": "z4"
+      },
+      {
+        "id": "mena-nawaf",
+        "name": "Nawaf."
+      },
+      {
+        "id": "mena-ghost",
+        "name": "ghost."
+      },
+      {
+        "id": "mena-qzdark",
+        "name": "qzDARK"
+      }
+    ]
+  },
+  {
+    "id": "1v1",
+    "name": "1v1",
+    "region": "MENA",
+    "org": false,
+    "players": [
+      {
+        "id": "mena-willie",
+        "name": "Willie"
+      },
+      {
+        "id": "mena-vfbi",
+        "name": "vFbi"
+      },
+      {
+        "id": "mena-shadi",
+        "name": "shadi"
+      }
+    ],
+    "coach": {
+      "id": "mena-coach-kairos",
+      "name": "Kairos"
+    }
+  },
+  {
+    "id": "nihil",
+    "name": "Nihil",
+    "region": "MENA",
+    "org": false,
+    "players": [
+      {
+        "id": "mena-fsol",
+        "name": "Fsol"
+      },
+      {
+        "id": "mena-prodz",
+        "name": "Prodz."
+      },
+      {
+        "id": "mena-zeeyad",
+        "name": "zeeyad"
+      }
+    ]
+  },
+  {
+    "id": "vorpal-sword",
+    "name": "Vorpal Sword",
+    "region": "MENA",
+    "org": false,
+    "players": [
+      {
+        "id": "mena-nym0",
+        "name": "Nym0"
+      },
+      {
+        "id": "mena-raed",
+        "name": "Raed"
+      },
+      {
+        "id": "mena-doffy",
+        "name": "doffy"
+      }
+    ]
+  },
+  {
+    "id": "yarb-100-8drat-w-algnh",
+    "name": "yarb 100 8drat w algnh",
+    "region": "MENA",
+    "org": false,
+    "players": [
+      {
+        "id": "mena-ronsy",
+        "name": "Ronsy"
+      },
+      {
+        "id": "mena-swizx",
+        "name": "Swizx"
+      },
+      {
+        "id": "mena-rxa",
+        "name": "Rxa"
+      }
+    ]
+  },
+  {
+    "id": "furia",
+    "name": "FURIA",
+    "region": "SAM",
+    "players": [
+      {
+        "id": "sam-yanxnz",
+        "name": "yANXNZ"
+      },
+      {
+        "id": "sam-swiftt",
+        "name": "swiftt."
+      },
+      {
+        "id": "sam-kv1",
+        "name": "kv1"
+      }
+    ],
+    "coach": {
+      "id": "sam-coach-brunovisqui",
+      "name": "brunovisqui"
+    }
+  },
+  {
+    "id": "faze-clan",
+    "name": "FaZe Clan",
+    "region": "SAM",
+    "players": [
+      {
+        "id": "sam-bemmz",
+        "name": "Bemmz"
+      },
+      {
+        "id": "sam-crn",
+        "name": "crn"
+      },
+      {
+        "id": "sam-lostt",
+        "name": "Lostt."
+      }
+    ],
+    "coach": {
+      "id": "sam-coach-michi",
+      "name": "Michi"
+    }
+  },
+  {
+    "id": "pcs-stride",
+    "name": "PCS Stride",
+    "region": "SAM",
+    "players": [
+      {
+        "id": "sam-droppz",
+        "name": "droppz"
+      },
+      {
+        "id": "sam-suco",
+        "name": "suco"
+      },
+      {
+        "id": "sam-wisty",
+        "name": "wisty"
+      }
+    ],
+    "coach": {
+      "id": "sam-coach-stl",
+      "name": "STL"
+    }
+  },
+  {
+    "id": "mibr",
+    "name": "MIBR",
+    "region": "SAM",
+    "players": [
+      {
+        "id": "sam-reysbull",
+        "name": "Reysbull"
+      },
+      {
+        "id": "sam-aztr",
+        "name": "Aztrø"
+      },
+      {
+        "id": "sam-sad",
+        "name": "sad"
+      }
+    ],
+    "coach": {
+      "id": "sam-coach-pekitas",
+      "name": "pekitas"
+    }
+  },
+  {
+    "id": "true-neutral",
+    "name": "True Neutral",
+    "region": "SAM",
+    "players": [
+      {
+        "id": "sam-kevinacho",
+        "name": "Kevinacho"
+      },
+      {
+        "id": "sam-rmn",
+        "name": "Rmn"
+      },
+      {
+        "id": "sam-kns",
+        "name": "KnS"
+      }
+    ]
+  },
+  {
+    "id": "t18-esports",
+    "name": "T18 Esports",
+    "region": "SAM",
+    "players": [
+      {
+        "id": "sam-misery",
+        "name": "misery"
+      },
+      {
+        "id": "sam-umbroken",
+        "name": "UmBroken"
+      },
+      {
+        "id": "sam-viitin",
+        "name": "ViitiN"
+      }
+    ]
+  },
+  {
+    "id": "bs-competition",
+    "name": "BS+COMPETITION",
+    "region": "SAM",
+    "players": [
+      {
+        "id": "sam-pan",
+        "name": "pan"
+      },
+      {
+        "id": "sam-leodkn",
+        "name": "LeoDkn"
+      },
+      {
+        "id": "sam-klaus",
+        "name": "klaus"
+      }
+    ],
+    "coach": {
+      "id": "sam-coach-kaoshi",
+      "name": "Kaoshi"
+    }
+  },
+  {
+    "id": "parmiticos",
+    "name": "parmiticos",
+    "region": "SAM",
+    "org": false,
+    "players": [
+      {
+        "id": "sam-del1very",
+        "name": "del1very."
+      },
+      {
+        "id": "sam-caard",
+        "name": "caard"
+      },
+      {
+        "id": "sam-snipjz",
+        "name": "snipjz."
+      }
+    ]
+  },
+  {
+    "id": "dreamstation",
+    "name": "Dreamstation",
+    "region": "SAM",
+    "players": [
+      {
+        "id": "sam-flare",
+        "name": "flare"
+      },
+      {
+        "id": "sam-aguz",
+        "name": "aguz"
+      },
+      {
+        "id": "sam-thunder",
+        "name": "thunder"
+      }
+    ],
+    "coach": {
+      "id": "sam-coach-oxonomy",
+      "name": "Oxonomy"
+    }
+  },
+  {
+    "id": "exodreams",
+    "name": "ExOdreams",
+    "region": "SAM",
+    "players": [
+      {
+        "id": "sam-nachosky",
+        "name": "nachosky"
+      },
+      {
+        "id": "sam-tyzai",
+        "name": "Tyzai"
+      },
+      {
+        "id": "sam-edu",
+        "name": "edu"
+      }
+    ]
+  },
+  {
+    "id": "finishers-esports",
+    "name": "Finishers Esports",
+    "region": "SAM",
+    "players": [
+      {
+        "id": "sam-pj",
+        "name": "PJ"
+      },
+      {
+        "id": "sam-davitrox",
+        "name": "Davitrox"
+      },
+      {
+        "id": "sam-reisplasma",
+        "name": "Reisplasma"
+      }
+    ]
+  },
+  {
+    "id": "pobres-team",
+    "name": "pobres team",
+    "region": "SAM",
+    "org": false,
+    "players": [
+      {
+        "id": "sam-twistt",
+        "name": "twistt"
+      },
+      {
+        "id": "sam-pl",
+        "name": "pl"
+      },
+      {
+        "id": "sam-dreankz",
+        "name": "dreankz"
+      }
+    ]
+  },
+  {
+    "id": "arrogantchi",
+    "name": "Arrogantchi",
+    "region": "SAM",
+    "org": false,
+    "players": [
+      {
+        "id": "sam-courtz",
+        "name": "courtz"
+      },
+      {
+        "id": "sam-maathzudo",
+        "name": "Maathzudo"
+      },
+      {
+        "id": "sam-nahuz",
+        "name": "nahuz"
+      }
+    ],
+    "coach": {
+      "id": "sam-coach-mara",
+      "name": "Mara"
+    }
+  },
+  {
+    "id": "atypical",
+    "name": "Atypical",
+    "region": "SAM",
+    "players": [
+      {
+        "id": "sam-lunnz",
+        "name": "lunnz"
+      },
+      {
+        "id": "sam-nikko",
+        "name": "nikko"
+      },
+      {
+        "id": "sam-reaper",
+        "name": "Reaper"
+      }
+    ]
+  },
+  {
+    "id": "dynasty",
+    "name": "Dynasty",
+    "region": "SAM",
+    "org": false,
+    "players": [
+      {
+        "id": "sam-ferraz",
+        "name": "Ferraz"
+      },
+      {
+        "id": "sam-zeeph",
+        "name": "zeeph"
+      },
+      {
+        "id": "sam-iguinn",
+        "name": "Iguinn"
+      }
+    ]
+  },
+  {
+    "id": "totem",
+    "name": "Totem",
+    "region": "SAM",
+    "org": false,
+    "players": [
+      {
+        "id": "sam-zago",
+        "name": "Zago"
+      },
+      {
+        "id": "sam-red",
+        "name": "red"
+      },
+      {
+        "id": "sam-sneak",
+        "name": "sneak"
+      }
+    ]
+  },
+  {
+    "id": "pwr",
+    "name": "PWR",
+    "region": "OCE",
+    "players": [
+      {
+        "id": "oce-fiberr",
+        "name": "Fibérr"
+      },
+      {
+        "id": "oce-gus",
+        "name": "gus"
+      },
+      {
+        "id": "oce-fever",
+        "name": "Fever"
+      }
+    ],
+    "coach": {
+      "id": "oce-coach-kin99",
+      "name": "KIN99"
+    }
+  },
+  {
+    "id": "wildcard",
+    "name": "Wildcard",
+    "region": "OCE",
+    "players": [
+      {
+        "id": "oce-bananahead",
+        "name": "bananahead"
+      },
+      {
+        "id": "oce-caleb",
+        "name": "Caleb"
+      },
+      {
+        "id": "oce-hntr",
+        "name": "hntr"
+      }
+    ],
+    "coach": {
+      "id": "oce-coach-jknaps",
+      "name": "JKnaps"
+    }
+  },
+  {
+    "id": "canterbury-bankstown-bulldogs",
+    "name": "Canterbury-Bankstown Bulldogs",
+    "region": "OCE",
+    "players": [
+      {
+        "id": "oce-kaka",
+        "name": "kaka"
+      },
+      {
+        "id": "oce-torsos",
+        "name": "Torsos"
+      },
+      {
+        "id": "oce-superlachie",
+        "name": "Superlachie"
+      }
+    ],
+    "coach": {
+      "id": "oce-coach-dx7",
+      "name": "dx7"
+    }
+  },
+  {
+    "id": "nokar-esports",
+    "name": "NOKAR Esports",
+    "region": "OCE",
+    "players": [
+      {
+        "id": "oce-elliott",
+        "name": "elliott"
+      },
+      {
+        "id": "oce-prompt",
+        "name": "Prompt"
+      },
+      {
+        "id": "oce-hawk",
+        "name": "Hawk"
+      }
+    ]
+  },
+  {
+    "id": "nerve",
+    "name": "nerve",
+    "region": "OCE",
+    "org": false,
+    "players": [
+      {
+        "id": "oce-laxin",
+        "name": "Laxin"
+      },
+      {
+        "id": "oce-nerve",
+        "name": "nerve"
+      },
+      {
+        "id": "oce-kekkles",
+        "name": "Kekkles"
+      },
+      {
+        "id": "oce-evohpaniniwine",
+        "name": "evohpaniniwine"
+      }
+    ]
+  },
+  {
+    "id": "take-flyte",
+    "name": "Take Flyte",
+    "region": "OCE",
+    "org": false,
+    "players": [
+      {
+        "id": "oce-amphis",
+        "name": "Amphis"
+      },
+      {
+        "id": "oce-fades",
+        "name": "Fades"
+      },
+      {
+        "id": "oce-scrub",
+        "name": "Scrub"
+      }
+    ]
+  },
+  {
+    "id": "heartless-esports",
+    "name": "Heartless Esports",
+    "region": "OCE",
+    "players": [
+      {
+        "id": "oce-bigrooster",
+        "name": "Bigrooster"
+      },
+      {
+        "id": "oce-chub",
+        "name": "Chub"
+      },
+      {
+        "id": "oce-matthew",
+        "name": "Matthew."
+      },
+      {
+        "id": "oce-rals",
+        "name": "RALS"
+      }
+    ],
+    "coach": {
+      "id": "oce-coach-flukesyy",
+      "name": "Flukesyy"
+    }
+  },
+  {
+    "id": "team-abyssal",
+    "name": "Team Abyssal",
+    "region": "OCE",
+    "org": false,
+    "players": [
+      {
+        "id": "oce-lunr",
+        "name": "lunr"
+      },
+      {
+        "id": "oce-skworchi",
+        "name": "Skworchi"
+      },
+      {
+        "id": "oce-zombiefreak",
+        "name": "zombiefreak"
+      },
+      {
+        "id": "oce-nest",
+        "name": "Nest"
+      }
+    ]
+  },
+  {
+    "id": "club-sandwich",
+    "name": "Club Sandwich",
+    "region": "OCE",
+    "org": false,
+    "players": [
+      {
+        "id": "oce-lux",
+        "name": "Lux"
+      },
+      {
+        "id": "oce-remik",
+        "name": "RemiK"
+      },
+      {
+        "id": "oce-frenchie",
+        "name": "Frenchie"
+      }
+    ]
+  },
+  {
+    "id": "daddies",
+    "name": "daddies",
+    "region": "OCE",
+    "org": false,
+    "players": [
+      {
+        "id": "oce-zayd",
+        "name": "zayd"
+      },
+      {
+        "id": "oce-misty",
+        "name": "Misty"
+      },
+      {
+        "id": "oce-cobbo",
+        "name": "Cobbo"
+      }
+    ]
+  },
+  {
+    "id": "bgns",
+    "name": "BGNS",
+    "region": "OCE",
+    "org": false,
+    "players": [
+      {
+        "id": "oce-shu",
+        "name": "Shu"
+      },
+      {
+        "id": "oce-creed",
+        "name": "Creed"
+      },
+      {
+        "id": "oce-vult",
+        "name": "Vult"
+      }
+    ]
+  },
+  {
+    "id": "the-beasts-from-beyond",
+    "name": "The Beasts From Beyond",
+    "region": "OCE",
+    "org": false,
+    "players": [
+      {
+        "id": "oce-applesonanxiety",
+        "name": "Apples_on_Anxiety"
+      },
+      {
+        "id": "oce-wolftic",
+        "name": "Wolftic"
+      },
+      {
+        "id": "oce-exfusionz2",
+        "name": "Exfusionz_2"
+      }
+    ]
+  },
+  {
+    "id": "last-dance",
+    "name": "Last Dance",
+    "region": "OCE",
+    "org": false,
+    "players": [
+      {
+        "id": "oce-levcn",
+        "name": "levcn"
+      },
+      {
+        "id": "oce-vis",
+        "name": "Vis"
+      },
+      {
+        "id": "oce-hypersonic07",
+        "name": "HyperSonic07"
+      }
+    ]
+  },
+  {
+    "id": "you-not-a-champ-you-a-clown",
+    "name": "you not a champ. you a clown.",
+    "region": "OCE",
+    "org": false,
+    "players": [
+      {
+        "id": "oce-duggy",
+        "name": "Duggy"
+      },
+      {
+        "id": "oce-mock",
+        "name": "mock"
+      },
+      {
+        "id": "oce-shorez",
+        "name": "Shorez"
+      }
+    ]
+  },
+  {
+    "id": "schmelph",
+    "name": "Schmelph",
+    "region": "OCE",
+    "org": false,
+    "players": [
+      {
+        "id": "oce-kuipier",
+        "name": "Kuipier"
+      },
+      {
+        "id": "oce-morse",
+        "name": "Morse"
+      },
+      {
+        "id": "oce-nachi",
+        "name": "nachi"
+      }
+    ]
+  },
+  {
+    "id": "nozzy",
+    "name": "nozzy",
+    "region": "OCE",
+    "org": false,
+    "players": [
+      {
+        "id": "oce-euxsy",
+        "name": "euxsy"
+      },
+      {
+        "id": "oce-inspire",
+        "name": "Inspire"
+      },
+      {
+        "id": "oce-werthy",
+        "name": "Werthy"
+      }
+    ]
+  },
+  {
+    "id": "wolves-esports",
+    "name": "Wolves Esports",
+    "region": "APAC",
+    "players": [
+      {
+        "id": "apac-kevin",
+        "name": "Kevin"
+      },
+      {
+        "id": "apac-sphinx",
+        "name": "Sphinx"
+      },
+      {
+        "id": "apac-catalysm",
+        "name": "Catalysm"
+      }
+    ],
+    "coach": {
+      "id": "apac-coach-trill.",
+      "name": "trill."
+    }
+  },
+  {
+    "id": "kinotrope-gaming",
+    "name": "KINOTROPE gaming",
+    "region": "APAC",
+    "players": [
+      {
+        "id": "apac-furlashh",
+        "name": "furlashh"
+      },
+      {
+        "id": "apac-kash",
+        "name": "Kash"
+      },
+      {
+        "id": "apac-maxeew",
+        "name": "Maxeew"
+      }
+    ]
+  },
+  {
+    "id": "nagatomo-ninjas",
+    "name": "Nagatomo Ninjas",
+    "region": "APAC",
+    "org": false,
+    "players": [
+      {
+        "id": "apac-jb0x",
+        "name": "jB0X"
+      },
+      {
+        "id": "apac-kaizen",
+        "name": "Kaizen"
+      },
+      {
+        "id": "apac-kroado",
+        "name": "kroado"
+      }
+    ]
+  },
+  {
+    "id": "3cats",
+    "name": "3CATS",
+    "region": "APAC",
+    "org": false,
+    "players": [
+      {
+        "id": "apac-nai",
+        "name": "nai"
+      },
+      {
+        "id": "apac-risk",
+        "name": "risk"
+      },
+      {
+        "id": "apac-valid",
+        "name": "valid"
+      },
+      {
+        "id": "apac-peachyy",
+        "name": "peachyy."
+      }
+    ]
+  },
+  {
+    "id": "god-speed",
+    "name": "God Speed",
+    "region": "APAC",
+    "org": false,
+    "players": [
+      {
+        "id": "apac-eco",
+        "name": "eco"
+      },
+      {
+        "id": "apac-dansku",
+        "name": "Dansku"
+      },
+      {
+        "id": "apac-rigorous",
+        "name": "Rigorous"
+      }
+    ]
+  },
+  {
+    "id": "jungle-juicers",
+    "name": "Jungle Juicers",
+    "region": "APAC",
+    "org": false,
+    "players": [
+      {
+        "id": "apac-lunatic",
+        "name": "Lunatic."
+      },
+      {
+        "id": "apac-mohanned",
+        "name": "Mohanned"
+      },
+      {
+        "id": "apac-tossis",
+        "name": "Tossis"
+      }
+    ]
+  },
+  {
+    "id": "nimmt55",
+    "name": "Nimmt55",
+    "region": "APAC",
+    "players": [
+      {
+        "id": "apac-burn",
+        "name": "Burn"
+      },
+      {
+        "id": "apac-mikan",
+        "name": "mikan"
+      },
+      {
+        "id": "apac-katarinabluu",
+        "name": "katarinabluu"
+      },
+      {
+        "id": "apac-maru.",
+        "name": "Maru."
+      }
+    ]
+  },
+  {
+    "id": "rhhs",
+    "name": "RHHS",
+    "region": "APAC",
+    "org": false,
+    "players": [
+      {
+        "id": "apac-hadiryas",
+        "name": "hadiryas"
+      },
+      {
+        "id": "apac-hxll0",
+        "name": "hxll0."
+      },
+      {
+        "id": "apac-ripoopi",
+        "name": "ripoopi"
+      }
+    ]
+  },
+  {
+    "id": "bearclaw-gaming",
+    "name": "BearClaw Gaming",
+    "region": "APAC",
+    "players": [
+      {
+        "id": "apac-karvin",
+        "name": "Karvin"
+      },
+      {
+        "id": "apac-rqfts",
+        "name": "rqfts"
+      },
+      {
+        "id": "apac-madhin",
+        "name": "Madhin"
+      }
+    ]
+  },
+  {
+    "id": "inarizaki",
+    "name": "INARIZAKI",
+    "region": "APAC",
+    "org": false,
+    "players": [
+      {
+        "id": "apac-easy",
+        "name": "easy"
+      },
+      {
+        "id": "apac-misty",
+        "name": "Misty"
+      },
+      {
+        "id": "apac-kenny",
+        "name": "KENNY"
+      }
+    ]
+  },
+  {
+    "id": "sigmawolfgang",
+    "name": "Sigmawolfgang",
+    "region": "APAC",
+    "org": false,
+    "players": [
+      {
+        "id": "apac-hashir",
+        "name": "Hashir"
+      },
+      {
+        "id": "apac-omexy",
+        "name": "Omexy"
+      },
+      {
+        "id": "apac-bluey",
+        "name": "B l u e y"
+      },
+      {
+        "id": "apac-dragonrts_",
+        "name": "DragonRTS_"
+      }
+    ]
+  },
+  {
+    "id": "uhuh",
+    "name": "UHUH",
+    "region": "APAC",
+    "org": false,
+    "players": [
+      {
+        "id": "apac-bunnydummy",
+        "name": "BunnyDummy"
+      },
+      {
+        "id": "apac-squigly",
+        "name": "Squigly"
+      },
+      {
+        "id": "apac-hireo",
+        "name": "Hireo"
+      }
+    ]
+  },
+  {
+    "id": "eighty-six",
+    "name": "eighty-six",
+    "region": "APAC",
+    "org": false,
+    "players": [
+      {
+        "id": "apac-hallow",
+        "name": "hallow"
+      },
+      {
+        "id": "apac-glass",
+        "name": "Glass"
+      },
+      {
+        "id": "apac-oatmealgobbler81",
+        "name": "oatmealgobbler81"
+      }
+    ],
+    "coach": {
+      "id": "apac-coach-slk",
+      "name": "SLK"
+    }
+  },
+  {
+    "id": "the-3-chuds",
+    "name": "THE 3 CHUDS",
+    "region": "APAC",
+    "org": false,
+    "players": [
+      {
+        "id": "apac-kylo",
+        "name": "Kylo"
+      },
+      {
+        "id": "apac-tank",
+        "name": "Tank"
+      },
+      {
+        "id": "apac-paraapelka",
+        "name": "paraapelka"
+      }
+    ]
+  },
+  {
+    "id": "bigger-dawgs",
+    "name": "Bigger Dawgs",
+    "region": "APAC",
+    "org": false,
+    "players": [
+      {
+        "id": "apac-tinny",
+        "name": "Tinny"
+      },
+      {
+        "id": "apac-riyal",
+        "name": "Riyal"
+      },
+      {
+        "id": "apac-stormm",
+        "name": "StormM"
+      }
+    ]
+  },
+  {
+    "id": "gracesblaze",
+    "name": "GracesBlaze",
+    "region": "APAC",
+    "org": false,
+    "players": [
+      {
+        "id": "apac-hiroki",
+        "name": "Hiroki"
+      },
+      {
+        "id": "apac-medousa",
+        "name": "Medoūsa"
+      },
+      {
+        "id": "apac-yuuyu1173",
+        "name": "yuuyu1173"
+      }
+    ],
+    "coach": {
+      "id": "apac-coach-cery",
+      "name": "Cery"
+    }
+  },
+  {
+    "id": "pioneers",
+    "name": "Pioneers",
+    "region": "SSA",
+    "players": [
+      {
+        "id": "ssa-sweaty",
+        "name": "Sweaty"
+      },
+      {
+        "id": "ssa-gunz",
+        "name": "gunz"
+      },
+      {
+        "id": "ssa-tehqoz",
+        "name": "tehqoz"
+      }
+    ],
+    "coach": {
+      "id": "ssa-coach-noxes",
+      "name": "Noxes"
+    }
+  },
+  {
+    "id": "five-fears",
+    "name": "Five Fears",
+    "region": "SSA",
+    "players": [
+      {
+        "id": "ssa-snowyy",
+        "name": "Snowyy"
+      },
+      {
+        "id": "ssa-2die4",
+        "name": "2Die4"
+      },
+      {
+        "id": "ssa-luiisp",
+        "name": "LuiisP"
+      }
+    ],
+    "coach": {
+      "id": "ssa-coach-cpzebra",
+      "name": "cpZebra"
+    }
+  },
+  {
+    "id": "btf-esports",
+    "name": "BTF Esports",
+    "region": "SSA",
+    "players": [
+      {
+        "id": "ssa-jeff",
+        "name": "Jeff"
+      },
+      {
+        "id": "ssa-ravi",
+        "name": "Ravi"
+      },
+      {
+        "id": "ssa-teschow",
+        "name": "Teschow"
+      }
+    ],
+    "coach": {
+      "id": "ssa-coach-slayer",
+      "name": "SlaYeR"
+    }
+  },
+  {
+    "id": "rounds",
+    "name": "ROUNDS",
+    "region": "SSA",
+    "org": false,
+    "players": [
+      {
+        "id": "ssa-renshiro",
+        "name": "Renshiro"
+      },
+      {
+        "id": "ssa-onizumaa",
+        "name": "onizumaa"
+      },
+      {
+        "id": "ssa-marssyy",
+        "name": "marssyy"
+      }
+    ]
+  },
+  {
+    "id": "scr-esports",
+    "name": "SCR Esports",
+    "region": "SSA",
+    "players": [
+      {
+        "id": "ssa-galaxy",
+        "name": "Galaxy"
+      },
+      {
+        "id": "ssa-tweex",
+        "name": "tweex"
+      },
+      {
+        "id": "ssa-carca",
+        "name": "carca"
+      }
+    ]
+  },
+  {
+    "id": "the-punishers",
+    "name": "The Punishers",
+    "region": "SSA",
+    "org": false,
+    "players": [
+      {
+        "id": "ssa-goldninja",
+        "name": "GoldNiNja"
+      },
+      {
+        "id": "ssa-shadow",
+        "name": "Shadow"
+      },
+      {
+        "id": "ssa-marmoan",
+        "name": "Marmoan"
+      }
+    ]
+  },
+  {
+    "id": "white-rabbit-gaming",
+    "name": "White Rabbit Gaming",
+    "region": "SSA",
+    "players": [
+      {
+        "id": "ssa-weecasper",
+        "name": "Wee_Casper"
+      },
+      {
+        "id": "ssa-appelsous",
+        "name": "Appelsous"
+      },
+      {
+        "id": "ssa-mass",
+        "name": "Mass"
+      },
+      {
+        "id": "ssa-apocalytix",
+        "name": "Apocalytix"
+      }
+    ]
+  },
+  {
+    "id": "synthesis",
+    "name": "Synthesis",
+    "region": "SSA",
+    "org": false,
+    "players": [
+      {
+        "id": "ssa-dapz",
+        "name": "Dapz"
+      },
+      {
+        "id": "ssa-declan",
+        "name": "Declan"
+      },
+      {
+        "id": "ssa-meshinn",
+        "name": "meshinn"
+      }
+    ]
+  },
+  {
+    "id": "marine-region",
+    "name": "Marine Region",
+    "region": "SSA",
+    "org": false,
+    "players": [
+      {
+        "id": "ssa-pingu",
+        "name": "PinGu"
+      },
+      {
+        "id": "ssa-eliakimza",
+        "name": "EliakimZA"
+      },
+      {
+        "id": "ssa-ram",
+        "name": "Ram"
+      }
+    ]
+  },
+  {
+    "id": "7x7",
+    "name": "7x7",
+    "region": "SSA",
+    "org": false,
+    "players": [
+      {
+        "id": "ssa-strutic",
+        "name": "Strutic"
+      },
+      {
+        "id": "ssa-trstn",
+        "name": "Trstn"
+      },
+      {
+        "id": "ssa-twnzr",
+        "name": "twnzr"
+      }
+    ]
+  },
+  {
+    "id": "team-hsk",
+    "name": "Team HSK",
+    "region": "SSA",
+    "players": [
+      {
+        "id": "ssa-anyeelo",
+        "name": "Anyeelo."
+      },
+      {
+        "id": "ssa-duklaz",
+        "name": "Duklaz"
+      },
+      {
+        "id": "ssa-bigfoot",
+        "name": "BigFoot"
+      }
+    ]
+  },
+  {
+    "id": "la-masia",
+    "name": "La Masia",
+    "region": "SSA",
+    "org": false,
+    "players": [
+      {
+        "id": "ssa-dreazy",
+        "name": "Dreazy"
+      },
+      {
+        "id": "ssa-mnotho",
+        "name": "Mnotho."
+      },
+      {
+        "id": "ssa-sullyxnz",
+        "name": "Sullyxnz"
+      }
+    ]
+  },
+  {
+    "id": "midwest-mafia",
+    "name": "Midwest Mafia",
+    "region": "SSA",
+    "org": false,
+    "players": [
+      {
+        "id": "ssa-jeromemoment",
+        "name": "JeromeMoment"
+      },
+      {
+        "id": "ssa-waarheid",
+        "name": "Waarheid."
+      },
+      {
+        "id": "ssa-peanuts",
+        "name": "Peanuts"
+      }
+    ],
+    "coach": {
+      "id": "ssa-coach-inertia",
+      "name": "Inertia"
+    }
+  },
+  {
+    "id": "looking-for-organization",
+    "name": "Looking for Organization",
+    "region": "SSA",
+    "org": false,
+    "players": [
+      {
+        "id": "ssa-werty",
+        "name": "Werty ^^"
+      },
+      {
+        "id": "ssa-chancla",
+        "name": "Chancla"
+      },
+      {
+        "id": "ssa-zany",
+        "name": "Zany"
+      }
+    ]
+  },
+  {
+    "id": "unity",
+    "name": "Unity",
+    "region": "SSA",
+    "org": false,
+    "players": [
+      {
+        "id": "ssa-friction",
+        "name": "Friction"
+      },
+      {
+        "id": "ssa-schalkg",
+        "name": "SchalkG"
+      },
+      {
+        "id": "ssa-lackstar",
+        "name": "Lackstar"
+      }
+    ],
+    "coach": {
+      "id": "ssa-coach-drew",
+      "name": "Drew"
+    }
+  },
+  {
+    "id": "rising-esports",
+    "name": "Rising Esports",
+    "region": "SSA",
+    "players": [
+      {
+        "id": "ssa-wiiilooo",
+        "name": "Wiiilooo"
+      },
+      {
+        "id": "ssa-halouest",
+        "name": "halouest"
+      },
+      {
+        "id": "ssa-egle",
+        "name": "egle"
+      }
+    ],
+    "coach": {
+      "id": "ssa-coach-leoxyyyy",
+      "name": "Leoxyyyy"
+    }
+  }
 ]
