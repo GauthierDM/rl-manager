@@ -1,0 +1,79 @@
+/* Fenêtre des événements de club (ui/clubEventModal.js) : carte « breaking news » façon jeu vidéo.
+   Couleur selon le ton : good (vert boost), bad (rouge), neutral (bleu), new (or, nouvelle structure). */
+.event-dialog {
+  --tone: var(--color-accent); --tone-wash: var(--color-accent-wash);
+  width: min(440px, calc(100vw - 32px)); padding: 0; border: 0; background: transparent; color: var(--color-ink); overflow: visible;
+}
+.event-dialog[data-tone="bad"] { --tone: var(--color-error); --tone-wash: var(--color-error-wash); }
+.event-dialog[data-tone="neutral"] { --tone: oklch(74% 0.110 245); --tone-wash: oklch(27% 0.060 250); }
+.event-dialog[data-tone="new"] { --tone: oklch(84% 0.150 85); --tone-wash: oklch(29% 0.065 80); }
+.event-dialog::backdrop { background: rgb(5 9 18 / 0.8); animation: event-fade var(--dur-long) var(--ease-out); }
+
+.event-card {
+  position: relative; overflow: hidden; display: grid; justify-items: center; text-align: center;
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule-2); border-top: 4px solid var(--tone); border-radius: 0;
+  background: linear-gradient(180deg, var(--tone-wash), var(--color-paper) 55%);
+  animation: event-in 520ms var(--ease-out) both;
+}
+.event-dialog[data-tone="bad"] .event-card { animation: event-in 520ms var(--ease-out) both, event-shake 420ms 480ms var(--ease-in-out); }
+
+/* Rayons qui tournent lentement derrière l'icône. */
+.event-burst {
+  position: absolute; top: -140px; left: 50%; width: 360px; height: 360px; margin-left: -180px; pointer-events: none; opacity: 0.22;
+  background: repeating-conic-gradient(from 0deg, var(--tone) 0deg 7deg, transparent 7deg 24deg);
+  mask-image: radial-gradient(circle, #000 15%, transparent 62%);
+  animation: event-spin 18s linear infinite;
+}
+.tone-bad .event-burst { opacity: 0.12; animation: none; }
+
+.event-tag { position: relative; display: flex; justify-content: space-between; align-items: center; width: 100%; margin: 0 0 var(--space-sm); }
+.event-tag span:first-child {
+  padding: 2px var(--space-xs); background: var(--tone); color: var(--color-accent-ink);
+  font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-xs); letter-spacing: 0.06em; text-transform: uppercase;
+}
+.event-count { font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); }
+
+.event-icon {
+  position: relative; display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: var(--space-sm);
+  border-radius: 50%; border: 2px solid var(--tone); background: var(--color-paper-2); color: var(--tone);
+  box-shadow: 0 0 0 6px color-mix(in oklch, var(--tone) 18%, transparent), 0 0 32px color-mix(in oklch, var(--tone) 45%, transparent);
+  animation: event-pop 620ms 140ms var(--ease-out) both;
+}
+.event-icon svg { width: 44px; height: 44px; }
+
+/* Étincelles qui jaillissent autour de l'icône (bonnes nouvelles et nouvelles structures). */
+.event-sparks { position: absolute; inset: 0; pointer-events: none; }
+.event-sparks i {
+  position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--tone); opacity: 0;
+  animation: event-spark 900ms 420ms var(--ease-out) both;
+}
+.event-sparks i:nth-child(1) { --a: 0deg; } .event-sparks i:nth-child(2) { --a: 45deg; } .event-sparks i:nth-child(3) { --a: 90deg; }
+.event-sparks i:nth-child(4) { --a: 135deg; } .event-sparks i:nth-child(5) { --a: 180deg; } .event-sparks i:nth-child(6) { --a: 225deg; }
+.event-sparks i:nth-child(7) { --a: 270deg; } .event-sparks i:nth-child(8) { --a: 315deg; }
+
+.event-kicker { position: relative; margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
+.event-title {
+  position: relative; margin: var(--space-2xs) 0 var(--space-sm); color: var(--tone);
+  font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-display); line-height: 1; text-transform: uppercase; letter-spacing: var(--tracking-display);
+  animation: event-title 560ms 260ms var(--ease-out) both;
+}
+.event-text { position: relative; margin: 0; max-width: 36ch; color: var(--color-ink-2); line-height: 1.5; }
+.event-rest { position: relative; margin: var(--space-sm) 0 0; color: var(--color-muted); font-size: var(--text-sm); }
+.event-actions { position: relative; display: flex; justify-content: center; gap: var(--space-sm); width: 100%; margin-top: var(--space-lg); }
+.event-actions button { min-width: 9rem; }
+
+@keyframes event-fade { from { opacity: 0; } }
+@keyframes event-in { from { opacity: 0; transform: translateY(28px) scale(0.92); } }
+@keyframes event-pop { 0% { opacity: 0; transform: scale(0.3) rotate(-25deg); } 70% { transform: scale(1.12) rotate(4deg); } 100% { opacity: 1; transform: none; } }
+@keyframes event-title { from { opacity: 0; transform: scale(1.35); letter-spacing: 0.08em; } }
+@keyframes event-spark { 0% { opacity: 1; transform: rotate(var(--a)) translateX(30px) scale(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(78px) scale(0.3); } }
+@keyframes event-spin { to { transform: rotate(360deg); } }
+@keyframes event-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+/* Mouvement réduit : pas de rayons qui tournent, d'étincelles ni de secousse ; la carte apparaît simplement. */
+@media (prefers-reduced-motion: reduce) {
+  .event-burst { animation: none; }
+  .event-sparks { display: none; }
+  .event-card, .event-dialog[data-tone] .event-card, .event-icon, .event-title, .event-dialog::backdrop { animation: none; }
+}
