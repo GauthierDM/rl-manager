@@ -1,0 +1,85 @@
+/* Retraites (ui/retirementModal.js, ui/retirementBoard.js).
+   Pop-up d'adieu : maillot qui monte sous un projecteur doré, poussière qui flotte, carte « fin de carrière ».
+   Récap : réutilise la pop-up « Qui va où ? » (transferBoard.css) ; ce que devient le retraité en badge. */
+.retirement-dialog {
+  --tone: oklch(84% 0.150 85); --tone-wash: oklch(29% 0.065 80);
+  width: min(460px, calc(100vw - 32px)); padding: 0; border: 0; background: transparent; color: var(--color-ink); overflow: visible;
+}
+.retirement-dialog::backdrop { background: radial-gradient(ellipse at 50% 0%, rgb(30 24 8 / 0.78), rgb(5 9 18 / 0.92) 70%); animation: event-fade var(--dur-long) var(--ease-out); }
+
+.rm-card {
+  position: relative; z-index: 1; display: grid; justify-items: center; text-align: center;
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule-2); border-top: 4px solid var(--tone);
+  background: linear-gradient(180deg, var(--tone-wash), var(--color-paper) 60%);
+  animation: rm-in 700ms var(--ease-out) both;
+}
+.rm-tag span:first-child { background: var(--tone); }
+
+/* Maillot : monte depuis le bas de la carte puis se balance doucement, comme un maillot hissé au plafond. */
+.rm-jersey { width: 128px; height: 128px; margin: var(--space-2xs) 0 var(--space-sm); color: var(--tone); animation: rm-raise 1100ms 150ms var(--ease-out) both, rm-sway 5s 1.3s ease-in-out infinite; transform-origin: 50% 0; }
+.rm-jersey svg { width: 100%; height: 100%; overflow: visible; }
+.rm-shirt { fill: var(--color-paper-2); stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; }
+.rm-shirt-name { fill: var(--color-ink); font-family: var(--font-display); font-weight: 800; font-size: 12px; letter-spacing: 0.04em; }
+.rm-shirt-num { fill: currentColor; font-family: var(--font-display); font-weight: 800; font-size: 30px; }
+.retirement-dialog[data-legend="true"] .rm-shirt { fill: color-mix(in oklch, var(--tone) 22%, var(--color-paper-2)); }
+
+.rm-title {
+  margin: var(--space-2xs) 0 var(--space-2xs); color: var(--tone);
+  font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-display); line-height: 1; text-transform: uppercase; letter-spacing: var(--tracking-display);
+  animation: event-title 600ms 450ms var(--ease-out) both;
+}
+.rm-name { margin: 0 0 var(--space-sm); font-family: var(--font-display); font-size: var(--text-xl, 1.5rem); text-transform: uppercase; animation: rm-fade 500ms 650ms var(--ease-out) both; }
+
+.rm-figures { display: flex; justify-content: center; gap: var(--space-xs); margin: 0 0 var(--space-sm); animation: rm-fade 500ms 800ms var(--ease-out) both; }
+.rm-figures div { min-width: 4.5rem; padding: var(--space-2xs) var(--space-xs); border: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper-2); }
+.rm-figures dt { color: var(--color-muted); font-size: var(--text-xs); }
+.rm-figures dd { margin: 0; font-family: var(--font-outlier); font-size: var(--text-lg); color: var(--color-ink); }
+
+.rm-next { display: grid; gap: 2px; width: 100%; margin: var(--space-md) 0 0; padding: var(--space-sm); border: var(--rule-hair) dashed var(--color-rule-2); animation: rm-fade 500ms 950ms var(--ease-out) both; }
+.rm-next span { color: var(--color-muted); font-size: var(--text-xs); }
+.rm-next b { font-family: var(--font-display); font-size: var(--text-lg); text-transform: uppercase; }
+.rm-next small { color: var(--color-ink-2); font-size: var(--text-sm); }
+.rm-next.is-coachHired b, .rm-next.is-coachFree b, .rm-next.is-coach b { color: var(--color-accent); }
+
+/* Projecteur et poussière dorée, plein écran derrière la carte. */
+.rm-fx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.rm-beam {
+  position: absolute; top: -10vh; left: 50%; width: 70vw; height: 120vh; margin-left: -35vw;
+  background: conic-gradient(from 180deg at 50% 0%, transparent 160deg, color-mix(in oklch, var(--tone) 26%, transparent) 172deg 188deg, transparent 200deg);
+  filter: blur(14px); animation: rm-beam 1400ms var(--ease-out) both;
+}
+.rm-fx i {
+  position: absolute; bottom: -2vh; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: var(--tone); opacity: 0;
+  animation: rm-dust var(--t) var(--d) linear infinite;
+}
+
+@keyframes rm-in { from { opacity: 0; transform: translateY(32px) scale(0.94); } }
+@keyframes rm-fade { from { opacity: 0; transform: translateY(8px); } }
+@keyframes rm-raise { 0% { opacity: 0; transform: translateY(70px) scale(0.6); } 70% { opacity: 1; transform: translateY(-6px) scale(1.04); } 100% { transform: none; } }
+@keyframes rm-sway { 50% { transform: rotate(-2.5deg); } }
+@keyframes rm-beam { from { opacity: 0; transform: scaleY(0.4); transform-origin: 50% 0; } }
+@keyframes rm-dust { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 0.8; } 100% { opacity: 0; transform: translate(var(--drift), -100vh); } }
+
+/* ---------- Récap des retraites (pop-up façon « Qui va où ? ») ---------- */
+.retirement-board { border-top-color: oklch(84% 0.150 85); }
+.rb-summary { margin: 0 0 var(--space-md); color: var(--color-ink-2); }
+.rb-count { margin-left: var(--space-2xs); color: var(--color-muted); font-family: var(--font-outlier); font-size: var(--text-sm); }
+.rb-route { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); min-width: 0; }
+.rb-fate { padding: 2px var(--space-xs); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill); color: var(--color-ink-2); font-size: var(--text-sm); white-space: nowrap; }
+.rb-fate.is-coach { border-color: var(--color-accent-deep); background: var(--color-accent-wash); color: var(--color-accent); font-weight: 600; }
+.rb-fate.is-died { color: var(--color-muted); font-style: italic; }
+.tb-badge.rb-legend { background: oklch(29% 0.065 80); color: oklch(84% 0.150 85); font-weight: 600; }
+
+@media (max-width: 560px) {
+  .rm-jersey { width: 96px; height: 96px; }
+  .rm-figures { flex-wrap: wrap; }
+  .rb-route { flex-direction: column; align-items: flex-start; }
+  .rb-fate { white-space: normal; }
+}
+
+/* Mouvement réduit : pas de maillot qui monte, de balancement, de faisceau ni de poussière ; la carte apparaît simplement. */
+@media (prefers-reduced-motion: reduce) {
+  .rm-card, .rm-jersey, .rm-title, .rm-name, .rm-figures, .rm-next, .rm-beam, .retirement-dialog::backdrop { animation: none; }
+  .rm-fx i { display: none; }
+}
