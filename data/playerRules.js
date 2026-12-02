@@ -18,21 +18,23 @@ export const MATURITY_STATS = ["mental", "pressure"];
  */
 export const GROWTH = {
   /** Part de l'écart OVR → potentiel comblée par saison, selon l'âge. */
+  // 29/11/2026 : carrières plus courtes, les pépites doivent atteindre leur potentiel vers 19-21 ans (avant : 0,15 et 0,08).
   gapShareByAge: [
     { maxAge: 17, share: 0.35 },
-    { maxAge: 20, share: 0.15 },
-    { maxAge: 22, share: 0.08 },
+    { maxAge: 20, share: 0.3 },
+    { maxAge: 22, share: 0.15 },
   ],
   /**
    * Gain naturel maximal par stat technique et par saison, selon l'OVR actuel.
-   * À 75 et plus, un gros écart au potentiel (crack) ajoute +1 par tranche de highGapStep points.
+   * À 60 et plus, un gros écart au potentiel (pépite) ajoute +1 par tranche de gapStep points.
+   * Niveau pro (75+) inchangé : +1 à +4 d'OVR par an pour un jeune pro (demande du 28/11/2026).
+   * Semi-pro (60-74) : avant le 29/11/2026, +2 sans bonus ; une pépite y passe maintenant 2 à 3 fois plus vite.
    */
-  highGapStep: 10,
   maxGainByOvr: [
-    { minOvr: 75, max: 1 },
-    { minOvr: 60, max: 2 },
-    { minOvr: 40, max: 9 },
-    { minOvr: -Infinity, max: 12 },
+    { minOvr: 75, max: 1, gapStep: 6 },
+    { minOvr: 60, max: 4, gapStep: 4 },
+    { minOvr: 40, max: 12 },
+    { minOvr: -Infinity, max: 14 },
   ],
   /** Probabilité d'un aléa de -1 ou de +1 sur chaque stat technique. */
   noiseChance: 0.25,
@@ -81,6 +83,30 @@ export const COACHING = {
   min: -2.5,
   max: 3,
 };
+/**
+ * Réactivité (docs/design.md, section 1 « Réactivité ») : réflexes et vitesse de réaction, très haute chez les jeunes,
+ * en baisse dès 23 ans puis de plus en plus vite. Elle pèse 25 % de l'OVR (STAT_WEIGHTS).
+ * offsetByAge : écart typique entre la réactivité et le niveau du joueur (OVR des autres stats), interpolé.
+ * Chaque intersaison, la réactivité perd offset(âge + 1) − offset(âge) : −3 à 23 ans (≈ −0,75 d'OVR),
+ * −5 à 24 ans, −6 à 25 ans, −7 à 26-27 ans (≈ −1,75 d'OVR par saison).
+ * À la création d'un joueur, l'OVR ne change pas : les autres stats compensent.
+ */
+export const REACTIVITY = {
+  offsetByAge: [
+    { age: 13, value: 10 },
+    { age: 17, value: 10 },
+    { age: 20, value: 8 },
+    { age: 22, value: 6 },
+    { age: 23, value: 3 },
+    { age: 24, value: 0 },
+    { age: 25, value: -5 },
+    { age: 26, value: -11 },
+    { age: 27, value: -18 },
+    { age: 28, value: -25 },
+    { age: 32, value: -45 },
+  ],
+};
+
 /** Gain d'OVR passif par an en ranked (cracks de 11-12 ans). */
 export const RANKED_GAIN = 2;
 export const MAX_RATING = 99;
@@ -116,14 +142,20 @@ export const WORLDS_BOOST = { championOvr: 1, finalistPotential: 1 };
 /** +1 potentiel pour les N meilleures notes moyennes de la saison. */
 export const POTENTIAL_TOP = { count: 5, minGames: 20 };
 
-/** Retraite : probabilité de base par âge, puis modificateurs et bornes. */
+/**
+ * Retraite : probabilité de base par âge, puis modificateurs et bornes.
+ * Carrières courtes (demande de Gauthier du 29/11/2026) : la plupart des joueurs arrêtent vers 24-26 ans,
+ * même les stars ; les bons résultats ne retiennent un joueur que jusqu'à goodResultMaxAge.
+ */
 export const RETIREMENT = {
   byAge: [
     { maxAge: 19, chance: 0.01 },
     { maxAge: 21, chance: 0.02 },
-    { maxAge: 23, chance: 0.04 },
-    { maxAge: 25, chance: 0.07 },
-    { maxAge: 27, chance: 0.15 },
+    { maxAge: 22, chance: 0.04 },
+    { maxAge: 23, chance: 0.08 },
+    { maxAge: 24, chance: 0.18 },
+    { maxAge: 25, chance: 0.35 },
+    { maxAge: 26, chance: 0.55 },
     { maxAge: Infinity, chance: 0.8 },
   ],
   ovrDropThreshold: 2,
@@ -133,19 +165,24 @@ export const RETIREMENT = {
   lowOvrPenalty: 0.1,
   goodNote: 7.5, // ≈ meilleures notes de saison depuis la refonte des notes du 29/11/2026 (avant : 7 sur l'ancienne échelle)
   goodResultFactor: 0.5,
+  goodResultMaxAge: 24, // au-delà, même un champion du monde n'est plus retenu par ses résultats
   min: 0.01,
-  max: 0.8,
+  max: 0.9,
 };
 
-/** Régens détectés à 13 ans. Tranches de potentiel et probabilités. */
+/**
+ * Régens repérés en ranked dès 11 ans (section 5 du cahier, 29/11/2026 ; avant : 13 ans à 19-20 d'OVR).
+ * OVR de départ abaissé de 2 saisons de gain en ranked (RANKED_GAIN) : à 13 ans, ils ont le niveau d'avant.
+ */
 export const REGEN_NORMAL = {
-  age: 13,
-  ovr: [19, 20],
+  age: 11,
+  ovr: [15, 16],
   potentialTiers: [
-    { min: 70, max: 84, weight: 0.8 },
-    { min: 85, max: 89, weight: 0.15 },
-    { min: 90, max: 95, weight: 0.049 },
-    { min: 96, max: 98, weight: 0.001 - 1e-6 },
+    // Plus de grosses pépites (Gauthier, 29/11/2026) : 10 % à 90 et plus, dont 2 % à 95 et plus (avant : 80 / 15 / 4,9 / 0,1 %).
+    { min: 70, max: 84, weight: 0.65 },
+    { min: 85, max: 89, weight: 0.25 },
+    { min: 90, max: 94, weight: 0.08 },
+    { min: 95, max: 98, weight: 0.02 - 1e-6 },
     { min: 99, max: 99, weight: 1e-6 },
   ],
 };
@@ -155,7 +192,7 @@ export const REGEN_CRACK = {
   ages: [11, 12],
   ovr: [30, 35],
   potential: [78, 99],
-  chanceByRegion: { EU: 0.45, NA: 0.45, MENA: 0.3, SAM: 0.3, OCE: 0.2, APAC: 0.2, SSA: 0.2 },
+  chanceByRegion: { EU: 0.8, NA: 0.8, MENA: 0.55, SAM: 0.55, OCE: 0.4, APAC: 0.4, SSA: 0.4 }, // avant le 29/11/2026 : 0,45 / 0,3 / 0,2
 };
 
 /** Un prospect non signé à cet âge quitte le jeu. */
@@ -170,10 +207,25 @@ export const REPLACEMENT = { ages: [17, 19], ovrGap: [-7, -1], potentialGain: [3
 export const CONTRACT_SEASONS = [1, 3];
 
 /**
- * Roster : 3 titulaires et 1 remplaçant (en cas de blessure ou de méforme).
+ * Effectif (docs/design.md, section 1 « Effectif, réserve et prêts ») : 3 titulaires + 1 remplaçant + le coach.
+ * Seuls ces 5 membres touchent les titres et les cash prizes. Les joueurs en plus sous contrat vont en réserve,
+ * sans limite pour l'utilisateur (les orgs IA en gardent au plus LOANS.aiReserveMax, data/economy.js).
  * Le coach peut tenir le rôle de remplaçant : une équipe avec coach peut n'avoir que 3 joueurs.
  */
 export const ROSTER = { starters: 3, size: 4 };
+
+/**
+ * Stabilité des titulaires en rôle automatique (01/12/2026) : un titulaire ne perd pas sa place pour un point d'OVR.
+ * Score de sélection = OVR + incumbentBonus s'il était titulaire au dernier événement de ce club
+ * + indemnité payée par ce club / feePerPoint (au plus maxFeeBonus) : une recrue chère n'est pas mise au banc à la légère.
+ */
+export const LINEUP_STABILITY = { incumbentBonus: 1.5, feePerPoint: 100, maxFeeBonus: 2 };
+
+/**
+ * Rôle choisi dans l'effectif (p.contract.role) : absent = automatique (les meilleurs OVR jouent).
+ * Un joueur signé avec la clause Remplaçant arrive avec le rôle "bench".
+ */
+export const SQUAD_ROLES = ["starter", "bench", "reserve"];
 
 /**
  * Blessures (docs/design.md, section 1 « Blessures »). Tirées après chaque Open, Major, LCQ et Worlds.
@@ -220,6 +272,9 @@ export const CONTRACT_TALKS = {
   walkAwayBelow: 0.7, // sous 70 % : il met fin aux discussions ; entre 70 et 85 % : « trop bas », on peut retenter
   leaveTrioFactor: 1.3, // joueur d'un trio sans org : il abandonne son projet et ses coéquipiers, + 30 %
   trioLeaderFactor: 1.2, // en plus pour le meilleur joueur du trio, souvent celui qui a monté le projet
+  // Clause Remplaçant : il ne joue que si un titulaire est blessé, et demande 25 % de moins.
+  // Un joueur qui serait titulaire chez toi (meilleur que ton 3e titulaire) refuse la clause.
+  benchFactor: 0.75,
 };
 
 /**
@@ -248,6 +303,40 @@ export const RELEASE = {
 export const MISSED_EVENT_NOTE = { major: 0.1, worlds: 0.25 };
 
 /** Trophées individuels (sim/awards.js) : manches minimum sur la saison pour être éligible (Worlds en plus). */
+/**
+ * Maladie longue (cahier des charges, section 7). Tirée après chaque Open, Major, LCQ et Worlds, comme les blessures,
+ * mais bien plus rare et bien plus longue (4 à 8 événements, soit plusieurs mois ; elle ne guérit pas à l'intersaison).
+ * Au retour, le joueur a perdu ovrLoss d'OVR (et autant de potentiel) : il redescend vers des équipes plus modestes.
+ */
+export const ILLNESS = {
+  chancePerEvent: 0.001,
+  events: [4, 8],
+  ovrLoss: [10, 15],
+};
+
+/**
+ * Décès (cahier des charges, section 7), pour les retraités et les coachs : part cumulée des personnes décédées à chaque âge
+ * (interpolation linéaire entre les points). Très faible avant 80 ans, ≈ 90 % à 90 ans, 99 % à 125 ans ;
+ * au-delà, le reste diminue de moitié tous les afterHalfLife ans, sans jamais atteindre 100 %.
+ * Chance de mourir dans l'année à l'âge a = (F(a + 1) − F(a)) / (1 − F(a)).
+ */
+export const DEATH = {
+  cumulative: [
+    { age: 20, share: 0 },
+    { age: 50, share: 0.02 },
+    { age: 70, share: 0.08 },
+    { age: 80, share: 0.2 },
+    { age: 85, share: 0.5 },
+    { age: 90, share: 0.9 },
+    { age: 100, share: 0.95 },
+    { age: 110, share: 0.975 },
+    { age: 125, share: 0.99 },
+  ],
+  afterHalfLife: 10,
+  /** Décès annoncés en jeu : un retraité de l'équipe de l'utilisateur, son coach, ou une légende (OVR de fin de carrière). */
+  legendOvr: 85,
+};
+
 export const AWARDS = { minGames: 20 };
 
 /** Progression continue : chaque Open et chaque Major appliquent une part de la progression annuelle. */
@@ -259,17 +348,64 @@ export const COACH_GROWTH = {
   goodResultsBonus: 1, // équipe dans le top 4 des Worlds
   potentialMargin: [2, 8], // coach généré : potentiel = coaching + marge
   max: 95,
-  retireFromAge: 40,
-  retireChance: 0.3,
+  /**
+   * Retraite des coachs (en poste ou libres) à partir de 50 ans (cahier des charges, section 7), de plus en plus probable avec l'âge.
+   * Avant le 29/11/2026 : 30 % par saison dès 40 ans.
+   */
+  retireFromAge: 50,
+  retireChanceByAge: [{ maxAge: 54, chance: 0.1 }, { maxAge: 59, chance: 0.2 }, { maxAge: 64, chance: 0.35 }, { maxAge: Infinity, chance: 0.6 }],
 };
 
 /** Joueurs retraités qui deviennent coachs. Une légende le devient presque toujours. */
 export const RETIRED_TO_COACH = {
   legendOvr: 85,
   chance: [{ minOvr: 85, chance: 0.8 }, { minOvr: 78, chance: 0.3 }, { minOvr: -Infinity, chance: 0.05 }],
-  /** Coaching de départ = base + (OVR − ovrRef) × perOvr, borné. */
-  base: 50, ovrRef: 70, perOvr: 0.8, min: 40, max: 72,
+  /**
+   * Coaching de départ = moyenne du mental et de la pression du joueur + statShift, borné (Gauthier, 29/11/2026 ;
+   * avant : 50 + (OVR − 70) × 0,8). Un retraité débute sous les coachs titrés (Extra, Ferra) ; il monte ensuite avec son potentiel.
+   */
+  statShift: -10, min: 40, max: 72,
   legendPotential: [12, 18], // marge de potentiel de coaching d'une légende
   otherPotential: [3, 10],
   poolMax: 40, // coachs libres gardés en mémoire
+};
+
+/**
+ * Personnalité des joueurs (docs/design.md, section 1 « Personnalité », sim/personality.js) : un trait par joueur,
+ * tiré une fois (stable pour un même id), qui pèse sur ses choix au mercato IA et sur la négociation avec l'utilisateur.
+ * - balanced : aucun effet ;
+ * - loyal (fidèle au club) : dur à faire partir, moins cher à prolonger, encore plus dans son club formateur ;
+ * - money (cherche l'argent) : demande plus, ne part que vers une org plus riche ;
+ * - trophies (cherche les trophées) : refuse une équipe plus faible, accepte moins pour une plus forte,
+ *   veut partir d'une équipe qui a raté son objectif de saison.
+ * Club formateur : un jeune qui signe son premier contrat pro à homeClubAge ans ou moins (prospect, académie) ;
+ * il y devient fidèle avec homeClubLoyalChance (academyLoyalChance s'il sort de ton académie).
+ */
+export const PERSONALITY = {
+  traits: [
+    { key: "balanced", weight: 40 },
+    { key: "loyal", weight: 20 },
+    { key: "money", weight: 20 },
+    { key: "trophies", weight: 20 },
+  ],
+  homeClubAge: 17,
+  homeClubLoyalChance: 0.35,
+  academyLoyalChance: 0.7,
+  /** Négociation avec l'utilisateur (multiplie la demande de salaire). */
+  talks: {
+    money: 1.2, // nouveau contrat
+    moneyRenewal: 1.1,
+    loyalLeave: 1.25, // quitter son club actuel
+    loyalLeaveHome: 1.5, // quitter son club formateur
+    loyalRenewal: 0.85,
+    loyalHomeRenewal: 0.75,
+    trophiesWeaker: 1.3, // remplace le +15 % « équipe nettement plus faible »
+    trophiesStronger: 0.9, // équipe plus forte d'au moins strongerGap points
+    strongerGap: 3,
+    trophiesFailedRenewal: 1.15, // prolonger dans une équipe qui a raté son objectif de saison
+  },
+  /** Convaincre un joueur d'un trio sans org (TRIO_PITCH) : malus du fidèle, bonus par point d'écart du chasseur de trophées. */
+  pitch: { loyalMalus: 0.2, trophiesPerRatingPoint: 0.04 },
+  /** Mercato IA : chance de refuser tout départ (tirée une fois par fenêtre), salaire demandé par l'ambitieux financier. */
+  ai: { loyalStay: 0.8, loyalHomeStay: 0.95, moneySalary: 1.2, unhappyDiscount: 0.8 },
 };

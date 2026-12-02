@@ -8,13 +8,106 @@ import { statsForOvr, isOrg, ovrOf } from "../data/players.js";
 import { COACH_HIRING } from "../data/economy.js";
 import { COACH_GROWTH, RETIRED_TO_COACH, COACHING } from "../data/playerRules.js";
 import { randInt } from "../core/random.js";
+import { drawNationality } from "./nationality.js";
 
 /** @typedef {import("../data/players.js").Player} Player */
 /** @typedef {import("./offseason.js").World} World */
 /** @typedef {import("./offseason.js").Team} Team */
 /** @typedef {import("../core/random.js").Rng} Rng */
 
-const COACH_NAMES = ["Kino", "Rhex", "Tavo", "Mirk", "Solen", "Brix", "Yano", "Delta", "Okto", "Viren", "Pask", "Lumo"];
+// Prénoms au hasard pour les coachs générés (« Coach Christophe ») : seulement quand aucun ancien joueur ne convient.
+const COACH_NAMES = [
+  "Christophe", "Julien", "Nicolas", "Thomas", "Maxime", "Antoine", "Romain", "Kevin", "Florian", "Guillaume", "Pierre", "Mathieu",
+  "Sébastien", "Alexandre", "Benoît", "Olivier", "Laurent", "Damien", "Jérôme", "Cédric", "Vincent", "Yann", "Arnaud", "Loïc",
+  "Lucas", "Hugo", "Théo", "Enzo", "Bastien", "Quentin", "Adrien", "Martin", "Jonas", "Felix", "Lukas", "Jan",
+  "Marco", "Luca", "Diego", "Pablo", "Javier", "Carlos", "Mateus", "Rafael", "Bruno", "Gabriel", "Ryan", "Tyler",
+  "Jake", "Kyle", "Connor", "Ethan", "Logan", "Jordan", "Sam", "Ben", "Liam", "Noah", "Oscar", "Erik",
+  "Mikkel", "Anders", "Ahmed", "Omar", "Yusuf", "Karim", "Kenji", "Hiro", "Min-jun", "Ji-ho", "Wei", "Chen",
+];
+
+/**
+ * Identifiants et noms déjà pris par un coach : en poste (world.players), libre (coachPool) ou retraité.
+ * Un coach généré ne doit jamais réutiliser l'id ou le nom d'un autre, sinon il « se dédouble » à l'écran.
+ * @param {Pick<World, "players"> & { coachPool?: Player[], retired?: Record<string, unknown> }} world
+ */
+export function takenCoachKeys(world) {
+  const ids = new Set([...Object.keys(world.players), ...Object.keys(world.retired ?? {})]);
+  const names = new Set(Object.values(world.players).filter((p) => p.role === "coach").map((p) => p.name));
+  for (const c of world.coachPool ?? []) {
+    ids.add(c.id);
+    names.add(c.name);
+  }
+  return { ids, names };
+}
+
+/** Premier id libre à partir de base (base, puis base-2, base-3...). */
+function freeId(/** @type {string} */ base, /** @type {Set<string>} */ ids) {
+  let id = base;
+  for (let n = 2; ids.has(id); n++) id = `${base}-${n}`;
+  ids.add(id);
+  return id;
+}
+
+/** Nom de coach généré pas encore utilisé (suffixe 2, 3... si toute la liste est prise). */
+function freeName(/** @type {Rng} */ rng, /** @type {Set<string>} */ names) {
+  const free = COACH_NAMES.map((n) => `Coach ${n}`).filter((n) => !names.has(n));
+  if (free.length) {
+    const name = free[randInt(rng, 0, free.length - 1)];
+    names.add(name);
+    return name;
+  }
+  const base = `Coach ${COACH_NAMES[randInt(rng, 0, COACH_NAMES.length - 1)]}`;
+  let name = `${base} 2`;
+  for (let n = 3; names.has(name); n++) name = `${base} ${n}`;
+  names.add(name);
+  return name;
+}
+
+/** Équipe dont ce coach est le coach (null s'il est libre). */
+export const teamOfCoach = (/** @type {World} */ world, /** @type {string} */ coachId) =>
+  world.teams.find((t) => t.coachId === coachId) ?? null;
+
+/**
+ * Répare une carrière sauvegardée avant la correction des coachs en double :
+ * un coach en poste dans deux équipes reste chez la première (celle de l'utilisateur en priorité),
+ * un coach en poste sort des coachs libres, et deux coachs générés au même nom sont renommés.
+ * Retourne le nombre de corrections.
+ * @param {World} world
+ * @param {string} [userTeamId]
+ * @param {Rng} [rng]
+ */
+export function dedupeCoaches(world, userTeamId, rng = Math.random) {
+  let fixes = 0;
+  const teams = [...world.teams].sort((a, b) => Number(b.id === userTeamId) - Number(a.id === userTeamId));
+  const employed = new Set();
+  for (const team of teams) {
+    if (!team.coachId) continue;
+    if (employed.has(team.coachId) || !world.players[team.coachId]) {
+      team.coachId = null;
+      fixes++;
+    } else employed.add(team.coachId);
+  }
+  const pool = world.coachPool ?? [];
+  const seenPool = new Set();
+  world.coachPool = pool.filter((c) => {
+    const keep = !employed.has(c.id) && !seenPool.has(c.id);
+    seenPool.add(c.id);
+    return keep;
+  });
+  fixes += pool.length - world.coachPool.length;
+  // Noms : seuls les coachs générés (« Coach X ») sont renommés, les vrais coachs gardent leur nom.
+  const names = new Set();
+  const generated = [];
+  for (const c of [...[...employed].map((id) => world.players[id]), ...world.coachPool]) {
+    if (names.has(c.name) && c.name.startsWith("Coach ")) generated.push(c);
+    else names.add(c.name);
+  }
+  for (const c of generated) {
+    c.name = freeName(rng, names);
+    fixes++;
+  }
+  return fixes;
+}
 
 /** Salaire annuel d'un coach selon sa note de coaching. */
 export const coachSalary = (/** @type {number} */ coaching) =>
@@ -30,17 +123,20 @@ const coachingRange = (/** @type {number} */ budget) =>
  * @param {string} id
  * @param {string} region
  * @param {number} coaching
+ * @param {{ ids: Set<string>, names: Set<string> }} [taken] ids et noms déjà pris (takenCoachKeys), complétés au passage
  * @returns {Player & { role: string }}
  */
-export function createCoach(rng, id, region, coaching) {
+export function createCoach(rng, id, region, coaching, taken = { ids: new Set(), names: new Set() }) {
+  const coachId = freeId(id, taken.ids);
   const stats = statsForOvr(rng, randInt(rng, COACH_HIRING.playerOvr[0], COACH_HIRING.playerOvr[1]));
   stats.coaching = coaching;
   const [lo, hi] = COACH_GROWTH.potentialMargin;
   return {
-    id,
-    name: `Coach ${COACH_NAMES[randInt(rng, 0, COACH_NAMES.length - 1)]}`,
+    id: coachId,
+    name: freeName(rng, taken.names),
     role: "coach",
     region,
+    nationality: drawNationality(coachId, region),
     teamId: null,
     teamName: "",
     stats,
@@ -62,21 +158,28 @@ const byCoaching = (/** @type {Player} */ a, /** @type {Player} */ b) => (b.stat
  * @param {Team} team
  * @param {number} budget
  * @param {() => string} nextId
- * @param {Player[]} [pool] coachs libres (world.coachPool)
+ * @param {World} world
  */
-export function coachCandidates(rng, team, budget, nextId, pool = [], count = 3) {
+export function coachCandidates(rng, team, budget, nextId, world, count = 3) {
   const [lo, hi] = coachingRange(budget);
-  const free = pool.filter((c) => c.region === team.region).sort(byCoaching).slice(0, COACH_HIRING.poolCandidates);
-  const generated = Array.from({ length: count }, () => createCoach(rng, nextId(), team.region, randInt(rng, lo, hi)));
+  const taken = takenCoachKeys(world);
+  const free = (world.coachPool ?? []).filter((c) => c.region === team.region).sort(byCoaching).slice(0, COACH_HIRING.poolCandidates);
+  const generated = Array.from({ length: count }, () => createCoach(rng, nextId(), team.region, randInt(rng, lo, hi), taken));
   return [...free, ...generated].sort(byCoaching);
 }
 
-/** Installe un coach dans une équipe (sans salaire pour une équipe sans organisation). */
+/**
+ * Installe un coach dans une équipe (sans salaire pour une équipe sans organisation).
+ * Refuse (false) un coach déjà en poste dans une autre équipe : un coach n'a qu'une équipe.
+ */
 export function installCoach(/** @type {World} */ world, /** @type {Team} */ team, /** @type {Player} */ coach, terms = { salary: coach.contract.salary, seasons: 2 }) {
+  const owner = teamOfCoach(world, coach.id);
+  if (owner && owner !== team) return false;
   const salary = isOrg(team) ? terms.salary : 0;
   if (world.coachPool) world.coachPool = world.coachPool.filter((c) => c.id !== coach.id);
   world.players[coach.id] = { ...coach, teamId: team.id, teamName: team.name, contract: { teamId: team.id, salary, seasonsLeft: terms.seasons } };
   team.coachId = coach.id;
+  return true;
 }
 
 /** Retire le coach d'une équipe et le place parmi les coachs libres. */
@@ -117,8 +220,9 @@ export const coachingCareerChance = (/** @type {Player} */ p) =>
  * @param {Player} p
  */
 export function coachFromRetired(rng, p) {
-  const { base, ovrRef, perOvr, min, max, legendOvr, legendPotential, otherPotential } = RETIRED_TO_COACH;
-  const coaching = Math.round(Math.min(max, Math.max(min, base + (ovrOf(p) - ovrRef) * perOvr)));
+  const { statShift, min, max, legendOvr, legendPotential, otherPotential } = RETIRED_TO_COACH;
+  // Un coach lit le jeu et gère le groupe : son coaching vient de son mental et de sa résistance à la pression.
+  const coaching = Math.round(Math.min(max, Math.max(min, (p.stats.mental + p.stats.pressure) / 2 + statShift)));
   const [lo, hi] = ovrOf(p) >= legendOvr ? legendPotential : otherPotential;
   return {
     ...p,
@@ -131,22 +235,39 @@ export function coachFromRetired(rng, p) {
   };
 }
 
+/** Chance qu'un coach de cet âge prenne sa retraite cette intersaison (0 avant 50 ans). */
+export const coachRetirementChance = (/** @type {number} */ age) =>
+  age < COACH_GROWTH.retireFromAge ? 0 : COACH_GROWTH.retireChanceByAge.find((r) => age <= r.maxAge)?.chance ?? 0;
+
 /**
- * Intersaison des coachs libres : ils vieillissent, progressent, les plus âgés arrêtent,
- * et seuls les meilleurs restent en mémoire.
+ * Intersaison des coachs libres : ils vieillissent, progressent, les plus âgés arrêtent (à partir de 50 ans),
+ * et seuls les meilleurs restent en mémoire. Un coach libre qui arrête rejoint les retraités (world.retired).
  * @param {World} world
  * @param {Rng} rng
+ * @param {number} [season] saison qui vient de se jouer (fiche de retraité)
+ * @returns {string[]} ids des coachs libres qui ont pris leur retraite
  */
-export function ageCoachPool(world, rng) {
+export function ageCoachPool(world, rng, season = 0) {
   const pool = (world.coachPool ??= []);
+  /** @type {string[]} */
+  const retiredIds = [];
   for (const c of pool) {
     progressCoach(c, null);
     c.age++;
   }
   world.coachPool = pool
-    .filter((c) => c.age < COACH_GROWTH.retireFromAge || rng() >= COACH_GROWTH.retireChance)
+    .filter((c) => {
+      if (rng() >= coachRetirementChance(c.age)) return true;
+      world.retired[c.id] = {
+        ...world.retired[c.id], name: c.name, age: c.age, teamName: world.retired[c.id]?.teamName ?? "", teamId: world.retired[c.id]?.teamId ?? null,
+        region: c.region, season, role: "coach", coachRetired: true, proYears: c.proYears, nationality: c.nationality, coaching: Math.round(coachingOfCoach(c)),
+      };
+      retiredIds.push(c.id);
+      return false;
+    })
     .sort(byCoaching)
     .slice(0, RETIRED_TO_COACH.poolMax);
+  return retiredIds;
 }
 
 /** Note de coaching minimale qu'une org accepte : à la hauteur de son budget, et meilleure qu'aucun coach. */
@@ -166,7 +287,7 @@ export const minCoachingFor = (/** @type {number} */ budget) => Math.max(COACHIN
 export function hireMissingCoaches(world, budgets, { season, skipTeamIds = [], onlyTeamIds = null, force = false }, rng = Math.random) {
   /** @type {string[]} */
   const hired = [];
-  let seq = 0;
+  const taken = takenCoachKeys(world);
   for (const team of world.teams) {
     if (team.coachId || skipTeamIds.includes(team.id) || !isOrg(team) || (onlyTeamIds && !onlyTeamIds.includes(team.id))) continue;
     const budget = budgets[team.id] ?? 0;
@@ -174,14 +295,13 @@ export function hireMissingCoaches(world, budgets, { season, skipTeamIds = [], o
     if (!wantsCoach) continue;
     const [lo, hi] = coachingRange(budget);
     const market = Array.from({ length: 3 }, () =>
-      createCoach(rng, `coach-${season}-${team.id}-${++seq}`, team.region, randInt(rng, lo - COACH_HIRING.marketSpread, hi))
+      createCoach(rng, `coach-${season}-${team.id}`, team.region, randInt(rng, lo - COACH_HIRING.marketSpread, hi), taken)
     );
     const free = (world.coachPool ?? []).filter((c) => c.region === team.region);
     const pick = [...free, ...market]
       .filter((c) => coachingOfCoach(c) >= minCoachingFor(budget) && budget - c.contract.salary >= COACH_HIRING.reserve)
       .sort(byCoaching)[0];
-    if (!pick) continue;
-    installCoach(world, team, pick);
+    if (!pick || !installCoach(world, team, pick)) continue;
     hired.push(team.id);
   }
   return hired;

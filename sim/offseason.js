@@ -3,30 +3,37 @@
 // Ordre fixe, documenté dans docs/design.md (section 1).
 import { ovrOf, newContract, regionLevel, isOrg } from "../data/players.js";
 import { WORLDS_BOOST, POTENTIAL_TOP, PRO_MIN_AGE, PROSPECT_MAX_AGE, PROSPECT_READY_GAP } from "../data/playerRules.js";
-import { teamRating, rosterTarget } from "./lineup.js";
+import { teamRating, rosterTarget, squadOf } from "./lineup.js";
 import { progressPlayer, raiseOvr, raisePotential, seasonNote } from "./progression.js";
 import { retirementChance } from "./retirement.js";
 import { coachingOf } from "./coach.js";
-import { progressCoach, coachingCareerChance, coachFromRetired, ageCoachPool, coachSalary } from "./coaches.js";
-import { COACH_GROWTH } from "../data/playerRules.js";
+import { progressCoach, coachingCareerChance, coachFromRetired, ageCoachPool, coachSalary, coachRetirementChance } from "./coaches.js";
 import { createNormalRegen, createCrack, crackAppears, createReplacement } from "./regens.js";
 import { styleKeyOf, recruitValue } from "./recruiting.js";
+import { markFirstClub } from "./personality.js";
+import { rollDeaths } from "./mortality.js";
 
 /** @typedef {import("../data/players.js").Player} Player */
 /** @typedef {{ id: string, name: string, region: string, org?: boolean, playerIds: string[], coachId?: string | null, rating: number }} Team */
 /**
  * @typedef {{
+ *   name: string, age: number, teamName: string, teamId?: string | null, region: string, season: number, role?: string,
+ *   ovr?: number, coachRetired?: boolean, diedSeason?: number, deathAge?: number, proYears?: number, nationality?: string, coaching?: number
+ * }} RetiredEntry age : âge la saison du départ (season) ; diedSeason, deathAge : décès (sim/mortality.js) ;
+ *   proYears : saisons pro au moment du départ ; coaching : note de coaching d'un coach qui arrête (récap des retraites)
+ * @typedef {{
  *   players: Record<string, Player>,
  *   teams: Team[],
  *   prospects: Player[],
- *   retired: Record<string, { name: string, age: number, teamName: string, region: string, season: number, role?: string }>,
+ *   retired: Record<string, RetiredEntry>,
  *   coachPool?: Player[],
  * }} World coachPool : coachs sans équipe (anciens joueurs, coachs libérés)
  * @typedef {{
  *   retired: string[], potentialUps: string[], champions: string[], finalists: string[],
  *   newcomers: { id: string, teamId: string, fromProspects: boolean }[], cracks: string[], regens: number,
- *   newCoaches: string[], retiredCoaches: string[]
- * }} OffseasonReport newCoaches : retraités devenus coachs
+ *   newCoaches: string[], retiredCoaches: string[], retiredFreeCoaches: string[], deaths: import("./mortality.js").Death[]
+ * }} OffseasonReport newCoaches : retraités devenus coachs ; retiredCoaches : coachs en poste qui arrêtent ;
+ *   retiredFreeCoaches : coachs sans club qui arrêtent ; deaths : décès de l'année (retraités, coachs)
  */
 
 /**
@@ -42,9 +49,12 @@ import { styleKeyOf, recruitValue } from "./recruiting.js";
  */
 export function runOffseason(world, { season, seasonStats, worldsRanking, protectedTeamIds = [], inSeasonShare = 0, budgets = {} }, rng = Math.random) {
   /** @type {OffseasonReport} */
-  const report = { retired: [], potentialUps: [], champions: [], finalists: [], newcomers: [], cracks: [], regens: 0, newCoaches: [], retiredCoaches: [] };
+  const report = { retired: [], potentialUps: [], champions: [], finalists: [], newcomers: [], cracks: [], regens: 0, newCoaches: [], retiredCoaches: [], retiredFreeCoaches: [], deaths: [] };
   const placeOf = Object.fromEntries(worldsRanking.map((id, i) => [id, i + 1]));
   const rostered = world.teams.flatMap((t) => t.playerIds.map((id) => ({ team: t, p: world.players[id] })));
+  // Réserve : elle n'a pas joué, le résultat de l'équipe aux Worlds ne compte pas pour elle (ni le boost Worlds).
+  const reserve = new Set(world.teams.flatMap((t) => squadOf(t, world.players).reserve));
+  const placeFor = (/** @type {Team} */ team, /** @type {Player} */ p) => (reserve.has(p.id) ? null : placeOf[team.id] ?? null);
   let generated = 0;
   const nextId = () => `gen-${season}-${++generated}`;
 
@@ -54,26 +64,30 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
   for (const { team, p } of rostered) {
     p.lastOvr = ovrOf(p);
     const coaching = team.coachId ? coachingOf(world.players[team.coachId]) : null;
-    progressPlayer(p, { note: seasonNote(seasonStats[p.id]), worldsPlace: placeOf[team.id] ?? null, coaching, share }, rng);
+    progressPlayer(p, { note: seasonNote(seasonStats[p.id]), worldsPlace: placeFor(team, p), coaching, share }, rng);
   }
 
-  // 1 bis. Coachs : progression avec l'âge et les résultats, retraite après 40 ans.
+  // 1 bis. Coachs : progression avec l'âge et les résultats, retraite possible à partir de 50 ans.
   for (const team of world.teams) {
     const coach = team.coachId ? world.players[team.coachId] : null;
     if (!coach) continue;
     progressCoach(coach, placeOf[team.id] ?? null);
-    if (coach.age >= COACH_GROWTH.retireFromAge && rng() < COACH_GROWTH.retireChance) {
-      world.retired[coach.id] = { name: coach.name, age: coach.age, teamName: team.name, region: team.region, season, role: "coach" };
+    if (rng() < coachRetirementChance(coach.age)) {
+      world.retired[coach.id] = {
+        ...world.retired[coach.id], name: coach.name, age: coach.age, teamName: team.name, teamId: team.id, region: team.region, season,
+        role: "coach", coachRetired: true, proYears: coach.proYears, nationality: coach.nationality, coaching: Math.round(coachingOf(coach)),
+      };
       delete world.players[coach.id];
       team.coachId = null;
       report.retiredCoaches.push(coach.id);
     }
   }
-  ageCoachPool(world, rng);
+  report.retiredFreeCoaches = ageCoachPool(world, rng, season);
 
   // 2. Boost Worlds : champion +1 OVR, finaliste +1 potentiel.
   const [championId, finalistId] = worldsRanking;
   for (const { team, p } of rostered) {
+    if (reserve.has(p.id)) continue;
     if (team.id === championId && raiseOvr(p, WORLDS_BOOST.championOvr) > 0) report.champions.push(p.id);
     if (team.id === finalistId && raisePotential(p)) report.finalists.push(p.id);
   }
@@ -94,7 +108,10 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
       ovrDrop: (p.lastOvr ?? ovrOf(p)) - ovrOf(p),
     };
     if (rng() >= retirementChance(p, ctx)) continue;
-    world.retired[p.id] = { name: p.name, age: p.age, teamName: team.name, region: team.region, season };
+    world.retired[p.id] = {
+      name: p.name, age: p.age, teamName: team.name, teamId: team.id, region: team.region, season,
+      ovr: Math.round(ovrOf(p)), proYears: p.proYears, nationality: p.nationality,
+    };
     team.playerIds = team.playerIds.filter((id) => id !== p.id);
     delete world.players[p.id];
     report.retired.push(p.id);
@@ -105,6 +122,9 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
     }
   }
 
+  // 4 bis. Décès des retraités et des coachs (très rares avant 80 ans) : un coach en poste laisse son équipe sans coach.
+  report.deaths = rollDeaths(world, season, rng);
+
   // 5. Vieillissement et contrats (renouvellement automatique en attendant le mercato).
   const teamById = Object.fromEntries(world.teams.map((t) => [t.id, t]));
   for (const p of Object.values(world.players)) {
@@ -113,6 +133,7 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
     p.proYears++;
     if (--p.contract.seasonsLeft > 0) continue;
     // Équipe de l'utilisateur : pas de renouvellement automatique, il négocie dans la fenêtre d'après-Worlds.
+    // (Les prêts sont terminés avant l'intersaison : p.teamId est bien le club du contrat.)
     if (protectedTeamIds.includes(p.teamId ?? "")) {
       p.contract.seasonsLeft = 0;
       continue;
@@ -177,6 +198,7 @@ export function fillRoster(world, team, nextId, rng) {
     p.teamId = team.id;
     p.teamName = team.name;
     p.contract = newContract(rng, p, team.id, isOrg(team));
+    if (ready) markFirstClub(p, team.id, rng); // un jeune lancé par son club peut lui rester fidèle
     world.players[p.id] = p;
     team.playerIds.push(p.id);
     newcomers.push({ id: p.id, teamId: team.id, fromProspects: Boolean(ready) });

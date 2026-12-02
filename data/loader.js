@@ -1,9 +1,10 @@
 import { state } from "../core/state.js";
 import { STATS, TEAM_COLORS } from "./constants.js";
-import { ovrOf, initialProfile, startingTreasury, regionLevel, shiftOvr, isOrg } from "./players.js";
+import { ovrOf, initialProfile, startingTreasury, regionLevel, shiftOvr, isOrg, setReactivityForAge } from "./players.js";
 import { COACH_DEFAULT_OVR, COACH_GROWTH } from "./playerRules.js";
 import { teamRating } from "../sim/lineup.js";
 import { initialPositions } from "../sim/positions.js";
+import { nationalityOf } from "../sim/nationality.js";
 
 // Hash déterministe d'une chaîne : même joueur, mêmes stats à chaque chargement.
 export function hash(str) {
@@ -33,7 +34,8 @@ export const teamOverall = (team) => teamRating(team, state.players);
 // Ses stats viennent de stats.json (pic de carrière ajusté à son âge), sinon 40 à 50 d'OVR.
 function makeCoach(t, overrides, careers) {
   if (!t.coach) return null;
-  const { salary, age, potential, position, ...statOverride } = overrides[t.coach.id] ?? {};
+  // coaching : note fixée d'après le palmarès réel de coach (Liquipedia, 29/11/2026), à part des stats de joueur.
+  const { salary, age, potential, position, coaching, ...statOverride } = overrides[t.coach.id] ?? {};
   const coach = {
     id: t.coach.id,
     name: t.coach.name,
@@ -41,16 +43,18 @@ function makeCoach(t, overrides, careers) {
     teamId: t.id,
     teamName: t.name,
     region: t.region,
+    nationality: nationalityOf({ id: t.coach.id, region: t.region }),
     stats: makeStats(t.coach.id, t.region, statOverride),
   };
+  setReactivityForAge(coach, 0); // réactivité au niveau du coach (il ne vieillit pas comme un joueur)
   if (!Object.keys(statOverride).length) {
     const [min, max] = COACH_DEFAULT_OVR;
     shiftOvr(coach, min + (hash(t.coach.id + "coach") % (max - min + 1)) - ovrOf(coach));
   }
   initialProfile(coach, hash, { age, potential });
   coach.careerEarnings = realEarnings(careers, coach.id);
-  // Note de coaching = mental du coach ; son potentiel de coach est plus haut s'il est jeune.
-  coach.stats.coaching ??= coach.stats.mental;
+  // Note de coaching = palmarès réel (stats.json), sinon mental du coach ; son potentiel de coach est plus haut s'il est jeune.
+  coach.stats.coaching = coaching ?? coach.stats.mental;
   coach.coachPotential = Math.min(COACH_GROWTH.max, coach.stats.coaching + Math.max(1, Math.round((38 - coach.age) / 2)));
   if (salary != null) coach.contract.salary = salary;
   if (!isOrg(t)) coach.contract.salary = 0; // équipe sans org : le coach vit des cash prizes
@@ -85,6 +89,7 @@ export function buildBaseData(rawTeams, overrides, careers = {}) {
         teamId: t.id,
         teamName: t.name,
         region: t.region,
+        nationality: nationalityOf({ id: p.id, region: t.region }),
         stats: makeStats(p.id, t.region, statOverride),
       };
       initialProfile(player, hash, { age, potential });

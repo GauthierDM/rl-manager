@@ -5,6 +5,8 @@ import { coachModifier } from "./coach.js";
 import { missingPositionsMalus, outOfPositionMalus } from "./positions.js";
 import { moraleMalus } from "./clubs.js";
 import { injuryMalus } from "./injuries.js";
+import { unhappyMalus } from "./morale.js";
+import { adaptationMalus } from "./adaptation.js";
 
 // Tire un élément au hasard, avec une probabilité proportionnelle à weight(x).
 export function pickWeighted(list, weight) {
@@ -17,22 +19,24 @@ export function pickWeighted(list, weight) {
   return list[list.length - 1];
 }
 
-// Note d'un joueur pour une manche : OVR + effet de pression + forme aléatoire (moins le malus s'il joue blessé).
-export function gameRating(p, pressure) {
+// Note d'un joueur pour une manche : OVR + effet de pression + forme aléatoire (moins le malus s'il joue blessé,
+// et celui d'un joueur pas encore adapté à la région de son équipe, sim/adaptation.js).
+export function gameRating(p, pressure, region = null) {
   const form = (Math.random() + Math.random() + Math.random() - 1.5) * 4;
   const pressureEffect = ((p.stats.pressure - 50) / 50) * pressure * 3;
-  return overall(p) - outOfPositionMalus(p) - injuryMalus(p) + pressureEffect + form;
+  return overall(p) - outOfPositionMalus(p) - injuryMalus(p) - adaptationMalus(p, region) + pressureEffect + form;
 }
 
 // Appelé à chaque manche : moyenne des titulaires + effet du coach + équilibre des postes, et note de chaque joueur.
 // Le coach et les postes non couverts agissent sur la force collective (avg), pas sur les notes individuelles.
 export function rateTeam(team, pressure) {
   const lineup = lineupIds(team, state.players);
-  const ratings = lineup.map((id) => ({ id, r: gameRating(state.players[id], pressure) }));
+  const ratings = lineup.map((id) => ({ id, r: gameRating(state.players[id], pressure, team.region) }));
   const coach = coachModifier(team, state.players, pressure, lineup);
   // Le malus hors poste est déjà dans chaque note : seul le malus des postes non couverts s'ajoute ici.
   const balance = missingPositionsMalus(lineup.map((id) => state.players[id]));
   // Retards de salaires ou bootcamp annulé (événements financiers) : l'équipe joue un peu moins bien.
-  const avg = ratings.reduce((s, x) => s + x.r, 0) / ratings.length + coach - balance - moraleMalus(team);
+  // Joueurs dont la demande de départ a été refusée (sim/morale.js) : ils traînent des pieds.
+  const avg = ratings.reduce((s, x) => s + x.r, 0) / ratings.length + coach - balance - moraleMalus(team) - unhappyMalus(team, state.players);
   return { avg, ratings, coach };
 }

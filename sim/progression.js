@@ -1,10 +1,10 @@
 // @ts-check
 // Progression d'OVR et de potentiel (docs/design.md, section 1).
-import { ovrOf, shiftOvr } from "../data/players.js";
+import { ovrOf, shiftOvr, reactivityAging } from "../data/players.js";
 import {
   PRO_MIN_AGE, GROWTH, MATURITY, TECHNICAL_STATS, MATURITY_STATS, RANKED_GAIN, MAX_RATING, RESULTS, teamResultScore,
 } from "../data/playerRules.js";
-import { STAT_WEIGHTS } from "../data/constants.js";
+import { STAT_WEIGHTS, REACTIVITY_STAT } from "../data/constants.js";
 
 /** @typedef {import("../data/players.js").Player} Player */
 /** @typedef {{ games: number, score: number } | undefined} SeasonLine */
@@ -62,8 +62,8 @@ export function naturalGain(p) {
   const share = GROWTH.gapShareByAge.find((r) => p.age <= r.maxAge)?.share ?? 0;
   if (gap <= 0 || share === 0) return 0;
   const tier = GROWTH.maxGainByOvr.find((r) => ovrOf(p) >= r.minOvr);
-  // Au niveau pro, un crack (gros écart au potentiel) garde un peu plus de marge.
-  const cap = (tier?.max ?? 0) + (tier === GROWTH.maxGainByOvr[0] ? Math.floor(gap / GROWTH.highGapStep) : 0);
+  // Au niveau semi-pro et pro, une pépite (gros écart au potentiel) garde plus de marge.
+  const cap = (tier?.max ?? 0) + (tier?.gapStep ? Math.floor(gap / tier.gapStep) : 0);
   return Math.min(cap, Math.max(1, Math.round(gap * share)));
 }
 
@@ -73,12 +73,15 @@ const noise = (/** @type {import("../core/random.js").Rng} */ rng) => {
   return r < GROWTH.noiseChance ? -1 : r > 1 - GROWTH.noiseChance ? 1 : 0;
 };
 
-/** Ramène l'OVR sous le potentiel en retirant des points techniques. */
+/** Stats qui suivent le gain naturel : les techniques et la réactivité (qui garde son écart lié à l'âge). */
+const GROWING_STATS = [...TECHNICAL_STATS, REACTIVITY_STAT];
+
+/** Ramène l'OVR sous le potentiel en retirant des points techniques et de réactivité. */
 function capAtPotential(/** @type {Player} */ p) {
   const excess = ovrOf(p) - p.potential;
   if (excess <= 0) return;
-  const techWeight = TECHNICAL_STATS.reduce((s, k) => s + (STAT_WEIGHTS[k] ?? 0), 0);
-  for (const k of TECHNICAL_STATS) p.stats[k] = clampStat(p.stats[k] - excess / techWeight);
+  const weight = GROWING_STATS.reduce((s, k) => s + (STAT_WEIGHTS[k] ?? 0), 0);
+  for (const k of GROWING_STATS) p.stats[k] = clampStat(p.stats[k] - excess / weight);
 }
 
 /**
@@ -112,6 +115,8 @@ export function matureStats(p, coaching, rng, share = 1) {
  * - avant 13 ans : ranked, gain passif faible ;
  * - stats techniques : gain naturel (fort tant que l'OVR est bas, +1 au niveau pro)
  *   + résultats (±1) + aléa (±1), à tout âge ;
+ * - réactivité : suit le gain naturel (pas les résultats ni l'aléa), puis baisse avec l'âge à l'intersaison
+ *   (dès 23 ans, de plus en plus vite : data/playerRules.js, REACTIVITY) ;
  * - mental et pression : viennent avec l'âge et le coach, ne baissent jamais ;
  * - l'OVR ne dépasse jamais le potentiel.
  * @param {Player} p
@@ -123,9 +128,13 @@ export function progressPlayer(p, ctx, rng) {
   if (p.age < PRO_MIN_AGE) return raiseOvr(p, RANKED_GAIN * share);
   const before = ovrOf(p);
   const results = ctx.inSeason ? inSeasonResults(ctx.note, share) : resultsDelta(ctx.note, ctx.worldsPlace, share);
-  const base = naturalGain(p) * share + results;
+  const natural = naturalGain(p) * share;
+  const base = natural + results;
   // L'aléa ne joue qu'à l'intersaison : pendant la saison, la progression est régulière.
   for (const k of TECHNICAL_STATS) p.stats[k] = clampStat(p.stats[k] + base + (ctx.inSeason ? 0 : noise(rng)));
+  // Le vieillissement de la réactivité n'a lieu qu'une fois par an, à l'intersaison (âge de la saison jouée).
+  const aging = ctx.inSeason ? 0 : reactivityAging(p.age);
+  p.stats[REACTIVITY_STAT] = clampStat((p.stats[REACTIVITY_STAT] ?? ovrOf(p)) + natural + aging);
   matureStats(p, ctx.coaching ?? null, rng, share);
   capAtPotential(p);
   return ovrOf(p) - before;

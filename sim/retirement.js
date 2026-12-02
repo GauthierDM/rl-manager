@@ -12,6 +12,6 @@ export function retirementChance(p, ctx) {
   if (ctx.ovrDrop >= RETIREMENT.ovrDropThreshold) chance += RETIREMENT.ovrDropPenalty;
   if (ovrOf(p) < regionLevel(p.region) - RETIREMENT.lowOvrGap) chance += RETIREMENT.lowOvrPenalty;
   const goodResults = (ctx.worldsPlace != null && ctx.worldsPlace <= 4) || (ctx.note ?? 0) >= RETIREMENT.goodNote;
-  if (goodResults) chance *= RETIREMENT.goodResultFactor;
+  if (goodResults && p.age <= RETIREMENT.goodResultMaxAge) chance *= RETIREMENT.goodResultFactor;
   return Math.min(RETIREMENT.max, Math.max(RETIREMENT.min, chance));
 }

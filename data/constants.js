@@ -11,8 +11,13 @@ export const SPONSOR_RATE = 0.3;
 export const PLACE_MEDALS = ["🏆", "🥈", "🥉", "🥉"];
 
 // Statistiques des joueurs et leur poids dans la note globale.
+// La réactivité n'est pas dans STATS : elle dépend de l'âge et se calcule à part (data/players.js, setReactivityForAge).
 export const STATS = ["mechanics", "gameSpeed", "attack", "defense", "goalkeeping", "mental", "pressure"];
-export const STAT_WEIGHTS = { mechanics: 0.2, gameSpeed: 0.15, attack: 0.2, defense: 0.15, goalkeeping: 0.1, mental: 0.2 };
+export const REACTIVITY_STAT = "reactivity";
+// Anciens poids × 0,75 + réactivité 0,25 : un OVR sans réactivité garde l'échelle d'avant.
+export const STAT_WEIGHTS = {
+  mechanics: 0.15, gameSpeed: 0.1125, attack: 0.15, defense: 0.1125, goalkeeping: 0.075, mental: 0.15, reactivity: 0.25,
+};
 
 // Couleurs par identifiant d'équipe. Ajouter les nouvelles équipes ici.
 export const TEAM_COLORS = {
@@ -21,4 +26,4 @@ export const TEAM_COLORS = {
   "ninjas-in-pyjamas": "#2e9e4f",
   "team-falcons": "#1f8a3b",
   nrg: "#f07c1e",
-};
+};
