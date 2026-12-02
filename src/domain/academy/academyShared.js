@@ -23,10 +23,13 @@ import { coachSalary } from "../clubs/coaches.js";
  *   roles : titulaires / banc du circuit académique choisis par l'utilisateur (absent ou vide = automatique).
  */
 
-/** Coût d'une saison : fonctionnement, salaires des jeunes (contrat signé) et du coach d'académie. */
-export const academyCostOf = (/** @type {Academy | null | undefined} */ academy) =>
+/**
+ * Coût d'une saison : fonctionnement (upkeep, selon la région : academyPricing.js), salaires des jeunes (contrat signé)
+ * et du coach d'académie.
+ */
+export const academyCostOf = (/** @type {Academy | null | undefined} */ academy, upkeep = ACADEMY.upkeep) =>
   academy
-    ? ACADEMY.upkeep + academy.players.reduce((s, p) => s + (p.contract?.salary ?? 0), 0) + (academy.coach?.contract.salary ?? 0)
+    ? upkeep + academy.players.reduce((s, p) => s + (p.contract?.salary ?? 0), 0) + (academy.coach?.contract.salary ?? 0)
     : 0;
 
 /**

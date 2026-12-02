@@ -16,7 +16,7 @@ import { runSeason, applySeason } from "../../src/app/career.js";
 import {
   foundAcademy, canFoundAcademy, academyOf, academyCost, prospectList, bidForYoung, rivalFor, promoteFromAcademy,
   callUpFromAcademy, callUpNeeds, endAcademyCallUps, hireAcademyCoach, academyCoachCandidates, aiAcademies, academyAfterStep,
-  academyCircuit, circuitOverview,
+  academyCircuit, circuitOverview, academyUpkeep,
 } from "../../src/domain/academy/academy.js";
 import { rivalMaxBid, trainAcademy } from "../../src/domain/academy/academyShared.js";
 import { playCircuitStep, newCircuit } from "../../src/domain/academy/academyCircuit.js";
@@ -58,15 +58,17 @@ const seeded = startingProspects(Math.random, state.teams);
 assert.equal(seeded.length, state.teams.length, "un régen de départ par équipe");
 assert.ok(seeded.every((p, i) => p.age === (i % 2 ? 12 : 11) && p.region === state.teams[i].region), "11 ou 12 ans, dans la région de l'équipe");
 assert.equal(new Set(seeded.map((p) => p.id)).size, seeded.length, "ids uniques");
-// 2. Fondation : 500 000 sans seuil de trésorerie, puis 100 000 par saison.
+// 2. Fondation : 500 000 sans seuil de trésorerie (prix plein en Europe), puis l'entretien européen par saison.
+// Prix par région : tests/academy/academyPricing.test.js.
 state.career.budgets[userId] = ACADEMY.foundingCost - 1;
-assert.ok(!canFoundAcademy(), "pas assez pour payer la fondation");
+assert.ok(!canFoundAcademy("EU"), "pas assez pour payer la fondation en Europe");
 assert.ok(foundAcademy().error, "fondation refusée sans 500 000");
 state.career.budgets[userId] = ACADEMY.foundingCost + 50;
-assert.ok(canFoundAcademy(), "plus de seuil de 5 M : 500 000 suffisent");
+assert.ok(canFoundAcademy("EU"), "plus de seuil de 5 M : 500 000 suffisent");
 assert.deepEqual(foundAcademy(), {});
 assert.equal(state.career.budgets[userId], 50, "500 000 payés à la fondation");
-assert.equal(academyCost(), ACADEMY.upkeep, "100 000 par saison sans jeune ni coach");
+assert.ok(academyUpkeep() > ACADEMY.upkeep, "entretien majoré en Europe");
+assert.equal(academyCost(), academyUpkeep(), "entretien seul sans jeune ni coach");
 assert.equal(ACADEMY.maxAge, 18, "18 ans maximum en académie");
 
 // 3. Coach d'académie : un coach libre, en plus du coach de l'équipe première.
@@ -75,7 +77,7 @@ const [candidate] = academyCoachCandidates();
 assert.deepEqual(hireAcademyCoach(candidate.id), {});
 assert.equal(academyOf()?.coach?.id, "c-free");
 assert.equal(state.career.coachPool.length, 0, "le coach d'académie sort des coachs libres");
-assert.equal(academyCost(), ACADEMY.upkeep + 60, "salaire du coach d'académie compté");
+assert.equal(academyCost(), academyUpkeep() + 60, "salaire du coach d'académie compté");
 
 // 4. Liste des prospects (moins de 13 ans) et concurrence d'une académie IA.
 const young = regen(11, 80);

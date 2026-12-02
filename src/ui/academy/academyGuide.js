@@ -10,7 +10,7 @@ import { REGIONS, REGION_LEVEL } from "../../domain/rules/constants.js";
 import { PRO_MIN_AGE, PERSONALITY, REGEN_NORMAL } from "../../domain/rules/playerRules.js";
 import { isOrg } from "../../domain/players/players.js";
 import { seasonYear } from "../../domain/history/honours.js";
-import { academyOf, academyRegion, canFoundAcademy } from "../../domain/academy/academy.js";
+import { academyOf, academyRegion, canFoundAcademy, academyFoundingCost, academyUpkeep, cheapestFoundingCost } from "../../domain/academy/academy.js";
 
 /** @typedef {{ id: string, title: string, done: boolean, body: () => string }} GuideStep */
 
@@ -25,22 +25,35 @@ const userTeam = () => state.teams.find((x) => x.id === state.career?.userTeamId
 const budgetOf = () => state.career?.budgets?.[state.career.userTeamId] ?? 0;
 const m = (/** @type {number} */ v) => formatMoney(Math.round(v));
 
-/** Libellé d'une région dans le sélecteur : code, niveau des jeunes, salaires réduits pour les régions mineures. */
+/**
+ * Libellé d'une région dans le sélecteur : code, niveau des jeunes, salaires réduits pour les régions mineures,
+ * prix de fondation et d'entretien de la région (ACADEMY.regionPricing). Région trop chère pour la trésorerie : grisée.
+ */
 function regionOption(/** @type {string} */ region, /** @type {string} */ home, /** @type {string} */ selected) {
   const tags = [t("talent level {n}", { n: REGION_LEVEL[region] })];
   if (MINOR_REGIONS.includes(region)) tags.push(t("cheaper contracts"));
+  tags.push(t("{cost}, then {upkeep} per season", { cost: m(academyFoundingCost(region)), upkeep: m(academyUpkeep(region)) }));
   const label = `${region}${region === home ? ` (${t("your region")})` : ""} · ${tags.join(" · ")}`;
-  return `<option value="${region}"${region === selected ? " selected" : ""}>${esc(label)}</option>`;
+  const off = canFoundAcademy(region) ? "" : " disabled";
+  return `<option value="${region}"${region === selected ? " selected" : ""}${off}>${esc(label)}</option>`;
 }
 
-/** Formulaire de fondation (sélecteur de région + bouton), utilisé dans l'étape 3. */
+/** Formulaire de fondation (sélecteur de région + bouton), utilisé dans l'étape 3. Présélection : sa région si payable. */
 function foundForm(/** @type {string} */ home) {
-  const options = REGIONS.map((r) => regionOption(r, home, home)).join("");
+  const selected = canFoundAcademy(home) ? home : REGIONS.find((r) => canFoundAcademy(r)) ?? home;
+  const options = REGIONS.map((r) => regionOption(r, home, selected)).join("");
   return `<div class="guide-found">
     <label for="guide-region">${t("Academy region")}</label>
     <select id="guide-region">${options}</select>
-    <button class="btn btn--primary" data-guide="found">${t("Found the academy ({cost})", { cost: m(ACADEMY.foundingCost) })}</button>
+    <button class="btn btn--primary" data-guide="found">${t("Found the academy")}</button>
   </div>`;
+}
+
+/** Explication des prix par région (étape 2). */
+function pricingNote() {
+  const P = ACADEMY.regionPricing;
+  const premium = Object.keys(P.upkeepPremium).filter((r) => P.upkeepPremium[r] > 1);
+  return `<p>${t("Prices depend on the region's strength (recent Major and Worlds results, level of the best teams): in the {n} weakest regions, founding and running an academy cost less, and the discount shrinks as the region catches up with the top.", { n: P.weakRegions })}${premium.length ? ` ${t("Upkeep costs more in {regions}.", { regions: premium.join(", ") })}` : ""}</p>`;
 }
 
 /** Étapes du tuto, recalculées à chaque affichage. */
@@ -49,10 +62,14 @@ function steps() {
   const home = team?.region ?? "EU";
   const academy = academyOf();
   const budget = budgetOf();
-  const unlocked = Boolean(academy) || budget >= ACADEMY.foundingCost;
+  // Montants affichés : ceux de sa région ; seuil d'argent : la fondation la moins chère (ACADEMY.regionPricing).
+  const cost = academyFoundingCost(home);
+  const upkeep = academyUpkeep(academy ? undefined : home);
+  const unlock = cheapestFoundingCost();
+  const unlocked = Boolean(academy) || budget >= unlock;
   const signedOnce = Boolean(academy && (academy.players.length || academy.left?.length));
   const minorCut = Math.round((1 - MINOR_SALARY_FACTOR) * 100);
-  const pct = Math.min(100, Math.round((budget / ACADEMY.foundingCost) * 100));
+  const pct = Math.min(100, Math.round((budget / unlock) * 100));
 
   /** @type {GuideStep[]} */
   return [
@@ -60,9 +77,9 @@ function steps() {
       id: "treasury",
       title: t("Get the founding money"),
       done: unlocked,
-      body: () => `<p>${t("No treasury threshold: you only need {cost} to found the academy, then {upkeep} per season. Money comes from prize money, sponsors and selling players.", { cost: m(ACADEMY.foundingCost), upkeep: m(ACADEMY.upkeep) })}</p>
+      body: () => `<p>${t("No treasury threshold: you only need {cost} to found the academy, then {upkeep} per season. Money comes from prize money, sponsors and selling players.", { cost: m(cost), upkeep: m(upkeep) })}</p>
         ${academy ? "" : `<div class="guide-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
-        <p class="guide-figure">${t("Treasury: {budget} of {unlock} needed.", { budget: m(budget), unlock: m(ACADEMY.foundingCost) })}</p>`}
+        <p class="guide-figure">${t("Treasury: {budget} of {unlock} needed.", { budget: m(budget), unlock: m(unlock) })}</p>`}
         ${team && !isOrg(team) ? `<p class="guide-warn">${t("A team without an org cannot found an academy: wait until an org buys your roster.")}</p>` : ""}`,
     },
     {
@@ -76,19 +93,20 @@ function steps() {
           <div class="guide-choice"><h4>${t("Another region")}</h4>
             <p>${t("A strong region (higher talent level) gives more advanced prospects. In {minor}, contracts cost {cut}% less: a promoted player keeps the salary scale of his home region.", { minor: MINOR_REGIONS.join(", "), cut: minorCut })}</p></div>
         </div>
+        ${pricingNote()}
         ${academy ? `<p class="guide-ok">${t("Your academy scouts in {region}.", { region: academyRegion() ?? home })}</p>` : ""}`,
     },
     {
       id: "found",
       title: t("Found the academy"),
       done: Boolean(academy),
-      body: () => `<p>${t("Founding costs {cost}, then {upkeep} per season plus the young players' contracts and the academy coach's salary, paid at each off-season.", { cost: m(ACADEMY.foundingCost), upkeep: m(ACADEMY.upkeep) })}</p>
+      body: () => `<p>${t("Founding costs {cost}, then {upkeep} per season plus the young players' contracts and the academy coach's salary, paid at each off-season.", { cost: m(cost), upkeep: m(upkeep) })}</p>
         <p>${t("Your academy has its own coach: 2 coaches in your structure. Hire him from the Academy tab during a transfer window; without him, your first-team coach trains the young players.")}</p>
         ${academy
           ? `<p class="guide-ok">${t("Done: academy founded in {year}.", { year: seasonYear(academy.founded) })}</p>`
           : canFoundAcademy()
             ? foundForm(home)
-            : `<p class="guide-figure">${t("Not yet: come back once your treasury reaches {unlock}.", { unlock: m(ACADEMY.foundingCost) })}</p>`}`,
+            : `<p class="guide-figure">${t("Not yet: come back once your treasury reaches {unlock}.", { unlock: m(unlock) })}</p>`}`,
     },
     {
       id: "sign",

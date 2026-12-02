@@ -683,6 +683,9 @@ export const FR = {
   // Tuto de l'académie (ui/academyGuide.js)
   "talent level {n}": "niveau des jeunes {n}",
   "cheaper contracts": "contrats moins chers",
+  "{cost}, then {upkeep} per season": "{cost}, puis {upkeep} par saison",
+  "Prices depend on the region's strength (recent Major and Worlds results, level of the best teams): in the {n} weakest regions, founding and running an academy cost less, and the discount shrinks as the region catches up with the top.": "Les prix dépendent de la force de la région (résultats récents aux Majors et aux Worlds, niveau des meilleures équipes) : dans les {n} régions les plus faibles, fonder et faire tourner une académie coûte moins cher, et la remise fond à mesure que la région rattrape le haut.",
+  "Upkeep costs more in {regions}.": "L'entretien coûte plus cher en {regions}.",
   "your region": "votre région",
   "Academy region": "Région de l'académie",
   "A team without an org cannot found an academy: wait until an org buys your roster.": "Une équipe sans org ne peut pas fonder d'académie : attendez qu'une org rachète votre roster.",

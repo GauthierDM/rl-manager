@@ -25,6 +25,7 @@ import { newCircuit, playCircuitStep, academyLineup, ACADEMY_STARTERS } from "./
 import { recordOutbid } from "../market/outbids.js";
 import { recordDeal, dealFor } from "../market/deals.js";
 import { academyRecordsOf, recordCircuitTitles, recordPromotion } from "./academyRecords.js";
+import { regionStrength, academyPriceFactors, foundingCostIn, upkeepIn } from "./academyPricing.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
 /** @typedef {import("./academyShared.js").Academy} Academy */
@@ -52,11 +53,45 @@ const teamName = (/** @type {string} */ teamId) => state.teams.find((t) => t.id 
 /** Région où l'académie recrute : celle choisie à la fondation, sinon celle de l'équipe. */
 export const academyRegion = () => academyOf()?.region ?? userTeam()?.region ?? null;
 
-/** Vrai si l'utilisateur peut fonder son académie : une org qui a de quoi payer la fondation (plus de seuil de trésorerie). */
-export const canFoundAcademy = () => Boolean(state.career) && !academyOf() && isOrg(userTeam()) && budgetOf() >= ACADEMY.foundingCost;
+// ---------- Prix selon la région (ACADEMY.regionPricing, academyPricing.js) ----------
 
-/** Coût d'une saison de l'académie : fonctionnement, salaires des jeunes et du coach d'académie. */
-export const academyCost = () => academyCostOf(academyOf());
+/**
+ * Facteurs de prix des académies pour la saison en cours, calculés une fois par saison (career.academyPrices) :
+ * les prix ne bougent pas pendant le mercato. Mêmes prix pour l'utilisateur et les orgs IA.
+ * @returns {import("./academyPricing.js").AcademyPrices}
+ */
+export function academyPrices() {
+  const career = state.career;
+  if (!career) return {};
+  if (career.academyPrices?.season !== career.season) {
+    const strength = regionStrength({
+      teams: state.teams.map((t) => ({ id: t.id, region: t.region, rating: teamRating(t, state.players) })),
+      history: (career.history ?? []).filter((/** @type {any} */ h) => h.splits).slice(-ACADEMY.regionPricing.seasons),
+      regions: REGIONS,
+    });
+    career.academyPrices = { season: career.season, factors: academyPriceFactors(strength) };
+  }
+  return career.academyPrices.factors;
+}
+
+/** Prix de fondation dans une région (par défaut celle de l'équipe), en $K. */
+export const academyFoundingCost = (/** @type {string | undefined} */ region) => foundingCostIn(region ?? userTeam()?.region, academyPrices());
+
+/** Entretien par saison dans une région (par défaut celle de l'académie, sinon de l'équipe), hors salaires, en $K. */
+export const academyUpkeep = (/** @type {string | undefined} */ region) => upkeepIn(region ?? academyRegion(), academyPrices());
+
+/** Fondation la moins chère, toutes régions confondues : seuil d'argent affiché par le tuto. */
+export const cheapestFoundingCost = () => Math.min(...REGIONS.map((r) => academyFoundingCost(r)));
+
+/**
+ * Vrai si l'utilisateur peut fonder son académie : une org qui a de quoi payer la fondation (plus de seuil de trésorerie),
+ * dans `region` si elle est donnée, sinon dans au moins une région.
+ */
+export const canFoundAcademy = (/** @type {string | undefined} */ region) =>
+  Boolean(state.career) && !academyOf() && isOrg(userTeam()) && budgetOf() >= (region ? academyFoundingCost(region) : cheapestFoundingCost());
+
+/** Coût d'une saison de l'académie : fonctionnement (selon sa région), salaires des jeunes et du coach d'académie. */
+export const academyCost = () => academyCostOf(academyOf(), academyUpkeep());
 
 /**
  * Fonde l'académie dans une région (par défaut celle de l'équipe). Renvoie { error } si ce n'est pas possible.
@@ -65,11 +100,12 @@ export const academyCost = () => academyCostOf(academyOf());
 export function foundAcademy(/** @type {string | undefined} */ region) {
   if (academyOf()) return { error: "The academy already exists." };
   if (!isOrg(userTeam())) return { error: "A team without an org cannot found an academy." };
-  if (budgetOf() < ACADEMY.foundingCost) return { error: `The academy costs ${ACADEMY.foundingCost}K to found.` };
   const home = /** @type {string} */ (userTeam()?.region);
   if (region && !REGIONS.includes(region)) return { error: "Unknown region." };
+  const cost = academyFoundingCost(region || home);
+  if (budgetOf() < cost) return { error: `The academy costs ${cost}K to found.` };
   const career = /** @type {any} */ (state.career);
-  career.budgets[career.userTeamId] -= ACADEMY.foundingCost;
+  career.budgets[career.userTeamId] -= cost;
   career.academy = { founded: career.season, region: region || home, players: [], coach: null, left: [] };
   return {};
 }
@@ -449,7 +485,7 @@ export function academyOffseason(world, revenueOf = () => 0, rng = Math.random) 
     world.prospects.push(...leaving.map(asFreeProspect)); // à 19 ans, il redevient un joueur libre
     left = leaving.map((p) => p.name);
   }
-  const ai = aiAcademiesOffseason(world, aiAcademies(), career.budgets, { season: career.season, userTeamId: career.userTeamId, revenueOf }, rng);
+  const ai = aiAcademiesOffseason(world, aiAcademies(), career.budgets, { season: career.season, userTeamId: career.userTeamId, revenueOf, prices: academyPrices() }, rng);
   // Jeunes promus par les IA : notés au bilan de leur académie (fiche équipe).
   for (const id of ai.promoted) {
     const p = world.players[id];

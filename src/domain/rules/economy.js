@@ -382,6 +382,7 @@ export const CLUB_EVENTS = {
  * Équipe académique (cahier des charges, points 13 et 5). Montants en $K.
  * 29/11/2026 (section 5 du cahier) : plus de seuil de trésorerie (ancien 5 M) ; il suffit de pouvoir payer
  * foundingCost (500 000), puis upkeep (100 000) par saison, plus les salaires des jeunes et du coach d'académie.
+ * 02/12/2026 : ces deux montants sont des prix de base, ajustés selon la force de la région (regionPricing).
  * Ouverte à l'utilisateur et aux orgs IA les plus riches (ai). Chaque académie a son propre coach (2 coachs par structure).
  * Les jeunes ne jouent pas les RLCS : ils s'entraînent à l'intersaison et jouent le circuit académique (circuit),
  * qui ne fait monter que le potentiel. Un jeune qui dépasse maxAge quitte l'académie s'il n'a pas été promu.
@@ -426,6 +427,25 @@ export const ACADEMY = {
     minRevenue: 600, minTreasury: 1200, foundChance: 0.35, signsPerSeason: 1, maxPlayers: 4,
     promoteMargin: 2, reserveGap: 12, promotionsPerSeason: 2, closeBelow: 0,
     youthProject: { minRevenue: 300, minTreasury: 600, foundChance: 0.6 },
+  },
+  /**
+   * Prix selon la force de la région de l'académie (02/12/2026, demande de Gauthier : laisser les régions faibles
+   * rattraper l'Europe). Vaut pour l'utilisateur et les orgs IA ; calculé une fois par saison (domain/academy/academyPricing.js).
+   * Force d'une région = weights.results × part des résultats internationaux (points de Majors + Worlds sur les `seasons`
+   * dernières saisons) + weights.level × part du niveau des rosters (moyenne des 4 meilleures équipes, comme le bilan des
+   * régions). Sans résultat encore joué (1re saison), seul le niveau compte.
+   * Les `weakRegions` régions les plus faibles paient fondation et entretien × facteur, entre minFactor et 1 :
+   * facteur = minFactor + (1 − minFactor) × (force de la région / force de la 1re région qui paie plein tarif).
+   * Plus une région faible se rapproche du haut, plus son prix remonte, sans saut quand elle sort du lot.
+   * Les orgs IA de ces régions fondent aussi avec des seuils (revenus, trésorerie) réduits du même facteur.
+   * upkeepPremium : multiplicateur d'entretien par région, en plus (Europe plus chère à faire tourner).
+   */
+  regionPricing: {
+    weakRegions: 3,
+    minFactor: 0.4,
+    seasons: 3,
+    weights: { results: 0.6, level: 0.4 },
+    upkeepPremium: { EU: 1.3 },
   },
   /**
    * Circuit académique parallèle (Opens, Majors, Worlds académiques), joué en même temps que les RLCS.

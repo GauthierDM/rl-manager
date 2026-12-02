@@ -14,6 +14,7 @@ import { POSITIONS, PRO_MIN_AGE, REGEN_NORMAL } from "../../domain/rules/playerR
 import { positionOf } from "../../domain/players/positions.js";
 import {
   academyOf, aiAcademies, academyScouting, canFoundAcademy, academyCost, academyRegion, prospectList, rivalFor,
+  academyFoundingCost, academyUpkeep, cheapestFoundingCost,
   academyCoachCandidates, callUpNeeds, calledUpPlayers, academyCircuit, academyRoles, userAcademyLineup,
 } from "../../domain/academy/academy.js";
 import { ACADEMY_STARTERS } from "../../domain/academy/academyCircuit.js";
@@ -253,13 +254,13 @@ function alumniHTML(/** @type {any} */ academy) {
 function foundingHTML(/** @type {any} */ team) {
   const budget = state.career.budgets[team.id] ?? 0;
   const intro = t("An academy team trains young talents next to your main roster. Founding costs {cost}, then {upkeep} per season plus the young players' and the academy coach's salaries.", {
-    cost: formatMoney(ACADEMY.foundingCost), upkeep: formatMoney(ACADEMY.upkeep),
+    cost: formatMoney(academyFoundingCost(team.region)), upkeep: formatMoney(academyUpkeep(team.region)),
   });
   // Le tuto (ui/academyGuide.js) explique chaque étape et permet de choisir la région avant de fonder.
   const guide = button("guide", "academy", t("How to build an academy"), canFoundAcademy() ? "btn--primary" : "btn--secondary");
   const status = canFoundAcademy()
     ? `${guide} <span class="dim">${t("Pick its region (yours or another) in the guide.")}</span>`
-    : `${guide} <span class="dim">${t("Treasury: {budget} of {unlock} needed.", { budget: formatMoney(Math.round(budget)), unlock: formatMoney(ACADEMY.foundingCost) })}</span>`;
+    : `${guide} <span class="dim">${t("Treasury: {budget} of {unlock} needed.", { budget: formatMoney(Math.round(budget)), unlock: formatMoney(cheapestFoundingCost()) })}</span>`;
   return `<p class="hint">${intro}</p><p>${status}</p>`;
 }
 

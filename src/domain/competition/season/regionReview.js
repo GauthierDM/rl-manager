@@ -9,11 +9,49 @@ import { REGION_REVIEW } from "./config.js";
 import { reallocateSlots } from "./slots.js";
 
 /** Parts (somme 1) d'un dictionnaire de valeurs positives ; parts égales si tout est nul. */
-const toShares = (values) => {
+export const toShares = (values) => {
   const regions = Object.keys(values);
   const sum = regions.reduce((s, r) => s + Math.max(0, values[r]), 0);
   return Object.fromEntries(regions.map((r) => [r, sum > 0 ? Math.max(0, values[r]) / sum : 1 / regions.length]));
 };
+
+/**
+ * Résultats internationaux par région : points de championnat aux Majors + points des Worlds (REGION_REVIEW.worldsPoints).
+ * Réutilisé par le prix des académies (domain/academy/academyPricing.js).
+ * @param {{ majorPoints?: Record<string, number>, worlds?: { ranking?: string[] } }[]} history saisons prises en compte
+ * @param {Record<string, string>} regionOf région de chaque équipe
+ * @param {string[]} regions
+ * @returns {Record<string, number>}
+ */
+export function regionResults(history, regionOf, regions) {
+  const results = Object.fromEntries(regions.map((r) => [r, 0]));
+  for (const season of history) {
+    for (const [id, pts] of Object.entries(season.majorPoints ?? {})) if (regionOf[id] in results) results[regionOf[id]] += pts;
+    (season.worlds?.ranking ?? []).forEach((id, i) => {
+      if (regionOf[id] in results) results[regionOf[id]] += REGION_REVIEW.worldsPoints[i] ?? 0;
+    });
+  }
+  return results;
+}
+
+/**
+ * Niveau des rosters par région : moyenne des REGION_REVIEW.topTeams meilleures équipes (avgTop), et son poids (level),
+ * divisé par 2 tous les levelHalving points sous la meilleure région.
+ * @param {{ region: string, rating: number }[]} teams
+ * @param {string[]} regions
+ */
+export function regionLevels(teams, regions) {
+  const cfg = REGION_REVIEW;
+  /** @type {Record<string, number>} */
+  const avgTop = {};
+  for (const r of regions) {
+    const top = teams.filter((t) => t.region === r).map((t) => t.rating).sort((a, b) => b - a).slice(0, cfg.topTeams);
+    avgTop[r] = top.length ? top.reduce((s, x) => s + x, 0) / top.length : 0;
+  }
+  const best = Math.max(...regions.map((r) => avgTop[r]));
+  const level = Object.fromEntries(regions.map((r) => [r, avgTop[r] ? 2 ** ((avgTop[r] - best) / cfg.levelHalving) : 0]));
+  return { avgTop, level };
+}
 
 /** Vrai si la saison qui vient de se terminer déclenche un bilan. */
 export const isReviewSeason = (season) => season > 0 && season % REGION_REVIEW.every === 0;
@@ -33,23 +71,8 @@ export function computeRegionReview({ teams, history, revenueOf, current, region
   const regionOf = regionOfTeam ?? Object.fromEntries(teams.map((t) => [t.id, t.region]));
   const zero = () => Object.fromEntries(regions.map((r) => [r, 0]));
 
-  // Résultats internationaux.
-  const results = zero();
-  for (const season of history) {
-    for (const [id, pts] of Object.entries(season.majorPoints ?? {})) if (regionOf[id] in results) results[regionOf[id]] += pts;
-    (season.worlds?.ranking ?? []).forEach((id, i) => {
-      if (regionOf[id] in results) results[regionOf[id]] += cfg.worldsPoints[i] ?? 0;
-    });
-  }
-
-  // Niveau des rosters : moyenne des meilleures équipes ; le poids est divisé par 2 tous les levelHalving points d'écart.
-  const avgTop = zero();
-  for (const r of regions) {
-    const top = teams.filter((t) => t.region === r).map((t) => t.rating).sort((a, b) => b - a).slice(0, cfg.topTeams);
-    avgTop[r] = top.length ? top.reduce((s, x) => s + x, 0) / top.length : 0;
-  }
-  const best = Math.max(...regions.map((r) => avgTop[r]));
-  const level = Object.fromEntries(regions.map((r) => [r, avgTop[r] ? 2 ** ((avgTop[r] - best) / cfg.levelHalving) : 0]));
+  const results = regionResults(history, regionOf, regions);
+  const { avgTop, level } = regionLevels(teams, regions);
 
   // Investissements.
   const investment = zero();

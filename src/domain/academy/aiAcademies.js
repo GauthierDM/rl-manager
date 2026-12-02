@@ -5,6 +5,7 @@
 // fonde son académie avec des seuils plus bas.
 // Rangées dans career.aiAcademies[teamId]. Fonctions pures sur le monde : rng injectable. Réglages : ACADEMY.ai.
 import { ACADEMY, LOANS } from "../rules/economy.js";
+import { foundingCostIn, upkeepIn } from "./academyPricing.js";
 import { PRO_MIN_AGE, PROSPECT_READY_GAP, PERSONALITY, REGEN_NORMAL, REGEN_CRACK, ROSTER } from "../rules/playerRules.js";
 import { isInjured } from "../players/injuries.js";
 import { ovrOf, isOrg, newContract, regionLevel } from "../players/players.js";
@@ -22,6 +23,7 @@ import {
 /** @typedef {import("../market/offseason.js").World} World */
 /** @typedef {import("../market/offseason.js").Team} Team */
 /** @typedef {import("../../shared/random.js").Rng} Rng */
+/** @typedef {import("./academyPricing.js").AcademyPrices} AcademyPrices */
 
 /** Âge le plus bas d'un prospect repéré (régen normal ou crack). */
 const YOUNGEST = Math.min(REGEN_NORMAL.age, REGEN_CRACK.ages[0]);
@@ -130,9 +132,15 @@ export function promoteReady(/** @type {World} */ world, /** @type {Team} */ tea
   return ids;
 }
 
-/** Seuils de fondation : un projet jeune (Karmine Corp…) fonde son académie avec moins d'argent. */
-const foundingRules = (/** @type {Team} */ team) =>
-  styleKeyOf(team) === "youthProject" ? { ...ACADEMY.ai, ...ACADEMY.ai.youthProject } : ACADEMY.ai;
+/**
+ * Seuils de fondation : un projet jeune (Karmine Corp…) fonde son académie avec moins d'argent.
+ * Dans une région faible, les seuils baissent comme le prix de fondation (ACADEMY.regionPricing).
+ */
+const foundingRules = (/** @type {Team} */ team, /** @type {AcademyPrices | undefined} */ prices) => {
+  const base = styleKeyOf(team) === "youthProject" ? { ...ACADEMY.ai, ...ACADEMY.ai.youthProject } : ACADEMY.ai;
+  const factor = prices?.[team.region]?.founding ?? 1;
+  return { ...base, minRevenue: base.minRevenue * factor, minTreasury: base.minTreasury * factor };
+};
 
 /**
  * Intersaison des académies IA (après celle des rosters) : fermeture si l'org disparaît ou n'a plus d'argent,
@@ -140,10 +148,11 @@ const foundingRules = (/** @type {Team} */ team) =>
  * @param {World} world
  * @param {Record<string, Academy>} academies career.aiAcademies (modifié)
  * @param {Record<string, number>} budgets
- * @param {{ season: number, userTeamId: string, revenueOf: (team: Team) => number }} ctx
+ * @param {{ season: number, userTeamId: string, revenueOf: (team: Team) => number, prices?: AcademyPrices }} ctx
+ *   prices : facteurs de prix par région (academyPricing.js) ; absents = prix de base
  * @param {Rng} [rng]
  */
-export function aiAcademiesOffseason(world, academies, budgets, { season, userTeamId, revenueOf }, rng = Math.random) {
+export function aiAcademiesOffseason(world, academies, budgets, { season, userTeamId, revenueOf, prices }, rng = Math.random) {
   const report = { founded: /** @type {string[]} */ ([]), closed: /** @type {string[]} */ ([]), promoted: /** @type {string[]} */ ([]), signed: /** @type {string[]} */ ([]) };
   const teamById = Object.fromEntries(world.teams.map((t) => [t.id, t]));
 
@@ -155,7 +164,7 @@ export function aiAcademiesOffseason(world, academies, budgets, { season, userTe
       continue;
     }
     const academy = academies[teamId];
-    budgets[teamId] -= academyCostOf(academy);
+    budgets[teamId] -= academyCostOf(academy, upkeepIn(academy.region ?? team.region, prices));
     // Dernière chance avant l'entraînement : à 19 ans, un jeune de 18 ans prêt partirait libre.
     const lastChance = promoteReady(world, team, academy, rng, { lastChance: true });
     const fallback = team.coachId ? coachingOf(world.players[team.coachId]) : null;
@@ -167,10 +176,10 @@ export function aiAcademiesOffseason(world, academies, budgets, { season, userTe
 
   for (const team of world.teams) {
     if (academies[team.id] || team.id === userTeamId || !isOrg(team)) continue;
-    const rules = foundingRules(team);
+    const rules = foundingRules(team, prices);
     const rich = revenueOf(team) >= rules.minRevenue && (budgets[team.id] ?? 0) >= rules.minTreasury;
     if (!rich || rng() >= rules.foundChance) continue;
-    budgets[team.id] -= ACADEMY.foundingCost;
+    budgets[team.id] -= foundingCostIn(team.region, prices);
     academies[team.id] = { founded: season, region: team.region, players: [], coach: null, left: [] };
     staffAcademy(world, academies[team.id]);
     report.founded.push(team.id);
