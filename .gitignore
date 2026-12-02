@@ -1,3 +1,30 @@
+# Copies et travail local
 backup/
-2_travail/
-logos/
+scratch/
+
+# Images sans droits ou téléchargées (logos des vraies orgs, photos des joueurs)
+assets/logos/
+photos/
+
+# Dépendances et outils
+node_modules/
+.impeccable/
+test-results/
+playwright-report/
+coverage/
+.cache/
+*.tsbuildinfo
+*.log
+*.tmp
+
+# Secrets et réglages locaux
+.env
+.env.*
+.claude/settings.local.json
+
+# Éditeurs et système
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
