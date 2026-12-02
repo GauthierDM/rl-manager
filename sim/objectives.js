@@ -4,10 +4,11 @@
 // et le rang de note dans la région (career.goals), mesurés à la fin (history[].objectives). Raté : l'équipe bouge
 // au mercato d'après-Worlds (sim/aiMarket.js) ; atteint : ses joueurs restent plus volontiers.
 import { state } from "../core/state.js";
-import { SEASON_GOALS, STYLE_GOALS, GOAL_LADDER, DYNAMIC_GOALS } from "../data/economy.js";
+import { SEASON_GOALS, STYLE_GOALS, GOAL_LADDER, DYNAMIC_GOALS, AMBITION } from "../data/economy.js";
 import { isOrg } from "../data/players.js";
 import { teamRating } from "./lineup.js";
 import { styleKeyOf } from "./recruiting.js";
+import { standingOf, reviewAmbitions } from "./ambition.js";
 
 /** @typedef {import("./offseason.js").Team} Team */
 /** @typedef {import("../data/players.js").Player} Player */
@@ -28,31 +29,43 @@ const ratingRank = (/** @type {Team} */ team, /** @type {Team[]} */ teams, /** @
     .sort((a, b) => b.r - a.r)
     .findIndex((t) => t.id === team.id) + 1;
 
+/** Le plus ambitieux de plusieurs objectifs (ordre de DYNAMIC_GOALS). */
+const highestGoal = (/** @type {(Goal | null)[]} */ goals) =>
+  /** @type {Goal} */ (goals.filter(Boolean).sort((a, b) => DYNAMIC_GOALS.order.indexOf(b ?? "") - DYNAMIC_GOALS.order.indexOf(a ?? ""))[0]);
+
 /**
- * Objectif d'une équipe au vu des rosters actuels : celui de sa mentalité (super team, contender),
- * sinon selon son rang de note dans la région ; un projet jeune ne vise pas plus haut qu'un Major.
+ * Objectif d'une équipe au vu des rosters actuels : le plus ambitieux entre celui de sa mentalité (super team, contender),
+ * celui de son rang de note dans la région (un projet jeune ne vise pas plus haut qu'un Major par ce biais)
+ * et celui de son niveau réel (sim/ambition.js : note, titres récents ; AMBITION.tierGoals).
  * @param {Team} team
  * @param {Team[]} teams
  * @param {Record<string, Player>} players
+ * @param {import("./ambition.js").HistoryLike[]} [history] saisons jouées (titres récents) ; par défaut, celles de la carrière
  * @returns {Goal}
  */
-export function goalFor(team, teams, players) {
+export function goalFor(team, teams, players, history = state.career?.history ?? []) {
   const key = styleKeyOf(team);
-  const fixed = key ? /** @type {Record<string, Goal>} */ (STYLE_GOALS)[key] : null;
-  if (fixed) return fixed;
+  const fixed = key ? /** @type {Record<string, Goal>} */ (STYLE_GOALS)[key] ?? null : null;
   const rank = ratingRank(team, teams, players);
   const ladder = key === "youthProject" ? GOAL_LADDER.filter((g) => g.goal !== "worlds") : GOAL_LADDER;
-  return /** @type {Goal} */ (ladder.find((g) => rank <= g.maxRank)?.goal ?? "notLast");
+  const byRank = /** @type {Goal} */ (ladder.find((g) => rank <= g.maxRank)?.goal ?? "notLast");
+  const byLevel = /** @type {Goal | null} */ (AMBITION.tierGoals[standingOf(team, teams, players, history).tier] ?? null);
+  return highestGoal([fixed, byRank, byLevel]);
 }
 
 /**
  * Objectifs de la saison en cours, fixés au premier appel de la saison et gardés dans career.goals.
- * @param {{ season: number, goals?: { season: number, byTeam: Record<string, Goal> } }} career
+ * @param {{ season: number, goals?: { season: number, byTeam: Record<string, Goal> }, ambitionSeason?: number, history?: any[] }} career
  * @param {Team[]} teams
  * @param {Record<string, Player>} players
  * @returns {Record<string, Goal>}
  */
 export function seasonGoals(career, teams, players) {
+  // Ancienne sauvegarde (ambitions jamais revues) : mentalités revues et objectifs de la saison recalculés une fois.
+  if (career.ambitionSeason == null) {
+    reviewAmbitions(career, teams, players);
+    delete career.goals;
+  }
   if (career.goals?.season !== career.season) {
     career.goals = { season: career.season, byTeam: Object.fromEntries(teams.map((t) => [t.id, goalFor(t, teams, players)])) };
   }
@@ -63,11 +76,11 @@ export function seasonGoals(career, teams, players) {
 }
 
 /**
- * Objectifs dynamiques (DYNAMIC_GOALS) : à la fin de chaque fenêtre de transferts, l'objectif de chaque équipe est
- * recalculé sur le roster du moment (achats, ventes, OVR), puis décalé d'un cran selon la santé financière de l'org :
+ * Objectifs dynamiques (DYNAMIC_GOALS) : à la fin de chaque fenêtre de transferts, la mentalité de chaque org est revue
+ * selon son niveau réel (sim/ambition.js), puis l'objectif de chaque équipe est recalculé sur le roster du moment (achats, ventes, OVR), puis décalé d'un cran selon la santé financière de l'org :
  * dans le rouge, un cran plus bas ; budget au-dessus de richAbove saisons de revenus, un cran plus haut.
  * Les objectifs de la saison à venir (fenêtre d'après-Worlds) sont fixés ici, sinon ceux de la saison en cours.
- * @param {{ season: number, goals?: { season: number, byTeam: Record<string, Goal> } }} career
+ * @param {{ season: number, goals?: { season: number, byTeam: Record<string, Goal> }, ambitionSeason?: number, history?: any[] }} career
  * @param {Team[]} teams
  * @param {Record<string, Player>} players
  * @param {{ budgets: Record<string, number>, revenueOf: (team: Team) => number }} money
@@ -75,6 +88,7 @@ export function seasonGoals(career, teams, players) {
  */
 export function refreshGoals(career, teams, players, { budgets, revenueOf }) {
   const D = DYNAMIC_GOALS;
+  reviewAmbitions(career, teams, players);
   // Comparé aux objectifs en place (ceux de la saison passée pour la fenêtre d'après-Worlds).
   const previous = { ...(career.goals?.byTeam ?? {}) };
   /** @type {Record<string, Goal>} */

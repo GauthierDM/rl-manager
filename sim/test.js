@@ -37,7 +37,7 @@ import { runAiMarket, isSmallTeam, windowIndex } from "./aiMarket.js";
 import { traitOf, markFirstClub, isHomeClub } from "./personality.js";
 import { goalFor, goalMet, evaluateGoals } from "./objectives.js";
 import { PERSONALITY, CONTRACT_TALKS } from "../data/playerRules.js";
-import { SEASON_GOALS } from "../data/economy.js";
+import { SEASON_GOALS, DYNAMIC_GOALS } from "../data/economy.js";
 import { styleKeyOf, fitsProject, recruitValue, recruitNeed, weakLinks } from "./recruiting.js";
 import { initialStyle, clubOf } from "./clubs.js";
 import { rollClubEvents, rollNewOrgs } from "./clubEvents.js";
@@ -729,7 +729,8 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
   clubOf(gm).style = "superTeam";
   assert.equal(goalFor(gm, state.teams, state.players), "title", "super team : un titre");
   clubOf(gm).style = "contender";
-  assert.equal(goalFor(gm, state.teams, state.players), "regionTop4", "contender : top 4 de la région");
+  const order = DYNAMIC_GOALS.order;
+  assert.ok(order.indexOf(goalFor(gm, state.teams, state.players)) >= order.indexOf("regionTop4"), "contender : au moins le top 4 de la région");
   clubOf(gm).style = gmStyle;
   const trio = state.teams.find((t) => t.org === false);
   assert.ok(Object.keys(SEASON_GOALS).includes(goalFor(trio, state.teams, state.players)), "une équipe sans org a aussi un objectif");

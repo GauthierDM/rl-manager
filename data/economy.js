@@ -417,10 +417,16 @@ export const ACADEMY = {
   /**
    * Académies des orgs IA : une org dont les revenus et la trésorerie dépassent ces seuils en fonde une (chance par intersaison).
    * Elle signe au plus signsPerSeason prospects par intersaison (les plus gros potentiels de sa région), garde au plus
-   * maxPlayers jeunes et promeut un jeune prêt (13 ans et plus) quand il manque un joueur ou qu'il dépasse
-   * le moins bon joueur de promoteMargin d'OVR (ce joueur est alors libéré). Elle ferme si la trésorerie passe sous closeBelow.
+   * maxPlayers jeunes et promeut au plus promotionsPerSeason jeunes prêts (13 ans et plus, sim/aiAcademies.js) :
+   * quand il manque un joueur, quand le jeune dépasse le moins bon joueur de promoteMargin d'OVR (ce joueur est libéré),
+   * ou en réserve s'il est à reserveGap du moins bon joueur ou à 18 ans (dernière chance avant de partir libre).
+   * Un projet jeune (youthProject) fonde avec les seuils de youthProject. Elle ferme si la trésorerie passe sous closeBelow.
    */
-  ai: { minRevenue: 600, minTreasury: 1200, foundChance: 0.35, signsPerSeason: 1, maxPlayers: 4, promoteMargin: 2, closeBelow: 0 },
+  ai: {
+    minRevenue: 600, minTreasury: 1200, foundChance: 0.35, signsPerSeason: 1, maxPlayers: 4,
+    promoteMargin: 2, reserveGap: 12, promotionsPerSeason: 2, closeBelow: 0,
+    youthProject: { minRevenue: 300, minTreasury: 600, foundChance: 0.6 },
+  },
   /**
    * Circuit académique parallèle (Opens, Majors, Worlds académiques), joué en même temps que les RLCS.
    * Toutes les académies jouent les Opens ; les majorField meilleures du split jouent le Major, les worldsField
@@ -584,6 +590,23 @@ export const DYNAMIC_GOALS = {
   poorBelow: 0,
   richAbove: 2,
   order: ["notLast", "openTop8", "major", "regionTop4", "worlds", "title"],
+};
+
+/**
+ * Ambition qui suit le niveau réel (sim/ambition.js), revue à chaque fenêtre de transferts (et une fois au chargement
+ * d'une ancienne sauvegarde). Niveau d'une équipe :
+ * - elite : rang de note ≤ eliteRank dans la région et (note ≥ eliteRating ou titre récent), ou titre récent et rang ≤ strongRank ;
+ * - strong : rang ≤ strongRank, ou Worlds joués la saison passée ; normal sinon.
+ * Titre récent : Major ou Worlds gagné sur les titleSeasons dernières saisons.
+ * Une org elite devient super team, une org strong au moins contender ; la mentalité gagnée retombe sur celle d'origine
+ * quand le niveau ne suit plus. tierGoals : objectif minimal de chaque niveau, pour toutes les équipes (orgs ou non).
+ */
+export const AMBITION = {
+  titleSeasons: 3,
+  eliteRank: 2,
+  eliteRating: 86,
+  strongRank: 4,
+  tierGoals: { elite: "title", strong: "regionTop4", normal: null },
 };
 
 /**

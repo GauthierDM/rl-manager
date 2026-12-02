@@ -19,11 +19,13 @@ import { lineupIds } from "./lineup.js";
  *   pausedSeason?: number | null,
  *   rebuild?: "sponsor" | "mega" | null,
  *   targetTop3?: boolean,
+ *   earned?: { base: RecruitingStyle, style: RecruitingStyle } | null,
  *   withdrawal?: { name: string, region: string } | null
  * }} Club
  *   tempRevenue : facteur de revenus jusqu'à la saison until incluse ; styleRestore : mentalité rendue après until ;
  *   morale : malus de note d'équipe pendant la saison season ; pausedSeason : saison jouée sans org ;
  *   rebuild : renfort (sponsor) ou reconstruction (mega) demandé au prochain mercato ;
+ *   earned : mentalité gagnée par le niveau réel (sim/ambition.js), base = mentalité d'origine rendue quand le niveau baisse ;
  *   targetTop3 : nouvelle org riche, sa première recrue vient du top 3 de la région (sim/aiMarket.js) ;
  *   withdrawal : retrait d'un an en cours (sim/clubEvents.js) : nom de l'org, rendu à son retour.
  */
