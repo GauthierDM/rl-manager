@@ -98,9 +98,10 @@ for (let s = 0; s < 4; s++) {
   assert.ok(finishUserWindow(), "phase 3 jouée");
   const reactions = (market.aiTransfers ?? []).filter((m) => m.phase === 3 && (m.kind ?? "player") === "player");
   const open = new Set(market.bids.filter((b) => b.status !== "signed").map((b) => b.playerId));
-  const expected = reactions.filter((m) => open.has(m.playerId)).map((m) => m.playerId).sort();
+  // File plafonnée à 12 dans l'ordre des transferts (sim/outbids.js) : on garde les 12 derniers avant de trier.
+  const expected = reactions.filter((m) => open.has(m.playerId)).map((m) => m.playerId).slice(-12).sort();
   const got = pendingOutbids(state.career).map((o) => o.playerId).sort();
-  assert.deepEqual(got, expected.slice(-12), "surenchères = joueurs en discussion signés en phase 3");
+  assert.deepEqual(got, expected, "surenchères = joueurs en discussion signés en phase 3");
   for (const o of pendingOutbids(state.career)) {
     assert.equal(o.kind, "pro");
     assert.equal(state.players[o.playerId]?.teamId, o.rivalId, "le joueur est bien chez le rival");
