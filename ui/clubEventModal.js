@@ -9,7 +9,7 @@
 import { esc } from "../core/format.js";
 import { t } from "../core/i18n.js";
 import { state, teamById } from "../core/state.js";
-import { CLUB_EVENT_TEXT, clubEventKey } from "./marketView.js";
+import { CLUB_EVENT_TEXT, clubEventKey, clubEventParams } from "./marketView.js";
 import { teamLinkHTML } from "./teamSheet.js";
 
 /** Nombre maximal d'événements dans la file (les autres restent dans le mercato). */
@@ -113,12 +113,16 @@ function queuedEvents() {
 /** Drames du club de l'utilisateur pendant la saison (maladies longues), pas encore montrés. */
 const pendingDramas = () => (state.career?.dramas ?? []).filter((d) => !d.seen);
 
-/** Texte de l'événement, avec le nom de l'équipe cliquable (fiche d'équipe). */
+/**
+ * Texte de l'événement, avec le nom de l'équipe cliquable (fiche d'équipe). Retrait d'une org : l'ancien nom ({org}) reste
+ * en clair et c'est le nom sous lequel l'équipe joue ({orgless}) qui ouvre la fiche, tant qu'elle le porte encore.
+ */
 function eventTextHTML(e) {
-  const key = clubEventKey(e);
+  const params = clubEventParams(e);
+  const linked = "orgless" in params ? (teamById(e.teamId)?.name === params.orgless ? "orgless" : null) : "team";
   const mark = "\u0001team\u0001";
-  const text = esc(t(CLUB_EVENT_TEXT[key] ?? "", { ...e.params, team: mark }));
-  return text.replace(mark, teamLinkHTML(e.teamId, { fallback: e.teamId }));
+  const text = esc(t(CLUB_EVENT_TEXT[clubEventKey(e)] ?? "", linked ? { ...params, [linked]: mark } : params));
+  return linked ? text.replace(mark, teamLinkHTML(e.teamId, { fallback: e.teamId })) : text;
 }
 
 function ensureDialog() {

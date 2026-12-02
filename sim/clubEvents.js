@@ -256,9 +256,11 @@ export function rollCeoDeaths(world, budgets, { season, userTeamId, withdrawn },
     if (rng() >= chance) continue;
     const cause = causes[Math.floor(rng() * causes.length)];
     const isUser = team.id === userTeamId;
-    withdrawn[team.id] = { season: season + 1, name: team.name, cause, user: isUser };
+    const org = team.name;
+    withdrawn[team.id] = { season: season + 1, name: org, cause, user: isUser };
     withdrawOrg(world, team, budgets);
-    events.push({ teamId: team.id, kind: "ceoDeath", params: { cause, user: Number(isUser) } });
+    // org : nom de l'org qui se retire (celui que le joueur connaît) ; orgless : nom sous lequel l'équipe joue désormais.
+    events.push({ teamId: team.id, kind: "ceoDeath", params: { cause, user: Number(isUser), org, orgless: team.name } });
   }
   return events;
 }
