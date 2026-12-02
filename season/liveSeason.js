@@ -7,11 +7,15 @@
 //   log = tous les matchs de cet événement, dans l'ordre où ils se jouent
 import { state, teamById } from "../core/state.js";
 import { rateTeam } from "../sim/rating.js";
-import { applySeason, openMidSeasonWindow, openWorldsWindow, mustHandleMarket, progressDuringSeason } from "../sim/career.js";
+import { applySeason, openMidSeasonWindow, openWorldsWindow, mustHandleMarket, progressDuringSeason, finishUserWindow } from "../sim/career.js";
 import { coachModifier } from "../sim/coach.js";
-import { lineupIds, teamRating } from "../sim/lineup.js";
+import { lineupIds, teamRating, rememberStarters } from "../sim/lineup.js";
 import { snapshotWorld } from "../data/careerStore.js";
-import { advanceInjuries, healAll } from "../sim/injuries.js";
+import { advanceInjuries, advanceIllnesses, healAll } from "../sim/injuries.js";
+import { academyAfterStep, endAcademyCallUps } from "../sim/academy.js";
+import { seasonGoals } from "../sim/objectives.js";
+import { advanceAdaptation } from "../sim/adaptation.js";
+import { ADAPTATION } from "../data/languages.js";
 import { makeGameRecorder } from "../match/gameRecorder.js";
 import { seriesTimeouts } from "../match/matchEngine.js";
 import {
@@ -28,6 +32,8 @@ export function ensureSeason() {
   const career = state.career;
   if (!career.currentRun) {
     state.seasonStats = {};
+    seasonGoals(career, state.teams, state.players); // objectifs de la saison, sur les rosters du premier match
+    rememberStarters(state.teams, state.players); // titulaires du premier match : ils gardent leur place (sim/lineup.js)
     career.currentRun = { run: createSeasonRun(state.teams, career.season, career.regionSlots ?? null), seasonStats: state.seasonStats, view: null };
   }
   state.seasonStats = career.currentRun.seasonStats;
@@ -57,6 +63,8 @@ export const nextSeries = (view = liveView()) => (view && !viewDone(view) ? view
  * les autres ne gardent que le score. Renvoie la nouvelle vue.
  */
 export function playNext() {
+  // Mercato en 3 phases : si l'utilisateur reprend la saison sans avoir clos sa fenêtre, les IA réagissent maintenant.
+  finishUserWindow();
   const live = ensureSeason();
   const step = currentStep(live.run);
   if (!step) return null;
@@ -82,14 +90,47 @@ export function playNext() {
   const onGame = makeGameRecorder({ withBall: (g) => g.a.id === team.id || g.b.id === team.id });
   playNextStep(live.run, state.teams, { rate: rateTeam, onGame, onSeries });
   progressDuringSeason(step.kind); // progression continue après chaque Open et Major (sim/career.js)
+  // Adaptation des joueurs arrivés d'une autre région : un pas après chaque événement (pas après la fenêtre).
+  if (step.kind !== "window") {
+    advanceAdaptation(state.teams, state.players, ADAPTATION.gainPerEvent);
+    state.career.adaptationEvents = (state.career.adaptationEvents ?? 0) + 1;
+  }
   // Blessures : la fenêtre entre les splits ne fait que reposer les blessés ; après les Worlds, l'intersaison soigne tout.
   const injured = advanceInjuries(state.teams, state.players, { rollNew: step.kind !== "window" && step.kind !== "worlds" });
   view.injuries = injured.filter((id) => team.playerIds.includes(id));
+  // Académies : retour des jeunes appelés si le blessé est guéri, appels des équipes IA, événement du circuit académique.
+  academyAfterStep(step);
+  // Maladies longues (section 7) : celles des joueurs de l'utilisateur s'annoncent dans la fenêtre d'événements.
+  const illness = advanceIllnesses(state.teams, state.players, { rollNew: step.kind !== "window" && step.kind !== "worlds" });
+  queueDramas([
+    ...illness.fallen.filter((x) => team.playerIds.includes(x.id)).map((x) => ({ kind: "illness", id: x.id, params: { events: x.events } })),
+    ...illness.recovered.filter((x) => team.playerIds.includes(x.id)).map((x) => ({ kind: "illnessReturn", id: x.id, params: { loss: x.ovrLoss } })),
+  ], team.id, step.id);
+  rememberStarters(state.teams, state.players); // titulaires de l'événement suivant (après blessures et mercato)
   for (const t of state.teams) t.rating = teamRating(t, state.players);
   snapshotWorld(state.career);
   if (step.kind === "worlds") openWorldsWindow(live.run.worlds.field); // équipe non qualifiée : mercato pendant les Worlds
   live.view = view;
   return view;
+}
+
+/** Nombre de drames gardés en mémoire (les plus anciens, déjà vus, partent). */
+const MAX_DRAMAS = 20;
+
+/**
+ * Ajoute des drames du club de l'utilisateur à career.dramas (montrés par ui/clubEventModal.js, une fois).
+ * @param {{ kind: string, id: string, params: Record<string, number> }[]} items
+ * @param {string} teamId
+ * @param {string} stepId
+ */
+function queueDramas(items, teamId, stepId) {
+  if (!items.length) return;
+  const career = state.career;
+  const list = (career.dramas ??= []);
+  for (const x of items) {
+    list.push({ key: `${career.season}-${stepId}-${x.kind}-${x.id}`, kind: x.kind, teamId, params: { ...x.params, name: state.players[x.id]?.name ?? x.id }, seen: false });
+  }
+  career.dramas = list.slice(-MAX_DRAMAS);
 }
 
 /** Marque la série en cours comme vue (regardée en direct ou résultat affiché directement). */
@@ -150,6 +191,7 @@ export const liveTotals = () => liveRun()?.run.totals ?? {};
 /** Clôt la saison : budgets, intersaison, historique. La saison a été vue en direct. */
 export function finishSeason() {
   const live = liveRun();
+  endAcademyCallUps({ all: true }); // les jeunes appelés en urgence rentrent à l'académie
   healAll(state.players); // intersaison : tout le monde revient en forme
   applySeason(seasonResult(live.run));
   state.career.currentRun = null;
