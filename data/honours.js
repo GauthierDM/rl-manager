@@ -1,8 +1,9 @@
 // @ts-check
-// Palmarès affiché : titres réels (data/worldChampions.js et data/majorChampions.js, lecture seule) + titres gagnés dans la carrière.
+// Palmarès affiché : titres réels (data/worldChampions.js, data/majorChampions.js et data/regionalChampions.js, lecture seule) + titres gagnés dans la carrière.
 // Rien ici n'écrit dans les données de référence : les titres de carrière sont lus dans la sauvegarde.
 import { REAL_WORLD_CHAMPIONS } from "./worldChampions.js";
 import { REAL_MAJOR_CHAMPIONS } from "./majorChampions.js";
+import { REAL_REGIONAL_CHAMPIONS } from "./regionalChampions.js";
 
 /** @typedef {import("./worldChampions.js").WorldChampionship} WorldChampionship */
 
@@ -13,30 +14,39 @@ import { REAL_MAJOR_CHAMPIONS } from "./majorChampions.js";
  * @property {number|null} careerSeason Numéro de saison de carrière, null pour un titre réel.
  * @property {string} team
  * @property {string} runnerUp
- * @property {string[]} players   Titulaires.
- * @property {string[]} [subbedIn] Remplaçants entrés en jeu pendant les Worlds (carrière seulement).
- * @property {string[]} [bench]    Remplaçants restés sur le banc (carrière seulement).
- * @property {string} [coach]
+ * @property {PersonRef[]} players   Titulaires.
+ * @property {PersonRef[]} [subbedIn] Remplaçants entrés en jeu pendant les Worlds (carrière seulement).
+ * @property {PersonRef[]} [bench]    Remplaçants restés sur le banc (carrière seulement).
+ * @property {PersonRef} [coach]
  */
 
 /**
- * Org et nombre de titres de champion du monde.
+ * Joueur ou coach d'une ligne du palmarès. id : connu pour un titre de carrière ; null pour un titre réel
+ * (seul le pseudo est connu, l'interface retrouve la personne par son nom si elle est dans le jeu).
+ * @typedef {{ id: string | null, name: string }} PersonRef
+ */
+
+/**
+ * Palmarès d'une org : Worlds, Majors et Régionales, chacun en réels (avant la carrière) et en carrière.
  * @typedef {object} OrgTally
  * @property {string} org
- * @property {number} real    Titres réels (avant la carrière).
- * @property {number} career  Titres gagnés dans la carrière.
+ * @property {number} real    Worlds réels (data/worldChampions.js).
+ * @property {number} career  Worlds gagnés dans la carrière.
+ * @property {number} realMajors Majors réels (data/majorChampions.js).
  * @property {number} majors  Majors gagnés dans la carrière.
- * @property {number} realMajors Majors réels (avant la carrière, data/majorChampions.js).
- * @property {number} total
- * @property {string} last    Dernier titre (libellé de saison).
+ * @property {number} realRegionals Régionales réelles (data/regionalChampions.js : anciens championnats régionaux, événements régionaux, Opens).
+ * @property {number} regionals Opens gagnés dans la carrière.
+ * @property {number} worlds  Worlds, réels + carrière.
+ * @property {number} total   Tous les titres : Worlds + Majors + Régionales.
+ * @property {string} last    Dernier titre (année).
  */
 
 const nameKey = (/** @type {string} */ name) => name.trim().toLowerCase();
 
-/** Année de la première saison de carrière : la saison 1 se joue en 2026, la 2 en 2027, etc. */
-export const CAREER_FIRST_YEAR = 2026;
+/** Année de la première saison de carrière : la saison 1 se joue en 2027 (2026 est la dernière saison réelle). */
+export const CAREER_FIRST_YEAR = 2027;
 
-/** Année d'une saison de carrière (1 -> 2026). */
+/** Année d'une saison de carrière (1 -> 2027). */
 export const seasonYear = (/** @type {number} */ season) => CAREER_FIRST_YEAR + season - 1;
 
 // Titres réels par joueur ou coach (clé = pseudo en minuscules), calculés une fois.
@@ -69,6 +79,9 @@ const REAL_MAJORS_BY_NAME = (() => {
 /** Majors réels gagnés par un joueur ou coach, par pseudo. */
 export const realMajorTitles = (/** @type {string} */ name) => REAL_MAJORS_BY_NAME.get(nameKey(name ?? "")) ?? 0;
 
+/** Joueur d'un titre réel : pseudo seul. */
+const realRef = (/** @type {string} */ name) => ({ id: null, name });
+
 /**
  * Historique complet, du plus récent au plus ancien : saisons de carrière puis titres réels.
  * @param {any[]} history       career.history (saisons jouées).
@@ -83,7 +96,8 @@ export function championHistory(history, teamName, playerName, careerLabel) {
     .map((h) => {
       // championSquad : sauvegardes récentes (titulaires, entrés, banc, coach) ; championRoster : anciennes.
       const squad = h.championSquad;
-      const names = (/** @type {string[]|undefined} */ ids) => (ids ?? []).map(playerName);
+      const ref = (/** @type {string} */ id) => ({ id, name: playerName(id) });
+      const names = (/** @type {string[]|undefined} */ ids) => (ids ?? []).map(ref);
       return {
         label: careerLabel(h.season),
         careerSeason: h.season,
@@ -92,7 +106,7 @@ export function championHistory(history, teamName, playerName, careerLabel) {
         players: names(squad ? squad.starters : h.championRoster),
         subbedIn: names(squad?.subbedIn),
         bench: names(squad?.bench),
-        coach: squad?.coach ? playerName(squad.coach) : undefined,
+        coach: squad?.coach ? ref(squad.coach) : undefined,
       };
     })
     .reverse();
@@ -101,64 +115,63 @@ export function championHistory(history, teamName, playerName, careerLabel) {
     careerSeason: null,
     team: c.team,
     runnerUp: c.runnerUp,
-    players: c.players,
-    coach: c.coach,
+    players: c.players.map(realRef),
+    coach: c.coach ? realRef(c.coach) : undefined,
   }));
   return [...career, ...real];
 }
 
+/** Worlds, Majors et Régionales d'une org, réels + carrière. */
+export const worldsOf = (/** @type {OrgTally} */ o) => o.real + o.career;
+export const majorsOf = (/** @type {OrgTally} */ o) => o.realMajors + o.majors;
+export const regionalsOf = (/** @type {OrgTally} */ o) => o.realRegionals + o.regionals;
+
 /**
- * Orgs les plus titrées : titres de champion du monde réels + de carrière, et Majors réels + de carrière,
- * regroupés par nom d'org (sans casse). Mis à jour à chaque titre : les Majors de la saison en cours
+ * Orgs les plus titrées : Worlds, Majors et Régionales (anciennes Régionales + Opens), réels + de carrière,
+ * regroupés par nom d'org (sans casse). Mis à jour à chaque titre : les Opens et Majors de la saison en cours
  * comptent dès qu'ils sont joués, les Worlds dès que la saison est archivée.
- * Classement : titres mondiaux, puis Majors (réels + carrière), puis titres mondiaux de carrière.
+ * Classement façon tableau des médailles : Worlds, puis Majors, puis Régionales, puis titres de carrière.
  * @param {any[]} history     career.history (saisons archivées).
  * @param {(teamId: string) => string} teamName
  * @param {(season: number) => string} careerLabel
- * @param {any} [currentRun]  career.currentRun?.run : saison en cours (Majors déjà joués), facultatif.
+ * @param {any} [currentRun]  career.currentRun?.run : saison en cours (Opens et Majors déjà joués), facultatif.
  * @returns {OrgTally[]}
  */
 export function championOrgs(history, teamName, careerLabel, currentRun = null) {
   /** @type {Map<string, OrgTally>} */
   const tally = new Map();
-  const rowOf = (/** @type {string} */ org) => {
-    const row = tally.get(nameKey(org)) ?? { org, real: 0, career: 0, majors: 0, realMajors: 0, total: 0, last: "" };
+  /** @typedef {"real"|"career"|"realMajors"|"majors"|"realRegionals"|"regionals"} TitleKind */
+  const add = (/** @type {string} */ org, /** @type {TitleKind} */ kind, /** @type {string} */ label) => {
+    const row = tally.get(nameKey(org)) ?? { org, real: 0, career: 0, realMajors: 0, majors: 0, realRegionals: 0, regionals: 0, worlds: 0, total: 0, last: "" };
     tally.set(nameKey(org), row);
-    return row;
-  };
-  const add = (/** @type {string} */ org, /** @type {"real"|"career"} */ kind, /** @type {string} */ label) => {
-    const row = rowOf(org);
     row[kind]++;
     row.total++;
+    if (kind === "real" || kind === "career") row.worlds++;
     row.last = label;
   };
-  const addMajors = (/** @type {any} */ run) => {
-    for (const major of (run?.splits ?? []).map((/** @type {any} */ s) => s.major)) {
-      const winner = major?.ranking?.[0];
-      if (!winner) continue;
-      const row = rowOf(major.winnerName ?? teamName(winner));
-      row.majors++;
-      row.last = careerLabel(run.season);
+  // Opens et Majors d'une saison de carrière (archivée ou en cours), dans l'ordre joué.
+  const addRun = (/** @type {any} */ run) => {
+    const label = careerLabel(run?.season);
+    for (const split of run?.splits ?? []) {
+      for (const open of split.opens ?? []) if (open.ranking?.[0]) add(open.winnerName ?? teamName(open.ranking[0]), "regionals", label);
+      const major = split.major;
+      if (major?.ranking?.[0]) add(major.winnerName ?? teamName(major.ranking[0]), "majors", label);
     }
   };
-  // Titres réels (Worlds et Majors) dans l'ordre chronologique, pour que « dernier titre » soit juste.
+  // Titres réels dans l'ordre chronologique (Régionales, puis Majors, puis Worlds dans une même année),
+  // pour que « dernier titre » soit juste.
   const realEvents = [
-    ...REAL_MAJOR_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, major: true })),
-    ...REAL_WORLD_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, major: false })),
-  ].sort((a, b) => a.year - b.year);
-  for (const e of realEvents) {
-    if (!e.major) add(e.org, "real", String(e.year));
-    else {
-      const row = rowOf(e.org);
-      row.realMajors++;
-      row.last = String(e.year);
-    }
-  }
+    ...REAL_REGIONAL_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("realRegionals"), order: 0 })),
+    ...REAL_MAJOR_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("realMajors"), order: 1 })),
+    ...REAL_WORLD_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("real"), order: 2 })),
+  ].sort((a, b) => a.year - b.year || a.order - b.order);
+  for (const e of realEvents) add(e.org, e.kind, String(e.year));
   for (const h of history ?? []) {
-    addMajors(h);
+    addRun(h);
     if (h.champion) add(h.championSquad?.name ?? teamName(h.champion), "career", careerLabel(h.season));
   }
-  addMajors(currentRun);
-  const majorsOf = (/** @type {OrgTally} */ o) => o.majors + o.realMajors;
-  return [...tally.values()].sort((a, b) => b.total - a.total || majorsOf(b) - majorsOf(a) || b.career - a.career);
+  if (currentRun) addRun(currentRun);
+  return [...tally.values()].sort(
+    (a, b) => b.worlds - a.worlds || majorsOf(b) - majorsOf(a) || regionalsOf(b) - regionalsOf(a) || b.total - a.total || (b.career + b.majors + b.regionals) - (a.career + a.majors + a.regionals),
+  );
 }

@@ -7,10 +7,11 @@ import { playerName } from "../data/careerStore.js";
 import { championHistory, championOrgs, seasonYear } from "../data/honours.js";
 import { logoHTML } from "./logo.js";
 import { teamLinkHTML } from "./teamSheet.js";
+import { personRefHTML } from "./flag.js";
 
 
 const nameOfTeam = (id) => teamById(id)?.name ?? id;
-// Saison de carrière affichée par son année (saison 1 = 2026, voir data/honours.js).
+// Saison de carrière affichée par son année (saison 1 = 2027, voir data/honours.js).
 const careerLabel = (season) => String(seasonYear(season));
 
 /**
@@ -58,17 +59,22 @@ function recentHTML(team) {
 }
 
 function orgsHTML() {
+  // Case « réels + carrière » : total, détail en infobulle.
+  const cell = (/** @type {number} */ real, /** @type {number} */ career) =>
+    `<td class="num" title="${t("{real} real + {career} career", { real, career })}">${real + career || `<span class="dim">0</span>`}</td>`;
   const rows = championOrgs(state.career?.history, nameOfTeam, careerLabel, state.career?.currentRun?.run)
-    .map((o, i) => `<tr><td class="rank">${i + 1}</td><td><b>${teamLinkHTML(o.org)}</b></td><td class="num">${o.real}</td><td class="num">${o.career || `<span class="dim">0</span>`}</td><td class="num" title="${t("{real} real + {career} career", { real: o.realMajors, career: o.majors })}">${o.realMajors + o.majors || `<span class="dim">0</span>`}</td><td class="num"><b>${o.total}</b></td><td class="dim">${esc(o.last)}</td></tr>`)
+    .map((o, i) => `<tr><td class="rank">${i + 1}</td><td><b>${teamLinkHTML(o.org)}</b></td>${cell(o.real, o.career)}${cell(o.realMajors, o.majors)}${cell(o.realRegionals, o.regionals)}<td class="num"><b>${o.total}</b></td><td class="dim">${esc(o.last)}</td></tr>`)
     .join("");
-  // Toutes les orgs titrées (Worlds ou Majors), dans une zone qui défile.
-  return `<div class="scroll"><table class="sheet"><thead><tr><th>#</th><th>${t("Organization")}</th><th class="num" title="${t("Real RLCS titles")}">RLCS</th><th class="num" title="${t("World titles won in your career")}">${t("Career")}</th><th class="num" title="${t("Majors won, real and career")}">Majors</th><th class="num" title="${t("World titles, real and career")}">${t("Total")}</th><th>${t("Last title")}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  // Toutes les orgs titrées (Worlds, Majors ou Régionales), dans une zone qui défile.
+  return `<div class="scroll"><table class="sheet"><thead><tr><th>#</th><th>${t("Organization")}</th><th class="num" title="${t("World titles, real and career")}">Worlds</th><th class="num" title="${t("Majors won, real and career")}">Majors</th><th class="num" title="${t("Regional titles (old regional championships and events, then Opens), real and career")}">${t("Regionals")}</th><th class="num" title="${t("All titles: Worlds + Majors + Regionals")}">${t("Total")}</th><th>${t("Last title")}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="hint">${t("Ranked by Worlds, then Majors, then Regionals. Regionals = regional championships of the closed-league era (Seasons 2 to X), regional events (2021 to 2023) and Opens (since 2024).")}</p>`;
 }
 
 // Effectif sacré : titulaires, puis remplaçants entrés en jeu, remplaçants restés sur le banc et coach.
 function squadHTML(c) {
-  const starters = c.players.map(esc).join(", ") || `<span class="dim">-</span>`;
-  const line = (label, names) => (names?.length ? `<br><small><span class="dim">${label}</span> ${names.map(esc).join(", ")}</small>` : "");
+  // Chaque nom : drapeau + pseudo cliquable (fiche joueur), y compris retraités et joueurs devenus coachs.
+  const starters = c.players.map(personRefHTML).join(", ") || `<span class="dim">-</span>`;
+  const line = (label, refs) => (refs?.length ? `<br><small><span class="dim">${label}</span> ${refs.map(personRefHTML).join(", ")}</small>` : "");
   return starters + line(t("Came in:"), c.subbedIn) + line(t("Bench:"), c.bench) + line(t("Coach:"), c.coach ? [c.coach] : []);
 }
 
