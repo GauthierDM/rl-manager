@@ -77,3 +77,49 @@
   .event-sparks { display: none; }
   .event-card, .event-dialog[data-tone] .event-card, .event-icon, .event-title, .event-dialog::backdrop { animation: none; }
 }
+
+/* ---------- Club de l'utilisateur : confettis (bonne nouvelle) et néons rouges (mauvaise nouvelle) ---------- */
+/* Calques plein écran, derrière la carte ; position fixe par rapport à l'écran (la fenêtre n'a pas de transform). */
+.event-fx { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.event-card { z-index: 1; }
+
+.event-confetti i {
+  position: absolute; top: -4vh; left: var(--x); width: 9px; height: 14px; background: var(--c); opacity: 0;
+  animation: event-confetti var(--t) var(--d) cubic-bezier(0.25, 0.6, 0.45, 1) forwards;
+}
+.event-confetti i.is-strip { width: 5px; height: 20px; border-radius: 3px; }
+@keyframes event-confetti {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) rotateY(0deg); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--drift), 108vh, 0) rotate(var(--r)) rotateY(720deg); }
+}
+.event-dialog[data-fx="confetti"] .event-card { box-shadow: 0 0 0 1px var(--tone), 0 0 48px color-mix(in oklch, var(--tone) 35%, transparent); }
+
+/* Néons rouges : cadre de tubes lumineux autour de l'écran, fond teinté rouge, carte et titre qui brillent. */
+.event-dialog[data-fx="neon"] { --neon: oklch(64% 0.250 25); --tone: var(--neon); }
+.event-dialog[data-fx="neon"]::backdrop { background: radial-gradient(ellipse at center, rgb(40 4 8 / 0.82), rgb(5 2 4 / 0.92)); }
+.event-neon span {
+  position: absolute; inset: 14px; border: 3px solid var(--neon); border-radius: 10px;
+  box-shadow: 0 0 8px var(--neon), 0 0 24px var(--neon), 0 0 60px color-mix(in oklch, var(--neon) 60%, transparent),
+    inset 0 0 8px var(--neon), inset 0 0 40px color-mix(in oklch, var(--neon) 45%, transparent);
+  animation: event-neon-on 1.1s steps(1, end) both, event-neon-pulse 2.4s 1.1s ease-in-out infinite;
+}
+.event-dialog[data-fx="neon"] .event-card {
+  border-color: var(--neon); border-top-color: var(--neon);
+  box-shadow: 0 0 0 1px var(--neon), 0 0 22px var(--neon), 0 0 70px color-mix(in oklch, var(--neon) 50%, transparent);
+}
+.event-dialog[data-fx="neon"] .event-title {
+  color: oklch(90% 0.080 25);
+  text-shadow: 0 0 4px var(--neon), 0 0 12px var(--neon), 0 0 28px var(--neon), 0 0 52px var(--neon);
+  animation: event-title 560ms 260ms var(--ease-out) both, event-neon-on 1.1s 300ms steps(1, end) both;
+}
+.event-dialog[data-fx="neon"] .event-icon { border-color: var(--neon); color: var(--neon); box-shadow: 0 0 14px var(--neon), inset 0 0 12px color-mix(in oklch, var(--neon) 50%, transparent); }
+/* Allumage d'un tube : quelques grésillements avant de rester allumé. */
+@keyframes event-neon-on { 0% { opacity: 0; } 12% { opacity: 1; } 18% { opacity: 0.15; } 30% { opacity: 1; } 38% { opacity: 0.3; } 46%, 100% { opacity: 1; } }
+@keyframes event-neon-pulse { 50% { opacity: 0.7; } }
+
+/* Mouvement réduit : pas de pluie de confettis ni de grésillement ; les néons restent allumés, fixes. */
+@media (prefers-reduced-motion: reduce) {
+  .event-confetti { display: none; }
+  .event-neon span, .event-dialog[data-fx="neon"] .event-title { animation: none; }
+}

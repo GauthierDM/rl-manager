@@ -17,11 +17,15 @@ import { lineupIds } from "./lineup.js";
  *   styleRestore?: { style: RecruitingStyle, until: number } | null,
  *   morale?: { malus: number, season: number } | null,
  *   pausedSeason?: number | null,
- *   rebuild?: "sponsor" | "mega" | null
+ *   rebuild?: "sponsor" | "mega" | null,
+ *   targetTop3?: boolean,
+ *   withdrawal?: { name: string, region: string } | null
  * }} Club
  *   tempRevenue : facteur de revenus jusqu'à la saison until incluse ; styleRestore : mentalité rendue après until ;
  *   morale : malus de note d'équipe pendant la saison season ; pausedSeason : saison jouée sans org ;
- *   rebuild : renfort (sponsor) ou reconstruction (mega) demandé au prochain mercato.
+ *   rebuild : renfort (sponsor) ou reconstruction (mega) demandé au prochain mercato ;
+ *   targetTop3 : nouvelle org riche, sa première recrue vient du top 3 de la région (sim/aiMarket.js) ;
+ *   withdrawal : retrait d'un an en cours (sim/clubEvents.js) : nom de l'org, rendu à son retour.
  */
 
 /**
@@ -77,6 +81,29 @@ export function moraleMalus(/** @type {Team} */ team) {
   // Primes de performance versées (sim/bonuses.js) : le moral remonte, le malus peut devenir un bonus.
   const boost = (club?.moraleBoosts ?? []).filter((/** @type {any} */ b) => b.season === state.career.season).reduce((s, /** @type {any} */ b) => s + b.bonus, 0);
   return malus - Math.min(BONUS_LIMITS.maxMorale, boost);
+}
+
+/**
+ * Renomme une équipe pour la carrière (career.teamNames, réappliqué au chargement par data/careerStore.js) et met à jour
+ * le nom d'équipe de ses joueurs et de son coach. name null : rend le nom d'origine (base).
+ * @param {Team} team
+ * @param {string | null} name
+ * @param {Record<string, Player>} players
+ * @param {string} [base] nom d'origine, quand name est null
+ */
+export function renameTeam(team, name, players, base = team.name) {
+  const names = state.career ? (state.career.teamNames ??= {}) : null;
+  if (name) {
+    team.name = name;
+    if (names) names[team.id] = name;
+  } else {
+    team.name = base;
+    if (names) delete names[team.id];
+  }
+  for (const id of [...team.playerIds, team.coachId].filter(Boolean)) {
+    const p = players[id ?? ""];
+    if (p) p.teamName = team.name;
+  }
 }
 
 /** Nouvelle saison : fin des effets temporaires (revenus, mentalité). */

@@ -1,23 +1,27 @@
 // @ts-check
 // Événements financiers des clubs (docs/design.md, section 4), tirés à chaque intersaison, au plus un par org :
 // sponsors, rachat d'un slot de ligue fermée ou gros transfert sur un autre jeu, bootcamp annulé,
-// retards de salaires, banqueroute ou pause d'un an de la structure.
-// Les effets sur le roster (reconstruction, banqueroute, pause) ne touchent jamais l'équipe de l'utilisateur.
-import { CLUB_EVENTS, OTHER_GAMES, PRIVATE_LEAGUES, CONTENDER_REVENUE, DEFAULT_ORG_REVENUE, YOUTH_PROJECT_ROSTER, NEW_ORGS } from "../data/economy.js";
+// retards de salaires, banqueroute ou pause d'un an de la structure, décès du dirigeant (l'org se retire, section 7).
+// Les effets sur le roster (reconstruction, banqueroute, pause) ne touchent jamais l'équipe de l'utilisateur
+// (mêmes chances que les orgs IA, mais seulement les effets d'argent et de moral).
+import { CLUB_EVENTS, OTHER_GAMES, PRIVATE_LEAGUES, CONTENDER_REVENUE, DEFAULT_ORG_REVENUE, YOUTH_PROJECT_ROSTER, NEW_ORGS, WITHDRAWAL, NEW_ORG_TARGET } from "../data/economy.js";
 import { PRO_MIN_AGE } from "../data/playerRules.js";
 import { ovrOf, structureRevenue, salaryFor, isOrg } from "../data/players.js";
-import { clubOf, clubRevenue, existingClub } from "./clubs.js";
+import { clubOf, clubRevenue, existingClub, renameTeam } from "./clubs.js";
 import { freeCoach } from "./coaches.js";
 import { fillRoster } from "./offseason.js";
-import { teamRating } from "./lineup.js";
+import { teamRating, lineupIds } from "./lineup.js";
 import { orgTeamFrom } from "../data/careerStore.js";
 
 /** @typedef {import("./offseason.js").World} World */
 /** @typedef {import("./offseason.js").Team} Team */
 /** @typedef {import("./clubs.js").RecruitingStyle} RecruitingStyle */
 /**
- * @typedef {"sponsor" | "megaSponsor" | "leagueSlot" | "otherGameTransfer" | "bootcampCancelled" | "salaryDelays" | "bankruptcy" | "pause" | "comeback"
- *   | "newOrgYouth" | "newOrgOpportunist" | "newOrgGiant"} ClubEventKind newOrg* : arrivée d'une nouvelle structure (rollNewOrgs)
+ * @typedef {"sponsor" | "megaSponsor" | "leagueSlot" | "otherGameTransfer" | "bootcampCancelled" | "salaryDelays" | "bankruptcy" | "pause" | "withdrawal" | "comeback" | "comebackRoster"
+ *   | "newOrgYouth" | "newOrgOpportunist" | "newOrgGiant" | "ceoDeath" | "ceoReturn" | "deathPlayer" | "deathCoach" | "deathActiveCoach"} ClubEventKind
+ *   newOrg* : arrivée d'une nouvelle structure (rollNewOrgs) ; ceo* : décès du dirigeant, retour de l'org ; death* : décès (sim/mortality.js)
+ * @typedef {{ season: number, name: string, cause: string, user: boolean }} WithdrawnOrg org retirée après le décès de son dirigeant
+ *   (career.withdrawnOrgs, par id d'équipe) : name, nom de l'équipe à ce moment-là
  * @typedef {import("../data/careerStore.js").NewOrgEntry} NewOrgEntry
  * @typedef {{ teamId: string, kind: ClubEventKind, params?: Record<string, string | number> }} ClubEvent
  *   texte affiché par ui/marketView.js (CLUB_EVENT_TEXT), traduit avec params
@@ -75,32 +79,133 @@ function restartWithYouth(world, team, nextId, rng) {
 }
 
 /**
- * Pause d'un an : l'org se retire, l'équipe joue la saison suivante sans org (pas de salaires, cash prizes aux joueurs).
+ * Nom d'une équipe sans org généré par ses joueurs : pseudo de son meilleur titulaire + WITHDRAWAL.suffix
+ * (ex. « Lefty Esport »), sans doublon avec une autre équipe.
+ * @param {World} world
+ * @param {Team} team
+ */
+export function orglessName(world, team) {
+  const leaders = lineupIds(team, world.players).map((id) => world.players[id]).filter((p) => p && p.role !== "coach");
+  for (const p of leaders) {
+    const name = `${p.name} ${WITHDRAWAL.suffix}`;
+    if (!world.teams.some((t) => t !== team && t.name === name)) return name;
+  }
+  return `${leaders[0]?.name ?? team.region} ${WITHDRAWAL.suffix} ${team.region}`;
+}
+
+/**
+ * Pause d'un an : l'org se retire, l'équipe joue la saison suivante sans org (pas de salaires, cash prizes aux joueurs),
+ * sous un nom généré par ses joueurs et avec un drapeau neutre (team.withdrawn). Le nom de l'org est gardé dans club.withdrawal.
  * @param {World} world
  * @param {Team} team
  */
 function pauseStructure(world, team) {
+  const club = clubOf(team);
+  club.withdrawal = { name: team.name, region: team.region };
   team.org = false;
+  /** @type {any} */ (team).withdrawn = true;
   for (const id of [...team.playerIds, team.coachId].filter(Boolean)) world.players[id ?? ""].contract.salary = 0;
+  renameTeam(team, orglessName(world, team), world.players);
 }
 
 /**
- * Fin de pause : l'org revient en petit poucet, avec un budget d'une saison de revenus, et paie de nouveau ses joueurs.
+ * Retour de l'org : elle rachète son trio s'il est encore dans le top WITHDRAWAL.keepTrioRank de sa région, sinon le
+ * meilleur roster sans org de la région (les deux rosters s'échangent : son ancien trio garde un nom généré).
+ * @param {World} world
+ * @param {Team} team
+ * @param {string | null} userTeamId
+ * @returns {string | null} nom du roster racheté quand ce n'est pas son ancien trio
+ */
+function buyBackRoster(world, team, userTeamId) {
+  const region = world.teams.filter((t) => t.region === team.region).sort((a, b) => teamRating(b, world.players) - teamRating(a, world.players));
+  if (region.indexOf(team) < WITHDRAWAL.keepTrioRank) return null;
+  const other = region.find((t) => t !== team && !isOrg(t) && t.id !== userTeamId && existingClub(t)?.pausedSeason == null);
+  if (!other || teamRating(other, world.players) <= teamRating(team, world.players)) return null;
+  const bought = other.name;
+  [team.playerIds, other.playerIds] = [other.playerIds, team.playerIds];
+  [team.coachId, other.coachId] = [other.coachId ?? null, team.coachId ?? null];
+  for (const t of [team, other]) {
+    for (const id of [...t.playerIds, t.coachId].filter(Boolean)) {
+      const p = world.players[id ?? ""];
+      if (!p) continue;
+      p.teamId = t.id;
+      p.contract = { ...p.contract, teamId: t.id };
+    }
+  }
+  // Son ancien trio reste sans org, sous un nom généré par ses joueurs.
+  renameTeam(other, orglessName(world, other), world.players);
+  other.rating = teamRating(other, world.players);
+  return bought;
+}
+
+/**
+ * Fin de pause : l'org revient en petit poucet, avec un budget d'une saison de revenus, reprend son nom, rachète un roster
+ * (buyBackRoster) et paie de nouveau ses joueurs.
  * @param {World} world
  * @param {Team} team
  * @param {Record<string, number>} budgets
+ * @param {string | null} [userTeamId]
+ * @returns {string | null} roster racheté (autre que son ancien trio), ou null
  */
-function resumeStructure(world, team, budgets) {
+function resumeStructure(world, team, budgets, userTeamId = null) {
   const club = clubOf(team);
   team.org = true;
+  delete /** @type {any} */ (team).withdrawn;
   club.pausedSeason = null;
   club.style = "underdog";
   club.revenueFactor = underdogFactor(team);
   budgets[team.id] = clubRevenue(team);
+  const bought = club.withdrawal ? buyBackRoster(world, team, userTeamId) : null;
+  if (club.withdrawal) renameTeam(team, null, world.players, club.withdrawal.name);
+  club.withdrawal = null;
   for (const id of team.playerIds) {
     const p = world.players[id];
     p.contract.salary = salaryFor(ovrOf(p), p.region);
+    p.contract.seasonsLeft = Math.max(p.contract.seasonsLeft, 1);
   }
+  team.rating = teamRating(team, world.players);
+  return bought;
+}
+
+/**
+ * Décès du dirigeant : la nouvelle direction retire l'org de l'esport. L'équipe joue sans org (pas de salaires),
+ * le budget tombe à 0 (une dette reste) et les effets en cours (sponsor, reconstruction, moral) s'arrêtent.
+ * @param {World} world
+ * @param {Team} team
+ * @param {Record<string, number>} budgets
+ */
+function withdrawOrg(world, team, budgets) {
+  const club = clubOf(team);
+  Object.assign(club, { pausedSeason: null, rebuild: null, tempRevenue: null, styleRestore: null, morale: null });
+  budgets[team.id] = Math.min(0, budgets[team.id] ?? 0);
+  pauseStructure(world, team);
+}
+
+/**
+ * Retour des orgs retirées après le décès de leur dirigeant : l'équipe sans org qui gagne un Major ou les Worlds
+ * convainc l'org de revenir (en petit poucet ; l'utilisateur redevient CEO). Une équipe reprise entre-temps
+ * par une nouvelle structure (rollNewOrgs) sort de la liste.
+ * @param {World} world
+ * @param {Record<string, number>} budgets
+ * @param {{ result: { splits?: { major?: { ranking?: string[] } }[], worlds?: { ranking?: string[] } }, withdrawn: Record<string, WithdrawnOrg>, userTeamId: string }} ctx
+ * @returns {ClubEvent[]}
+ */
+export function returnWithdrawnOrgs(world, budgets, { result, withdrawn, userTeamId }) {
+  /** @type {ClubEvent[]} */
+  const events = [];
+  const winners = new Set([...(result.splits ?? []).map((s) => s.major?.ranking?.[0]), result.worlds?.ranking?.[0]].filter(Boolean));
+  for (const [id, entry] of Object.entries(withdrawn)) {
+    const team = world.teams.find((t) => t.id === id);
+    if (!team || isOrg(team)) {
+      delete withdrawn[id];
+      continue;
+    }
+    if (!winners.has(id)) continue;
+    resumeStructure(world, team, budgets);
+    delete withdrawn[id];
+    events.push({ teamId: id, kind: "ceoReturn", params: { user: Number(id === userTeamId), name: entry.name } });
+  }
+  return events;
 }
 
 /**
@@ -108,16 +213,52 @@ function resumeStructure(world, team, budgets) {
  * @param {World} world
  * @param {Record<string, number>} budgets
  * @param {number} season saison qui vient de se terminer
+ * @param {string | null} [userTeamId] son équipe ne peut pas être rachetée
  * @returns {ClubEvent[]}
  */
-export function resumePausedClubs(world, budgets, season) {
+export function resumePausedClubs(world, budgets, season, userTeamId = null) {
   /** @type {ClubEvent[]} */
   const events = [];
   for (const team of world.teams) {
     const club = existingClub(team);
     if (club?.pausedSeason == null || club.pausedSeason > season) continue;
-    resumeStructure(world, team, budgets);
-    events.push({ teamId: team.id, kind: "comeback" });
+    const bought = resumeStructure(world, team, budgets, userTeamId);
+    events.push(bought ? { teamId: team.id, kind: "comebackRoster", params: { roster: bought } } : { teamId: team.id, kind: "comeback" });
+  }
+  return events;
+}
+
+/**
+ * Événement d'une org (IA ou club de l'utilisateur, mêmes chances) : le tirage r tombe dans la chance de l'un d'eux (cumulées dans l'ordre), sinon rien.
+ * @param {{ kind: ClubEventKind, chance: number }[]} options
+ * @param {number} r
+ * @returns {ClubEventKind | null}
+ */
+function pickEvent(options, r) {
+  let acc = 0;
+  return options.find((o) => r < (acc += o.chance))?.kind ?? null;
+}
+
+/**
+ * Décès du dirigeant (rare, même chance pour toutes les orgs, celle de l'utilisateur comprise), tiré après les événements
+ * financiers : la nouvelle direction retire l'org de l'esport (withdrawOrg) et l'équipe est notée dans withdrawn.
+ * @param {World} world
+ * @param {Record<string, number>} budgets
+ * @param {{ season: number, userTeamId: string, withdrawn: Record<string, WithdrawnOrg> }} ctx season : saison qui vient de se terminer
+ * @param {import("../core/random.js").Rng} [rng]
+ * @returns {ClubEvent[]}
+ */
+export function rollCeoDeaths(world, budgets, { season, userTeamId, withdrawn }, rng = Math.random) {
+  /** @type {ClubEvent[]} */
+  const events = [];
+  const { chance, causes } = CLUB_EVENTS.ceoDeath;
+  for (const team of world.teams.filter((t) => isOrg(t))) {
+    if (rng() >= chance) continue;
+    const cause = causes[Math.floor(rng() * causes.length)];
+    const isUser = team.id === userTeamId;
+    withdrawn[team.id] = { season: season + 1, name: team.name, cause, user: isUser };
+    withdrawOrg(world, team, budgets);
+    events.push({ teamId: team.id, kind: "ceoDeath", params: { cause, user: Number(isUser) } });
   }
   return events;
 }
@@ -153,7 +294,7 @@ export function rollClubEvents(world, budgets, { season, userTeamId }, rng = Mat
           club.pausedSeason = next;
           budgets[team.id] = 0;
           pauseStructure(world, team);
-          log("pause");
+          log("pause", { org: club.withdrawal?.name ?? team.name, orgless: team.name });
           continue;
         }
         budgets[team.id] = 0;
@@ -170,22 +311,37 @@ export function rollClubEvents(world, budgets, { season, userTeamId }, rng = Mat
       continue;
     }
 
+    // Retrait d'un an au hasard (cahier des charges, section 4) : jamais l'org de l'utilisateur.
+    if (!isUser && rng() < WITHDRAWAL.chance) {
+      club.pausedSeason = next;
+      pauseStructure(world, team);
+      log("withdrawal", { org: club.withdrawal?.name ?? team.name, orgless: team.name });
+      continue;
+    }
+
     // Sinon, au plus un événement, tiré dans l'ordre : très gros sponsor, sponsor, slot de ligue, transfert, bootcamp.
-    let acc = 0;
-    const hit = (/** @type {number} */ chance) => r < (acc += chance);
-    if ((club.style === "underdog" || club.style === "youthProject") && hit(E.megaSponsor.chance)) {
+    /** @type {{ kind: ClubEventKind, chance: number }[]} */
+    const options = [
+      ...(club.style === "underdog" || club.style === "youthProject" ? [{ kind: /** @type {ClubEventKind} */ ("megaSponsor"), chance: E.megaSponsor.chance }] : []),
+      { kind: "sponsor", chance: E.sponsor.chance },
+      ...(leagues.length ? [{ kind: /** @type {ClubEventKind} */ ("leagueSlot"), chance: E.leagueSlot.chance }] : []),
+      ...(games.length ? [{ kind: /** @type {ClubEventKind} */ ("otherGameTransfer"), chance: E.otherGameTransfer.chance }] : []),
+      { kind: "bootcampCancelled", chance: E.bootcampCancelled.chance },
+    ];
+    const kind = pickEvent(options, r);
+    if (kind === "megaSponsor") {
       club.revenueFactor *= E.megaSponsor.revenueFactor;
       budgets[team.id] += E.megaSponsor.cash;
       club.style = "contender";
       if (!isUser) club.rebuild = "mega";
       log("megaSponsor", { user: Number(isUser) });
-    } else if (hit(E.sponsor.chance)) {
+    } else if (kind === "sponsor") {
       club.revenueFactor *= E.sponsor.revenueBoost;
       budgets[team.id] += E.sponsor.cash;
       if (club.style === "underdog" && clubRevenue(team, next) >= CONTENDER_REVENUE) club.style = "contender";
       if (!isUser) club.rebuild = "sponsor";
       log("sponsor", { pct: Math.round((E.sponsor.revenueBoost - 1) * 100) });
-    } else if (leagues.length && hit(E.leagueSlot.chance)) {
+    } else if (kind === "leagueSlot") {
       const game = leagues[Math.floor(rng() * leagues.length)];
       const loss = loseShare(budgets, team.id, E.leagueSlot.budgetLoss);
       club.tempRevenue = { factor: E.leagueSlot.revenueFactor, until: season + E.leagueSlot.seasons };
@@ -196,11 +352,11 @@ export function rollClubEvents(world, budgets, { season, userTeamId }, rng = Mat
       const byRegion = /** @type {Record<string, Record<string, string>>} */ (PRIVATE_LEAGUES)[game];
       const league = byRegion[team.region] ?? byRegion.default;
       log("leagueSlot", { league, game, loss, seasons: E.leagueSlot.seasons });
-    } else if (games.length && hit(E.otherGameTransfer.chance)) {
+    } else if (kind === "otherGameTransfer") {
       const game = games[Math.floor(rng() * games.length)];
       const loss = loseShare(budgets, team.id, E.otherGameTransfer.budgetLoss);
       log("otherGameTransfer", { game, loss });
-    } else if (hit(E.bootcampCancelled.chance)) {
+    } else if (kind === "bootcampCancelled") {
       budgets[team.id] += E.bootcampCancelled.saving;
       club.morale = { malus: E.bootcampCancelled.moraleMalus, season: next };
       log("bootcampCancelled");
@@ -238,6 +394,8 @@ function takeOver(world, old, budgets, org, entry, formerTeams) {
   club.style = org.profile === "giant" ? "superTeam" : org.profile === "youth" ? "youthProject" : org.revenue >= CONTENDER_REVENUE ? "contender" : "underdog";
   // Grosse org : reconstruction au prochain mercato ; opportuniste : un renfort.
   club.rebuild = org.profile === "giant" ? "mega" : org.profile === "opportunist" ? "sponsor" : null;
+  // Nouvelle org riche : sa première recrue vient du top 3 de la région (sim/aiMarket.js).
+  club.targetTop3 = org.revenue >= NEW_ORG_TARGET.minRevenue;
   budgets[team.id] = org.cash;
   for (const id of [...team.playerIds, team.coachId].filter(Boolean)) {
     const p = world.players[id ?? ""];
@@ -250,6 +408,13 @@ function takeOver(world, old, budgets, org, entry, formerTeams) {
   team.rating = teamRating(team, world.players);
   return team;
 }
+
+/** Vrai si l'équipe porte le nom de l'org (à la casse près, éventuellement suivi d'un suffixe après une espace). */
+const sameOrg = (/** @type {string} */ teamName, /** @type {string} */ orgName) => {
+  const a = teamName.toLowerCase();
+  const b = orgName.toLowerCase();
+  return a === b || a.startsWith(`${b} `);
+};
 
 /**
  * Arrivée éventuelle d'une nouvelle structure à l'intersaison (au plus une). Elle reprend le roster d'une équipe
@@ -265,19 +430,27 @@ export function rollNewOrgs(world, budgets, { season, userTeamId, arrived, forme
   if (season < NEW_ORGS.fromSeason || rng() >= NEW_ORGS.chance) return [];
   const done = new Set(Object.values(arrived).map((a) => a.key));
   const free = world.teams.filter((t) => !isOrg(t) && t.id !== userTeamId && existingClub(t)?.pausedSeason == null);
-  // Pour chaque org pas encore arrivée : l'équipe dont elle reprendrait le roster.
+  // Pour chaque org pas encore arrivée : dans chaque région, l'équipe dont elle reprendrait le roster.
   const options = [];
   for (const org of NEW_ORGS.orgs.filter((o) => !done.has(o.key))) {
-    const regions = org.regions.filter((r) => !world.teams.some((t) => t.region === r && isOrg(t) && t.name === org.name));
-    const pool = free.filter((t) => regions.includes(t.region));
+    // Une org déjà dans le jeu, quelle que soit la région (même nom, ou nom suivi d'un suffixe : « Gen.G Mobil1 Racing »), n'arrive pas.
+    if (world.teams.some((t) => sameOrg(t.name, org.name))) continue;
     const score = (/** @type {Team} */ t) => (org.profile === "youth" ? youthValue(world, t) : teamRating(t, world.players));
-    const team = pool.sort((a, b) => score(b) - score(a))[0];
-    if (team && (org.profile !== "youth" || score(team) > 0)) options.push({ org, team });
+    /** @type {Record<string, Team>} */
+    const byRegion = {};
+    for (const t of free) if (!byRegion[t.region] || score(t) > score(byRegion[t.region])) byRegion[t.region] = t;
+    const teams = Object.values(byRegion).filter((t) => org.profile !== "youth" || score(t) > 0);
+    if (teams.length) options.push({ org, teams });
   }
   if (!options.length) return [];
-  const { org, team: old } = options[Math.floor(rng() * options.length)];
+  const { org, teams } = options[Math.floor(rng() * options.length)];
+  // N'importe quelle région, avec un peu plus de chances pour la région d'origine de l'org (homeWeight contre 1).
+  const weight = (/** @type {Team} */ t) => (org.regions.includes(t.region) ? NEW_ORGS.homeWeight : 1);
+  const ordered = [...teams].sort((a, b) => weight(b) - weight(a));
+  let draw = rng() * ordered.reduce((s, t) => s + weight(t), 0);
+  const old = ordered.find((t) => (draw -= weight(t)) < 0) ?? ordered[0];
   /** @type {NewOrgEntry} */
-  const entry = { id: `${org.key}-${old.region.toLowerCase()}`, name: org.name, key: org.key, season: season + 1, ...(org.logo ? { logo: org.logo } : {}) };
+  const entry = { id: `${org.key}-${old.region.toLowerCase()}`, name: org.name, key: org.key, season: season + 1, logo: org.logo ?? org.key }; // logo : logos/<key>.png, quelle que soit la région
   arrived[old.id] = entry;
   const team = takeOver(world, old, budgets, org, entry, formerTeams);
   const kind = /** @type {ClubEventKind} */ (`newOrg${org.profile[0].toUpperCase()}${org.profile.slice(1)}`);

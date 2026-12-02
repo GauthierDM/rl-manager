@@ -97,9 +97,22 @@ export const RESULTS_SPONSORING = {
   majorPlayed: 25,
 };
 
-/** Part des cash prizes gardée par l'organisation ; le reste va en 4 parts (3 joueurs + coach). */
+/**
+ * Part des cash prizes gardée par l'organisation ; le reste est partagé à parts égales entre les membres récompensés :
+ * 3 titulaires + 1 remplaçant + le coach (PRIZE_SHARES au plus). Ni la réserve ni un joueur prêté ne touchent rien.
+ */
 export const ORG_PRIZE_SHARE = 0.2;
-export const PRIZE_SHARES = 4;
+export const PRIZE_SHARES = 5;
+
+/**
+ * Prêts (docs/design.md, section 1 « Effectif, réserve et prêts ») : un joueur de la réserve part jouer ailleurs
+ * jusqu'à la fin de la saison (retour avant l'intersaison). Le club prêteur paie ownerShare du salaire, l'hôte hostShare.
+ * Un club n'accueille qu'un prêté à la fois ; il l'accepte si le joueur est meilleur que son plus faible titulaire
+ * (ou si son roster est incomplet) et s'il peut payer sa part. Le prêté ne touche ni titres ni cash prizes chez l'hôte.
+ * IA : une org garde au plus aiReserveMax joueurs en réserve et prête sa réserve (aiChance par fenêtre)
+ * à une équipe plus pauvre de sa région.
+ */
+export const LOANS = { ownerShare: 0.6, hostShare: 0.4, maxPerHost: 1, aiReserveMax: 1, aiChance: 0.5 };
 
 /**
  * Indemnité de transfert par valeur (docs/design.md, section 3).
@@ -201,6 +214,23 @@ export const AI_MARKET = {
    * à score égal, l'org préfère un joueur de sa région. Le joueur garde au moins son salaire (sim/aiMarket.js, salaryIn).
    */
   foreignExtraGap: 5,
+  /**
+   * Petites équipes (sans org, petit poucet) : elles bougent quand elles ratent leur objectif de saison
+   * (SEASON_GOALS), sur leur propre quota par région, entre elles et avec les agents libres.
+   * Une équipe sans org ne peut prendre qu'un joueur d'une autre équipe sans org ou un agent libre (rien à payer).
+   */
+  small: {
+    maxPerWindow: { preseason: 0, midSeason: 1, worlds: 0, postWorlds: 3 },
+    trio: { buyChance: 0.7, upgradeGap: 2, maxBuys: 1 }, // équipe sans org, comme une mentalité
+    freeAgentGap: 6, // agents libres retenus : OVR ≥ niveau de la région − cet écart
+  },
+  /**
+   * Protection des petites équipes (sans org, petit poucet, projet jeune) contre le pillage :
+   * - une équipe qui a vendu à la fenêtre précédente ne vend pas à celle-ci (au plus une vente par saison) ;
+   * - objectif de saison atteint : chaque titulaire refuse de partir avec metGoalStay (le projet avance) ;
+   * - un joueur d'un trio sans org doit être convaincu de partir (TRIO_PITCH, comme pour l'utilisateur).
+   */
+  protect: { metGoalStay: 0.7 },
 };
 
 /**
@@ -241,11 +271,28 @@ export const ORG_STYLE = {
 };
 export const CONTENDER_REVENUE = 650;
 
-/** Objectif d'un petit poucet selon son rang de note dans sa région. */
-export const UNDERDOG_GOALS = [
-  { maxRank: 6, goal: "Qualify for a Major" },
-  { maxRank: 11, goal: "Finish mid-table" },
-  { maxRank: Infinity, goal: "Avoid finishing last" },
+/**
+ * Objectifs de saison (sim/objectives.js), pour toutes les équipes, mesurés en fin de saison :
+ * - title : gagner un Major ou finir dans le top 4 des Worlds ; worlds : se qualifier pour les Worlds ;
+ * - regionTop4 : finir dans le top 4 de la région (points de la saison) ; major : jouer au moins un Major ;
+ * - openTop8 : finir au moins une fois dans le top 8 d'un Open ; notLast : ne pas finir dernier de la région.
+ * Super team : title ; contender : regionTop4 ; les autres (projet jeune, petit poucet, sans org) selon leur rang
+ * de note dans la région au début de la saison (GOAL_LADDER ; un projet jeune ne vise pas plus haut qu'un Major).
+ */
+export const SEASON_GOALS = {
+  title: "Win a Major or reach the Worlds top 4",
+  worlds: "Qualify for the Worlds",
+  regionTop4: "Finish in the region's top 4",
+  major: "Qualify for a Major",
+  openTop8: "Reach the top 8 of an Open",
+  notLast: "Avoid finishing last of the region",
+};
+export const STYLE_GOALS = { superTeam: "title", contender: "regionTop4" };
+export const GOAL_LADDER = [
+  { maxRank: 2, goal: "worlds" },
+  { maxRank: 6, goal: "major" },
+  { maxRank: 11, goal: "openTop8" },
+  { maxRank: Infinity, goal: "notLast" },
 ];
 
 /** Trio « projet jeune » : un vétéran (veteranAge ans ou plus) et deux jeunes (youngAge ans ou moins). */
@@ -322,26 +369,77 @@ export const CLUB_EVENTS = {
   debtBelow: -150,
   salaryDelays: { chance: 0.4, moraleMalus: 1.5 },
   bankruptcy: { chance: 0.3, veteranSalaryCut: 0.5, pauseShare: 0.25 },
+  /**
+   * Décès du dirigeant (cahier des charges, section 7), rare, pour toute org (celle de l'utilisateur comprise) :
+   * la nouvelle direction retire l'org de l'esport. L'équipe continue sans org (pas de salaires, cash prizes seulement),
+   * le budget tombe à 0 (une dette reste), l'académie ferme. Si l'équipe gagne ensuite un Major ou les Worlds,
+   * l'org revient en petit poucet (et nomme de nouveau l'utilisateur CEO).
+   */
+  ceoDeath: { chance: 0.005, causes: ["car", "heart"] },
 };
 
 /**
- * Équipe académique (cahier des charges, point 13). Montants en $K.
- * Elle se fonde quand la trésorerie atteint unlockTreasury ; une fois fondée, elle reste même si la trésorerie baisse.
- * Les jeunes de l'académie ne jouent pas les RLCS : ils s'entraînent (progression des prospects + trainingBonus d'OVR
- * par intersaison, avec le coach de l'équipe première) et peuvent monter dans le roster pendant une fenêtre de transferts.
- * Un jeune qui dépasse maxAge quitte l'académie s'il n'a pas été promu.
+ * Équipe académique (cahier des charges, points 13 et 5). Montants en $K.
+ * 29/11/2026 (section 5 du cahier) : plus de seuil de trésorerie (ancien 5 M) ; il suffit de pouvoir payer
+ * foundingCost (500 000), puis upkeep (100 000) par saison, plus les salaires des jeunes et du coach d'académie.
+ * Ouverte à l'utilisateur et aux orgs IA les plus riches (ai). Chaque académie a son propre coach (2 coachs par structure).
+ * Les jeunes ne jouent pas les RLCS : ils s'entraînent à l'intersaison et jouent le circuit académique (circuit),
+ * qui ne fait monter que le potentiel. Un jeune qui dépasse maxAge quitte l'académie s'il n'a pas été promu.
  */
 export const ACADEMY = {
-  unlockTreasury: 5000,
   foundingCost: 500,
   upkeep: 100, // fonctionnement par saison (staff, bootcamps)
-  salary: 15, // par jeune et par saison
-  maxPlayers: 4,
-  maxAge: 21,
-  scoutChoices: 6, // jeunes de la région proposés à chaque fenêtre (les plus gros potentiels)
+  salary: 15, // jeune de 13 ans et plus signé sans concurrence (par saison)
+  maxPlayers: 6,
+  maxAge: 18, // 18 ans maximum (avant : 21) : à 19 ans, un jeune non promu part
+  scoutChoices: 6, // jeunes de 13 ans et plus de la région proposés à chaque fenêtre (les plus gros potentiels)
+  /** Liste des prospects : jeunes du ranked de moins de underAge ans, signés avec un petit contrat d'attente. */
+  prospects: { underAge: 13, choices: 8 },
+  /**
+   * Concurrence des académies IA (enchère sous pli) : l'utilisateur choisit son offre parmi bids ($K par saison).
+   * L'académie IA la plus riche de la région qui a de la place s'aligne jusqu'à un plafond caché, selon le potentiel
+   * (rivalBidByPotential) ; une académie riche (trésorerie ≥ richTreasury) monte d'un cran (rivalRichBid).
+   * Une fois sur deux, le plafond est le cran en dessous. L'utilisateur signe s'il offre plus que le plafond, sinon le rival signe.
+   */
+  bids: [5, 10, 20],
+  rivalBidByPotential: [
+    { minPotential: 90, bid: 20 },
+    { minPotential: 85, bid: 10 },
+    { minPotential: 0, bid: 5 },
+  ],
+  rivalRichBid: 30,
+  richTreasury: 3000,
   trainingBonus: 1,
   /** Jeunes du ranked repérés quand la région n'a pas assez de prospects : âge, OVR sous le niveau régional, potentiel minimum (OVR + minGrowth). */
-  trialists: { ages: [15, 18], ovrGap: [-22, -12], minGrowth: 6 },
+  trialists: { ages: [13, 17], ovrGap: [-22, -12], minGrowth: 6 },
+  /** Coach d'académie : coachs libres proposés (les meilleurs), plus un coach généré bon marché (coaching tiré dans generated). */
+  coach: { choices: 4, generated: [45, 60] },
+  /**
+   * Académies des orgs IA : une org dont les revenus et la trésorerie dépassent ces seuils en fonde une (chance par intersaison).
+   * Elle signe au plus signsPerSeason prospects par intersaison (les plus gros potentiels de sa région), garde au plus
+   * maxPlayers jeunes et promeut un jeune prêt (13 ans et plus) quand il manque un joueur ou qu'il dépasse
+   * le moins bon joueur de promoteMargin d'OVR (ce joueur est alors libéré). Elle ferme si la trésorerie passe sous closeBelow.
+   */
+  ai: { minRevenue: 600, minTreasury: 1200, foundChance: 0.35, signsPerSeason: 1, maxPlayers: 4, promoteMargin: 2, closeBelow: 0 },
+  /**
+   * Circuit académique parallèle (Opens, Majors, Worlds académiques), joué en même temps que les RLCS.
+   * Toutes les académies jouent les Opens ; les majorField meilleures du split jouent le Major, les worldsField
+   * meilleures de la saison les Worlds. Équipe : les 3 meilleurs jeunes, complétés par le coach d'académie
+   * (son OVR de joueur), sinon emptySlotOvr. Note de match = moyenne + aléa (± noise).
+   * Aucun gain d'OVR : chaque jeune aligné a une chance de +1 de potentiel selon sa place (potentialChance[kind][place-1]).
+   */
+  circuit: {
+    majorField: 8,
+    worldsField: 8,
+    noise: 6,
+    emptySlotOvr: 30,
+    minSquads: 2,
+    potentialChance: {
+      open: [0.15, 0.08, 0.04, 0.04],
+      major: [0.35, 0.2, 0.1, 0.1],
+      worlds: [0.6, 0.3, 0.15, 0.15],
+    },
+  },
 };
 
 /**
@@ -372,16 +470,126 @@ export const BONUS_LIMITS = { maxMorale: 1.5, maxLoyalty: 0.25, loyaltySeasons: 
  *   et reconstruit au mercato suivant (garde son meilleur joueur, prend un coach et deux joueurs bien plus forts,
  *   y compris à l'étranger). Une seule grosse org par intersaison.
  * revenue : revenus de structure par saison ($K) ; cash : trésorerie apportée ($K).
+ * Liste : vraies orgs esport riches (classements Forbes des orgs les plus valorisées, grosses orgs de LoL en Asie,
+ * clubs saoudiens), toutes absentes de teams.json au 29/11/2026. Une org déjà présente dans le jeu sous ce nom
+ * (même avec un suffixe, ex. « Gen.G Mobil1 Racing ») n'arrive jamais (rollNewOrgs).
  */
 export const NEW_ORGS = {
   chance: 0.35,
   fromSeason: 1,
+  /** regions : région(s) d'origine. L'org peut ouvrir dans n'importe quelle région ; une région d'origine pèse homeWeight contre 1. */
+  homeWeight: 2,
   orgs: [
+    // Projets jeunes.
     { key: "solary", name: "Solary", profile: "youth", regions: ["EU"], revenue: 350, cash: 250 },
-    { key: "big", name: "BIG", logo: "big", profile: "opportunist", regions: ["EU", "NA", "MENA", "SAM"], revenue: 450, cash: 300 },
-    { key: "aj", name: "AJ", profile: "opportunist", regions: ["EU", "NA", "MENA", "SAM"], revenue: 300, cash: 200 },
+    { key: "mouz", name: "MOUZ", profile: "youth", regions: ["EU"], revenue: 500, cash: 300 },
+    { key: "team-go", name: "Team GO", profile: "youth", regions: ["EU"], revenue: 250, cash: 150 },
+    { key: "gameward", name: "GameWard", profile: "youth", regions: ["EU"], revenue: 250, cash: 150 },
+    // Opportunistes : elles signent un roster sans structure.
+    // France et Allemagne.
+    { key: "team-bds", name: "Team BDS", profile: "opportunist", regions: ["EU"], revenue: 600, cash: 400 },
+    { key: "ldlc-ol", name: "LDLC OL", profile: "opportunist", regions: ["EU"], revenue: 350, cash: 200 },
+    { key: "sk-gaming", name: "SK Gaming", profile: "opportunist", regions: ["EU"], revenue: 550, cash: 350 },
+    { key: "sprout", name: "Sprout", profile: "opportunist", regions: ["EU"], revenue: 300, cash: 150 },
+    { key: "eintracht-frankfurt", name: "Eintracht Frankfurt", profile: "opportunist", regions: ["EU"], revenue: 400, cash: 250 },
+    { key: "unicorns-of-love", name: "Unicorns of Love", profile: "opportunist", regions: ["EU"], revenue: 300, cash: 150 },
+    // Reste de l'Europe.
+    { key: "astralis", name: "Astralis", profile: "opportunist", regions: ["EU"], revenue: 600, cash: 350 },
+    { key: "movistar-koi", name: "Movistar KOI", profile: "opportunist", regions: ["EU"], revenue: 500, cash: 300 },
+    { key: "guild", name: "Guild Esports", profile: "opportunist", regions: ["EU"], revenue: 350, cash: 200 },
+    { key: "endpoint", name: "Endpoint", profile: "opportunist", regions: ["EU"], revenue: 250, cash: 150 },
+    // Amériques.
+    { key: "team-liquid", name: "Team Liquid", profile: "opportunist", regions: ["NA", "EU"], revenue: 900, cash: 700 },
+    { key: "cloud9", name: "Cloud9", profile: "opportunist", regions: ["NA"], revenue: 850, cash: 600 },
+    { key: "g2", name: "G2 Esports", profile: "opportunist", regions: ["EU", "NA"], revenue: 800, cash: 600 },
+    { key: "100-thieves", name: "100 Thieves", profile: "opportunist", regions: ["NA"], revenue: 800, cash: 500 },
+    { key: "optic", name: "OpTic Gaming", profile: "opportunist", regions: ["NA"], revenue: 600, cash: 400 },
+    { key: "fnatic", name: "Fnatic", profile: "opportunist", regions: ["EU"], revenue: 650, cash: 400 },
+    { key: "dignitas", name: "Dignitas", profile: "opportunist", regions: ["EU", "NA"], revenue: 400, cash: 250 },
+    { key: "loud", name: "LOUD", profile: "opportunist", regions: ["SAM"], revenue: 500, cash: 350 },
+    { key: "pain", name: "paiN Gaming", profile: "opportunist", regions: ["SAM"], revenue: 400, cash: 250 },
+    { key: "team-one", name: "Team One", profile: "opportunist", regions: ["SAM"], revenue: 250, cash: 150 },
+    // Grosses orgs qui investissent lourdement dans une région en retrait.
     { key: "blg", name: "BLG", profile: "giant", regions: ["APAC"], revenue: 1400, cash: 2500 },
-    { key: "geng", name: "Gen.G", profile: "giant", regions: ["APAC"], revenue: 1200, cash: 2000 },
-    { key: "team-one", name: "Team One", profile: "giant", regions: ["APAC"], revenue: 1000, cash: 1800 },
+    { key: "t1", name: "T1", profile: "giant", regions: ["APAC"], revenue: 1300, cash: 2200 },
+    { key: "edg", name: "EDward Gaming", profile: "giant", regions: ["APAC"], revenue: 1100, cash: 1800 },
+    { key: "al-qadsiah", name: "Al Qadsiah", profile: "giant", regions: ["MENA"], revenue: 1000, cash: 1800 },
   ],
 };
+
+// ---------- Mercato en 3 phases et dynamique des transferts (cahier des charges du 29/11/2026, section 4) ----------
+
+/**
+ * Mercato en 3 phases (docs/design.md, section 7) : 1. les IA recrutent (sim/aiMarket.js, runAiMarket) ;
+ * 2. l'utilisateur recrute ; 3. les IA réagissent (runAiReactions) : une équipe qui a perdu un titulaire pendant la fenêtre
+ * (vendu à l'utilisateur ou à une autre IA) cherche un vrai remplaçant au lieu du prospect qui bouche le trou.
+ * reactionsPerWindow : réactions au plus par région ; reactionGap : la recrue dépasse son plus faible titulaire de ce nombre de points.
+ */
+export const MERCATO_PHASES = {
+  reactionsPerWindow: { preseason: 2, midSeason: 2, worlds: 0, postWorlds: 3 },
+  reactionGap: 1,
+};
+
+/**
+ * Liste des transferts (p.transferListed) : le club accepte de vendre.
+ * - prix demandé × priceFactor ; offres de l'IA pour un joueur listé de l'utilisateur : chance × offerBoost ;
+ * - une org IA peut acheter un joueur listé à une équipe plus riche qu'elle ;
+ * - les IA listent à chaque fenêtre les joueurs qui veulent partir, leurs remplaçants (hors coach)
+ *   et les titulaires qui décrochent (sim/morale.js, listAiPlayers).
+ */
+export const TRANSFER_LIST = { priceFactor: 0.8, offerBoost: 2, maxOfferChance: 0.8 };
+
+/**
+ * Moral des joueurs (p.morale, 0 à 100, 50 = neutre) et demandes de départ (p.wantsOut), recalculés à chaque fenêtre
+ * (sim/morale.js). Cible = base + facteurs ; le moral fait la moitié du chemin vers la cible à chaque fenêtre.
+ * Sous wantsOutBelow, le joueur demande à partir. Exception : le vétéran d'un projet jeune (rebuild) est fidèle,
+ * son moral ne descend pas sous veteranFloor et il ne demande jamais à partir (il ne part que s'il est vendu).
+ * Demande refusée par l'utilisateur : refusedMalus de note d'équipe tant qu'il reste et veut partir, et il refuse de prolonger.
+ */
+export const MORALE = {
+  base: 60,
+  bench: -20, // remplaçant
+  tooGood: { gap: 4, malus: -15 }, // son OVR dépasse la note d'équipe d'au moins gap points
+  goalFailed: -15, // objectif de saison raté (chasseur de trophées : × 1,5)
+  goalMet: 10,
+  underpaid: { below: 0.8, malus: -20 }, // salaire < below × barème de son niveau (cherche l'argent : × 1,5)
+  loyal: 20,
+  homeClub: 10,
+  wantsOutBelow: 35,
+  veteranFloor: 55,
+  refusedMalus: 0.5,
+};
+
+/**
+ * Rotation des gros rosters (cahier des charges : 80 % → 90 %) : après les Worlds, une org du top topRank de sa région
+ * (note d'équipe) dont le trio n'a pas changé depuis staleSeasons saisons change au moins un joueur avec la chance chance
+ * (raison « Roster figé »), hors quota de la région. Elle peut acheter à une équipe plus riche qu'elle (indemnité payée)
+ * et se contente d'un joueur à peine moins bon que son plus faible titulaire (upgradeGap négatif : sang neuf ;
+ * fallbackGap si elle ne trouve personne).
+ */
+export const ROSTER_ROTATION = { topRank: 4, staleSeasons: 2, chance: 0.9, upgradeGap: -2, fallbackGap: -5 };
+
+/**
+ * Nouvelle org riche (revenus ≥ minRevenue, ex. Al Qadsiah, Team Liquid) : à son premier mercato, sa première recrue vient
+ * d'une équipe du top topRank de sa région (note d'équipe), même plus riche qu'elle ; le joueur demande salaryPremium × son salaire.
+ */
+export const NEW_ORG_TARGET = { minRevenue: 650, topRank: 3, salaryPremium: 1.3 };
+
+/**
+ * Objectifs dynamiques (sim/objectives.js, refreshGoals) : recalculés à la fin de chaque fenêtre selon la note du roster
+ * (achats, ventes), puis décalés d'un cran selon la santé financière : budget < poorBelow ($K) → un cran plus bas ;
+ * budget > richAbove × revenus → un cran plus haut. Ordre des objectifs, du plus facile au plus dur : order.
+ */
+export const DYNAMIC_GOALS = {
+  poorBelow: 0,
+  richAbove: 2,
+  order: ["notLast", "openTop8", "major", "regionTop4", "worlds", "title"],
+};
+
+/**
+ * Retrait temporaire d'une org (cahier des charges, section 4) : en plus de la pause qui suit une banqueroute,
+ * chaque org IA peut se retirer une saison au hasard (chance par saison). L'équipe joue sans org sous un nom généré
+ * (pseudo de son meilleur joueur + suffix, ex. « Lefty Esport ») avec le drapeau de sa région.
+ * Au retour, l'org rachète son trio s'il est encore dans le top keepTrioRank de la région, sinon le meilleur roster sans org.
+ */
+export const WITHDRAWAL = { chance: 0.01, suffix: "Esport", keepTrioRank: 8 };
