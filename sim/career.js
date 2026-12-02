@@ -20,7 +20,7 @@ import {
   scoutListedPlayer, toggleLoanList, setLinePosition, acceptLoanOffer, refuseLoanOffer,
 } from "./transfers.js";
 import { hireMissingCoaches, upgradeCoaches } from "./coaches.js";
-import { runAiMarket, runAiReactions, staleRosters } from "./aiMarket.js";
+import { runAiMarket, runAiReactions, staleRosters, runDebtSales } from "./aiMarket.js";
 import { seasonGoals, evaluateGoals, lastGoalResults, refreshGoals } from "./objectives.js";
 import { updateMorale, listAiPlayers, answerExitRequest, toggleTransferList } from "./morale.js";
 import { clubRevenue, initClubs, expireClubEffects } from "./clubs.js";
@@ -94,6 +94,8 @@ function openWindow(window, worldsField = []) {
   const stale = window === "postWorlds"
     ? staleRosters(world, (career.rosterSince ??= {}), { season: career.season, skipTeamIds: [userTeamId] })
     : new Set();
+  // Orgs IA en dette : elles bradent leurs joueurs aux plus riches avant tout le reste (mode dette, sim/debt.js).
+  const debtSales = runDebtSales(world, career.budgets, { window, season: career.season, skipTeamIds: [userTeamId, ...worldsField], sales: (career.aiSales ??= {}) });
   // Phase 1 : les équipes IA font leur mercato entre elles (sur déclencheur) : l'utilisateur voit les rosters à jour.
   const aiTransfers = runAiMarket(world, career.budgets, {
     window,
@@ -104,6 +106,7 @@ function openWindow(window, worldsField = []) {
     sales: (career.aiSales ??= {}), // dernière fenêtre où chaque équipe a vendu
     stale,
   }).map((m) => ({ ...m, phase: 1 }));
+  aiTransfers.unshift(...debtSales.map((m) => ({ ...m, phase: /** @type {const} */ (1) })));
   // Prêts entre orgs IA : leur réserve part jouer dans une équipe plus pauvre (pas les équipes qui jouent les Worlds).
   aiTransfers.push(...runAiLoans(world, career.budgets, { season: career.season, skipTeamIds: [userTeamId, ...worldsField] }).map((m) => ({ ...m, phase: 1 })));
   // Phase 2 : la fenêtre de l'utilisateur.
@@ -238,7 +241,12 @@ function onMarket(action) {
   snapshotWorld(state.career);
 }
 export const acceptTransfer = (offerId) => onMarket((w, m) => acceptOffer(w, m, offerId, state.career.budgets));
-export const refuseTransfer = (offerId) => onMarket((_, m) => refuseOffer(m, offerId));
+// Club en dette : le conseil interdit de refuser une offre (message renvoyé, sinon null).
+export function refuseTransfer(offerId) {
+  let message = null;
+  onMarket((_, m) => (message = refuseOffer(m, offerId, state.career.budgets)?.error ?? null));
+  return message;
+}
 export const signRecruit = (candidateId) => onMarket((w, m) => signCandidate(w, m, candidateId));
 
 // Accord signé chez l'utilisateur (transfert, coach, prolongation) : lu sur le contrat tout juste écrit.

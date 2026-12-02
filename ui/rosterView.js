@@ -14,7 +14,7 @@ import { coachingOf } from "../sim/coach.js";
 import { windowIsOpen } from "../sim/career.js";
 import { assignedPosition, positionOf, positionMalus } from "../sim/positions.js";
 import { isListed } from "../sim/morale.js";
-import { pendingOffers, pendingLoanOffers, isLoanListed } from "../sim/transfers.js";
+import { pendingOffers, pendingLoanOffers, isLoanListed, mustAcceptOffers } from "../sim/transfers.js";
 import { teamLinkHTML, ROLE_LABEL } from "./teamSheet.js";
 import { playerNameHTML } from "./flag.js";
 import { ratingHTML, injuryBadge, worldTitlesOf, majorTitlesOf } from "./homeView.js";
@@ -116,7 +116,7 @@ export function rosterOffersHTML() {
   const nameOf = (id) => playerNameHTML(state.players[id] ?? { id, name: id });
   const transfers = pendingOffers(market).map((o) => `<tr><td><b>${nameOf(o.playerId)}</b></td><td>${t("Transfer")}</td><td>${teamLinkHTML(o.toTeamId)}</td>
     <td class="num">${o.fee}</td><td class="num"><b>${o.total}</b></td>
-    <td><span class="actions">${actionButton("accept", o.id, t("Accept"), "btn--primary")}${actionButton("refuse", o.id, t("Refuse"))}</span></td></tr>`);
+    <td><span class="actions">${actionButton("accept", o.id, t("Accept"), "btn--primary")}${mustAcceptOffers(market) ? "" : actionButton("refuse", o.id, t("Refuse"))}</span></td></tr>`);
   const loans = pendingLoanOffers(market, state).map((o) => {
     const p = state.players[o.playerId];
     const share = Math.round(p.contract.salary * LOANS.hostShare);

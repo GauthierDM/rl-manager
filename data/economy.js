@@ -616,3 +616,24 @@ export const AMBITION = {
  * Au retour, l'org rachète son trio s'il est encore dans le top keepTrioRank de la région, sinon le meilleur roster sans org.
  */
 export const WITHDRAWAL = { chance: 0.01, suffix: "Esport", keepTrioRank: 8 };
+
+/**
+ * Mode dette (Gauthier, 02/12/2026, sim/debt.js) : un club dont le budget passe sous 0 est en dette, sous deepBelow
+ * en dette profonde. Ses joueurs partent en solde (fireSale × l'indemnité, au moins moitié prix) et les équipes IA
+ * se jettent dessus. Pour l'utilisateur : offres plus nombreuses (offerChance minimale par joueur, maxOffers par fenêtre,
+ * acheteurs de toute région, même pour un renfort à peine égal : minUpgrade), refus interdits par le conseil
+ * (canRefuse), seuls les jeunes de youthAge ans ou moins peuvent être prolongés. Les orgs IA en dette vendent
+ * leur meilleur joueur aux plus riches (aiMaxSales ventes par fenêtre au plus, tant qu'elles restent dans le rouge).
+ */
+export const DEBT = {
+  below: 0,
+  deepBelow: -300,
+  fireSale: { debt: 0.5, deep: 0.35 },
+  offerChance: { debt: 0.5, deep: 0.8 },
+  maxOffers: { debt: 4, deep: 6 },
+  minUpgrade: -3,
+  canRefuse: false,
+  youthAge: 21,
+  aiMaxSales: 2,
+  aiMinUpgrade: 0,
+};

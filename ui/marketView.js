@@ -6,9 +6,10 @@ import { t, tr } from "../core/i18n.js";
 import { overall } from "../data/loader.js";
 import { REGIONS } from "../data/constants.js";
 import { POSITIONS, CONTRACT_TALKS, RELEASE } from "../data/playerRules.js";
-import { pendingOffers, pendingRenewals, searchTargets, releaseCost, pitchChance, askingPrice, loanHosts } from "../sim/transfers.js";
+import { pendingOffers, pendingRenewals, searchTargets, releaseCost, pitchChance, askingPrice, loanHosts, mustAcceptOffers } from "../sim/transfers.js";
+import { teamDebtLevel, fireSaleFactor } from "../sim/debt.js";
 import { loanedOut } from "../sim/loans.js";
-import { LOANS } from "../data/economy.js";
+import { LOANS, DEBT } from "../data/economy.js";
 import { coachSalary } from "../sim/coaches.js";
 import { salaryFor, isOrg } from "../data/players.js";
 import { coachingOf } from "../sim/coach.js";
@@ -108,14 +109,25 @@ const table = (head, rows) => `<div class="scroll"><table class="sheet"><thead><
 const button = (action, id, label, cls = "btn--secondary") =>
   `<button class="btn ${cls}" data-market="${action}" data-id="${esc(id)}">${label}</button>`;
 
+// Mode dette (sim/debt.js) : bandeau rouge qui explique les règles tant que le budget est sous zéro.
+function debtBannerHTML(market) {
+  const budget = state.career.budgets?.[market.userTeamId] ?? 0;
+  const level = teamDebtLevel(state.career.budgets, market.userTeamId);
+  if (level === "none" || !isOrg(teamById(market.userTeamId))) return "";
+  const pct = Math.round(100 * (1 - fireSaleFactor(level)));
+  return `<div class="debt-banner" role="alert"><strong>${t(level === "deep" ? "Deep debt: {amount}" : "Your club is in debt: {amount}", { amount: formatMoney(budget) })}</strong>
+    <p>${t("The AI teams jump on your players: they pay {pct} % less than their value and you cannot refuse their offers. Only players aged {age} or under can be extended. Sell, then play your academy youngsters until the budget is back above zero.", { pct, age: DEBT.youthAge })}</p></div>`;
+}
+
 function offersHTML(market) {
   if (!market.offers.length) return "";
+  const forced = mustAcceptOffers(market);
   const rows = market.offers
     .map((o) => {
       const p = state.players[o.playerId] ?? { name: o.playerId, age: "-", potential: "-", stats: {} };
       const actions =
         o.status === "pending"
-          ? `${button("accept", o.id, t("Accept"), "btn--primary")} ${button("refuse", o.id, t("Refuse"))}`
+          ? `${button("accept", o.id, t("Accept"), "btn--primary")} ${forced ? `<span class="role">${t("In debt: cannot refuse")}</span>` : button("refuse", o.id, t("Refuse"))}`
           : `<span class="role">${t(STATUS_LABEL[o.status])}</span>`;
       return `<tr><td>${o.status === "accepted" ? `<b>${playerNameHTML(p)}</b>` : playerLine(p)}</td><td>${teamLinkHTML(o.toTeamId)}</td>
         <td class="num">${o.fee}</td><td class="num">${o.salaryLeft}</td><td class="num"><b>${o.total}</b></td><td>${actions}</td></tr>`;
@@ -228,8 +240,11 @@ function renewalsHTML(market) {
         </span></td></tr>`;
     })
     .join("");
+  const debtHint = teamDebtLevel(state.career.budgets, market.userTeamId) !== "none" && isOrg(teamById(market.userTeamId))
+    ? `<p class="hint release-warning">${t("Your club is in debt: the board only extends players aged {age} or under, and never the coach.", { age: DEBT.youthAge })}</p>`
+    : "";
   return `<h3>${t("Contracts ending: extend or let go")}</h3>
-    <p class="hint">${t("These contracts have ended. Offer a new one (he answers like a recruit: signs, names his price, or leaves if he feels undervalued), or let him go for free.")}</p>` +
+    <p class="hint">${t("These contracts have ended. Offer a new one (he answers like a recruit: signs, names his price, or leaves if he feels undervalued), or let him go for free.")}</p>${debtHint}` +
     table(`<th>${t("Player")}</th><th></th>`, rows);
 }
 
@@ -465,7 +480,7 @@ export function renderMarket() {
   const worldsHint = market.window === "worlds"
     ? `<p class="hint">${t("Your team is not at the Worlds: you can already deal with the teams that are not playing. A player in the last season of his contract at one of those teams leaves for free.")}</p>`
     : "";
-  el.innerHTML = `<h2>${t(WINDOW_LABEL[market.window])}</h2>${worldsHint}
+  el.innerHTML = `<h2>${t(WINDOW_LABEL[market.window])}</h2>${debtBannerHTML(market)}${worldsHint}
     ${todo ? `<p class="hint">${t("Answer every offer, settle ending contracts and complete your roster before the next matches.")}</p>` : ""}
     ${notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : ""}
     ${phasesHTML(market, todo)}

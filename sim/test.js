@@ -30,7 +30,7 @@ import { progressCoach, coachFromRetired, coachingCareerChance } from "./coaches
 import { coachingOf } from "./coach.js";
 import { salaryFor } from "../data/players.js";
 import { hireMissingCoaches, freeCoach, dedupeCoaches, createCoach, takenCoachKeys } from "./coaches.js";
-import { mustHandleMarket, refuseTransfer, signRecruit, progressDuringSeason, renewContract, eventPrize } from "./career.js";
+import { mustHandleMarket, refuseTransfer, acceptTransfer, letGo, signRecruit, progressDuringSeason, renewContract, eventPrize } from "./career.js";
 import { startingTreasury, structureRevenue } from "../data/players.js";
 import { ORG_PRIZE_SHARE, PRIZE_SHARES, NEW_ORGS, CLUB_EVENTS, LOANS } from "../data/economy.js";
 import { runAiMarket, isSmallTeam, windowIndex } from "./aiMarket.js";
@@ -214,12 +214,14 @@ function assertCoachesUnique(/** @type {string} */ label) {
 
 // Joue le rôle de l'utilisateur pendant une fenêtre : refuse les offres, signe la 1re recrue proposée.
 function actAsUser() {
-  for (const o of state.career.market.offers.filter((x) => x.status === "pending")) refuseTransfer(o.id);
+  // Club en dette (sim/debt.js) : le refus est interdit, l'utilisateur doit vendre.
+  for (const o of state.career.market.offers.filter((x) => x.status === "pending")) if (refuseTransfer(o.id)) acceptTransfer(o.id);
   // Fins de contrat : prolongées (salaire large) ; aucun renouvellement automatique pour l'utilisateur.
   for (const r of (state.career.market.renewals ?? []).filter((x) => x.status === "pending")) {
     assert.equal(state.players[r.playerId].contract.seasonsLeft, 0, "contrat expiré non renouvelé automatiquement");
-    renewContract(r.playerId, { seasons: 2, salary: 9999 });
-    renewalsDone++;
+    // En dette, le conseil ne prolonge que les jeunes : les autres partent.
+    if (renewContract(r.playerId, { seasons: 2, salary: 9999 }) !== "Contract extended.") letGo(r.playerId);
+    else renewalsDone++;
   }
   while (mustHandleMarket()) signRecruit(state.career.market.candidates[0].id);
 }
@@ -486,13 +488,13 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
   const market = openTransferWindow(world, { window: "preseason", season: 1, userTeamId: user.id, budgets }, Math.random);
   assert.equal(market.offers.length, 0, "pas d'offre IA en pré-saison");
   const target = state.players["eu-vatira"];
-  const price = askingPrice(world, target);
+  const price = askingPrice(world, target, null, budgets);
   assert.ok(price.fee > 330, "la star d'une équipe coûte plus que l'indemnité de base");
   const low = placeBid(world, market, target.id, Math.round(price.fee * 0.5), budgets);
   assert.equal("status" in low && low.status, "refused", "offre trop basse refusée");
   assert.ok("error" in placeBid(world, market, target.id, price.fee, budgets), "le club ne rediscute plus après un refus");
   const zen = state.players["eu-zen"];
-  const zenPrice = askingPrice(world, zen);
+  const zenPrice = askingPrice(world, zen, null, budgets);
   const counter = placeBid(world, market, zen.id, Math.round(zenPrice.fee * 0.9), budgets);
   assert.equal("status" in counter && counter.status, "countered", "offre proche : contre-proposition");
   const before = budgets[user.id];
@@ -516,7 +518,7 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
   assert.ok(state.teams.find((t) => t.id === "gentle-mates").playerIds.length >= 3, "le vendeur complète son roster");
   // Joueur d'une équipe sans org : gratuit.
   const freeTarget = state.teams.find((t) => t.name === "Radosin Corp").playerIds[0];
-  assert.equal(askingPrice(world, state.players[freeTarget]).total, 0, "joueur sans org : gratuit");
+  assert.equal(askingPrice(world, state.players[freeTarget], null, budgets).total, 0, "joueur sans org : gratuit");
   while (user.playerIds.length < ROSTER.size) user.playerIds.push(state.teams.find((t) => t.id === "team-vitality").playerIds[0]);
   assert.equal(bidBlocker(world, market, 0, budgets), null, "effectif illimité : on recrute même avec 3 + 1 (réserve)");
   // Libération : indemnité + salaire restant, gratuite (salaire seulement) en fin de contrat à la mi-saison.
@@ -537,12 +539,12 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
   assert.equal("status" in pitched && pitched.status, "agreed", "convaincu : on passe au contrat");
   const freeSigned = offerContract(world, market, "id" in free ? free.id : "", { seasons: 1, salary: 500 }, budgets);
   assert.equal("status" in freeSigned && freeSigned.status, "signed", "il signe gratuitement côté club");
-  assert.ok(!searchTargets(world, market, { query: "zen" }).some((x) => x.player.id === zen.id), "ses propres joueurs ne sont pas des cibles");
+  assert.ok(!searchTargets(world, market, { query: "zen" }, budgets).some((x) => x.player.id === zen.id), "ses propres joueurs ne sont pas des cibles");
 
   // Coachs : débaucher le coach d'une autre org (buyout, puis contrat), le vendeur en retrouve un.
   if (user.coachId) releaseCoach(world, market, budgets);
   assert.ok(!user.coachId, "coach libéré");
-  const coachTarget = searchTargets(world, market, { kind: "coach", query: "Vitality" })[0];
+  const coachTarget = searchTargets(world, market, { kind: "coach", query: "Vitality" }, budgets)[0];
   assert.ok(coachTarget && coachTarget.price.fee > 0, "le coach d'une org a un prix");
   const coachBid = placeBid(world, market, coachTarget.player.id, coachTarget.price.fee, budgets);
   assert.equal("status" in coachBid && coachBid.status, "agreed", "le club accepte le buyout du coach");
@@ -561,7 +563,7 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
   assert.ok("error" in placeBid(world, worldsMarket, atWorlds, 1000, budgets), "une équipe qualifiée ne vend pas pendant les Worlds");
   const expiring = state.teams.find((t) => t.id === "team-heretics").playerIds.map((id) => state.players[id])[0];
   expiring.contract.seasonsLeft = 1;
-  assert.equal(askingPrice(world, expiring, worldsMarket).total, 0, "fin de contrat d'une équipe non qualifiée : gratuit");
+  assert.equal(askingPrice(world, expiring, worldsMarket, budgets).total, 0, "fin de contrat d'une équipe non qualifiée : gratuit");
   assert.equal(releaseCost({ ...expiring, contract: { ...expiring.contract, salary: 100, seasonsLeft: 1 } }, "worlds").severance, 0, "libération en fin de contrat pendant les Worlds : sans indemnité");
 }
 

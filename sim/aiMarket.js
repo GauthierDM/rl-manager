@@ -10,7 +10,7 @@
 // L'équipe de l'utilisateur n'est ni acheteuse ni vendeuse ici : les offres pour ses joueurs passent par
 // sim/transfers.js (generateOffers).
 import { ovrOf, newContract, isOrg, salaryFor, regionLevel } from "../data/players.js";
-import { AI_MARKET, RECRUIT_TRIGGERS, MERCATO_PHASES, ROSTER_ROTATION, NEW_ORG_TARGET } from "../data/economy.js";
+import { AI_MARKET, RECRUIT_TRIGGERS, MERCATO_PHASES, ROSTER_ROTATION, NEW_ORG_TARGET, DEBT } from "../data/economy.js";
 import { PRO_MIN_AGE, PERSONALITY } from "../data/playerRules.js";
 import { lineupIds, teamRating, recordSigningFee } from "./lineup.js";
 import { askingPrice, releaseSurplus, pitchChance } from "./transfers.js";
@@ -22,6 +22,7 @@ import { positionOf } from "./positions.js";
 import { traitOf, acceptsAiMove, loyalStayChance, markFirstClub } from "./personality.js";
 import { isListed, clearMood } from "./morale.js";
 import { payrollOf, endLoan } from "./loans.js";
+import { isInDebt } from "./debt.js";
 
 /** @typedef {import("./offseason.js").World} World */
 /** @typedef {import("./offseason.js").Team} Team */
@@ -127,7 +128,7 @@ function targetOptions(world, buyer, budgets, closed, floor, ctx) {
       if (!acceptsAiMove(p, { buyerIsOrg: org, buyerRevenue, sellerRevenue, buyerRating, sellerRating, unhappy })) continue;
       const value = recruitValue(p, key);
       if (value < floor + gap + (abroad && !ctx.anySeller ? AI_MARKET.foreignExtraGap : 0) || !fitsProject(p, key, starters)) continue;
-      const base = askingPrice(world, p);
+      const base = askingPrice(world, p, null, budgets); // vendeur en dette : indemnité soldée
       const fee = unhappy ? Math.round(base.fee * PERSONALITY.ai.unhappyDiscount) : base.fee;
       const price = { fee, salaryLeft: base.salaryLeft, total: fee + base.salaryLeft };
       const salary = salaryOf(p);
@@ -439,6 +440,58 @@ export function runAiReactions(world, budgets, { window, season, lostTeamIds, sk
     releaseSurplus(world, buyer);
     fillRoster(world, buyer, nextId, rng);
     buyer.rating = teamRating(buyer, world.players);
+  }
+  return done;
+}
+
+/**
+ * Ventes forcées des orgs IA en dette (docs/design.md, section 4 « Mode dette ») : avant le mercato de la fenêtre,
+ * chaque org dans le rouge vend son joueur le plus cher (indemnité soldée, askingPrice) à l'org la plus riche qui peut
+ * le payer et tenir la saison, et pour qui c'est au moins un renfort égal (DEBT.aiMinUpgrade), de sa région d'abord.
+ * Elle recommence tant qu'elle reste dans le rouge, DEBT.aiMaxSales fois au plus, et complète son roster avec des jeunes.
+ * @param {World} world
+ * @param {Record<string, number>} budgets
+ * @param {{ window: import("./transfers.js").TransferWindow, season: number, skipTeamIds?: string[], sales?: Record<string, number> }} ctx
+ * @param {import("../core/random.js").Rng} [rng]
+ * @returns {AiTransfer[]}
+ */
+export function runDebtSales(world, budgets, { window, season, skipTeamIds = [], sales = {} }, rng = Math.random) {
+  /** @type {AiTransfer[]} */
+  const done = [];
+  const skip = new Set(skipTeamIds);
+  const index = windowIndex(season, window);
+  let seq = 0;
+  const nextId = () => `debt-${season}-${window}-${++seq}`;
+  const debtors = world.teams.filter((t) => isOrg(t) && !skip.has(t.id) && isInDebt(budgets, t.id))
+    .sort((a, b) => (budgets[a.id] ?? 0) - (budgets[b.id] ?? 0)); // les plus endettées d'abord
+  const weakest = (/** @type {Team} */ t) => Math.min(...lineupIds(t, world.players).map((id) => ovrOf(world.players[id])));
+  for (const seller of debtors) {
+    for (let n = 0; n < DEBT.aiMaxSales && isInDebt(budgets, seller.id); n++) {
+      const forSale = seller.playerIds.map((id) => world.players[id])
+        .filter((p) => p && p.role !== "coach" && !(/** @type {any} */ (p).loan) && p.contract.seasonsLeft > 0)
+        .map((p) => ({ p, price: askingPrice(world, p, null, budgets) }))
+        .sort((a, b) => b.price.total - a.price.total);
+      /** @type {{ buyer: Team, pick: TargetOption } | null} */
+      let deal = null;
+      for (const { p, price } of forSale) {
+        const buyers = world.teams
+          .filter((b) => b.id !== seller.id && isOrg(b) && !skip.has(b.id) && !isInDebt(budgets, b.id))
+          .filter((b) => ovrOf(p) - weakest(b) >= DEBT.aiMinUpgrade)
+          .map((b) => ({ b, salary: salaryIn(p, b.region) }))
+          .filter(({ b, salary }) => (budgets[b.id] ?? 0) - price.total + clubRevenue(b) - payroll(world, b) - salary >= 0 && (budgets[b.id] ?? 0) >= price.total)
+          .sort((x, y) => Number(x.b.region !== seller.region) - Number(y.b.region !== seller.region) || (budgets[y.b.id] ?? 0) - (budgets[x.b.id] ?? 0));
+        if (!buyers.length) continue;
+        const { b, salary } = buyers[0];
+        deal = { buyer: b, pick: { p, seller, price, value: ovrOf(p), abroad: b.region !== seller.region, salary } };
+        break;
+      }
+      if (!deal) break;
+      const move = makeMove(world, budgets, deal.buyer, deal.pick, { closed: new Set(), sales, index, nextId, reason: "debtSale" }, rng);
+      releaseSurplus(world, deal.buyer);
+      deal.buyer.rating = teamRating(deal.buyer, world.players);
+      seller.rating = teamRating(seller, world.players);
+      done.push(move);
+    }
   }
   return done;
 }

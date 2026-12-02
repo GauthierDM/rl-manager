@@ -32,6 +32,7 @@ export const MOVE_REASON = {
   newOrgTop3: "New org signs a top-3 player",
   reaction: "Replaces a player who left this window",
   loan: "Loan until the end of the season",
+  debtSale: "Fire sale: the selling club is in debt",
 };
 
 const FILTER_LABEL = { region: "{region} ({n})", all: "All regions ({n})", abroad: "International ({n})" };
