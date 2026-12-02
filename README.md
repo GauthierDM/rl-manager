@@ -61,9 +61,26 @@ match/               moteur de match
 ui/                  vues et fenêtres (une vue par fichier)
 lib/pseudoGenerator/ générateur de pseudos (copie du projet pseudo-generator)
 *.css                styles (tokens.css = couleurs et polices)
-flags/, logos/, assets/  drapeaux, logos des équipes, logo du jeu
+flags/, assets/       drapeaux, logo du jeu
+logos/               logos des équipes (non fournis, ignorés par git : voir « Logos des équipes »)
 docs/design.md       règles du jeu
 tools/               scripts PowerShell (téléchargement des logos et photos)
 ```
 
-`backup/` et `2_travail/` restent en local (ignorés par git).
+`backup/`, `2_travail/` et `logos/` restent en local (ignorés par git).
+
+## Logos des équipes
+
+Les logos des vraies organisations ne sont pas fournis avec le jeu : ce sont des marques déposées
+dont nous n'avons pas les droits. Sans logo, chaque équipe affiche ses initiales sur sa couleur.
+
+Pour afficher les logos chez toi :
+
+1. Crée le dossier `logos/` à la racine du jeu (à côté de `index.html`).
+2. Dépose un fichier PNG par équipe, nommé avec l'identifiant de l'équipe : `logos/<id>.png`
+   (par exemple `logos/g2.png`, `logos/team-bds.png`). La liste des identifiants attendus est dans
+   `ui/logoManifest.js`.
+3. Recharge la page.
+
+Un logo absent ou illisible n'empêche rien : l'équipe garde ses initiales. Le dossier `logos/`
+est ignoré par git, donc tes fichiers restent sur ton ordinateur.
