@@ -1,6 +1,27 @@
 import { BO } from "../core.js";
 
 // Chaque fonction ajoute ses matchs à un Bracket fourni.
+// Les places (S1..S8, A1..D3) sont remplies après un tirage au sort par chapeaux (DRAWS, core.js drawBracketKeys) :
+// la structure de l'arbre est fixe, mais pas qui va où.
+
+/** Chapeaux et affiches du premier tour de chaque arbre, pour le tirage au sort. */
+export const DRAWS = {
+  // Top 8 (Open, LCQ régional) : les 4 mieux classés contre les 4 suivants, places tirées au sort.
+  top8: {
+    pots: [["S1", "S2", "S3", "S4"], ["S5", "S6", "S7", "S8"]],
+    pairs: [["S1", "S8"], ["S4", "S5"], ["S2", "S7"], ["S3", "S6"]],
+  },
+  // Major : vainqueurs de groupe en upper, deuxièmes en lower.
+  major: {
+    pots: [["A1", "B1", "C1", "D1"], ["A2", "B2", "C2", "D2"]],
+    pairs: [["A1", "D1"], ["B1", "C1"], ["B2", "C2"], ["A2", "D2"]],
+  },
+  // Worlds : vainqueurs en upper ; un deuxième contre un troisième d'un autre groupe en lower.
+  worlds: {
+    pots: [["A1", "B1", "C1", "D1"], ["A2", "B2", "C2", "D2"], ["A3", "B3", "C3", "D3"]],
+    pairs: [["A1", "D1"], ["B1", "C1"], ["B2", "A3"], ["C2", "D3"], ["A2", "B3"], ["C3", "D2"]],
+  },
+};
 
 export function addTop8(b) {
   const o = BO.open;

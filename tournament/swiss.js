@@ -1,4 +1,4 @@
-import { Bracket, Match, BO } from "./core.js";
+import { Bracket, Match, BO, shuffle } from "./core.js";
 
 // Appariement dans un bilan donné, sans revanche si possible.
 function pairWithin(list, allowRematch) {
@@ -13,7 +13,8 @@ function pairWithin(list, allowRematch) {
   return null;
 }
 
-function pairSwissRound(active) {
+// Cahier des charges (section 1) : tirage 100 % aléatoire entre équipes au même bilan, sans revanche si possible.
+function pairSwissRound(active, rng) {
   const buckets = new Map();
   for (const r of active) {
     const key = `${r.w}-${r.l}`;
@@ -23,16 +24,17 @@ function pairSwissRound(active) {
   const pairs = [];
   const ordered = [...buckets.values()].sort((x, y) => y[0].w - x[0].w);
   for (const list of ordered) {
-    const sorted = [...list].sort((a, b) => a.seed - b.seed);
-    pairs.push(...(pairWithin(sorted, false) ?? pairWithin(sorted, true) ?? []));
+    const drawn = shuffle(list, rng);
+    pairs.push(...(pairWithin(drawn, false) ?? pairWithin(drawn, true) ?? []));
   }
   return pairs;
 }
 
 export class SwissStage {
-  constructor(id, teamIds) {
+  constructor(id, teamIds, rng = Math.random) {
     if (teamIds.length !== 16) throw new Error(`${id} needs 16 teams, got ${teamIds.length}`);
     this.id = id;
+    this.rng = rng;
     this.teamIds = teamIds;
     this.bracket = new Bracket(id, "swiss");
     this.ranking = [];
@@ -46,7 +48,7 @@ export class SwissStage {
     let round = 0;
     while (active.length > 0) {
       round++;
-      const pairs = pairSwissRound(active);
+      const pairs = pairSwissRound(active, this.rng);
       if (pairs.length === 0) break;
       pairs.forEach(([a, b], i) => {
         const m = new Match({ id: `${this.id}-r${round}-${i + 1}`, label: `Round ${round}`, round, bestOf: BO.swiss });
@@ -81,3 +83,6 @@ export class SwissStage {
 }
 
 import { standingsOf as standingsOfSwiss } from "./core.js";
+
+/** Vrai si a et b se sont déjà affrontés dans ces matchs. */
+export const haveMet = (matches, a, b) => matches.some((m) => (m.teamA === a && m.teamB === b) || (m.teamA === b && m.teamB === a));

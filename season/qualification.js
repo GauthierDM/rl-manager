@@ -1,5 +1,24 @@
 // Règles de qualification : pures, sans effet de bord, donc faciles à tester.
 
+import { LCQ_COUNT, LCQ_REGIONS } from "./config.js";
+
+/** Points de Major cumulés par région. */
+const majorPointsByRegion = (majorPts, byRegion) =>
+  Object.fromEntries(Object.entries(byRegion).map(([r, teams]) => [r, teams.reduce((s, t) => s + (majorPts[t.id] ?? 0), 0)]));
+
+/**
+ * Régions qui organisent un LCQ : les LCQ_COUNT meilleures aux points de Major de la saison
+ * (à égalité, ordre de LCQ_REGIONS puis nom). eligible(région) écarte une région sans 8 équipes non qualifiées.
+ */
+export function lcqRegions(majorPts, byRegion, eligible = () => true) {
+  const pts = majorPointsByRegion(majorPts, byRegion);
+  const tie = (r) => (LCQ_REGIONS.includes(r) ? LCQ_REGIONS.indexOf(r) : LCQ_REGIONS.length);
+  return Object.keys(byRegion)
+    .filter(eligible)
+    .sort((a, b) => pts[b] - pts[a] || tie(a) - tie(b) || a.localeCompare(b))
+    .slice(0, LCQ_COUNT);
+}
+
 // Région dont les équipes ont accumulé le plus de points aux Majors.
 export function bestRegionAtMajors(majorPts, byRegion) {
   let best = null;

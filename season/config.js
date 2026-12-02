@@ -1,15 +1,32 @@
 // Règles de la saison RLCS. Modifier les valeurs ici uniquement.
 export const PRESSURE = { open: 0, major: 2, lcq: 1, worlds: 3 };
-export const OPEN_POINTS = [16, 12, 9, 9, 6, 6, 6, 6, 4, 4, 4, 2, 2, 2, 1, 1];
+// Points RLCS officiels d'un Open (barème 2026) : 1er 15, 2e 10, 3-4 7, 5-6 5, 7-8 3, 9-12 2, 13-16 1.
+export const OPEN_POINTS = [15, 10, 7, 7, 5, 5, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1];
 export const MAJOR_MULTIPLIER = 2; // 1er au Major = 16 x 2 = 32
+// Quotas officiels RLCS 2026 (vérifiés le 29/11/2026, Dignitas et rocketleague.com) :
+// Majors 16 = EU 4, NA 4, MENA 2, SAM 2, OCE 1, APAC 1, SSA 1 + 1 slot (gagné par l'EU au Kickoff) ;
+// Worlds 20 = 16 aux points (mêmes quotas + 1 bonus) + 4 vainqueurs de LCQ des 4 meilleures régions de la saison.
+// Résultat réel 2026 : EU 6, NA 5, MENA 3, SAM 3, OCE 1, APAC 1, SSA 1.
 export const MAJOR_SLOTS = { EU: 4, NA: 4, MENA: 2, SAM: 2, OCE: 1, APAC: 1, SSA: 1 };
 export const EXTRA_SLOT_REGION = "EU"; // reçoit le 16e slot et les slots des régions absentes
 export const WORLDS_QUOTA = { EU: 4, NA: 4, MENA: 2, SAM: 2, OCE: 1, APAC: 1, SSA: 1 };
-export const WORLDS_BONUS_SLOTS = 1; // attribué à la région la plus performante aux Majors
+export const WORLDS_BONUS_SLOTS = 1; // attribué à la région la plus performante aux Majors (le Kickoff réel)
 export const WORLDS_DIRECT = 12; // seeds 1 à 12 : groupes directs
 export const PLAY_IN_SIZE = 8; // seeds 13 à 20 : play-in, 4 qualifiés pour les groupes
-export const LCQ_REGIONS = ["EU", "NA", "MENA", "SAM"]; // régions majeures avec un LCQ
+export const LCQ_COUNT = 4; // un LCQ dans chacune des 4 régions les plus performantes de la saison (points aux Majors)
+export const LCQ_REGIONS = ["EU", "NA", "MENA", "SAM"]; // ordre de départage à égalité de points
 export const LCQ_ENTRANTS = 8; // non-qualifiés par LCQ régional
+// Exploits (cahier des charges, section 1) : à chaque événement, une équipe hors du top 3 de l'événement peut être
+// « en état de grâce » et jouer bien au-dessus de son niveau tout l'événement. Très rare, mesuré dans
+// 2_travail/simulation-exploits.mjs : voir JOURNAL.md.
+export const UPSETS = {
+  /** Chance par équipe et par événement. */
+  hotChance: 0.025,
+  /** Bonus de note pendant l'événement (tiré entre min et max). */
+  boost: { min: 7, max: 12 },
+  /** Les `protectedTop` meilleures équipes de l'événement n'y ont pas droit. */
+  protectedTop: 3,
+};
 // Bilan des régions (season/regionReview.js) : toutes les `every` saisons, les slots de Major et le quota Worlds
 // sont redistribués selon la puissance de chaque région sur les dernières saisons.
 export const REGION_REVIEW = {

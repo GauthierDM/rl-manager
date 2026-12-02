@@ -1,10 +1,10 @@
-import { Bracket, LETTERS, serpentineGroups, groupKeys, byDiff } from "../core.js";
+import { Bracket, LETTERS, drawGroups, byDiff, playoffKeys, shuffle } from "../core.js";
 import { Group4 } from "../groups.js";
-import { addPlayIn, addWorldsPlayoffs } from "./playoffs.js";
+import { addPlayIn, addWorldsPlayoffs, DRAWS } from "./playoffs.js";
 
 // Worlds : play-in de 8, puis 4 groupes de 4, puis playoffs à 8.
 export class WorldsStage {
-  constructor(name, directSeeds, playInSeeds) {
+  constructor(name, directSeeds, playInSeeds, regionOf = null, rng = Math.random) {
     if (directSeeds.length !== 12) throw new Error(`${name} needs 12 direct teams, got ${directSeeds.length}`);
     if (playInSeeds.length !== 8) throw new Error(`${name} needs 8 play-in teams, got ${playInSeeds.length}`);
     this.name = name;
@@ -13,19 +13,26 @@ export class WorldsStage {
     this.playIn = new Bracket(`${name}-playin`, "elimination");
     this.playInQualifiers = [];
     this.groups = [];
+    this.regionOf = regionOf; // { id: région } : tirage sans doublon de région
+    this.rng = rng;
+    this.drawClashes = [];
     this.playoffs = new Bracket(`${name}-playoffs`, "elimination");
   }
 
   play(playSeries, onMatch) {
     addPlayIn(this.playIn);
-    const playInKeys = Object.fromEntries(this.playInSeeds.map((t, i) => [`P${i + 1}`, t]));
+    // Tirage du play-in : une des 4 meilleures équipes (seeds 13-16) contre une des 4 suivantes, au hasard.
+    const [high, low] = [shuffle(this.playInSeeds.slice(0, 4), this.rng), shuffle(this.playInSeeds.slice(4), this.rng)];
+    const playInKeys = Object.fromEntries(high.flatMap((id, i) => [[`P${2 * i + 1}`, id], [`P${2 * i + 2}`, low[i]]]));
     this.playIn.play(playInKeys, playSeries, onMatch);
     this.playInQualifiers = ["pus1", "pus2", "pls1", "pls2"].map((id) => this.playIn.get(id).winnerId);
 
     const seeds = [...this.directSeeds, ...this.playInQualifiers];
-    this.groups = serpentineGroups(seeds).map((ids, i) => new Group4(LETTERS[i], ids).play(playSeries, onMatch));
+    const draw = drawGroups(seeds, this.regionOf, this.rng);
+    this.drawClashes = draw.clashes;
+    this.groups = draw.groups.map((ids, i) => new Group4(LETTERS[i], ids).play(playSeries, onMatch));
     addWorldsPlayoffs(this.playoffs);
-    this.playoffs.play(groupKeys(this.groups), playSeries, onMatch);
+    this.playoffs.play(playoffKeys(this.groups, DRAWS.worlds, this.rng), playSeries, onMatch);
     return this;
   }
 
@@ -54,6 +61,7 @@ export class WorldsStage {
       playIn: this.playIn.toData(),
       playInQualifiers: this.playInQualifiers,
       groups: this.groups.map((g) => g.toData()),
+      drawClashes: this.drawClashes,
       playoffs: this.playoffs.toData(),
       ranking: this.ranking,
     };

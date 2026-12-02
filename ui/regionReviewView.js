@@ -1,4 +1,4 @@
-// Bilan des régions (season/regionReview.js), affiché dans l'onglet Qualification :
+// Bilan des régions (season/regionReview.js), affiché en haut de l'onglet Qualification :
 // slots de Major et places Worlds de chaque région, et détail du dernier bilan (tous les 5 saisons).
 import { state } from "../core/state.js";
 import { esc, formatMoney } from "../core/format.js";
@@ -6,6 +6,7 @@ import { t } from "../core/i18n.js";
 import { REGION_ORDER } from "../data/constants.js";
 import { REGION_REVIEW } from "../season/config.js";
 import { resolveSlots, resolveWorldsQuota } from "../season/slots.js";
+import { seasonYear } from "../data/honours.js";
 
 // Slots avant → après, avec une flèche colorée quand ils changent.
 const change = (before, after) => {
@@ -43,13 +44,13 @@ export function regionReviewHTML() {
     review ? `<th class="num">${t("Power")}</th><th class="num">${t("Intl. results")}</th><th class="num">${t("Top-4 level")}</th><th class="num">${t("Investment")}</th>` : ""
   }`;
   const status = fresh
-    ? `<p class="summary-why" role="status">${t("Regional review after season {n}: the slots below apply from this season.", { n: last.season })}</p>`
+    ? `<p class="summary-why" role="status">${t("Regional review after the {year} season: the slots below apply from this season.", { year: seasonYear(last.season) })}</p>`
     : "";
   return `<section class="region-review">
     <h3>${t("Regional review")}</h3>
     ${status}
-    <p class="hint">${t("Every {every} seasons, Major slots and Worlds places are shared out again by each region's power: international results ({r} %), level of its best rosters ({l} %) and money invested by its orgs ({i} %). A region gains or loses at most one slot per review; the Worlds bonus place still goes to the best region at the Majors. Next review: after season {next}.", { every, r: Math.round(w.results * 100), l: Math.round(w.level * 100), i: Math.round(w.investment * 100), next })}</p>
-    ${review ? `<p class="hint">${t("Last review: after season {n}.", { n: last.season })}</p>` : ""}
+    <p class="hint">${t("Every {every} seasons, Major slots and Worlds places are shared out again by each region's power: international results ({r} %), level of its best rosters ({l} %) and money invested by its orgs ({i} %). A region gains or loses at most one slot per review; the Worlds bonus place still goes to the best region at the Majors. Next review: after the {year} season.", { every, r: Math.round(w.results * 100), l: Math.round(w.level * 100), i: Math.round(w.investment * 100), year: seasonYear(next) })}</p>
+    ${review ? `<p class="hint">${t("Last review: after the {year} season.", { year: seasonYear(last.season) })}</p>` : ""}
     <div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>
   </section>`;
 }

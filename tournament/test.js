@@ -1,7 +1,8 @@
 // @ts-check
 // Run with: & "C:\Program Files\nodejs\node.exe" tournament/test.js
 import assert from "node:assert/strict";
-import { LcqStage, MajorStage, OpenStage, SwissStage, WorldsStage, serpentineGroups } from "./engine.js";
+import { LcqStage, LcqRegional, MajorStage, OpenStage, SwissStage, WorldsStage, serpentineGroups } from "./engine.js";
+import { lcqRegions } from "../season/qualification.js";
 
 /** Fausse série : pile ou face par manche. */
 const fakeSeries = (rng) => (a, b, bestOf) => {
@@ -60,6 +61,73 @@ for (let k = 0; k < 100; k++) {
   for (const g of lcq.gsl) assert.equal(new Set(g.ranking()).size, 4, "LCQ: 4 advance per GSL");
   assert.equal(lcq.playoffs.matches.length, 9, "LCQ: 9 playoff matches");
   assert.ok(t32.includes(lcq.winnerId), "LCQ: winner is an entrant");
+}
+
+
+// Tirages aléatoires (cahier des charges, section 1).
+{
+  // Suisse : chaque ronde n'oppose que des équipes au même bilan, et la ronde 1 change d'un tournoi à l'autre.
+  const firstRounds = new Set();
+  for (let k = 0; k < 200; k++) {
+    const swiss = new SwissStage("swiss", t16).play(playSeries);
+    const rec = Object.fromEntries(t16.map((id) => [id, [0, 0]]));
+    const rounds = Math.max(...swiss.bracket.matches.map((m) => m.round));
+    for (let r = 1; r <= rounds; r++) {
+      const ms = swiss.bracket.matches.filter((m) => m.round === r);
+      for (const m of ms) assert.deepEqual(rec[m.teamA], rec[m.teamB], `Swiss ronde ${r} : même bilan`);
+      for (const m of ms) {
+        rec[m.winnerId][0]++;
+        rec[m.loserId][1]++;
+      }
+    }
+    const r1 = swiss.bracket.matches.filter((m) => m.round === 1);
+    firstRounds.add(r1.map((m) => [m.teamA, m.teamB].sort().join("-")).sort().join("|"));
+  }
+  assert.ok(firstRounds.size > 150, `Swiss : ronde 1 tirée au sort (${firstRounds.size} tirages différents sur 200)`);
+}
+{
+  // Open : quarts = un des 4 meilleurs bilans contre un des 4 suivants ; le premier n'a pas toujours le même chemin.
+  const sides = new Set();
+  for (let k = 0; k < 200; k++) {
+    const o = new OpenStage("Open", t16).play(playSeries);
+    const top4 = new Set(o.swiss.qualified.slice(0, 4));
+    for (const id of ["qf1", "qf2", "qf3", "qf4"]) {
+      const m = o.playoffs.get(id);
+      assert.equal(top4.has(m.teamA) + top4.has(m.teamB), 1, "Open : chapeau 1 contre chapeau 2 en quart");
+    }
+    sides.add(["qf1", "qf2"].some((id) => [o.playoffs.get(id).teamA, o.playoffs.get(id).teamB].includes(o.swiss.qualified[0])));
+  }
+  assert.equal(sides.size, 2, "Open : le premier de la phase suisse change de moitié de tableau");
+}
+{
+  // Major et Worlds : vainqueurs de groupe en upper ; Worlds, un 2e ne retrouve pas un 3e de son groupe.
+  for (let k = 0; k < 200; k++) {
+    const major = new MajorStage("Major", t16).play(playSeries);
+    const winners = new Set(major.groups.map((g) => g.standings[0].id));
+    for (const id of ["uq1", "uq2"]) {
+      const m = major.playoffs.get(id);
+      assert.ok(winners.has(m.teamA) && winners.has(m.teamB), "Major : upper QF entre vainqueurs de groupe");
+    }
+    const worlds = new WorldsStage("Worlds", t20.slice(0, 12), t20.slice(12)).play(playSeries);
+    const groupOf = Object.fromEntries(worlds.groups.flatMap((g) => g.teamIds.map((id) => [id, g.id])));
+    for (const id of ["lr1a", "lr1b", "lr1c", "lr1d"]) {
+      const m = worlds.playoffs.get(id);
+      assert.notEqual(groupOf[m.teamA], groupOf[m.teamB], "Worlds : pas de revanche de groupe au premier tour");
+    }
+    const hi = new Set(t20.slice(12, 16));
+    for (const id of ["pu1", "pu2", "pu3", "pu4"]) {
+      const m = worlds.playIn.get(id);
+      assert.equal(hi.has(m.teamA) + hi.has(m.teamB), 1, "Play-in : seeds 13-16 contre seeds 17-20");
+    }
+  }
+  const lcq = new LcqRegional("EU", t16.slice(0, 8)).play(playSeries);
+  assert.ok(t16.slice(0, 8).includes(lcq.winnerId), "LCQ régional : un vainqueur");
+}
+{
+  // LCQ : les 4 meilleures régions aux points de Major, pas une liste figée.
+  const byRegion = { EU: [{ id: "e" }], NA: [{ id: "n" }], MENA: [{ id: "m" }], SAM: [{ id: "s" }], OCE: [{ id: "o" }] };
+  assert.deepEqual(lcqRegions({ e: 50, n: 40, m: 5, s: 10, o: 30 }, byRegion), ["EU", "NA", "OCE", "SAM"], "LCQ : OCE devant MENA");
+  assert.deepEqual(lcqRegions({}, byRegion), ["EU", "NA", "MENA", "SAM"], "LCQ : à égalité, ordre habituel");
 }
 
 console.log("Tournament checks passed");

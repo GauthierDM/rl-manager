@@ -33,12 +33,18 @@ export class Group4 {
     this.pair(winners[0].id, winners[1].id, 2, playSeries, onMatch);
     this.pair(losers[0].id, losers[1].id, 2, playSeries, onMatch);
 
-    const top = this.pick((r) => r.w === 2)[0];
-    const bottom = this.pick((r) => r.l === 2)[0];
-    const mid = this.pick((r) => r.w === 1 && r.l === 1);
-    this.pair(top.id, bottom.id, 3, playSeries, onMatch);
-    this.pair(mid[0].id, mid[1].id, 3, playSeries, onMatch);
+    // Ronde 3 : chacun affronte le seul adversaire qu'il n'a pas encore joué (round robin strict).
+    // Avant, on opposait 2-0 contre 0-2 et 1-1 contre 1-1, ce qui pouvait rejouer un match de la ronde 1.
+    const [lead, ...rest] = this.standings.map((r) => r.id);
+    const opp = rest.find((id) => !this.hasPlayed(lead, id));
+    const others = rest.filter((id) => id !== opp);
+    this.pair(lead, opp, 3, playSeries, onMatch);
+    this.pair(others[0], others[1], 3, playSeries, onMatch);
     return this;
+  }
+
+  hasPlayed(a, b) {
+    return this.matches.some((m) => (m.teamA === a && m.teamB === b) || (m.teamA === b && m.teamB === a));
   }
 
   toData() {

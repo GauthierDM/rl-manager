@@ -20,17 +20,22 @@ const DOUBLE_ELIM = {
   },
 };
 
-export const SAPIN_TREES = {
-  open: {
-    roots: ["final"],
-    feeders: { final: ["sf1", "sf2"], sf1: ["qf1", "qf2"], sf2: ["qf3", "qf4"] },
-    labels: {
-      final: "Final", sf1: "Semi-final 1", sf2: "Semi-final 2",
-      qf1: "Quarter-final 1", qf2: "Quarter-final 2", qf3: "Quarter-final 3", qf4: "Quarter-final 4",
-    },
+/** Top 8 à élimination directe : playoffs des Opens et LCQ régionaux (tournament/formats/playoffs.js, addTop8). */
+const TOP8 = {
+  roots: ["final"],
+  feeders: { final: ["sf1", "sf2"], sf1: ["qf1", "qf2"], sf2: ["qf3", "qf4"] },
+  labels: {
+    final: "Final", sf1: "Semi-final 1", sf2: "Semi-final 2",
+    qf1: "Quarter-final 1", qf2: "Quarter-final 2", qf3: "Quarter-final 3", qf4: "Quarter-final 4",
   },
+};
+
+export const SAPIN_TREES = {
+  open: TOP8,
   major: DOUBLE_ELIM,
-  lcq: DOUBLE_ELIM,
+  // Le LCQ régional est un Top 8 (LcqRegional) : avec l'arbre double élimination, aucun match n'était trouvé
+  // et le live bracket restait vide (« À déterminer » partout).
+  lcq: TOP8,
   worlds: {
     roots: ["gf"],
     feeders: {

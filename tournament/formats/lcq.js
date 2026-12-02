@@ -1,13 +1,14 @@
-import { Bracket, LETTERS } from "../core.js";
+import { Bracket, LETTERS, drawBracketKeys } from "../core.js";
 import { SwissStage } from "../swiss.js";
 import { GslGroup } from "../groups.js";
-import { addTop8, addLcqPlayoffs } from "./playoffs.js";
+import { addTop8, addLcqPlayoffs, DRAWS } from "./playoffs.js";
 
 // LCQ régional : 8 équipes, Top 8 à élimination directe, 1 vainqueur.
 export class LcqRegional {
-  constructor(region, teamIds) {
+  constructor(region, teamIds, rng = Math.random) {
     if (teamIds.length !== 8) throw new Error(`LCQ ${region} needs 8 teams, got ${teamIds.length}`);
     this.region = region;
+    this.rng = rng;
     this.teamIds = teamIds;
     this.bracket = new Bracket(`lcq-${region}`, "elimination");
     this.winnerId = null;
@@ -15,7 +16,9 @@ export class LcqRegional {
 
   play(playSeries, onMatch) {
     addTop8(this.bracket);
-    const keys = Object.fromEntries(this.teamIds.map((id, i) => [`S${i + 1}`, id]));
+    // Chapeaux : les 4 premiers aux points de la saison contre les 4 suivants, places tirées au sort.
+    const seeded = Object.fromEntries(this.teamIds.map((id, i) => [`S${i + 1}`, id]));
+    const keys = drawBracketKeys(seeded, DRAWS.top8.pots, { rng: this.rng });
     this.bracket.play(keys, playSeries, onMatch);
     this.winnerId = this.bracket.get("final").winnerId;
     return this;

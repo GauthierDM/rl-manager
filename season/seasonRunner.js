@@ -1,10 +1,10 @@
 // Saison découpée en étapes jouables une par une.
 // L'état (run) ne contient que des données sérialisables : il est sauvegardé entre deux étapes.
 import { LcqRegional, WorldsStage } from "../tournament/engine.js";
-import { PRESSURE, WORLDS_BONUS_SLOTS, WORLDS_DIRECT, PLAY_IN_SIZE, LCQ_REGIONS, LCQ_ENTRANTS } from "./config.js";
+import { PRESSURE, WORLDS_BONUS_SLOTS, WORLDS_DIRECT, PLAY_IN_SIZE, LCQ_ENTRANTS } from "./config.js";
 import { resolveSlots, resolveWorldsQuota } from "./slots.js";
-import { qualifyForMajor, bestRegionAtMajors, regionalWorldsQualifiers } from "./qualification.js";
-import { makeSeriesResolver } from "./series.js";
+import { qualifyForMajor, bestRegionAtMajors, regionalWorldsQualifiers, lcqRegions } from "./qualification.js";
+import { makeSeriesResolver, drawEventForm } from "./series.js";
 import { simulateOpen, simulateMajor } from "./tournaments.js";
 
 // Ordre de la saison. "window" = fenêtre de transferts entre les deux splits (rien n'y est simulé).
@@ -63,8 +63,13 @@ export function playNextStep(run, teams, { rate, onGame, onSeries } = {}) {
   const step = currentStep(run);
   if (!step) throw new Error("Season is already finished");
   const teamById = Object.fromEntries(teams.map((t) => [t.id, t]));
-  const resolver = (pressure, eventName) =>
-    makeSeriesResolver(teamById, pressure, rate, onGame, onSeries && ((s) => onSeries({ ...s, eventName })));
+  // field : équipes de l'événement, pour tirer leur forme (exploits rares, drawEventForm). Les équipes
+  // en état de grâce sont notées dans run.hot (nom de l'événement -> ids) pour l'affichage.
+  const resolver = (pressure, eventName, field) => {
+    const form = drawEventForm(field);
+    if (Object.keys(form).length) (run.hot ??= {})[eventName] = Object.keys(form);
+    return makeSeriesResolver(teamById, pressure, rate, onGame, onSeries && ((s) => onSeries({ ...s, eventName })), form);
+  };
   const ctx = { run, teams, teamById, byRegion: groupByRegion(teams), resolver };
 
   if (step.kind === "open") playOpen(ctx, step);
@@ -80,7 +85,7 @@ function playOpen({ run, byRegion, resolver }, step) {
   const split = run.splits[step.split - 1];
   for (const region of run.regions) {
     const name = openName(step.open, region);
-    const res = simulateOpen(byRegion[region], resolver(PRESSURE.open, name), name);
+    const res = simulateOpen(byRegion[region], resolver(PRESSURE.open, name, byRegion[region]), name);
     split.opens.push({ name, split: step.split, region, ...res });
     for (const [id, pts] of Object.entries(res.points)) {
       split.splitPoints[id] += pts;
@@ -94,7 +99,7 @@ function playMajor({ run, byRegion, resolver }, step) {
   const split = run.splits[step.split - 1];
   const name = majorName(step.split);
   const qualified = qualifyForMajor(byRegion, split.splitPoints, run.slots);
-  const major = simulateMajor(qualified, resolver(PRESSURE.major, name));
+  const major = simulateMajor(qualified, resolver(PRESSURE.major, name, qualified));
   for (const [id, pts] of Object.entries(major.points)) {
     run.totals[id] += pts;
     run.majorPoints[id] += pts;
@@ -114,10 +119,11 @@ function playLcq({ run, byRegion, resolver }) {
   const lcqEntrants = [];
   const lcqWinners = [];
   const lcq = [];
-  for (const region of LCQ_REGIONS) {
-    const pool = (byRegion[region] ?? []).filter((t) => !qualifiedIds.has(t.id)).sort(byTotals).slice(0, LCQ_ENTRANTS);
-    if (pool.length < LCQ_ENTRANTS) continue; // région absente ou trop petite : pas de LCQ
-    const data = new LcqRegional(region, pool.map((t) => t.id)).play(resolver(PRESSURE.lcq, lcqName(region))).toData();
+  // Règle officielle : un LCQ dans chacune des 4 régions les plus performantes de la saison.
+  const poolOf = (region) => (byRegion[region] ?? []).filter((t) => !qualifiedIds.has(t.id)).sort(byTotals).slice(0, LCQ_ENTRANTS);
+  for (const region of lcqRegions(run.majorPoints, byRegion, (r) => poolOf(r).length >= LCQ_ENTRANTS)) {
+    const pool = poolOf(region);
+    const data = new LcqRegional(region, pool.map((t) => t.id)).play(resolver(PRESSURE.lcq, lcqName(region), pool)).toData();
     lcq.push(data);
     lcqWinners.push(data.winnerId);
     lcqEntrants.push(...pool.map((t) => t.id));
@@ -149,7 +155,9 @@ function playWorlds({ run, teams, teamById, resolver }) {
   for (const id of prep.direct) qualifiedVia[id] = "direct";
   for (const id of playInPool) qualifiedVia[id] = "play_in";
 
-  const stage = new WorldsStage(WORLDS_NAME, prep.direct, playInPool).play(resolver(PRESSURE.worlds, WORLDS_NAME)).toData();
+  const regionOf = Object.fromEntries(teams.map((t) => [t.id, t.region]));
+  const field = [...prep.direct, ...playInPool].map((id) => teamById[id]);
+  const stage = new WorldsStage(WORLDS_NAME, prep.direct, playInPool, regionOf).play(resolver(PRESSURE.worlds, WORLDS_NAME, field)).toData();
   run.worlds = {
     quota: prep.quota,
     bonusRegion: prep.bonusRegion,
@@ -174,5 +182,6 @@ export function seasonResult(run) {
     totals: run.totals,
     majorPoints: run.majorPoints,
     worlds: run.worlds,
+    hot: run.hot ?? {},
   };
 }

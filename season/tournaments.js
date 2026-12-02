@@ -35,7 +35,8 @@ export function simulateOpen(teams, playSeries, name) {
 // Major : 4 groupes de 4 + playoffs double élimination. Points = Open x MAJOR_MULTIPLIER.
 export function simulateMajor(teams, playSeries) {
   const seeds = [...teams].sort(byRating).map((t) => t.id);
-  const stage = new MajorStage("Major", seeds).play(playSeries).toData();
+  const regionOf = Object.fromEntries(teams.map((t) => [t.id, t.region]));
+  const stage = new MajorStage("Major", seeds, regionOf).play(playSeries).toData();
   return {
     ranking: stage.ranking,
     points: Object.fromEntries(stage.ranking.map((id, i) => [id, (OPEN_POINTS[i] ?? 0) * MAJOR_MULTIPLIER])),
