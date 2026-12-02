@@ -51,6 +51,7 @@ Tous les montants sont en milliers de dollars ($K), calés sur la scène RLCS 20
 - Chaque saison, un régen de 11 ans est créé par retraité (il joue en ranked jusqu'à 13 ans), dans la région du partant. Les régens attendent dans un vivier de prospects et progressent.
 - Un prospect peut remplacer un retraité quand il a au moins 13 ans et un OVR à 18 points ou moins du niveau de sa région (en pratique vers 16‑17 ans). Un prospect non signé à 22 ans quitte le jeu.
 - **Provisoire, en attendant le mercato** : si aucun prospect n'est prêt, l'équipe recrute un remplaçant généré (17‑19 ans, OVR proche du niveau régional).
+- **Pseudos** (02/12/2026, sim/pseudos.js) : générés par lib/pseudoGenerator (copie du projet pseudo-generator), 3 à 10 caractères, 9 styles : prénom coupé et stylisé (Maxou), personnage d'animé (Yoriichi), mot « gamer » (Blaze), deux mots (MonkeyMoon), raccourci sans voyelles (MTZR), nom inventé, équipe e-sport préférée à 11 ans + prénom (KcNoah), prénom entier, sigle (CRR). Les prénoms suivent la nationalité du joueur. Jamais le pseudo d'un joueur ou coach existant, d'un retraité ou d'un champion réel (Worlds, Majors), casse et ponctuation ignorées.
 
 ### Académies et scouting (section 5 du cahier des charges, 29/11/2026)
 Code : sim/academy.js (académie de l'utilisateur, branchement sur la carrière), sim/aiAcademies.js (orgs IA), sim/academyCircuit.js (circuit), sim/academyShared.js (règles communes, promotion d'urgence). Réglages : `ACADEMY` dans data/economy.js. Tuto : ui/academyGuide.js. Test : sim/testAcademy.js.
