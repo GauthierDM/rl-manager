@@ -7,6 +7,7 @@ import { esc } from "../core/format.js";
 import { t, tr } from "../core/i18n.js";
 import { logoHTML } from "./logo.js";
 import { teamLinkHTML } from "./teamSheet.js";
+import { playerNameByIdHTML } from "./flag.js";
 import { REGULATION_SEC, attackDir } from "../match/matchEngine.js";
 
 /** Durée réelle d'une manche de 5 min à la vitesse x1, en secondes. */
@@ -494,7 +495,7 @@ export class LiveSeriesView {
       const rows = this.game.rosters[side]
         .map((id) => {
           const l = this.lines[id];
-          return `<tr><td>${esc(playerName(id))}</td><td class="num">${l.g}</td><td class="num">${l.a}</td><td class="num">${l.s}</td><td class="num">${l.d}</td></tr>`;
+          return `<tr><td>${playerNameByIdHTML(id)}</td><td class="num">${l.g}</td><td class="num">${l.a}</td><td class="num">${l.s}</td><td class="num">${l.d}</td></tr>`;
         })
         .join("");
       return `<table class="sheet"><thead><tr><th><i class="live-swatch" style="background:${SIDE_COLORS[side]}"></i>${esc(this.teams[side].name)}</th><th class="num" title="${t("Goals")}">${t("G")}</th><th class="num" title="${t("Assists")}">${t("A")}</th><th class="num" title="${t("Saves")}">${t("Sv")}</th><th class="num" title="${t("Demolitions")}">${t("D")}</th></tr></thead><tbody>${rows}</tbody></table>`;

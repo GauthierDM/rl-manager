@@ -1,0 +1,70 @@
+/* Fiche joueur (ui/playerSheet.js) : pseudo cliquable partout, modale avec photo ou avatar, stats, contrat, moral, historique. */
+
+/* Pseudo cliquable, même comportement que .team-link (teams.css). */
+.player-link { cursor: pointer; color: inherit; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; text-decoration-thickness: 1px; transition: text-decoration-color var(--dur-micro) ease, color var(--dur-micro) ease; border-radius: 2px; }
+.player-link:hover { color: var(--color-accent); text-decoration-color: currentColor; }
+.player-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* Modale : même base que la fiche équipe (.team-dialog), un peu plus large pour les deux colonnes. */
+.player-dialog { width: min(920px, calc(100vw - 32px)); }
+
+.ps-head { display: flex; align-items: flex-start; gap: var(--space-lg); margin-bottom: var(--space-md); }
+.ps-id { flex: 1; min-width: 0; }
+.ps-id h2 { margin: 0; overflow-wrap: anywhere; }
+.ps-id > p { margin: var(--space-2xs) 0 var(--space-sm); }
+.ps-figures { margin-bottom: var(--space-sm); }
+.ps-figures dd { font-size: var(--text-lg); }
+.ps-actions { margin-top: var(--space-xs); }
+.ps-action-note { margin: 0; }
+
+/* Photo ou avatar : cadre 3/4, logo de l'équipe en pastille sur l'avatar. */
+.ps-photo { margin: 0; width: 120px; flex: none; }
+.ps-frame { position: relative; aspect-ratio: 3 / 4; border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); background: var(--color-paper-2); overflow: hidden; }
+.ps-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 15%; }
+.ps-avatar { display: block; width: 100%; height: 100%; fill: var(--color-paper-3); }
+.ps-badge { position: absolute; right: var(--space-2xs); bottom: var(--space-2xs); }
+.ps-badge .logo { width: 32px; height: 32px; font-size: 11px; }
+.ps-photo--image:not(.ps-photo--broken) .ps-avatar,
+.ps-photo--image:not(.ps-photo--broken) .ps-badge { display: none; }
+.ps-photo figcaption { margin-top: var(--space-2xs); font-size: var(--text-xs); line-height: 1.3; }
+.ps-photo figcaption a { color: var(--color-muted); }
+.ps-photo--broken figcaption { display: none; }
+
+/* Blocs : stats, contrat, moral sur deux colonnes ; historique sur toute la largeur. */
+.ps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: var(--space-lg); }
+.ps-block h3 { margin: 0 0 var(--space-sm); }
+.ps-block--wide { grid-column: 1 / -1; }
+
+.ps-meter { display: grid; grid-template-columns: 7.5rem 1fr 2.25rem; align-items: center; gap: var(--space-xs); padding: var(--space-3xs) 0; font-size: var(--text-sm); }
+.ps-meter b { text-align: right; font: 700 var(--text-sm) var(--font-outlier); }
+.ps-bar { height: 6px; border-radius: 2px; background: var(--color-paper-3); overflow: hidden; }
+.ps-bar i { display: block; height: 100%; background: var(--color-ink-2); }
+.ps-meter--good .ps-bar i { background: var(--color-success); }
+.ps-meter--bad .ps-bar i { background: var(--color-error); }
+
+.ps-list { margin: 0; }
+.ps-list div { display: flex; justify-content: space-between; gap: var(--space-sm); padding: var(--space-2xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.ps-list dt { color: var(--color-muted); }
+.ps-list dd { margin: 0; text-align: right; }
+
+.ps-tags { margin: var(--space-xs) 0; }
+.ps-tags .tag:first-child { margin-left: 0; }
+.tag--warn { background: var(--color-error); color: var(--color-paper); }
+.ps-awards { margin: 0 0 var(--space-sm); font-size: var(--text-sm); }
+.ps-moves { margin: 0 0 var(--space-sm); padding-left: var(--space-md); font-size: var(--text-sm); }
+
+/* Ligne ciblée dans le mercato après un clic sur Négocier. */
+.row-flash td { animation: row-flash 1.6s var(--ease-out); }
+@keyframes row-flash { from { background: var(--color-accent-wash); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .row-flash td { animation: none; background: var(--color-accent-wash); } }
+
+@media (max-width: 560px) {
+  .ps-head { flex-wrap: wrap; gap: var(--space-md); }
+  .ps-photo { width: 96px; }
+  .ps-meter { grid-template-columns: 6.5rem 1fr 2rem; }
+}
+
+/* Historique : club de chaque saison (logo + nom), « ≈ » quand il est reconstitué (ancienne sauvegarde). */
+.ps-club { display: inline-flex; align-items: center; gap: var(--space-2xs); white-space: nowrap; }
+.ps-club .logo { width: 18px; height: 18px; font-size: 8px; }
+.ps-guess { color: var(--color-muted); text-decoration: none; cursor: help; }

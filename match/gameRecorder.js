@@ -4,6 +4,7 @@
 import { state } from "../core/state.js";
 import { NOTE_WEIGHTS, NOTE_LEVEL, gameNote } from "../sim/stats.js";
 import { simulateGame } from "./matchEngine.js";
+import { noteClub } from "../sim/seasonClubs.js";
 
 /** Poids de la passe décisive dans la note (le reste vient de sim/stats.js). */
 const ASSIST_WEIGHT = 0.6;
@@ -32,7 +33,7 @@ export function makeGameRecorder({ withBall = () => false } = {}) {
       avgB: game.rb.avg,
       withBall: withBall(game),
     });
-    recordReport(report, [game.a.rating, game.b.rating], [...(game.ra.ratings ?? []), ...(game.rb.ratings ?? [])]);
+    recordReport(report, [game.a.rating, game.b.rating], [...(game.ra.ratings ?? []), ...(game.rb.ratings ?? [])], [game.a.id, game.b.id]);
     return report;
   };
 }
@@ -43,8 +44,9 @@ export function makeGameRecorder({ withBall = () => false } = {}) {
  * @param {import("./matchEngine.js").GameReport} report
  * @param {(number | undefined)[]} [teamRatings] rating des équipes A et B (niveau de l'adversaire)
  * @param {{ id: string, r: number }[]} [form] note de manche de chaque joueur (sim/rating.js), pour l'impact
+ * @param {(string | undefined)[]} [teamIds] id des équipes A et B (club de la saison, sim/seasonClubs.js)
  */
-export function recordReport(report, teamRatings = [], form = []) {
+export function recordReport(report, teamRatings = [], form = [], teamIds = []) {
   const ids = Object.keys(report.lines);
   const raw = Object.fromEntries(
     ids.map((id) => {
@@ -62,6 +64,7 @@ export function recordReport(report, teamRatings = [], form = []) {
     const isMvp = id === report.mvpId;
     const side = report.rosters[0].includes(id) ? 0 : 1;
     const won = (side === 0) === report.aWins;
+    noteClub(s, teamIds[side]);
     const note = gameNote({ perf: raw[id] / avgRaw, won, mvp: isMvp, oppRating: teamRatings[1 - side] ?? NOTE_LEVEL.ref, impact: id in formOf ? formOf[id] - avgForm : 0 });
     s.games++;
     s.goals += l.goals;

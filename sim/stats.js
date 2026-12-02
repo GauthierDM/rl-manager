@@ -1,5 +1,6 @@
 import { state } from "../core/state.js";
 import { pickWeighted } from "./rating.js";
+import { noteClub } from "./seasonClubs.js";
 
 // Note par manche (0 à 10), calculée par gameNote ci-dessous.
 export const NOTE_WEIGHTS = { goal: 1.0, save: 0.8, point: 0.002 };
@@ -84,6 +85,7 @@ export function recordGame({ a, b, aWins, ra, rb }) {
     const won = onField.get(winner).includes(id);
     const note = gameNote({ perf: raw[id] / avgRaw, won, mvp: isMvp, oppRating: (won ? loser : winner).rating ?? NOTE_LEVEL.ref, impact: form[id] - avgForm });
 
+    noteClub(s, (onField.get(a).includes(id) ? a : b).id);
     s.games++;
     s.goals += g.goals;
     s.saves += g.saves;
