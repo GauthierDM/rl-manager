@@ -1,0 +1,69 @@
+/* Pop-up « Surenchéri ! » (ui/outbidModal.js).
+   Le tampon OUTBID tombe et fait trembler la carte, la barre de votre offre se remplit, celle du rival la dépasse.
+   Ton rouge (--color-error) : une mauvaise nouvelle, sans néon ni halo. */
+.outbid-dialog {
+  --tone: var(--color-error); --tone-wash: var(--color-error-wash);
+  width: min(460px, calc(100vw - 32px)); padding: 0; border: 0; background: transparent; color: var(--color-ink); overflow: visible;
+}
+.outbid-dialog::backdrop { background: radial-gradient(ellipse at 50% 30%, rgb(40 8 8 / 0.72), rgb(5 9 18 / 0.92) 70%); animation: event-fade var(--dur-long) var(--ease-out); }
+
+.ob-card {
+  position: relative; display: grid; justify-items: center; text-align: center;
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule-2); border-top: 4px solid var(--tone);
+  background: linear-gradient(180deg, var(--tone-wash), var(--color-paper) 55%);
+  animation: ob-in 500ms var(--ease-out) both, ob-hit 420ms 640ms var(--ease-out);
+}
+.ob-tag span:first-child { background: var(--tone); }
+
+/* Tampon : tombe de haut, penché, et s'écrase sur la carte (la carte tremble à l'impact, ob-hit). */
+.ob-stamp { margin: var(--space-xs) 0 var(--space-sm); line-height: 1; }
+.ob-stamp span {
+  display: inline-block; padding: var(--space-2xs) var(--space-md);
+  border: 3px solid var(--tone); border-radius: var(--radius-card); color: var(--tone);
+  font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-display); text-transform: uppercase; letter-spacing: var(--tracking-display); white-space: nowrap;
+  transform: rotate(-6deg);
+  animation: ob-stamp 520ms 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.ob-name { margin: 0 0 var(--space-sm); font-family: var(--font-display); font-size: var(--text-xl); text-transform: uppercase; animation: ob-fade 400ms 700ms var(--ease-out) both; }
+
+.ob-figures { display: flex; justify-content: center; gap: var(--space-xs); margin: 0 0 var(--space-md); animation: ob-fade 400ms 800ms var(--ease-out) both; }
+.ob-figures div { min-width: 4rem; padding: var(--space-2xs) var(--space-xs); border: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper-2); }
+.ob-figures dt { color: var(--color-muted); font-size: var(--text-xs); }
+.ob-figures dd { margin: 0; font-family: var(--font-outlier); font-size: var(--text-lg); }
+
+/* Duel des offres : votre barre se remplit, puis celle du rival passe devant. */
+.ob-duel { display: grid; gap: var(--space-xs); width: 100%; margin: 0 0 var(--space-md); padding: var(--space-sm); border: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper); text-align: left; animation: ob-fade 400ms 850ms var(--ease-out) both; }
+.ob-duel-head { margin: 0; color: var(--color-muted); font-size: var(--text-xs); }
+.ob-row { display: grid; grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr) auto; align-items: center; gap: var(--space-xs); }
+.ob-row b { font-family: var(--font-outlier); font-size: var(--text-sm); white-space: nowrap; }
+.ob-who { display: flex; align-items: center; gap: var(--space-2xs); min-width: 0; font-size: var(--text-sm); }
+.ob-who > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ob-who .logo { width: 22px; height: 22px; flex: none; font-size: 9px; }
+.ob-bar { position: relative; height: 10px; border-radius: var(--radius-pill); background: var(--color-paper-3); overflow: hidden; }
+.ob-bar::after {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); border-radius: inherit;
+  background: var(--color-ink-2); transform-origin: 0 50%; animation: ob-fill 700ms 1000ms var(--ease-out) both;
+}
+.ob-row.is-rival .ob-bar::after { background: var(--tone); animation-delay: 1450ms; animation-duration: 800ms; }
+.ob-row.is-rival b { color: var(--tone); animation: ob-fade 300ms 2100ms var(--ease-out) both; }
+/* Offre secrète (académie) : barre hachurée, on ne connaît pas le montant. */
+.ob-row.is-sealed .ob-bar::after { background: repeating-linear-gradient(-45deg, var(--tone) 0 6px, var(--tone-wash) 6px 12px); }
+
+@keyframes ob-in { from { opacity: 0; transform: translateY(24px) scale(0.95); } }
+@keyframes ob-stamp { 0% { opacity: 0; transform: rotate(-18deg) scale(2.6); } 70% { opacity: 1; transform: rotate(-5deg) scale(0.94); } 100% { opacity: 1; transform: rotate(-6deg) scale(1); } }
+@keyframes ob-hit { 15%, 55% { transform: translate(-5px, 2px); } 35%, 75% { transform: translate(5px, -1px); } }
+@keyframes ob-fade { from { opacity: 0; transform: translateY(6px); } }
+@keyframes ob-fill { from { transform: scaleX(0); } }
+
+@media (max-width: 560px) {
+  .ob-stamp span { font-size: var(--text-3xl); }
+  .ob-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .ob-bar { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Mouvement réduit : pas de chute du tampon, de tremblement ni de barres qui se remplissent. */
+@media (prefers-reduced-motion: reduce) {
+  .ob-card, .ob-stamp span, .ob-name, .ob-figures, .ob-duel, .ob-bar::after, .ob-row.is-rival b, .outbid-dialog::backdrop { animation: none; }
+}

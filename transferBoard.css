@@ -1,0 +1,76 @@
+/* Pop-up « Qui va où ? » (ui/transferBoard.js) : transferts des équipes IA en cartes départ → arrivée.
+   Transfert international en bleu, mouvement qui touche le club de l'utilisateur en vert. */
+.transfer-board {
+  --abroad: oklch(74% 0.110 245);
+  width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0;
+  border: var(--rule-hair) solid var(--color-rule-2); border-top: 4px solid var(--color-accent); border-radius: var(--radius-card);
+  background: var(--color-paper); color: var(--color-ink); overflow-y: auto;
+}
+.transfer-board[open] { animation: tb-in var(--dur-long) var(--ease-out) both; }
+.transfer-board::backdrop { background: rgb(5 9 18 / 0.8); }
+.tb-card { padding: var(--space-lg); }
+
+.tb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); margin-bottom: var(--space-md); }
+.tb-head h2 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-display); line-height: 1; text-transform: uppercase; letter-spacing: var(--tracking-display); }
+.tb-kicker { margin: 0 0 var(--space-2xs); color: var(--color-muted); font-size: var(--text-sm); }
+.tb-close { flex: none; min-width: 40px; }
+
+.tb-section { margin-bottom: var(--space-lg); }
+.tb-section h3 { margin: 0 0 var(--space-xs); }
+.tb-arrivals, .tb-moves { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
+.tb-arrival { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm); border: var(--rule-hair) solid oklch(84% 0.150 85 / 0.6); border-radius: var(--radius-card); background: oklch(29% 0.065 80 / 0.5); }
+.tb-arrival .logo { width: 36px; height: 36px; font-size: 13px; }
+.tb-arrival p { margin: 0; color: var(--color-ink-2); }
+
+.tb-filters { margin-bottom: var(--space-sm); flex-wrap: wrap; }
+
+.tb-move {
+  display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(0, 2fr); align-items: center; gap: var(--space-2xs) var(--space-md);
+  padding: var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-2);
+  animation: tb-row var(--dur-long) var(--ease-out) both;
+}
+.tb-move:nth-child(2) { animation-delay: 40ms; } .tb-move:nth-child(3) { animation-delay: 80ms; } .tb-move:nth-child(4) { animation-delay: 120ms; }
+.tb-move:nth-child(5) { animation-delay: 160ms; } .tb-move:nth-child(n + 6) { animation-delay: 200ms; }
+.tb-move.is-abroad { border-color: color-mix(in oklch, var(--abroad) 55%, transparent); }
+.tb-move.is-mine { border-color: var(--color-accent-deep); background: var(--color-accent-wash); }
+
+.tb-player { display: grid; min-width: 0; }
+.tb-player b { font-family: var(--font-display); font-size: var(--text-lg); text-transform: uppercase; line-height: 1.1; overflow-wrap: anywhere; }
+.tb-player > span { color: var(--color-muted); font-size: var(--text-xs); } /* > : pas le pseudo cliquable (span.player-link dans le <b>) */
+
+.tb-route { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-sm); min-width: 0; }
+.tb-club { display: flex; align-items: center; gap: var(--space-xs); min-width: 0; }
+.tb-club .logo { width: 32px; height: 32px; font-size: 12px; }
+.tb-club-text { display: grid; min-width: 0; }
+.tb-club-text .team-link { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.tb-club-text small { color: var(--color-muted); font-size: var(--text-xs); }
+.tb-club.is-none { color: var(--color-muted); font-size: var(--text-sm); }
+.tb-dot { width: 32px; height: 32px; flex: none; border: var(--rule-hair) dashed var(--color-rule-2); border-radius: 3px; }
+
+.tb-arrow { display: grid; justify-items: center; color: var(--color-accent); }
+.tb-arrow svg { width: 26px; height: 26px; }
+.tb-arrow em { font-style: normal; font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-ink-2); white-space: nowrap; }
+.tb-move.is-abroad .tb-arrow { color: var(--abroad); }
+
+.tb-badges { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+.tb-badge { padding: 1px var(--space-2xs); border-radius: var(--radius-pill); background: var(--color-paper-3); color: var(--color-ink-2); font-size: var(--text-xs); }
+.tb-badge.is-abroad { background: color-mix(in oklch, var(--abroad) 22%, var(--color-paper)); color: var(--abroad); font-weight: 600; }
+.tb-badge.is-quiet { background: transparent; border: var(--rule-hair) solid var(--color-rule-2); color: var(--color-muted); }
+
+.tb-help { margin: var(--space-md) 0 0; }
+.tb-actions { display: flex; justify-content: flex-end; margin-top: var(--space-md); }
+.tb-callout { margin-bottom: var(--space-md); }
+.tb-callout .hint { margin: 0; }
+
+/* Petit écran : le joueur au-dessus, le trajet en dessous. */
+@media (max-width: 560px) {
+  .tb-move { grid-template-columns: 1fr; }
+  .tb-club .logo, .tb-dot { width: 26px; height: 26px; }
+}
+
+@keyframes tb-in { from { opacity: 0; transform: translateY(20px) scale(0.97); } }
+@keyframes tb-row { from { opacity: 0; transform: translateX(-12px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .transfer-board[open], .tb-move { animation: none; }
+}

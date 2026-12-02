@@ -1,10 +1,10 @@
 // @ts-check
 // Mentalités de recrutement des orgs (docs/design.md, section 6) : super team, contender, projet jeune, petit poucet,
 // et déclencheurs du mercato IA : une org n'achète que si un titulaire décroche ou si elle a raté ses objectifs.
-import { RECRUITING_STYLES, UNDERDOG_GOALS, RECRUIT_TRIGGERS } from "../data/economy.js";
+import { RECRUITING_STYLES, RECRUIT_TRIGGERS } from "../data/economy.js";
 import { RESULTS } from "../data/playerRules.js";
 import { isOrg, ovrOf } from "../data/players.js";
-import { teamRating, lineupIds } from "./lineup.js";
+import { lineupIds } from "./lineup.js";
 import { clubOf } from "./clubs.js";
 
 /** @typedef {import("./clubs.js").RecruitingStyle} RecruitingStyle */
@@ -24,23 +24,7 @@ export const styleOf = (/** @type {Team} */ team) => {
   return key ? RECRUITING_STYLES[key] : null;
 };
 
-/**
- * Objectif de l'org pour la saison : celui de sa mentalité, ou pour un petit poucet,
- * selon son rang de note dans sa région (qualification en Major, milieu de tableau, ne pas finir dernier).
- * @param {Team} team
- * @param {Team[]} teams
- * @param {Record<string, Player>} players
- */
-export function teamGoal(team, teams, players) {
-  const style = styleOf(team);
-  if (!style) return "";
-  if (style.goal) return style.goal;
-  const rank = teams
-    .filter((t) => t.region === team.region)
-    .sort((a, b) => teamRating(b, players) - teamRating(a, players))
-    .findIndex((t) => t.id === team.id) + 1;
-  return UNDERDOG_GOALS.find((g) => rank <= g.maxRank)?.goal ?? "";
-}
+// Objectif de saison d'une équipe : sim/objectives.js (teamGoal, pour toutes les équipes, orgs ou non).
 
 /**
  * Valeur d'un joueur aux yeux d'une org : l'OVR, ou pour un projet jeune, (OVR + potentiel) / 2 pour un jeune.
@@ -97,14 +81,18 @@ const placeIn = (/** @type {PlayedEvent} */ event, /** @type {string} */ id) => 
  * - reconstruction après un très gros sponsor : 2 joueurs ; nouveau sponsor : 1 joueur ;
  * - super team éliminée avant le bracket final (hors top 8) ou absente d'un Major ou des Worlds : 1 ou 2 joueurs ;
  * - contender qui rate un Major : 1 changement (joueur ou coach) ;
- * - sinon, autant que de titulaires qui décrochent (au plus maxBuys).
+ * - sinon, autant que de titulaires qui décrochent (au plus maxBuys) ;
+ * - sinon, roster figé d'une org du top de sa région (stale, sim/aiMarket.js staleRosters) : 1 joueur ;
+ * - sinon, objectif de saison raté (sim/objectives.js, goalMet[team.id] === false) : 1 joueur.
+ * Une équipe sans org ne bouge que sur un objectif raté (1 joueur, d'un autre trio ou un agent libre).
  * @param {Team} team
- * @param {{ players: Record<string, Player>, stats: Record<string, StatLine>, events: PlayedEvent[] }} ctx
- * @returns {{ count: number, reason: "rebuild" | "sponsor" | "eliminated" | "missedMajor" | "weakLink" | null }}
+ * @param {{ players: Record<string, Player>, stats: Record<string, StatLine>, events: PlayedEvent[], goalMet?: Record<string, boolean>, stale?: Set<string> }} ctx
+ * @returns {{ count: number, reason: "rebuild" | "sponsor" | "eliminated" | "missedMajor" | "weakLink" | "stale" | "missedGoal" | null }}
  */
-export function recruitNeed(team, { players, stats, events }) {
+export function recruitNeed(team, { players, stats, events, goalMet = {}, stale }) {
   const key = styleKeyOf(team);
-  if (!key) return { count: 0, reason: null };
+  const missedGoal = goalMet[team.id] === false;
+  if (!key) return missedGoal ? { count: 1, reason: "missedGoal" } : { count: 0, reason: null };
   const style = RECRUITING_STYLES[key];
   const club = clubOf(team);
   if (club.rebuild === "mega") return { count: 2, reason: "rebuild" };
@@ -115,5 +103,7 @@ export function recruitNeed(team, { players, stats, events }) {
   }
   if (key === "contender" && played.some((e) => e.kind === "major" && placeIn(e, team.id) == null)) return { count: 1, reason: "missedMajor" };
   const weak = weakLinks(team, players, stats).length;
-  return weak ? { count: Math.min(style.maxBuys, weak), reason: "weakLink" } : { count: 0, reason: null };
+  if (weak) return { count: Math.min(style.maxBuys, weak), reason: "weakLink" };
+  if (stale?.has(team.id)) return { count: 1, reason: "stale" };
+  return missedGoal ? { count: 1, reason: "missedGoal" } : { count: 0, reason: null };
 }

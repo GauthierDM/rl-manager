@@ -1,0 +1,72 @@
+/* Pop-up « Accord trouvé ! » (ui/dealModal.js), pendant positif de outbid.css.
+   Le tampon vert se pose sans secousse, un filet doré se trace dessous, la carte « respire » une fois,
+   puis la fiche du contrat se remplit ligne par ligne ; les montants s'éclairent une fois en or.
+   Ton vert (--color-success) + or (même or que les retraites et les nouvelles orgs), sans néon ni halo. */
+.deal-dialog {
+  --tone: var(--color-success); --tone-wash: oklch(26% 0.055 150);
+  --gold: oklch(84% 0.150 85);
+  width: min(460px, calc(100vw - 32px)); padding: 0; border: 0; background: transparent; color: var(--color-ink); overflow: visible;
+}
+.deal-dialog::backdrop { background: radial-gradient(ellipse at 50% 30%, rgb(8 36 20 / 0.7), rgb(5 9 18 / 0.92) 70%); animation: event-fade var(--dur-long) var(--ease-out); }
+
+.dl-card {
+  position: relative; display: grid; justify-items: center; text-align: center;
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule-2); border-top: 4px solid var(--tone);
+  background: linear-gradient(180deg, var(--tone-wash), var(--color-paper) 55%);
+  animation: dl-in 500ms var(--ease-out) both, dl-pulse 520ms 640ms var(--ease-out);
+}
+.dl-tag span:first-child { background: var(--tone); color: var(--color-accent-ink); }
+
+/* Tampon : descend doucement et se pose droit (pas d'écrasement : c'est une bonne nouvelle). */
+.dl-stamp { margin: var(--space-xs) 0 0; line-height: 1; }
+.dl-stamp span {
+  display: inline-block; padding: var(--space-2xs) var(--space-md);
+  border: 3px solid var(--tone); border-radius: var(--radius-card); color: var(--tone);
+  font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-display); text-transform: uppercase; letter-spacing: var(--tracking-display); white-space: nowrap;
+  transform: rotate(-3deg);
+  animation: dl-stamp 560ms 220ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+/* Filet doré tracé de gauche à droite sous le tampon, comme une signature. */
+.dl-rule { display: block; width: 62%; height: 3px; margin: var(--space-sm) 0 var(--space-sm); background: var(--gold); transform-origin: 0 50%; animation: dl-draw 560ms 760ms var(--ease-out) both; }
+
+.dl-name { margin: 0 0 var(--space-sm); font-family: var(--font-display); font-size: var(--text-xl); text-transform: uppercase; animation: dl-fade 400ms 820ms var(--ease-out) both; }
+
+.dl-figures { display: flex; justify-content: center; gap: var(--space-xs); margin: 0 0 var(--space-md); animation: dl-fade 400ms 900ms var(--ease-out) both; }
+.dl-figures div { min-width: 4rem; padding: var(--space-2xs) var(--space-xs); border: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper-2); }
+.dl-figures dt { color: var(--color-muted); font-size: var(--text-xs); }
+.dl-figures dd { margin: 0; font-family: var(--font-outlier); font-size: var(--text-lg); }
+
+/* Clubs : le vendeur glisse vers votre club. */
+.dl-clubs { display: flex; justify-content: center; align-items: center; gap: var(--space-xs); width: 100%; margin: 0 0 var(--space-sm); animation: dl-fade 400ms 980ms var(--ease-out) both; }
+.dl-club { display: inline-flex; align-items: center; gap: var(--space-2xs); min-width: 0; font-size: var(--text-sm); }
+.dl-club > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dl-club.is-from { color: var(--color-muted); }
+.dl-club.is-mine { font-weight: 600; }
+.dl-club .logo { width: 22px; height: 22px; flex: none; font-size: 9px; }
+.dl-arrow { flex: none; width: 1.6rem; height: 2px; background: var(--tone); position: relative; animation: dl-draw 360ms 1080ms var(--ease-out) both; transform-origin: 0 50%; }
+.dl-arrow::after { content: ""; position: absolute; right: -1px; top: -4px; border: 5px solid transparent; border-left: 7px solid var(--tone); border-right: 0; }
+
+/* Fiche du contrat : chaque ligne arrive à son tour (--i), les montants en or qui s'éclairent une fois. */
+.dl-terms { display: grid; gap: var(--space-2xs); width: 100%; margin: 0 0 var(--space-md); padding: var(--space-sm); border: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper); text-align: left; }
+.dl-term { display: flex; justify-content: space-between; gap: var(--space-sm); font-size: var(--text-sm); animation: dl-fade 360ms calc(1150ms + var(--i) * 140ms) var(--ease-out) both; }
+.dl-term dt { color: var(--color-muted); }
+.dl-term dd { margin: 0; font-family: var(--font-outlier); white-space: nowrap; }
+.dl-term.is-gold dd { color: var(--gold); animation: dl-glint 900ms calc(1500ms + var(--i) * 140ms) var(--ease-in-out) both; }
+
+@keyframes dl-in { from { opacity: 0; transform: translateY(24px) scale(0.95); } }
+@keyframes dl-stamp { 0% { opacity: 0; transform: translateY(-28px) rotate(-10deg) scale(1.6); } 75% { opacity: 1; transform: translateY(0) rotate(-2deg) scale(0.97); } 100% { opacity: 1; transform: rotate(-3deg) scale(1); } }
+@keyframes dl-pulse { 40% { transform: scale(1.02); } }
+@keyframes dl-draw { from { transform: scaleX(0); } }
+@keyframes dl-fade { from { opacity: 0; transform: translateY(6px); } }
+@keyframes dl-glint { 45% { color: oklch(97% 0.050 90); } }
+
+@media (max-width: 560px) {
+  .dl-stamp span { font-size: var(--text-3xl); }
+  .dl-clubs { flex-wrap: wrap; }
+}
+
+/* Mouvement réduit : tout est posé d'emblée, sans tampon qui descend, filet tracé ni reflet. */
+@media (prefers-reduced-motion: reduce) {
+  .dl-card, .dl-stamp span, .dl-rule, .dl-name, .dl-figures, .dl-clubs, .dl-arrow, .dl-term, .dl-term.is-gold dd, .deal-dialog::backdrop { animation: none; }
+}
