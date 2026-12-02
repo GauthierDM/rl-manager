@@ -60,6 +60,7 @@ tournament/          formats de compétition (Open, Major, Worlds, LCQ, playoffs
 match/               moteur de match
 ui/                  vues et fenêtres (une vue par fichier)
 lib/pseudoGenerator/ générateur de pseudos (copie du projet pseudo-generator)
+lib/logoGenerator/   générateur de logos (copie du projet logo-generator)
 *.css                styles (tokens.css = couleurs et polices)
 flags/, assets/       drapeaux, logo du jeu
 logos/               logos des équipes (non fournis, ignorés par git : voir « Logos des équipes »)
@@ -72,7 +73,9 @@ tools/               scripts PowerShell (téléchargement des logos et photos)
 ## Logos des équipes
 
 Les logos des vraies organisations ne sont pas fournis avec le jeu : ce sont des marques déposées
-dont nous n'avons pas les droits. Sans logo, chaque équipe affiche ses initiales sur sa couleur.
+dont nous n'avons pas les droits. Sans logo, chaque équipe reçoit un logo généré (écusson, mascotte,
+monogramme ou emblème, dans sa couleur), toujours le même pour une même équipe : voir `lib/logoGenerator/`,
+copie du projet logo-generator. Les nouvelles structures créées en cours de partie en reçoivent un aussi.
 
 Pour afficher les logos chez toi :
 
@@ -82,5 +85,5 @@ Pour afficher les logos chez toi :
    `ui/logoManifest.js`.
 3. Recharge la page.
 
-Un logo absent ou illisible n'empêche rien : l'équipe garde ses initiales. Le dossier `logos/`
+Un logo absent ou illisible n'empêche rien : l'équipe garde son logo généré. Le dossier `logos/`
 est ignoré par git, donc tes fichiers restent sur ton ordinateur.
