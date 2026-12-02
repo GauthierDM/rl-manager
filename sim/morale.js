@@ -120,6 +120,7 @@ export function clearMood(/** @type {Player} */ p) {
   delete m.transferListed;
   delete m.wantsOut;
   delete m.exitDecision;
+  delete /** @type {any} */ (m).loanListed; // liste des prêts (sim/transfers.js) : valait pour son ancien club
   m.morale = 50;
 }
 

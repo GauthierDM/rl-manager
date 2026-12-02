@@ -17,6 +17,7 @@ import {
   openTransferWindow, acceptOffer, refuseOffer, signCandidate, marketIsBlocking,
   placeBid, acceptCounter, offerContract, pitchProject, releasePlayer, releaseCoach, setPosition, hireCoach,
   offerRenewal, letContractExpire, setSquadRole, loanOut,
+  scoutListedPlayer, toggleLoanList, setLinePosition, acceptLoanOffer, refuseLoanOffer,
 } from "./transfers.js";
 import { hireMissingCoaches, upgradeCoaches } from "./coaches.js";
 import { runAiMarket, runAiReactions, staleRosters } from "./aiMarket.js";
@@ -151,8 +152,30 @@ export function finishUserWindow() {
   return true;
 }
 
-// Liste des transferts et demandes de départ (sim/morale.js) : actions de l'utilisateur pendant la fenêtre.
-export const toggleListed = (playerId) => guarded((w) => toggleTransferList(w, state.career.userTeamId, playerId));
+// Action sur son effectif possible à tout moment (onglet Roster) : rosters resauvegardés, message d'erreur ou null.
+const squadAction = (action) => {
+  const world = liveWorld();
+  const error = action(world, windowIsOpen() ? state.career.market : null)?.error ?? null;
+  keepLists(world);
+  snapshotWorld(state.career);
+  return error;
+};
+
+// Liste des transferts (sim/morale.js), à tout moment. Pendant la fenêtre, les IA regardent aussitôt le joueur listé.
+export const toggleListed = (playerId) =>
+  squadAction((w, market) => {
+    const res = toggleTransferList(w, state.career.userTeamId, playerId);
+    if (!res && market && w.players[playerId]?.transferListed) scoutListedPlayer(w, market, playerId, budgets());
+    return res;
+  });
+// Liste des prêts (sim/transfers.js), à tout moment ; demandes des clubs aussitôt si la fenêtre est ouverte.
+export const toggleLoanListed = (playerId) =>
+  squadAction((w, market) => toggleLoanList(w, state.career.userTeamId, playerId, { market, budgets: budgets() }));
+// Poste tenu (1er, 2e, 3e homme), à tout moment : échange avec le titulaire qui tenait ce poste.
+export const changeLinePosition = (playerId, position) => squadAction((w) => setLinePosition(w, state.career.userTeamId, playerId, position));
+// Demandes de prêt reçues pour les joueurs listés : accepter (il part jusqu'à la fin de la saison) ou refuser.
+export const acceptLoan = (offerId) => guarded((w, m) => acceptLoanOffer(w, m, offerId, budgets()));
+export const refuseLoan = (offerId) => guarded((_, m) => refuseLoanOffer(m, offerId));
 export const answerExit = (playerId, accept) => guarded((w) => answerExitRequest(w, state.career.userTeamId, playerId, accept));
 
 // Notes et événements joués depuis la fenêtre précédente : le Major 1 à la mi-saison ;

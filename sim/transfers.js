@@ -14,7 +14,7 @@ import { createReplacement } from "./regens.js";
 import { fillRoster } from "./offseason.js";
 import { coachCandidates, installCoach, freeCoach, coachSalary, teamOfCoach } from "./coaches.js";
 import { coachingOf } from "./coach.js";
-import { positionOf } from "./positions.js";
+import { positionOf, assignedPosition } from "./positions.js";
 import { talksFactor, renewalFactor, pitchModifier, markFirstClub } from "./personality.js";
 import { lastGoalResults } from "./objectives.js";
 import { isListed, listedPriceFactor, clearMood } from "./morale.js";
@@ -44,6 +44,8 @@ import { state } from "../core/state.js";
  *   pitch : joueur d'un trio sans org, à convaincre de quitter son projet avant le contrat ; stays : il reste avec son trio.
  *   countered : le club veut le prix demandé ; agreed : le club est d'accord, reste le contrat avec le joueur
  *   (demand = sa contre-proposition de salaire) ; signed : transfert fait ; walkedAway : le joueur a refusé.
+ * @typedef {{ id: string, playerId: string, hostId: string, status: "pending" | "accepted" | "refused" }} LoanOffer
+ *   demande de prêt d'un club pour un joueur que l'utilisateur a mis sur la liste des prêts (p.loanListed)
  * @typedef {{ playerId: string, status: "pending" | "renewed" | "left", demand?: number }} Renewal
  *   contrat expiré d'un joueur (ou du coach) de l'utilisateur : à renouveler ou à laisser partir
  * @typedef {{
@@ -51,9 +53,10 @@ import { state } from "../core/state.js";
  *   offers: Offer[], candidates: Player[], seq: number,
  *   bids?: Bid[], coachCandidates?: Player[], released?: string[],
  *   renewals?: Renewal[], worldsField?: string[], aiTransfers?: import("./aiMarket.js").AiTransfer[],
- *   phase?: 2 | 3, losses?: string[]
+ *   phase?: 2 | 3, losses?: string[], loanOffers?: LoanOffer[], scouted?: string[]
  * }} Market phase : 2 pendant le mercato de l'utilisateur, 3 une fois que les IA ont réagi (fenêtre close) ;
- *   losses : équipes IA qui ont perdu un joueur pendant la fenêtre (elles réagissent en phase 3)
+ *   losses : équipes IA qui ont perdu un joueur pendant la fenêtre (elles réagissent en phase 3) ;
+ *   scouted : joueurs listés pendant la fenêtre déjà regardés par les IA (scoutListedPlayer)
  * @typedef {{
  *   window: TransferWindow, season: number, userTeamId: string, budgets: Record<string, number>, worldsField?: string[]
  * }} WindowContext
@@ -102,25 +105,60 @@ export function generateOffers(world, ctx, rng) {
   const offers = [];
   for (const playerId of user.playerIds) {
     if (offers.length >= AI_OFFERS.maxPerWindow) break;
-    const p = world.players[playerId];
-    // Contrat expiré : le joueur n'est plus sous contrat, il n'y a rien à racheter (renouvellement d'abord).
-    if (p.contract.seasonsLeft <= 0 || rng() >= offerChance(p)) continue;
-    const [lo, hi] = AI_OFFERS.feeMarkup;
-    const fee = Math.round(transferFee(p) * (1 + lo + rng() * (hi - lo)) * listedPriceFactor(p));
-    const total = fee + salaryLeft(p);
-    const bidders = world.teams.filter(
-      (t) =>
-        t.id !== user.id &&
-        t.region === user.region &&
-        (ctx.budgets[t.id] ?? 0) >= total &&
-        ovrOf(p) - weakestStarter(t, world) >= AI_OFFERS.minUpgrade
-    );
-    if (!bidders.length) continue;
-    // Les équipes les plus riches ont plus de chances de se positionner.
-    const bidder = bidders.sort((a, b) => (ctx.budgets[b.id] ?? 0) - (ctx.budgets[a.id] ?? 0))[randInt(rng, 0, Math.min(2, bidders.length - 1))];
-    offers.push({ id: `offer-${ctx.season}-${ctx.window}-${offers.length + 1}`, playerId, toTeamId: bidder.id, fee, salaryLeft: salaryLeft(p), total, status: "pending" });
+    const offer = offerFor(world, ctx, world.players[playerId], `offer-${ctx.season}-${ctx.window}-${offers.length + 1}`, rng);
+    if (offer) offers.push(offer);
   }
   return offers;
+}
+
+/**
+ * Offre d'une équipe IA pour un joueur de l'utilisateur, ou null (tirage raté, contrat expiré, aucun acheteur).
+ * @param {World} world
+ * @param {Pick<WindowContext, "userTeamId" | "budgets">} ctx
+ * @param {Player} p
+ * @param {string} id
+ * @param {Rng} rng
+ * @returns {Offer | null}
+ */
+function offerFor(world, ctx, p, id, rng) {
+  // Contrat expiré : le joueur n'est plus sous contrat, il n'y a rien à racheter (renouvellement d'abord).
+  if (!p || isOnLoan(p) || p.contract.seasonsLeft <= 0 || rng() >= offerChance(p)) return null;
+  const user = teamOf(world, ctx.userTeamId);
+  const [lo, hi] = AI_OFFERS.feeMarkup;
+  const fee = Math.round(transferFee(p) * (1 + lo + rng() * (hi - lo)) * listedPriceFactor(p));
+  const total = fee + salaryLeft(p);
+  const bidders = world.teams.filter(
+    (t) =>
+      t.id !== user.id &&
+      t.region === user.region &&
+      (ctx.budgets[t.id] ?? 0) >= total &&
+      ovrOf(p) - weakestStarter(t, world) >= AI_OFFERS.minUpgrade
+  );
+  if (!bidders.length) return null;
+  // Les équipes les plus riches ont plus de chances de se positionner.
+  const bidder = bidders.sort((a, b) => (ctx.budgets[b.id] ?? 0) - (ctx.budgets[a.id] ?? 0))[randInt(rng, 0, Math.min(2, bidders.length - 1))];
+  return { id, playerId: p.id, toTeamId: bidder.id, fee, salaryLeft: salaryLeft(p), total, status: "pending" };
+}
+
+/**
+ * Joueur mis sur la liste des transferts pendant la fenêtre (onglet Roster) : les IA le regardent aussitôt,
+ * une seule fois par fenêtre et par joueur (retirer puis remettre ne relance pas le tirage).
+ * Mêmes règles que generateOffers : pas d'offre en pré-saison ni pendant les Worlds.
+ * @param {World} world
+ * @param {Market} market
+ * @param {string} playerId
+ * @param {Record<string, number>} budgets
+ * @param {Rng} [rng]
+ * @returns {Offer | null} l'offre reçue, ou null
+ */
+export function scoutListedPlayer(world, market, playerId, budgets, rng = Math.random) {
+  if (market.window === "preseason" || market.window === "worlds") return null;
+  const scouted = (market.scouted ??= []);
+  if (scouted.includes(playerId) || market.offers.some((o) => o.playerId === playerId && o.status === "pending")) return null;
+  scouted.push(playerId);
+  const offer = offerFor(world, { userTeamId: market.userTeamId, budgets }, world.players[playerId], `offer-${market.season}-${market.window}-l${++market.seq}`, rng);
+  if (offer) market.offers.push(offer);
+  return offer;
 }
 
 /**
@@ -164,6 +202,7 @@ export function openTransferWindow(world, ctx, rng = Math.random) {
   };
   refreshCandidates(world, market, rng);
   const user = teamOf(world, ctx.userTeamId);
+  market.loanOffers = user.playerIds.flatMap((id) => loanRequestFor(world, market, id, ctx.budgets) ?? []);
   if (!user.coachId) market.coachCandidates = coachCandidates(rng, user, ctx.budgets[user.id] ?? 0, () => `staff-${ctx.season}-${ctx.window}-${++market.seq}`, world);
   return market;
 }
@@ -212,6 +251,7 @@ export function acceptOffer(world, market, offerId, budgets, rng = Math.random) 
   clearMood(p);
   releaseSurplus(world, buyer);
   offer.status = "accepted";
+  dropLoanRequests(market, p.id);
 
   seller.rating = teamRating(seller, world.players);
   buyer.rating = teamRating(buyer, world.players);
@@ -608,6 +648,29 @@ export function setPosition(/** @type {World} */ world, /** @type {Market} */ ma
   return null;
 }
 
+/**
+ * Poste tenu par un joueur de l'utilisateur, à tout moment (onglet Roster). Si un autre titulaire tenait ce poste,
+ * il prend l'ancien poste du joueur : les 3 titulaires restent répartis sur les 3 postes.
+ * @param {World} world
+ * @param {string} userTeamId
+ * @param {string} playerId
+ * @param {string} position
+ * @returns {{ error: string } | null}
+ */
+export function setLinePosition(world, userTeamId, playerId, position) {
+  const team = teamOf(world, userTeamId);
+  const p = world.players[playerId];
+  if (!p || !team.playerIds.includes(playerId) || isCoach(p) || !POSITIONS.list.includes(position)) return { error: "Unknown position." };
+  const previous = assignedPosition(p);
+  if (previous === position) return null;
+  const starters = lineupIds(team, world.players);
+  const holder = starters.map((id) => world.players[id]).find((x) => x && x.id !== playerId && !isCoach(x) && assignedPosition(x) === position);
+  if (holder && starters.includes(playerId)) holder.contract.position = previous;
+  p.contract.position = position;
+  team.rating = teamRating(team, world.players);
+  return null;
+}
+
 /** Recrute un des coachs proposés (si le budget couvre une saison de salaire). */
 export function hireCoach(/** @type {World} */ world, /** @type {Market} */ market, /** @type {string} */ coachId, /** @type {Record<string, number>} */ budgets) {
   const user = teamOf(world, market.userTeamId);
@@ -803,4 +866,98 @@ export function loanOut(world, market, playerId, hostId, budgets) {
   startLoan(world, p, host, market.season);
   refreshCandidates(world, market, Math.random);
   return null;
+}
+
+// ---------- Liste des prêts (onglet Roster) ----------
+
+/** Le joueur est-il sur la liste des prêts de son club ? */
+export const isLoanListed = (/** @type {Player | null | undefined} */ p) => Boolean(p && /** @type {any} */ (p).loanListed);
+
+/**
+ * Demande de prêt du club le plus intéressé pour un joueur listé de l'utilisateur, ou null :
+ * contrat en cours, pas déjà prêté, sans demande en attente, et un club qui l'accepterait (loanHosts).
+ * @param {World} world
+ * @param {Market} market
+ * @param {string} playerId
+ * @param {Record<string, number>} budgets
+ * @returns {LoanOffer | null}
+ */
+function loanRequestFor(world, market, playerId, budgets) {
+  const p = world.players[playerId];
+  if (!isLoanListed(p) || isOnLoan(p) || isCoach(p) || p.contract.seasonsLeft <= 0) return null;
+  if (market.loanOffers?.some((o) => o.playerId === playerId && o.status === "pending")) return null;
+  const host = loanHosts(world, market, p, budgets)[0];
+  return host ? { id: `loan-${market.season}-${market.window}-${++market.seq}`, playerId, hostId: host.id, status: "pending" } : null;
+}
+
+/** Demandes de prêt encore sans réponse pour des joueurs toujours dans l'équipe de l'utilisateur. */
+export const pendingLoanOffers = (/** @type {Market | null | undefined} */ market, /** @type {World} */ world) => {
+  const user = market && world.teams.find((t) => t.id === market.userTeamId);
+  return market?.loanOffers?.filter((o) => o.status === "pending" && user?.playerIds.includes(o.playerId)) ?? [];
+};
+
+/** Demandes de prêt d'un joueur qui part (vendu, prêté) : plus de réponse à donner. */
+function dropLoanRequests(/** @type {Market} */ market, /** @type {string} */ playerId) {
+  for (const o of market.loanOffers ?? []) if (o.playerId === playerId && o.status === "pending") o.status = "refused";
+}
+
+/**
+ * Place ou retire un joueur de l'utilisateur de la liste des prêts. Pendant une fenêtre ouverte, un club intéressé
+ * envoie aussitôt sa demande ; hors fenêtre, les demandes arrivent à l'ouverture de la suivante.
+ * @param {World} world
+ * @param {string} userTeamId
+ * @param {string} playerId
+ * @param {{ market?: Market | null, budgets?: Record<string, number> }} [ctx] market : fenêtre ouverte, ou rien
+ * @returns {{ error: string } | null}
+ */
+export function toggleLoanList(world, userTeamId, playerId, { market = null, budgets = {} } = {}) {
+  const team = teamOf(world, userTeamId);
+  const p = /** @type {any} */ (world.players[playerId]);
+  if (!p || !team.playerIds.includes(playerId) || isCoach(p)) return { error: "Only your own players can be listed." };
+  if (isOnLoan(p)) return { error: "He is already on loan." };
+  p.loanListed = !p.loanListed;
+  if (!p.loanListed) delete p.loanListed;
+  if (!market) return null;
+  if (!p.loanListed) {
+    dropLoanRequests(market, playerId);
+    return null;
+  }
+  const request = loanRequestFor(world, market, playerId, budgets);
+  if (request) (market.loanOffers ??= []).push(request);
+  return null;
+}
+
+/**
+ * Accepte une demande de prêt : le joueur part jusqu'à la fin de la saison, même s'il était titulaire
+ * (60 % de son salaire payé par l'utilisateur, 40 % par l'hôte). Le club doit toujours vouloir de lui.
+ * @param {World} world
+ * @param {Market} market
+ * @param {string} offerId
+ * @param {Record<string, number>} budgets
+ * @returns {{ error: string } | null}
+ */
+export function acceptLoanOffer(world, market, offerId, budgets) {
+  const offer = pendingLoanOffers(market, world).find((o) => o.id === offerId);
+  if (!offer) return { error: "This loan request is no longer valid." };
+  const p = world.players[offer.playerId];
+  const host = world.teams.find((t) => t.id === offer.hostId);
+  const refusal = !host ? "Unknown club." : p.contract.seasonsLeft <= 0 ? "His contract has ended: extend it first." : loanRefusal(world, p, host, budgets);
+  if (refusal || !host) {
+    offer.status = "refused";
+    return { error: refusal ?? "Unknown club." };
+  }
+  startLoan(world, p, host, market.season); // il quitte l'effectif, titulaire ou non : son rôle choisi est effacé
+  delete /** @type {any} */ (p).loanListed;
+  offer.status = "accepted";
+  dropLoanRequests(market, p.id);
+  // Une offre de transfert en attente pour lui n'a plus d'objet : il joue ailleurs jusqu'à la fin de la saison.
+  for (const o of market.offers) if (o.playerId === p.id && o.status === "pending") o.status = "refused";
+  refreshCandidates(world, market, Math.random);
+  return null;
+}
+
+/** Refuse une demande de prêt : le joueur reste listé, d'autres clubs pourront demander à la fenêtre suivante. */
+export function refuseLoanOffer(/** @type {Market} */ market, /** @type {string} */ offerId) {
+  const offer = market.loanOffers?.find((o) => o.id === offerId && o.status === "pending");
+  if (offer) offer.status = "refused";
 }

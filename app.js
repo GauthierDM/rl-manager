@@ -7,13 +7,13 @@ import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
   acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
   proposeContract, releaseTeamCoach, changePosition, renewContract, letGo, changeSquadRole, loanPlayer,
-  toggleListed, answerExit, finishUserWindow,
+  toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./sim/career.js";
 import { renderMarket, initMarket } from "./ui/marketView.js";
 import { enterViewer, exitViewer, goPage, closeViewer, initViewer } from "./ui/viewer.js";
 import { initSeasonFlow, enterSeasonFlow, closeSeasonFlow } from "./ui/seasonFlow.js";
 import { liveRun } from "./season/liveSeason.js";
-import { summaryHTML, rosterHTML, leadersHTML, allPlayersHTML, clubFiguresHTML, initAllPlayersSort } from "./ui/homeView.js";
+import { summaryHTML, leadersHTML, allPlayersHTML, clubFiguresHTML, initAllPlayersSort } from "./ui/homeView.js";
 import { logoHTML } from "./ui/logo.js";
 import { mountTeamPicker } from "./ui/teamPicker.js";
 import { t, tr, translatePage, mountLanguageSelect } from "./core/i18n.js";
@@ -27,6 +27,7 @@ import { qualificationHTML } from "./ui/qualificationView.js";
 import { confirmRelease } from "./ui/releaseDialog.js";
 import { releaseCost } from "./sim/transfers.js";
 import { allRostersHTML, initRostersFilter } from "./ui/rostersView.js";
+import { rosterHTML, rosterOffersHTML, rosterAlertCount } from "./ui/rosterView.js";
 import { renderClubProjects, initClubProjects, pendingBonusCount } from "./ui/clubProjectsView.js";
 import { renderAcademy, initAcademy, academyAlertCount } from "./ui/academyView.js";
 import { initAcademyGuide } from "./ui/academyGuide.js";
@@ -81,8 +82,8 @@ function render() {
   const marketOpen = $("market").style.display !== "none" && $("market").innerHTML !== "";
   $("market-closed").hidden = marketOpen;
   setTabBadge("market", marketOpen);
-  // Pastilles des onglets Roster (prime en attente) et Academy, calculées sans dessiner les onglets.
-  setTabBadge("roster", pendingBonusCount() > 0);
+  // Pastilles des onglets Roster (prime, offre ou demande de prêt en attente) et Academy, calculées sans dessiner les onglets.
+  setTabBadge("roster", pendingBonusCount() > 0 || rosterAlertCount() > 0);
   setTabBadge("academy", academyAlertCount() > 0);
   // Seul l'onglet affiché est redessiné ; les autres le seront à leur ouverture.
   stalePanels = new Set(Object.keys(PANELS));
@@ -102,6 +103,7 @@ const PANELS = {
   },
   // Roster et primes de performance en dessous.
   roster: (team) => {
+    $("roster-offers").innerHTML = rosterOffersHTML();
     $("roster").innerHTML = rosterHTML(team, shownStats());
     renderClubProjects();
   },
@@ -209,15 +211,37 @@ initMarket(async (kind, id, value) => {
   return error;
 });
 
-// Onglet Roster : rôle dans l'effectif (automatique, titulaire, remplaçant, réserve), à tout moment.
+// Onglet Roster : rôle dans l'effectif (automatique, titulaire, remplaçant, réserve) et poste tenu, à tout moment.
 $("roster").addEventListener("change", async (e) => {
-  const select = e.target.closest?.("select[data-squad-role]");
-  if (!select) return;
-  const error = changeSquadRole(select.dataset.squadRole, select.value);
+  const role = e.target.closest?.("select[data-squad-role]");
+  const position = e.target.closest?.("select[data-line-position]");
+  if (!role && !position) return;
+  const error = role ? changeSquadRole(role.dataset.squadRole, role.value) : changeLinePosition(position.dataset.linePosition, position.value);
   saveCareer();
   render();
   if (error) alert(tr(error));
 });
+
+// Onglet Roster : listes des transferts et des prêts, offres et demandes de prêt reçues (accepter / refuser).
+const ROSTER_ACTIONS = {
+  list: toggleListed,
+  loanList: toggleLoanListed,
+  accept: acceptTransfer,
+  refuse: refuseTransfer,
+  acceptLoan,
+  refuseLoan,
+};
+const onRosterAction = async (e) => {
+  const btn = e.target.closest("button[data-roster]");
+  if (!btn || btn.disabled) return;
+  btn.disabled = true;
+  const error = ROSTER_ACTIONS[btn.dataset.roster]?.(btn.dataset.id) ?? null;
+  saveCareer();
+  render();
+  if (error) alert(tr(error));
+};
+$("roster").addEventListener("click", onRosterAction);
+$("roster-offers").addEventListener("click", onRosterAction);
 
 // Onglet Roster : bouton « Libérer » -> modale avec le coût, puis libération (sim/transfers.js) si confirmée.
 $("roster").addEventListener("click", async (e) => {
