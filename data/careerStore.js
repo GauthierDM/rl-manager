@@ -9,6 +9,7 @@ import { dedupeCoaches } from "../sim/coaches.js";
 import { archiveOldSeasons } from "./historyArchive.js";
 import { backfillSeasonClubs } from "../sim/seasonClubs.js";
 import { adaptEveryoneInPlace } from "../sim/adaptation.js";
+import { reservePeople } from "../sim/pseudos.js";
 
 /**
  * @typedef {{ id: string, name: string, key: string, season: number, logo?: string }} NewOrgEntry
@@ -67,6 +68,8 @@ export function restoreWorld(/** @type {any} */ career) {
   ensureReactivity(everyone);
   // Sauvegarde d'avant les drapeaux (29/11/2026) : nationalité réelle ou plausible de la région, fixée une fois.
   ensureNationality(everyone);
+  // Pseudos de la sauvegarde (joueurs, jeunes, retraités) : un nouveau régen ne les reprend pas.
+  reservePeople([...Object.values(state.players), ...everyone], career.retired);
   // Équipes dont une nouvelle structure a repris le roster (vidées si les équipes viennent d'être rechargées de teams.json).
   if (!state.teams.some((t) => t.formerTeamId)) state.formerTeams = [];
   state.teams.forEach((base, i) => {

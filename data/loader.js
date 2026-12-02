@@ -5,6 +5,7 @@ import { COACH_DEFAULT_OVR, COACH_GROWTH } from "./playerRules.js";
 import { teamRating } from "../sim/lineup.js";
 import { initialPositions } from "../sim/positions.js";
 import { nationalityOf } from "../sim/nationality.js";
+import { reservePeople } from "../sim/pseudos.js";
 
 // Hash déterministe d'une chaîne : même joueur, mêmes stats à chaque chargement.
 export function hash(str) {
@@ -116,4 +117,6 @@ export function buildBaseData(rawTeams, overrides, careers = {}) {
     team.rating = teamOverall(team);
     return team;
   });
+  // Pseudos des vrais joueurs et coachs : jamais repris par un régen.
+  reservePeople(Object.values(state.players));
 }

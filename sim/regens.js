@@ -4,19 +4,10 @@ import { statsForOvr, regionLevel } from "../data/players.js";
 import { randInt, pickByWeight } from "../core/random.js";
 import { REGEN_NORMAL, REGEN_CRACK, REPLACEMENT, RANKED_GAIN } from "../data/playerRules.js";
 import { drawNationality } from "./nationality.js";
+import { newPseudo } from "./pseudos.js";
 
 /** @typedef {import("../data/players.js").Player} Player */
 /** @typedef {import("../core/random.js").Rng} Rng */
-
-const SYLLABLES = ["ka", "ze", "ro", "vy", "lix", "tor", "na", "mi", "zu", "rex", "ko", "ja", "fy", "lo", "dra", "sen"];
-
-/** Pseudo de joueur généré. */
-function makeName(/** @type {Rng} */ rng) {
-  const n = randInt(rng, 2, 3);
-  let s = "";
-  for (let i = 0; i < n; i++) s += SYLLABLES[randInt(rng, 0, SYLLABLES.length - 1)];
-  return s[0].toUpperCase() + s.slice(1);
-}
 
 /** Potentiel d'un régen (repéré à 11 ans) : tranche tirée au sort, puis valeur uniforme. */
 export function drawNormalPotential(/** @type {Rng} */ rng) {
@@ -38,9 +29,11 @@ export function drawCrackPotential(/** @type {Rng} */ rng) {
  * @returns {Player}
  */
 function makePlayer(rng, { id, region, age, ovr, potential }) {
+  // Nationalité d'abord : elle oriente les prénoms du pseudo (sim/pseudos.js, 02/12/2026).
+  const nationality = drawNationality(id, region);
   return {
     id,
-    name: makeName(rng),
+    name: newPseudo(rng, nationality),
     region,
     teamId: null,
     teamName: "",
@@ -50,7 +43,7 @@ function makePlayer(rng, { id, region, age, ovr, potential }) {
     potential: Math.max(potential, ovr),
     contract: { teamId: null, salary: 0, seasonsLeft: 0 },
     careerEarnings: 0,
-    nationality: drawNationality(id, region),
+    nationality,
   };
 }
 
