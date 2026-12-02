@@ -20,12 +20,14 @@ export const hasLogoImage = (teamId) => LOGO_IDS.has(teamId);
 // Logo réel (logos/<id>.png) si disponible, sinon initiales sur la couleur de l'équipe.
 // Les initiales restent dans le DOM : si l'image ne charge pas, la classe logo--broken les réaffiche.
 // team.logo : fichier du logo quand il diffère de l'id (nouvelle structure, ex. BIG arrivé en NA).
+// team.withdrawn : org retirée pour un an (pause ou décès du dirigeant) : l'équipe joue sous un nom généré,
+// son logo part avec l'org et revient avec elle (initiales en attendant).
 export function logoHTML(team) {
   const file = team.logo ?? team.id;
   const bg = team.color ?? `hsl(${hash(team.id) % 360} 55% 40%)`;
   const fg = team.color ? textOn(team.color) : "#fff";
   const label = `<b>${esc(initials(team.name))}</b>`;
-  if (!hasLogoImage(file)) {
+  if (team.withdrawn || !hasLogoImage(file)) {
     return `<span class="logo" style="--logo-bg:${bg};color:${fg}">${label}</span>`;
   }
   const img = `<img src="logos/${esc(file)}.png" alt="" loading="lazy" onerror="this.parentElement.classList.add('logo--broken');this.remove()">`;
