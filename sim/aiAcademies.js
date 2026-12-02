@@ -1,14 +1,17 @@
 // @ts-check
 // Académies des orgs IA (cahier des charges, section 5) : les orgs les plus riches en fondent une, signent
 // les meilleurs prospects de leur région (concurrence pour l'utilisateur), les forment et promeuvent les jeunes prêts.
+// 02/12/2026 : promotions plus fréquentes (titulaire, réserve, dernière chance avant 19 ans) ; un projet jeune
+// fonde son académie avec des seuils plus bas.
 // Rangées dans career.aiAcademies[teamId]. Fonctions pures sur le monde : rng injectable. Réglages : ACADEMY.ai.
-import { ACADEMY } from "../data/economy.js";
+import { ACADEMY, LOANS } from "../data/economy.js";
 import { PRO_MIN_AGE, PROSPECT_READY_GAP, PERSONALITY, REGEN_NORMAL, REGEN_CRACK, ROSTER } from "../data/playerRules.js";
 import { isInjured } from "./injuries.js";
 import { ovrOf, isOrg, newContract, regionLevel } from "../data/players.js";
 import { coachingOf } from "./coach.js";
 import { markFirstClub } from "./personality.js";
 import { rosterTarget, teamRating } from "./lineup.js";
+import { styleKeyOf } from "./recruiting.js";
 import {
   academyCostOf, trainAcademy, asFreeProspect, academyContract, hireAcademyCoachFrom, freeAcademyCoach,
   academyCoachChoices, injuredStartersWithoutCover, callUp, markJoined,
@@ -65,22 +68,36 @@ function closeAcademy(/** @type {World} */ world, /** @type {Record<string, Acad
   delete academies[teamId];
 }
 
+/** Jeune prêt à passer pro : 13 ans minimum, au niveau de la région (moins PROSPECT_READY_GAP). */
+const isReady = (/** @type {Player} */ p, /** @type {Team} */ team) =>
+  p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(team.region) - PROSPECT_READY_GAP;
+
 /**
- * Promeut au plus un jeune prêt (13 ans minimum, au niveau de la région) : s'il manque un joueur, ou s'il dépasse
- * le moins bon joueur du roster de promoteMargin (ce joueur est libéré, il redevient un prospect).
- * @returns {string | null} id du jeune promu
+ * Place d'un jeune promu dans l'équipe, ou null s'il n'y en a pas :
+ * - il manque un joueur → il entre ;
+ * - il dépasse le moins bon joueur de promoteMargin → il le remplace (ce joueur est libéré) ;
+ * - sinon en réserve (rosterTarget + LOANS.aiReserveMax) s'il est à reserveGap du moins bon joueur,
+ *   ou si c'est sa dernière chance (18 ans : à 19 ans, il quitterait l'académie libre).
+ * @returns {{ release: string | null } | null}
  */
-function promoteReady(/** @type {World} */ world, /** @type {Team} */ team, /** @type {Academy} */ academy, /** @type {Rng} */ rng) {
-  const kid = academy.players
-    .filter((p) => p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(team.region) - PROSPECT_READY_GAP)
-    .sort((a, b) => ovrOf(b) - ovrOf(a))[0];
-  if (!kid) return null;
-  if (team.playerIds.length >= rosterTarget(team)) {
-    const weakest = [...team.playerIds].sort((a, b) => ovrOf(world.players[a]) - ovrOf(world.players[b]))[0];
-    const out = world.players[weakest];
-    if (!out || ovrOf(kid) < ovrOf(out) + ACADEMY.ai.promoteMargin) return null;
-    team.playerIds = team.playerIds.filter((id) => id !== weakest);
-    delete world.players[weakest];
+function promotionSlot(/** @type {World} */ world, /** @type {Team} */ team, /** @type {Player} */ kid, lastChance = false) {
+  const size = team.playerIds.length;
+  if (size < rosterTarget(team)) return { release: null };
+  const weakest = [...team.playerIds].sort((a, b) => ovrOf(world.players[a]) - ovrOf(world.players[b]))[0];
+  const out = world.players[weakest];
+  if (!out) return { release: null };
+  if (ovrOf(kid) >= ovrOf(out) + ACADEMY.ai.promoteMargin) return { release: weakest };
+  const reserveRoom = size < rosterTarget(team) + LOANS.aiReserveMax;
+  if (reserveRoom && (lastChance || ovrOf(kid) >= ovrOf(out) - ACADEMY.ai.reserveGap)) return { release: null };
+  return null;
+}
+
+/** Fait passer pro un jeune de l'académie (libère au besoin le joueur qu'il remplace). */
+function promoteKid(/** @type {World} */ world, /** @type {Team} */ team, /** @type {Academy} */ academy, /** @type {Player} */ kid, /** @type {string | null} */ release, /** @type {Rng} */ rng) {
+  if (release) {
+    const out = world.players[release];
+    team.playerIds = team.playerIds.filter((id) => id !== release);
+    delete world.players[release];
     world.prospects.push(asFreeProspect(out));
   }
   academy.players = academy.players.filter((p) => p !== kid);
@@ -91,8 +108,31 @@ function promoteReady(/** @type {World} */ world, /** @type {Team} */ team, /** 
   world.players[kid.id] = kid;
   team.playerIds.push(kid.id);
   team.rating = teamRating(team, world.players);
-  return kid.id;
 }
+
+/**
+ * Promeut les jeunes prêts, du meilleur au moins bon, au plus `max` (ACADEMY.ai.promotionsPerSeason).
+ * lastChance : seuls les jeunes de 18 ans, qui quitteraient l'académie à la prochaine saison.
+ * @returns {string[]} ids des jeunes promus
+ */
+export function promoteReady(/** @type {World} */ world, /** @type {Team} */ team, /** @type {Academy} */ academy, /** @type {Rng} */ rng, { max = ACADEMY.ai.promotionsPerSeason, lastChance = false } = {}) {
+  const ids = [];
+  const kids = academy.players
+    .filter((p) => isReady(p, team) && (!lastChance || p.age >= ACADEMY.maxAge))
+    .sort((a, b) => ovrOf(b) - ovrOf(a));
+  for (const kid of kids) {
+    if (ids.length >= max) break;
+    const slot = promotionSlot(world, team, kid, lastChance);
+    if (!slot) continue;
+    promoteKid(world, team, academy, kid, slot.release, rng);
+    ids.push(kid.id);
+  }
+  return ids;
+}
+
+/** Seuils de fondation : un projet jeune (Karmine Corp…) fonde son académie avec moins d'argent. */
+const foundingRules = (/** @type {Team} */ team) =>
+  styleKeyOf(team) === "youthProject" ? { ...ACADEMY.ai, ...ACADEMY.ai.youthProject } : ACADEMY.ai;
 
 /**
  * Intersaison des académies IA (après celle des rosters) : fermeture si l'org disparaît ou n'a plus d'argent,
@@ -116,17 +156,20 @@ export function aiAcademiesOffseason(world, academies, budgets, { season, userTe
     }
     const academy = academies[teamId];
     budgets[teamId] -= academyCostOf(academy);
+    // Dernière chance avant l'entraînement : à 19 ans, un jeune de 18 ans prêt partirait libre.
+    const lastChance = promoteReady(world, team, academy, rng, { lastChance: true });
     const fallback = team.coachId ? coachingOf(world.players[team.coachId]) : null;
     world.prospects.push(...trainAcademy(academy, fallback, season, rng).map(asFreeProspect));
     staffAcademy(world, academy);
-    const promoted = promoteReady(world, team, academy, rng);
-    if (promoted) report.promoted.push(promoted);
+    const promoted = promoteReady(world, team, academy, rng, { max: ACADEMY.ai.promotionsPerSeason - lastChance.length });
+    report.promoted.push(...lastChance, ...promoted);
   }
 
   for (const team of world.teams) {
     if (academies[team.id] || team.id === userTeamId || !isOrg(team)) continue;
-    const rich = revenueOf(team) >= ACADEMY.ai.minRevenue && (budgets[team.id] ?? 0) >= ACADEMY.ai.minTreasury;
-    if (!rich || rng() >= ACADEMY.ai.foundChance) continue;
+    const rules = foundingRules(team);
+    const rich = revenueOf(team) >= rules.minRevenue && (budgets[team.id] ?? 0) >= rules.minTreasury;
+    if (!rich || rng() >= rules.foundChance) continue;
     budgets[team.id] -= ACADEMY.foundingCost;
     academies[team.id] = { founded: season, region: team.region, players: [], coach: null, left: [] };
     staffAcademy(world, academies[team.id]);

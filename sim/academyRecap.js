@@ -6,7 +6,7 @@ import { state } from "../core/state.js";
 import { findPerson } from "../data/people.js";
 import { ovrOf } from "../data/players.js";
 import { academyOf, aiAcademies } from "./academy.js";
-import { academyRecordsOf, countTitles } from "./academyRecords.js";
+import { academyRecordsOf as recordsOfCareer, backfillAiPromotions, countTitles } from "./academyRecords.js";
 
 /** @typedef {import("./academyRecords.js").AcademyTitle} AcademyTitle */
 /** @typedef {"club" | "coach" | "free" | "retired" | "unknown"} AlumnusStatus */
@@ -22,6 +22,14 @@ import { academyRecordsOf, countTitles } from "./academyRecords.js";
  *   promoted: PromotedAlumnus[]
  * }} AcademyRecap
  */
+
+/** Bilan des académies, avec les promotions IA des anciennes sauvegardes retrouvées une fois (02/12/2026). */
+function academyRecordsOf(/** @type {any} */ career) {
+  if (!career.academyRecordsAiFixed) {
+    backfillAiPromotions(career, [...Object.values(state.players ?? {}), ...(career.prospects ?? [])], aiAcademies());
+  }
+  return recordsOfCareer(career);
+}
 
 /** Académie actuelle d'une équipe (utilisateur ou IA), ou null. */
 export function academyOfTeam(/** @type {string} */ teamId) {

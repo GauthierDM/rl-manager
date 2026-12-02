@@ -79,3 +79,29 @@ export function academyRecordsOf(career) {
   career.academyRecords = records;
   return records;
 }
+
+/**
+ * Sauvegarde d'avant le 02/12/2026 : les promotions des académies IA n'étaient pas enregistrées (ni dans le bilan,
+ * ni dans academy.alumni). On les retrouve une fois pour toutes : un joueur passé par une académie (academyJoin)
+ * dont le club formateur (homeClubId) est une org IA avec une académie a été promu par elle.
+ * Saison et âge estimés à partir de ses saisons pro (proYears) ; OVR de l'époque inconnu.
+ * @param {any} career
+ * @param {Iterable<any>} people joueurs actifs et libres
+ * @param {Record<string, unknown>} aiAcademies career.aiAcademies
+ */
+export function backfillAiPromotions(career, people, aiAcademies) {
+  if (career.academyRecordsAiFixed) return;
+  const records = academyRecordsOf(career);
+  const found = [];
+  for (const p of people) {
+    const club = p?.homeClubId;
+    if (!p?.academyJoin || !club || club === career.userTeamId || !aiAcademies[club] || p.role === "coach") continue;
+    if (recordOf(records, club).promoted.some((x) => x.id === p.id)) continue;
+    const years = Math.max(0, p.proYears ?? 0);
+    found.push({ club, p, season: Math.max(p.academyJoin.season ?? 1, (career.season ?? 1) - years), age: p.age - years });
+  }
+  found.sort((a, b) => a.season - b.season);
+  for (const { club, p, season, age } of found) recordPromotion(records, club, { id: p.id, name: p.name, age }, season);
+  career.academyRecordsAiFixed = true;
+}
+
