@@ -1,0 +1,67 @@
+// @ts-check
+// Briques communes du mercato : valeur et indemnité d'un joueur, équipe par id, recrues proposées, titulaire ou non.
+// Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
+import { ovrOf, newContract, regionLevel, isOrg } from "../players/players.js";
+import { PRO_MIN_AGE, PROSPECT_READY_GAP, ROSTER } from "../rules/playerRules.js";
+import { TRANSFER_FEE_TIERS, TRANSFER_FEE_CAP, TRANSFER_YOUTH_AGE, SIGNING_CHOICES } from "../rules/economy.js";
+import { rosterTarget, squadOf } from "../clubs/lineup.js";
+import { createReplacement } from "../players/regens.js";
+
+/** @typedef {import("./transfers.js").Market} Market */
+/** @typedef {import("./transfers.js").Player} Player */
+/** @typedef {import("./transfers.js").Rng} Rng */
+/** @typedef {import("./transfers.js").Team} Team */
+/** @typedef {import("./transfers.js").World} World */
+/** Valeur marchande d'un joueur. */
+export const playerValue = (/** @type {Player} */ p) =>
+  p.age <= TRANSFER_YOUTH_AGE ? (ovrOf(p) + p.potential) / 2 : ovrOf(p);
+
+/** Indemnité de base selon la valeur. */
+export const transferFee = (/** @type {Player} */ p) =>
+  Math.min(TRANSFER_FEE_CAP, TRANSFER_FEE_TIERS.find((t) => playerValue(p) >= t.minValue)?.fee ?? 0);
+
+/** Salaire restant du contrat, payé par l'acheteur. */
+export const salaryLeft = (/** @type {Player} */ p) => p.contract.salary * Math.max(0, p.contract.seasonsLeft);
+
+export const teamOf = (/** @type {World} */ world, /** @type {string} */ id) => {
+  const team = world.teams.find((t) => t.id === id);
+  if (!team) throw new Error(`Unknown team ${id}`);
+  return team;
+};
+
+/**
+ * Recrues proposées à l'utilisateur pour compléter son roster :
+ * les meilleurs prospects prêts de sa région, complétés par des joueurs semi-pros générés.
+ * @param {World} world
+ * @param {Market} market
+ * @param {Rng} rng
+ */
+export function refreshCandidates(world, market, rng) {
+  const team = teamOf(world, market.userTeamId);
+  if (team.playerIds.length >= rosterTarget(team)) {
+    market.candidates = [];
+    return;
+  }
+  if (market.candidates.length) return;
+  const ready = world.prospects
+    .filter((p) => p.region === team.region && p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(team.region) - PROSPECT_READY_GAP)
+    .sort((a, b) => ovrOf(b) - ovrOf(a))
+    .slice(0, SIGNING_CHOICES);
+  const generated = Array.from({ length: SIGNING_CHOICES - ready.length }, () =>
+    createReplacement(rng, `rec-${market.season}-${market.window}-${++market.seq}`, team.region)
+  );
+  market.candidates = [...ready, ...generated].map((p) => ({ ...p, stats: { ...p.stats }, contract: newContract(rng, p, team.id, isOrg(team)) }));
+}
+
+export const isCoach = (/** @type {Player} */ p) => p.role === "coach";
+
+/**
+ * Vrai si le joueur serait titulaire dans l'équipe : meilleur OVR que le 3e titulaire actuel (lui exclu),
+ * ou moins de 3 titulaires. Un tel joueur refuse la clause Remplaçant.
+ */
+export function wouldStart(/** @type {World} */ world, /** @type {Team} */ team, /** @type {Player} */ p) {
+  const others = { ...team, playerIds: team.playerIds.filter((id) => id !== p.id) };
+  const starters = squadOf(others, world.players).starters;
+  if (starters.length < ROSTER.starters) return true;
+  return ovrOf(p) > Math.min(...starters.map((id) => ovrOf(world.players[id])));
+}

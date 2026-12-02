@@ -1,0 +1,14 @@
+{
+  "name": "rl-manager",
+  "private": true,
+  "type": "module",
+  "description": "Jeu de gestion d'équipe Rocket League dans le navigateur (JS vanilla, modules ES, sans build).",
+  "scripts": {
+    "test": "node tests/runAll.js",
+    "typecheck": "tsc -p jsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.8.3"
+  }
+}

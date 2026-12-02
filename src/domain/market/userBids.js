@@ -1,0 +1,417 @@
+// @ts-check
+// Offres de l'utilisateur : cibles, prix demandé, négociation, contrats, libérations, postes et coach.
+// Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
+import { ovrOf, regionLevel, isOrg, salaryFor } from "../players/players.js";
+import { PRO_MIN_AGE, CONTRACT_TALKS, RELEASE, POSITIONS, TRIO_PITCH } from "../rules/playerRules.js";
+import { USER_BIDS, COACH_HIRING } from "../rules/economy.js";
+import { lineupIds, teamRating, recordSigningFee } from "../clubs/lineup.js";
+import { isOnLoan } from "./loans.js";
+import { fillRoster } from "./offseason.js";
+import { coachCandidates, installCoach, freeCoach, coachSalary, teamOfCoach } from "../clubs/coaches.js";
+import { coachingOf } from "../clubs/coachInfluence.js";
+import { positionOf, assignedPosition } from "../players/positions.js";
+import { talksFactor, pitchModifier, markFirstClub } from "../players/personality.js";
+import { isListed, listedPriceFactor, clearMood } from "../players/morale.js";
+import { state } from "../../app/state.js";
+import { teamDebtLevel, fireSaleFactor } from "../economy/debt.js";
+import { isCoach, refreshCandidates, salaryLeft, teamOf, transferFee, wouldStart } from "./marketShared.js";
+
+/** @typedef {import("./transfers.js").Bid} Bid */
+/** @typedef {import("./transfers.js").Market} Market */
+/** @typedef {import("./transfers.js").Player} Player */
+/** @typedef {import("./transfers.js").Rng} Rng */
+/** @typedef {import("./transfers.js").Team} Team */
+/** @typedef {import("./transfers.js").Terms} Terms */
+/** @typedef {import("./transfers.js").TransferWindow} TransferWindow */
+/** @typedef {import("./transfers.js").World} World */
+// ---------- Offres de l'utilisateur (étape 4 du mercato) ----------
+
+const teamOfPlayer = (/** @type {World} */ world, /** @type {Player} */ p) =>
+  world.teams.find((t) => t.playerIds.includes(p.id) || t.coachId === p.id) ?? null;
+
+/** Trio sans org dont le joueur fait partie (il a monté le projet avec ses coéquipiers), ou null. */
+const trioOf = (/** @type {World} */ world, /** @type {Player} */ p) => {
+  const team = teamOfPlayer(world, p);
+  return team && !isOrg(team) && !isCoach(p) ? team : null;
+};
+
+/** Meilleur joueur du trio : celui qui porte le projet. */
+const leadsTrio = (/** @type {World} */ world, /** @type {Team} */ trio, /** @type {Player} */ p) => lineupIds(trio, world.players)[0] === p.id;
+
+/**
+ * Chance de convaincre un joueur d'un trio sans org de quitter son projet pour rejoindre l'équipe de l'utilisateur.
+ * @param {World} world
+ * @param {Player} p
+ * @param {Team} team équipe qui recrute
+ */
+export function pitchChance(world, p, team) {
+  const trio = trioOf(world, p);
+  if (!trio) return 1;
+  const P = TRIO_PITCH;
+  const gap = teamRating(team, world.players) - teamRating(trio, world.players);
+  // Personnalité : un fidèle est plus dur à convaincre, un chasseur de trophées suit l'équipe la plus forte.
+  const chance = P.base + P.perRatingPoint * gap - (leadsTrio(world, trio, p) ? P.leaderMalus : 0) + pitchModifier(p, gap);
+  return Math.min(P.max, Math.max(P.min, chance));
+}
+
+/**
+ * Prix demandé par le club vendeur (le buyout) : indemnité de base, majorée pour un titulaire et pour la star
+ * de l'équipe (pour un coach : selon sa note de coaching), plus le salaire restant. Un agent libre, un coach libre
+ * ou un joueur d'une équipe sans organisation ne coûte rien : il n'y a pas de contrat à racheter.
+ * @param {World} world
+ * @param {Player} p
+ * Un club vendeur en dette brade ses joueurs (indemnité × DEBT.fireSale, au moins moitié prix).
+ * @param {Market | null} [market] fenêtre en cours (règle de fin de contrat pendant les Worlds)
+ * @param {Record<string, number>} [budgets] budgets des équipes (dette du vendeur)
+ * @returns {{ fee: number, salaryLeft: number, total: number }}
+ */
+export function askingPrice(world, p, market = null, budgets = state.career?.budgets ?? {}) {
+  const seller = teamOfPlayer(world, p);
+  if (!seller || !isOrg(seller)) return { fee: 0, salaryLeft: 0, total: 0 };
+  // Pendant les Worlds, un joueur en fin de contrat d'une équipe non qualifiée part gratuitement.
+  if (market?.window === "worlds" && p.contract.seasonsLeft <= 1 && !market.worldsField?.includes(seller.id)) return { fee: 0, salaryLeft: 0, total: 0 };
+  const left = salaryLeft(p);
+  const sale = fireSaleFactor(teamDebtLevel(budgets, seller.id));
+  if (isCoach(p)) {
+    const fee = Math.round((COACH_HIRING.buyoutByCoaching.find((t) => coachingOf(p) >= t.minCoaching)?.fee ?? 0) * sale);
+    return { fee, salaryLeft: left, total: fee + left };
+  }
+  const starters = lineupIds(seller, world.players);
+  const isStarter = starters.includes(p.id);
+  const isBest = starters[0] === p.id;
+  // Joueur sur la liste des transferts : son club le cède moins cher.
+  const fee = Math.round(transferFee(p) * (1 + (isStarter ? USER_BIDS.starterMarkup : 0) + (isBest ? USER_BIDS.bestPlayerMarkup : 0)) * listedPriceFactor(p) * sale);
+  return { fee, salaryLeft: left, total: fee + left };
+}
+
+/**
+ * Cibles de l'utilisateur : joueurs des autres équipes et agents libres prêts, ou coachs (en poste ailleurs ou libres).
+ * @param {World} world
+ * @param {Market} market
+ * @param {{ region?: string, query?: string, kind?: "player" | "coach", position?: string, listed?: boolean }} filter position : poste préféré (vide = tous) ;
+ *   listed : seulement les joueurs sur la liste des transferts
+ * @param {Record<string, number>} [budgets] budgets des équipes (vendeur en dette : prix soldé)
+ * @returns {{ player: Player, team: Team | null, price: ReturnType<typeof askingPrice> }[]}
+ */
+export function searchTargets(world, market, { region = "", query = "", kind = "player", position = "", listed = false } = {}, budgets = state.career?.budgets ?? {}) {
+  const q = query.trim().toLowerCase();
+  // Pendant les Worlds, les équipes qualifiées jouent : elles ne vendent pas.
+  const others = world.teams.filter((t) => t.id !== market.userTeamId && !(market.window === "worlds" && market.worldsField?.includes(t.id)));
+  const pool =
+    kind === "coach"
+      ? [...others.filter((t) => t.coachId && world.players[t.coachId]).map((t) => world.players[/** @type {string} */ (t.coachId)]), ...(world.coachPool ?? [])]
+      : [
+          // Un joueur prêté appartient à un autre club : on ne l'achète pas à son hôte.
+          ...others.flatMap((t) => t.playerIds.map((id) => world.players[id])).filter((p) => !isOnLoan(p)),
+          ...world.prospects.filter((p) => p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(p.region) - USER_BIDS.freeAgentMinOvrGap),
+        ];
+  const score = (/** @type {Player} */ p) => (kind === "coach" ? coachingOf(p) : ovrOf(p));
+  return pool
+    .filter((p) => (!region || p.region === region) && (!q || p.name.toLowerCase().includes(q) || (p.teamName ?? "").toLowerCase().includes(q)))
+    // Poste préféré (joueurs seulement) : filtré avant la limite de résultats.
+    .filter((p) => kind === "coach" || !position || positionOf(p) === position)
+    .filter((p) => kind === "coach" || !listed || isListed(p))
+    .sort((a, b) => score(b) - score(a))
+    .slice(0, USER_BIDS.maxSearchResults)
+    .map((player) => ({ player, team: teamOfPlayer(world, player), price: askingPrice(world, player, market, budgets) }));
+}
+
+/** Raison pour laquelle l'utilisateur ne peut pas recruter, ou null. */
+export function bidBlocker(/** @type {World} */ world, /** @type {Market} */ market, /** @type {number} */ total, /** @type {Record<string, number>} */ budgets, kind = "player") {
+  const user = teamOf(world, market.userTeamId);
+  // Effectif illimité : les joueurs en plus des 3 titulaires et du remplaçant vont en réserve.
+  if (kind === "coach" && user.coachId) return "You already have a coach: release your coach first.";
+  if ((budgets[user.id] ?? 0) < total) return "Not enough budget.";
+  return null;
+}
+
+// Verrou d'âge (Gauthier, 30/11/2026) : un prospect de moins de 13 ans ne peut pas signer en pro, même par son id ;
+// seule une académie peut le recruter (contrat d'attente, sim/academy.js).
+const findTarget = (/** @type {World} */ world, /** @type {string} */ id) =>
+  world.players[id] ?? world.prospects.find((p) => p.id === id && p.age >= PRO_MIN_AGE) ?? world.coachPool?.find((c) => c.id === id) ?? null;
+
+/**
+ * Salaire annuel demandé par le joueur (ou le coach) pour ces conditions.
+ * Base = salaire de son niveau ; il veut plus pour jouer hors de son poste, pour rejoindre une équipe
+ * nettement plus faible que la sienne, pour 1 seule saison passé 24 ans, pour 3 saisons s'il est un jeune à fort potentiel,
+ * ou pour quitter le trio sans org qu'il a monté.
+ * @param {World} world
+ * @param {Player} p
+ * @param {Team} team équipe qui recrute
+ * @param {Terms} terms
+ */
+export function contractDemand(world, p, team, terms) {
+  if (!isOrg(team)) return 0; // équipe sans org : pas de salaire, le joueur vient pour les cash prizes
+  const T = CONTRACT_TALKS;
+  const current = teamOfPlayer(world, p);
+  const weaker = current && teamRating(current, world.players) - teamRating(team, world.players) >= T.weakerTeamGap;
+  if (isCoach(p)) return Math.round(coachSalary(coachingOf(p)) * (weaker ? T.weakerTeamFactor : 1));
+  let demand = salaryFor(ovrOf(p), p.region);
+  if (terms.position && terms.position !== positionOf(p)) demand *= T.wrongPositionFactor;
+  if (terms.bench) demand *= T.benchFactor;
+  if (weaker) demand *= T.weakerTeamFactor;
+  // Personnalité (sim/personality.js) : l'argent, la fidélité à son club, l'envie de gagner.
+  const ratingGap = current ? teamRating(team, world.players) - teamRating(current, world.players) : 0;
+  demand *= talksFactor(p, { fromTeamId: current?.id ?? null, weaker: Boolean(weaker), ratingGap });
+  if (p.age >= T.veteranAge && terms.seasons === 1) demand *= T.shortDealFactor;
+  if (p.age <= T.prospectAge && p.potential - ovrOf(p) >= T.prospectGap && terms.seasons === 3) demand *= T.longDealFactor;
+  // Joueur d'un trio sans org : il lâche son projet et ses coéquipiers, il veut plus (encore plus s'il le porte).
+  const trio = trioOf(world, p);
+  if (trio) demand *= T.leaveTrioFactor * (leadsTrio(world, trio, p) ? T.trioLeaderFactor : 1);
+  return Math.round(demand);
+}
+
+/**
+ * Offre de l'utilisateur au club vendeur (le buyout). Le club accepte au prix demandé ou plus,
+ * fait une contre-proposition au prix demandé entre 75 % et 100 %, et refuse en dessous
+ * (il ne rediscute plus de ce joueur pendant la fenêtre). Club d'accord : place au contrat avec le joueur (offerContract).
+ * @param {World} world
+ * @param {Market} market
+ * @param {string} playerId joueur ou coach
+ * @param {number} fee indemnité proposée ($K), hors salaire restant
+ * @param {Record<string, number>} budgets
+ * @returns {Bid | { error: string }}
+ */
+export function placeBid(world, market, playerId, fee, budgets) {
+  const p = findTarget(world, playerId);
+  if (!p || p.teamId === market.userTeamId) return { error: "Unknown player." };
+  market.bids ??= [];
+  const previous = market.bids.find((b) => b.playerId === playerId && b.status !== "countered");
+  if (previous?.status === "refused") return { error: "This club no longer answers your offers for this player." };
+  if (previous?.status === "walkedAway") return { error: `${p.name} does not want to talk to you again during this window.` };
+  if (previous?.status === "agreed") return { error: "The club already accepted: agree a contract with the player." };
+  if (previous?.status === "stays") return { error: `${p.name} stays with his teammates for this window.` };
+  if (previous?.status === "pitch") return { error: `Convince ${p.name} to leave his teammates first.` };
+  const kind = isCoach(p) ? "coach" : "player";
+  if (market.window === "worlds" && p.teamId && market.worldsField?.includes(p.teamId)) return { error: "This team is playing the Worlds: wait for the next window." };
+  const price = askingPrice(world, p, market, budgets);
+  const offered = Math.max(0, Math.round(fee));
+  const blocker = bidBlocker(world, market, offered + price.salaryLeft, budgets, kind);
+  if (blocker) return { error: blocker };
+  /** @type {Bid} */
+  const bid = { id: `bid-${market.season}-${market.window}-${++market.seq}`, kind, playerId, fromTeamId: p.teamId, fee: offered, asking: price.fee, status: "refused" };
+  if (offered >= price.fee) bid.status = trioOf(world, p) ? "pitch" : "agreed";
+  else if (offered >= price.fee * USER_BIDS.counterFrom) bid.status = "countered";
+  market.bids = market.bids.filter((b) => b.playerId !== playerId || b.status === "signed");
+  market.bids.push(bid);
+  return bid;
+}
+
+/**
+ * Présente le projet à un joueur d'un trio sans org (une seule tentative par fenêtre) :
+ * convaincu, on passe au contrat ; sinon il reste avec ses coéquipiers jusqu'à la prochaine fenêtre.
+ * @param {World} world
+ * @param {Market} market
+ * @param {string} bidId
+ * @param {Rng} [rng]
+ * @returns {{ status: "agreed" | "stays", chance: number } | { error: string }}
+ */
+export function pitchProject(world, market, bidId, rng = Math.random) {
+  const bid = market.bids?.find((b) => b.id === bidId && b.status === "pitch");
+  const p = bid && findTarget(world, bid.playerId);
+  if (!bid || !p) return { error: "Nobody to convince." };
+  const chance = pitchChance(world, p, teamOf(world, market.userTeamId));
+  bid.status = rng() < chance ? "agreed" : "stays";
+  return { status: bid.status, chance };
+}
+
+/** Accepte la contre-proposition du club (prix demandé). */
+export function acceptCounter(/** @type {World} */ world, /** @type {Market} */ market, /** @type {string} */ bidId, /** @type {Record<string, number>} */ budgets) {
+  const bid = market.bids?.find((b) => b.id === bidId && b.status === "countered");
+  if (!bid) return { error: "No counter-offer to accept." };
+  return placeBid(world, market, bid.playerId, bid.asking, budgets);
+}
+
+/**
+ * Contrat proposé au joueur (ou au coach) une fois le club d'accord : durée, salaire annuel, poste.
+ * Il signe si le salaire couvre sa demande, fait une contre-proposition à partir de 85 % de sa demande,
+ * répond « trop bas » entre 70 et 85 %, et met fin aux discussions en dessous. La signature paie le buyout au club et fait le transfert.
+ * @param {World} world
+ * @param {Market} market
+ * @param {string} bidId
+ * @param {Terms} terms
+ * @param {Record<string, number>} budgets
+ * @param {Rng} [rng]
+ * @returns {{ status: "signed" | "countered" | "tooLow" | "walkedAway" | "refusesBench", demand: number } | { error: string }}
+ *   refusesBench : il serait titulaire chez toi, il refuse la clause Remplaçant (rien n'est rompu, propose sans la clause)
+ */
+export function offerContract(world, market, bidId, terms, budgets, rng = Math.random) {
+  const bid = market.bids?.find((b) => b.id === bidId && b.status === "agreed");
+  const p = bid && findTarget(world, bid.playerId);
+  if (!bid || !p) return { error: "No contract to discuss." };
+  const user = teamOf(world, market.userTeamId);
+  const seasons = CONTRACT_TALKS.seasons.includes(terms.seasons) ? terms.seasons : CONTRACT_TALKS.seasons[0];
+  const position = bid.kind === "player" && POSITIONS.list.includes(terms.position ?? "") ? terms.position : positionOf(p);
+  const bench = bid.kind === "player" && Boolean(terms.bench);
+  const clean = { seasons, salary: isOrg(user) ? Math.max(0, Math.round(terms.salary)) : 0, position, bench };
+  if (bench && wouldStart(world, user, p)) return { status: "refusesBench", demand: 0 };
+  const total = bid.fee + askingPrice(world, p, market, budgets).salaryLeft;
+  const blocker = bidBlocker(world, market, total, budgets, bid.kind);
+  if (blocker) return { error: blocker };
+  // Marge salariale : après le buyout, le budget doit encore couvrir une saison du salaire proposé.
+  if ((budgets[user.id] ?? 0) - total < clean.salary) return { error: "Not enough salary room." };
+  const demand = contractDemand(world, p, user, clean);
+  if (clean.salary >= demand) {
+    bid.status = "signed";
+    if (bid.kind === "coach") completeCoachTransfer(world, market, p, total, clean, budgets, rng);
+    else completeTransfer(world, market, p, total, clean, budgets, rng);
+    return { status: "signed", demand };
+  }
+  if (clean.salary >= demand * CONTRACT_TALKS.counterFrom) {
+    bid.demand = demand;
+    return { status: "countered", demand };
+  }
+  if (clean.salary >= demand * CONTRACT_TALKS.walkAwayBelow) return { status: "tooLow", demand };
+  bid.status = "walkedAway";
+  return { status: "walkedAway", demand };
+}
+
+/** Fait venir le joueur chez l'utilisateur avec le contrat signé ; le vendeur IA complète son roster. */
+function completeTransfer(
+  /** @type {World} */ world, /** @type {Market} */ market, /** @type {Player} */ p, /** @type {number} */ total,
+  /** @type {Terms} */ terms, /** @type {Record<string, number>} */ budgets, /** @type {Rng} */ rng
+) {
+  const user = teamOf(world, market.userTeamId);
+  const seller = teamOfPlayer(world, p);
+  const fee = seller ? Math.max(0, total - askingPrice(world, p, market, budgets).salaryLeft) : 0; // indemnité, hors salaire restant
+  budgets[user.id] -= total;
+  if (seller) {
+    budgets[seller.id] = (budgets[seller.id] ?? 0) + total;
+    seller.playerIds = seller.playerIds.filter((id) => id !== p.id);
+    fillRoster(world, seller, () => `rec-${market.season}-${market.window}-${++market.seq}`, rng);
+    (market.losses ??= []).push(seller.id); // phase 3 : le vendeur cherchera un vrai remplaçant
+  } else {
+    world.prospects = world.prospects.filter((x) => x.id !== p.id);
+  }
+  world.players[p.id] = {
+    ...p, teamId: user.id, teamName: user.name,
+    contract: { teamId: user.id, salary: terms.salary, seasonsLeft: terms.seasons, position: terms.position, ...(terms.bench ? { role: "bench", benchClause: true } : {}) },
+  };
+  clearMood(world.players[p.id]); // nouveau club : plus de liste ni de demande de départ
+  recordSigningFee(world.players[p.id], user.id, fee);
+  if (!seller) markFirstClub(world.players[p.id], user.id, rng); // jeune agent libre : ton équipe devient son club formateur
+  user.playerIds.push(p.id);
+  user.rating = teamRating(user, world.players);
+  refreshCandidates(world, market, rng);
+}
+
+/** Fait venir le coach chez l'utilisateur. */
+function completeCoachTransfer(
+  /** @type {World} */ world, /** @type {Market} */ market, /** @type {Player} */ coach, /** @type {number} */ total,
+  /** @type {Terms} */ terms, /** @type {Record<string, number>} */ budgets, /** @type {Rng} */ rng
+) {
+  const user = teamOf(world, market.userTeamId);
+  const seller = teamOfPlayer(world, coach);
+  budgets[user.id] -= total;
+  if (seller) {
+    // L'org qui perd son coach ne le remplace pas tout de suite : elle décidera en début de saison
+    // (hireMissingCoaches), selon son budget et les coachs disponibles, et peut rester sans coach.
+    budgets[seller.id] = (budgets[seller.id] ?? 0) + total;
+    seller.coachId = null;
+    delete world.players[coach.id];
+    fillRoster(world, seller, () => `rec-${market.season}-${market.window}-${++market.seq}`, rng);
+  }
+  installCoach(world, user, coach, terms);
+  market.coachCandidates = [];
+  user.rating = teamRating(user, world.players);
+  refreshCandidates(world, market, rng);
+}
+
+/**
+ * Coût d'une libération : salaire restant de la saison en cours + indemnité (part du salaire des saisons suivantes).
+ * Gratuit hors salaire si le contrat finit à la fin de la saison et que la saison est entamée (fenêtre de mi-saison).
+ * @param {Player} p
+ * @param {TransferWindow} window
+ */
+export function releaseCost(p, window) {
+  const salary = p.contract.salary;
+  const seasonLeft = RELEASE.seasonLeft[window] ?? 0;
+  // À la mi-saison, la saison en cours est entamée : il ne reste que les saisons suivantes à indemniser.
+  const futureSeasons = Math.max(0, p.contract.seasonsLeft - (seasonLeft > 0 ? 1 : 0));
+  const salaryDue = Math.round(salary * seasonLeft);
+  const severance = Math.round(salary * futureSeasons * RELEASE.severanceShare);
+  return { salaryDue, severance, total: salaryDue + severance };
+}
+
+/** Libère un joueur de l'utilisateur contre le coût de libération : il rejoint les agents libres. */
+export function releasePlayer(/** @type {World} */ world, /** @type {Market} */ market, /** @type {string} */ playerId, /** @type {Record<string, number>} */ budgets, rng = Math.random) {
+  const user = teamOf(world, market.userTeamId);
+  if (!user.playerIds.includes(playerId)) return { error: "This player is not in your team." };
+  const p = world.players[playerId];
+  const cost = releaseCost(p, market.window);
+  if ((budgets[user.id] ?? 0) < cost.total) return { error: `Releasing ${p.name} costs ${cost.total}K: not enough budget.` };
+  budgets[user.id] -= cost.total;
+  user.playerIds = user.playerIds.filter((id) => id !== playerId);
+  delete world.players[playerId];
+  world.prospects.push({ ...p, teamId: null, teamName: "", contract: { teamId: null, salary: 0, seasonsLeft: 0 } });
+  (market.released ??= []).push(playerId);
+  user.rating = teamRating(user, world.players);
+  refreshCandidates(world, market, rng);
+  return null;
+}
+
+/** Libère le coach de l'utilisateur (même coût qu'un joueur) ; il rejoint les coachs libres. */
+export function releaseCoach(/** @type {World} */ world, /** @type {Market} */ market, /** @type {Record<string, number>} */ budgets, rng = Math.random) {
+  const user = teamOf(world, market.userTeamId);
+  const coach = user.coachId ? world.players[user.coachId] : null;
+  if (!coach) return { error: "You have no coach." };
+  const cost = releaseCost(coach, market.window);
+  if ((budgets[user.id] ?? 0) < cost.total) return { error: `Releasing ${coach.name} costs ${cost.total}K: not enough budget.` };
+  budgets[user.id] -= cost.total;
+  freeCoach(world, user);
+  market.coachCandidates = coachCandidates(rng, user, budgets[user.id] ?? 0, () => `staff-${market.season}-${market.window}-${++market.seq}`, world);
+  user.rating = teamRating(user, world.players);
+  refreshCandidates(world, market, rng);
+  return null;
+}
+
+/** Change le poste tenu par un joueur de l'utilisateur dans l'équipe. */
+export function setPosition(/** @type {World} */ world, /** @type {Market} */ market, /** @type {string} */ playerId, /** @type {string} */ position) {
+  const user = teamOf(world, market.userTeamId);
+  if (!user.playerIds.includes(playerId) || !POSITIONS.list.includes(position)) return { error: "Unknown position." };
+  world.players[playerId].contract.position = position;
+  user.rating = teamRating(user, world.players);
+  return null;
+}
+
+/**
+ * Poste tenu par un joueur de l'utilisateur, à tout moment (onglet Roster). Si un autre titulaire tenait ce poste,
+ * il prend l'ancien poste du joueur : les 3 titulaires restent répartis sur les 3 postes.
+ * @param {World} world
+ * @param {string} userTeamId
+ * @param {string} playerId
+ * @param {string} position
+ * @returns {{ error: string } | null}
+ */
+export function setLinePosition(world, userTeamId, playerId, position) {
+  const team = teamOf(world, userTeamId);
+  const p = world.players[playerId];
+  if (!p || !team.playerIds.includes(playerId) || isCoach(p) || !POSITIONS.list.includes(position)) return { error: "Unknown position." };
+  const previous = assignedPosition(p);
+  if (previous === position) return null;
+  const starters = lineupIds(team, world.players);
+  const holder = starters.map((id) => world.players[id]).find((x) => x && x.id !== playerId && !isCoach(x) && assignedPosition(x) === position);
+  if (holder && starters.includes(playerId)) holder.contract.position = previous;
+  p.contract.position = position;
+  team.rating = teamRating(team, world.players);
+  return null;
+}
+
+/** Recrute un des coachs proposés (si le budget couvre une saison de salaire). */
+export function hireCoach(/** @type {World} */ world, /** @type {Market} */ market, /** @type {string} */ coachId, /** @type {Record<string, number>} */ budgets) {
+  const user = teamOf(world, market.userTeamId);
+  const coach = market.coachCandidates?.find((c) => c.id === coachId);
+  if (!coach || user.coachId) return { error: "No coach to hire." };
+  // Candidat libre au moment de la proposition, mais engagé depuis par une autre équipe : on ne le duplique pas.
+  if (teamOfCoach(world, coach.id)) {
+    market.coachCandidates = market.coachCandidates.filter((c) => c.id !== coachId);
+    return { error: `${coach.name} has signed with another team.` };
+  }
+  const salary = isOrg(user) ? coach.contract.salary : 0;
+  if ((budgets[user.id] ?? 0) < salary) return { error: "Not enough budget." };
+  installCoach(world, user, coach);
+  market.coachCandidates = [];
+  // Avec un coach, le roster visé passe à 3 : les recrues encore proposées peuvent ne plus être nécessaires.
+  refreshCandidates(world, market, Math.random);
+  return null;
+}

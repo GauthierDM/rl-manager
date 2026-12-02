@@ -1,9 +1,9 @@
-﻿# Télécharge les logos des équipes (Liquipedia, miniatures 256 px) dans logos/<teamId>.png.
-# Source : logos/sources.json ({ "teamId": "url" }). Relançable : les fichiers déjà présents sont ignorés.
+﻿# Télécharge les logos des équipes (Liquipedia, miniatures 256 px) dans assets/logos/<teamId>.png.
+# Source : assets/logos/sources.json ({ "teamId": "url" }). Relançable : les fichiers déjà présents sont ignorés.
 # Usage (depuis la racine du projet) : powershell -ExecutionPolicy Bypass -File tools\fetchLogos.ps1
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
-$logoDir = Join-Path $root "logos"
+$logoDir = Join-Path $root "assets\logos"
 $sources = Get-Content (Join-Path $logoDir "sources.json") -Raw -Encoding UTF8 | ConvertFrom-Json
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
