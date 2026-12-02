@@ -36,6 +36,8 @@
 .flow-games { display: flex; flex-wrap: wrap; gap: var(--space-md); list-style: none; padding: 0; margin: var(--space-xs) 0 0; font: 500 var(--text-xs)/1.4 var(--font-outlier); color: var(--color-ink-2); }
 .flow-results .cards { max-width: 40rem; }
 .flow-standings table { max-width: 28rem; }
+.flow-races { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--space-lg); }
+.flow-hot { color: var(--color-accent); font-weight: 700; text-transform: uppercase; font-size: var(--text-xs); letter-spacing: .04em; }
 
 /* ---------- Match en direct ---------- */
 .live { display: grid; gap: var(--space-md); }
@@ -175,7 +177,8 @@ th .live-swatch { height: 1em; margin-right: var(--space-2xs); vertical-align: -
 .fr-table { width: 100%; font-size: var(--text-sm); }
 .fr-table td, .fr-table th { padding-block: 6px; }
 .fr-table .fr-group th { text-align: left; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-muted); padding-top: var(--space-sm); }
-.fr-table .fr-row--bench td { color: var(--color-muted); }
+.fr-table .fr-row--bench td,
+.fr-table .fr-row--reserve td { color: var(--color-muted); }
 .fr-coach { margin: 0; font-size: var(--text-sm); display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) var(--space-sm); }
 .fr-morale { margin: 0; }
 @media (max-width: 960px) {

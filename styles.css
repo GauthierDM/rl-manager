@@ -61,6 +61,7 @@ td, th, .num, .club-figures, #v-progress, .mcard-score, .bx-score, .ranking .pts
 .btn--danger:hover:not(:disabled) { background: var(--color-error-wash); }
 
 .actions { display: flex; gap: var(--space-xs); flex-wrap: wrap; align-items: center; }
+.bench-clause { display: inline-flex; gap: var(--space-2xs); align-items: center; font-size: var(--text-sm); white-space: nowrap; }
 
 input, select {
   width: 100%;
@@ -92,6 +93,9 @@ select option, select optgroup { background: var(--color-paper-2); color: var(--
   min-height: 56px;
 }
 .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   font: 800 var(--text-xl)/1 var(--font-display);
   text-transform: uppercase;
   letter-spacing: var(--tracking-display);
@@ -122,6 +126,10 @@ select option, select optgroup { background: var(--color-paper-2); color: var(--
   line-height: 0.92;
   max-width: 12ch;
 }
+/* Logo du jeu : icône dans la barre du haut et sur l'écran de connexion */
+.brand-icon { flex: none; width: 36px; height: 36px; }
+.title-logo { display: block; width: 128px; height: 128px; margin-bottom: var(--space-md); }
+@media (max-width: 40rem) { .title-logo { width: 88px; height: 88px; } }
 .title-sub { margin-top: var(--space-md); color: var(--color-ink-2); font-size: var(--text-lg); }
 .auth-panel h2 { margin-bottom: var(--space-md); }
 .auth-panel .actions { margin-top: var(--space-xs); }
@@ -654,7 +662,13 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 .release-actions { display: flex; justify-content: flex-end; gap: var(--space-sm); margin-top: var(--space-md); }
 
 /* Bilan des régions (onglet Qualification) et arrivées de nouvelles structures (mercato). */
-.region-review { margin-top: var(--space-lg); }
+.region-review { margin-bottom: var(--space-xl); }
+/* Classements Major et Worlds en direct : liseré vert = qualifié, liseré gris = place au LCQ. */
+.qualif-race { margin-bottom: var(--space-xl); }
+.qualif-race tr.qualified td:first-child { box-shadow: inset 3px 0 0 var(--color-accent); }
+.qualif-race tr.lcq td:first-child { box-shadow: inset 3px 0 0 var(--color-muted); }
+.qualif-race td:first-child { padding-left: var(--space-sm); }
+.qualif-race tr.qualified td:last-child { color: inherit; font-weight: 500; }
 .region-review table { max-width: 56rem; }
 .review-up { color: var(--color-success); font-weight: 700; }
 .review-down { color: var(--color-error); font-weight: 700; }
@@ -662,3 +676,35 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 /* Transferts : colonnes OVR des postes que les titulaires laissent libres. */
 .sheet .pos-open { background: var(--color-accent-wash); }
 .sheet th.pos-open { color: var(--color-accent); }
+/* Pop-up rouge : argent ou marge salariale insuffisants pour un recrutement (ui/moneyAlert.js). */
+.money-alert { width: min(420px, calc(100vw - 32px)); padding: var(--space-lg); border: 2px solid var(--color-error); border-radius: var(--radius-card); background: var(--color-error-wash); color: var(--color-ink); }
+.money-alert::backdrop { background: rgb(5 9 18 / 0.6); }
+.money-alert h2 { margin-top: 0; color: var(--color-error); font-size: 1.15rem; }
+.money-alert-hint { color: var(--color-ink-2); font-size: 0.9rem; }
+.money-alert-actions { display: flex; justify-content: flex-end; margin-top: var(--space-md); }
+
+/* Drapeau de nationalité à côté d'un pseudo ou d'un nom d'équipe (ui/flag.js, images flags/<code>.svg). */
+.flag { display: inline-block; width: 1.25em; height: auto; aspect-ratio: 4 / 3; margin-right: 0.4em; vertical-align: -0.12em; border-radius: 2px; object-fit: cover; box-shadow: 0 0 0 1px oklch(1 0 0 / 0.14); flex: none; }
+
+/* Onglet Académie (ui/academyView.js) : ligne « parcours » repliable sous chaque jeune. */
+.academy-meta { color: var(--color-muted); }
+.academy-journey-row > td { padding-top: 0; border-top: 0; }
+.academy-journey-row summary { cursor: pointer; color: var(--color-muted); font-size: 0.875em; }
+.academy-journey { margin: 0.25rem 0 0.5rem; padding-left: 1.25rem; line-height: 1.6; }
+.sheet tr.is-user td { background: var(--color-accent-wash); }
+
+/* Onglet Académie : circuit académique dans une colonne à droite (01/12/2026), empilé sous 70rem. */
+.academy-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); gap: var(--space-lg); align-items: start; }
+.academy-main { min-width: 0; }
+.academy-side {
+  position: sticky; top: var(--space-md); min-width: 0;
+  padding: var(--space-md); border: var(--rule-hair) solid var(--color-rule-2); border-top: var(--rule-bar) solid var(--color-accent-deep);
+  border-radius: var(--radius-card); background: var(--color-paper);
+}
+.academy-side h3 { margin-top: 0; }
+.academy-side h4 { margin: var(--space-md) 0 var(--space-2xs); color: var(--color-muted); font-size: var(--text-sm); font-weight: 600; }
+.academy-side .sheet { font-size: var(--text-sm); }
+@media (max-width: 70rem) {
+  .academy-grid { grid-template-columns: minmax(0, 1fr); }
+  .academy-side { position: static; }
+}

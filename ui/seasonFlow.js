@@ -7,17 +7,19 @@ import { t, tr } from "../core/i18n.js";
 import { saveCareer } from "../core/auth.js";
 import { logoHTML } from "./logo.js";
 import { teamLinkHTML } from "./teamSheet.js";
+import { playerNameHTML } from "./flag.js";
 import { matchCardHTML } from "./matchCard.js";
 import { LiveSeriesView } from "./liveMatchView.js";
 import { openBracket, bracketPanelHTML } from "./bracketModal.js";
 import { SEASON_STEPS } from "../season/seasonRunner.js";
 import { PRESSURE } from "../season/config.js";
-import { lineupIds, teamRating } from "../sim/lineup.js";
+import { lineupIds, teamRating, squadOf } from "../sim/lineup.js";
 import { overall } from "../data/loader.js";
 import { seasonYear } from "../data/honours.js";
 import { noteOf } from "../sim/stats.js";
 import { coachingOf } from "../sim/coach.js";
-import { injuryEventsLeft } from "../sim/injuries.js";
+import { injuryEventsLeft, isIll } from "../sim/injuries.js";
+import { showClubEvents } from "./clubEventModal.js";
 import { assignedPosition } from "../sim/positions.js";
 import { POSITIONS } from "../data/playerRules.js";
 import { moraleMalus } from "../sim/clubs.js";
@@ -85,7 +87,7 @@ const ACTIONS = {
     if (liveView()?.kind === "window" && transferWindowBlocking()) return renderFlow();
     lastSeen = null;
     playNext();
-    await saveCareer();
+    saveCareer();
     renderFlow();
   },
   watch() {
@@ -94,13 +96,13 @@ const ACTIONS = {
   async result() {
     lastSeen = nextSeries();
     markSeriesSeen();
-    await saveCareer();
+    saveCareer();
     renderFlow();
   },
   async skipStep() {
     lastSeen = null;
     skipStep();
-    await saveCareer();
+    saveCareer();
     renderFlow();
   },
   // Simule le reste de la saison sans regarder, en s'arrêtant à la fenêtre de transferts si une décision est attendue.
@@ -112,12 +114,12 @@ const ACTIONS = {
       skipStep();
       if (liveView().kind === "window" && transferWindowBlocking()) break;
     }
-    await saveCareer();
+    saveCareer();
     renderFlow();
   },
   async finish() {
     finishSeason();
-    await saveCareer();
+    saveCareer();
     leaveFlow();
   },
   club() {
@@ -138,7 +140,7 @@ function startLive(series) {
       live = null;
       lastSeen = series;
       markSeriesSeen();
-      await saveCareer();
+      saveCareer();
       renderFlow();
     },
   });
@@ -149,9 +151,10 @@ export function renderFlow() {
   $("season-flow").classList.remove("is-live");
   const view = liveView();
   renderBar();
-  if (!view) return renderIntro();
-  if (!viewDone(view)) return renderPreview(view);
-  return renderEventEnd(view);
+  if (!view) renderIntro();
+  else if (!viewDone(view)) renderPreview(view);
+  else renderEventEnd(view);
+  showClubEvents(); // maladie longue d'un de ses joueurs : fenêtre d'événement (une fois)
 }
 
 function renderBar() {
@@ -219,27 +222,29 @@ function rosterPanelHTML(pressure) {
   const players = state.players;
   const stats = liveRun()?.seasonStats ?? {};
   const starters = lineupIds(team, players);
-  const bench = team.playerIds.filter((id) => !starters.includes(id));
+  // Réserve : sous contrat mais hors des 3 + 1 (sim/lineup.js) ; elle ne joue qu'en dernier recours.
+  const reserve = squadOf(team, players).reserve.filter((id) => !starters.includes(id));
+  const bench = team.playerIds.filter((id) => !starters.includes(id) && !reserve.includes(id));
   const coachId = team.coachId && players[team.coachId] ? team.coachId : null;
   const impact = coachImpact(team, pressure);
   const morale = moraleMalus(team);
 
   const injury = (p) => {
     const left = injuryEventsLeft(p);
-    return left ? ` <span class="injury" title="${t("Out for {n} more event(s)", { n: left })}">${t("Injured")} · ${left}</span>` : "";
+    return left ? ` <span class="injury" title="${t("Out for {n} more event(s)", { n: left })}">${isIll(p) ? t("Long illness") : t("Injured")} · ${left}</span>` : "";
   };
   const row = (id, role) => {
     const p = players[id];
     const s = stats[id];
     const ovr = `<span class="ovr">${Math.round(overall(p))}</span>`;
     const pos = role === "coach" ? t("Coach") : t(POSITIONS.short[assignedPosition(p)]);
-    return `<tr class="fr-row--${role}"><td><b>${esc(p.name)}</b>${injury(p)}</td><td class="dim">${esc(pos)}</td><td class="num">${ovr}</td><td class="num">${s?.games ?? 0}</td><td class="num">${noteOf(s)}</td></tr>`;
+    return `<tr class="fr-row--${role}"><td><b>${playerNameHTML(p)}</b>${injury(p)}</td><td class="dim">${esc(pos)}</td><td class="num">${ovr}</td><td class="num">${s?.games ?? 0}</td><td class="num">${noteOf(s)}</td></tr>`;
   };
   const group = (label, rows) => (rows ? `<tr class="fr-group"><th colspan="5">${esc(label)}</th></tr>${rows}` : "");
 
   // Le coach qui dépanne apparaît dans les titulaires ; sa ligne de coach reste pour sa note de coaching.
   const coachLine = coachId
-    ? `<p class="fr-coach">${esc(starters.includes(coachId) ? t("Coach (plays) · {value} coaching, half effect", { value: Math.round(coachingOf(players[coachId])) }) : t("Coach · {value} coaching", { value: Math.round(coachingOf(players[coachId])) }))} · <b>${esc(players[coachId].name)}</b>
+    ? `<p class="fr-coach">${esc(starters.includes(coachId) ? t("Coach (plays) · {value} coaching, half effect", { value: Math.round(coachingOf(players[coachId])) }) : t("Coach · {value} coaching", { value: Math.round(coachingOf(players[coachId])) }))} · <b>${playerNameHTML(players[coachId])}</b>
         <span class="flow-coach${impact < 0 ? " is-neg" : ""}">${t("Coach impact {value}", { value: `${impact >= 0 ? "+" : ""}${impact.toFixed(1)}` })}</span></p>`
     : `<p class="fr-coach dim">${t("No coach")}</p>`;
   const moraleLine = morale ? `<p class="flow-alert fr-morale">${t("Morale malus {value}", { value: `-${morale}` })}</p>` : "";
@@ -248,10 +253,13 @@ function rosterPanelHTML(pressure) {
       <div class="fb-head"><div><p class="flow-kicker">${esc(team.name)}</p><h3>${t("Your roster")}</h3></div>
         <span class="fr-rating">${t("Team rating {value}", { value: Math.round(teamRating(team, players)) })}</span></div>
       <table class="sheet fr-table"><thead><tr><th>${t("Player")}</th><th>${t("Pos.")}</th><th class="num">OVR</th><th class="num" title="${t("Games")}">${t("Games")}</th><th class="num">${t("Note")}</th></tr></thead>
-        <tbody>${group(t("Starters"), starters.map((id) => row(id, id === coachId ? "coach" : "starter")).join(""))}${group(t("Bench"), bench.map((id) => row(id, "bench")).join(""))}</tbody></table>
+        <tbody>${group(t("Starters"), starters.map((id) => row(id, id === coachId ? "coach" : "starter")).join(""))}${group(t("Bench"), bench.map((id) => row(id, "bench")).join(""))}${group(t("Reserve"), reserve.map((id) => row(id, "reserve")).join(""))}</tbody></table>
       ${coachLine}${moraleLine}
     </aside>`;
 }
+
+/** Équipe « en état de grâce » pendant l'événement affiché (exploits rares, season/series.js drawEventForm). */
+const isHot = (id) => Boolean(liveRun()?.run.hot?.[liveView()?.eventName]?.includes(id));
 
 // Carte d'une équipe avant le match. L'impact du coach dépend de la pression de l'événement (plus fort en LAN).
 function sideHTML(team, uid, pressure) {
@@ -263,6 +271,7 @@ function sideHTML(team, uid, pressure) {
     <span>${t("Team rating {value}", { value: Math.round(team.rating) })}</span>
     <span>${coach ? `Coach ${esc(coach)}` : t("No coach")}</span>
     <span class="flow-coach${impact < 0 ? " is-neg" : ""}">${t("Coach impact {value}", { value: `${impact >= 0 ? "+" : ""}${impact.toFixed(1)}` })}</span>
+    ${isHot(team.id) ? `<span class="flow-hot" title="${esc(t("This team plays well above its level during this event."))}">${t("In the zone")}</span>` : ""}
   </div>`;
 }
 
@@ -336,17 +345,35 @@ function rankingHTML(view, data, uid) {
   return `<ol class="flow-ranking">${items}</ol>`;
 }
 
-/** Classement régional aux points de la saison en cours (top 8 et l'équipe de l'utilisateur). */
+/**
+ * Les deux classements de la région de l'utilisateur (top 8 et l'équipe de l'utilisateur) :
+ * classement Major (points des Opens du split en cours, remis à zéro à chaque split) et classement Worlds (total de la saison).
+ */
 function standingsHTML(uid) {
+  const run = liveRun()?.run;
+  if (!run) return "";
   const team = userTeam();
-  const totals = liveTotals();
-  const list = state.teams.filter((t) => t.region === team.region).sort((x, y) => (totals[y.id] ?? 0) - (totals[x.id] ?? 0) || y.rating - x.rating);
+  const split = run.splits.find((s) => !s.major);
+  const major = split
+    ? raceTableHTML(t("Major {n} ranking", { n: split.split }), split.splitPoints, run.slots?.[team.region] ?? 0, uid)
+    : "";
+  const worlds = raceTableHTML(t("Worlds ranking"), run.totals, run.worldsQuota?.[team.region] ?? 0, uid);
+  return `<div class="flow-races">${major}${worlds}</div>`;
+}
+
+function raceTableHTML(title, points, slots, uid) {
+  const team = userTeam();
+  const list = state.teams.filter((t) => t.region === team.region).sort((x, y) => (points[y.id] ?? 0) - (points[x.id] ?? 0) || y.rating - x.rating);
   const rank = list.findIndex((t) => t.id === uid);
   const shown = list.slice(0, 8);
   if (rank >= 8) shown.push(list[rank]);
   const rows = shown
-    .map((t) => `<tr${t.id === uid ? ` class="mine"` : ""}><td>${ordinal(list.indexOf(t) + 1)}</td><td><span class="cell-team">${logoHTML(t)} ${teamLinkHTML(t)}</span></td><td class="num">${totals[t.id] ?? 0}</td></tr>`)
+    .map((t) => {
+      const i = list.indexOf(t);
+      const cls = [t.id === uid && "mine", i < slots && "qualified"].filter(Boolean).join(" ");
+      return `<tr${cls ? ` class="${cls}"` : ""}><td>${ordinal(i + 1)}</td><td><span class="cell-team">${logoHTML(t)} ${teamLinkHTML(t)}</span></td><td class="num">${points[t.id] ?? 0}</td></tr>`;
+    })
     .join("");
-  return `<section class="flow-standings"><h3>${t("Season points")} · ${esc(team.region)}</h3>
+  return `<section class="flow-standings qualif-race"><h3>${esc(title)} · ${esc(team.region)}</h3>
     <table class="sheet"><thead><tr><th>#</th><th>${t("Team")}</th><th class="num">${t("Points")}</th></tr></thead><tbody>${rows}</tbody></table></section>`;
 }

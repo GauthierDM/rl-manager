@@ -3,7 +3,9 @@ import { esc, formatMoney } from "../core/format.js";
 import { t, tr } from "../core/i18n.js";
 import { REGIONS } from "../data/constants.js";
 import { logoHTML } from "./logo.js";
-import { styleOf, teamGoal } from "../sim/recruiting.js";
+import { playerNameHTML, teamFlag } from "./flag.js";
+import { styleOf } from "../sim/recruiting.js";
+import { teamGoal } from "../sim/objectives.js";
 
 // Distance horizontale minimale (px) pour qu'un glissé compte comme un swipe.
 const SWIPE_THRESHOLD = 48;
@@ -26,8 +28,8 @@ export function orderedTeams() {
 /** Index de la première équipe d'une région dans la liste, -1 si absente. */
 const firstIndexOf = (teams, region) => teams.findIndex((t) => t.region === region);
 
-/** Nom d'un joueur ou coach, ou chaîne vide s'il n'existe plus. */
-const nameOf = (id) => state.players[id]?.name ?? "";
+/** Drapeau et pseudo d'un joueur ou coach (HTML échappé), ou chaîne vide s'il n'existe plus. */
+const nameOf = (id) => playerNameHTML(state.players[id]);
 
 // ---------- Vue (HTML pur, sans état) ----------
 
@@ -43,14 +45,14 @@ function regionTabsHTML(teams, activeRegion) {
 
 /** Carte centrale : logo, nom, rang dans la région, note, budget, mentalité et effectif de l'équipe. */
 function teamCardHTML(team, regionRank, regionSize) {
-  const roster = team.playerIds.map((id) => `<li>${esc(nameOf(id))}</li>`).join("");
-  const coach = team.coachId ? `<p class="picker-coach">Coach <b>${esc(nameOf(team.coachId))}</b></p>` : "";
+  const roster = team.playerIds.map((id) => `<li>${nameOf(id)}</li>`).join("");
+  const coach = team.coachId ? `<p class="picker-coach">Coach <b>${nameOf(team.coachId)}</b></p>` : "";
   const style = styleOf(team);
-  const ambition = style ? `<p class="picker-coach"><b>${esc(tr(style.label))}</b> · ${esc(tr(teamGoal(team, state.teams, state.players)))}</p>` : "";
+  const ambition = `<p class="picker-coach"><b>${esc(style ? tr(style.label) : t("No org"))}</b> · ${esc(tr(teamGoal(team, state.teams, state.players)))}</p>`;
   return `
     <div class="picker-crest">${logoHTML(team)}</div>
     <p class="picker-meta">${esc(team.region)} · ${regionRank} / ${regionSize}</p>
-    <h2 class="picker-name">${esc(team.name)}</h2>
+    <h2 class="picker-name">${teamFlag(team)}${esc(team.name)}</h2>
     <dl class="picker-figures">
       <div><dt>${t("Team rating")}</dt><dd>${Math.round(team.rating)}</dd></div>
       <div><dt>Budget</dt><dd>${formatMoney(team.budget)}</dd></div>

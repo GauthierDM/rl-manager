@@ -108,7 +108,7 @@ export function goPage(i) {
 async function markSeasonSeen() {
   if (state.career && state.career.seenSeason !== true) {
     state.career.seenSeason = true;
-    await saveCareer();
+    saveCareer();
     $("sim").disabled = false;
   }
 }

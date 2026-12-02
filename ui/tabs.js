@@ -2,10 +2,10 @@
 // Navigation par onglets de l'écran du club (barre du haut, à côté de "RL Manager"), visible sur tous les écrans du jeu.
 // Chaque onglet montre un seul [data-tab-panel] ; l'onglet choisi est gardé dans le navigateur.
 
-/** @typedef {"overview" | "qualification" | "roster" | "leaders" | "summary" | "market" | "players" | "rosters"} TabId */
+/** @typedef {"overview" | "qualification" | "roster" | "academy" | "circuit" | "leaders" | "summary" | "market" | "players" | "rosters"} TabId */
 
 /** @type {readonly TabId[]} Ordre d'affichage. */
-export const TAB_IDS = Object.freeze(["overview", "qualification", "roster", "leaders", "summary", "market", "players", "rosters"]);
+export const TAB_IDS = Object.freeze(["overview", "qualification", "roster", "academy", "circuit", "leaders", "summary", "market", "players", "rosters"]);
 const DEFAULT_TAB = /** @type {TabId} */ ("overview");
 const STORAGE_KEY = "rlManager.tab";
 
@@ -23,8 +23,17 @@ let current = readStoredTab();
 /** @type {HTMLElement | null} */
 let nav = null;
 
+/** @type {((id: TabId) => void)[]} Appelés à chaque changement d'onglet (ex. pop-up des transferts). */
+const listeners = [];
+
 /** Onglet affiché. */
 export const currentTab = () => current;
+
+/**
+ * Prévient quand l'utilisateur ouvre un onglet.
+ * @param {(id: TabId) => void} fn
+ */
+export const onTabSelect = (fn) => void listeners.push(fn);
 
 /**
  * Affiche un onglet et son panneau.
@@ -44,6 +53,7 @@ export function selectTab(id) {
   document.querySelectorAll("[data-tab-panel]").forEach((p) => {
     /** @type {HTMLElement} */ (p).hidden = /** @type {HTMLElement} */ (p).dataset.tabPanel !== current;
   });
+  listeners.forEach((fn) => fn(current));
 }
 
 /**

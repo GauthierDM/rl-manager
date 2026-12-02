@@ -1,12 +1,13 @@
 import { $ } from "./core/dom.js";
 import { state, teamById } from "./core/state.js";
-import { sb, saveCareer, signUp, signIn, signOut } from "./core/auth.js";
+import { sb, saveCareer, flushSaves, isSaving, signUp, signIn, signOut } from "./core/auth.js";
 import { loadData } from "./data/loader.js";
 import { snapshotWorld, restoreWorld } from "./data/careerStore.js";
 import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
   acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
-  proposeContract, releaseTeamCoach, changePosition, renewContract, letGo,
+  proposeContract, releaseTeamCoach, changePosition, renewContract, letGo, changeSquadRole, loanPlayer,
+  toggleListed, answerExit, finishUserWindow,
 } from "./sim/career.js";
 import { renderMarket, initMarket } from "./ui/marketView.js";
 import { enterViewer, exitViewer, goPage, closeViewer, initViewer } from "./ui/viewer.js";
@@ -16,8 +17,10 @@ import { summaryHTML, rosterHTML, leadersHTML, allPlayersHTML, clubFiguresHTML, 
 import { logoHTML } from "./ui/logo.js";
 import { mountTeamPicker } from "./ui/teamPicker.js";
 import { t, tr, translatePage, mountLanguageSelect } from "./core/i18n.js";
-import { styleOf, teamGoal } from "./sim/recruiting.js";
-import { initTabs, setTabBadge } from "./ui/tabs.js";
+import { styleOf } from "./sim/recruiting.js";
+import { teamGoal } from "./sim/objectives.js";
+import { initTabs, setTabBadge, onTabSelect, currentTab } from "./ui/tabs.js";
+import { showTransferBoard } from "./ui/transferBoard.js";
 import { overviewHTML } from "./ui/overviewView.js";
 import { seasonYear } from "./data/honours.js";
 import { qualificationHTML } from "./ui/qualificationView.js";
@@ -25,9 +28,17 @@ import { confirmRelease } from "./ui/releaseDialog.js";
 import { releaseCost } from "./sim/transfers.js";
 import { allRostersHTML, initRostersFilter } from "./ui/rostersView.js";
 import { renderClubProjects, initClubProjects, pendingBonusCount } from "./ui/clubProjectsView.js";
+import { renderAcademy, initAcademy, academyAlertCount } from "./ui/academyView.js";
+import { initAcademyGuide } from "./ui/academyGuide.js";
+import { renderCircuit } from "./ui/circuitView.js";
 import * as clubProjects from "./sim/career.js";
+import { startingProspects } from "./sim/regens.js";
 import { initTeamLinks } from "./ui/teamSheet.js";
+import { initPlayerLinks } from "./ui/playerSheet.js";
 import { showClubEvents } from "./ui/clubEventModal.js";
+import { showRetirements } from "./ui/retirementModal.js";
+import { showOutbids } from "./ui/outbidModal.js";
+import { showDeals } from "./ui/dealModal.js";
 
 // Sélecteur d'équipe de l'écran "New career", remonté à chaque affichage (les équipes changent après un reset).
 let teamPicker = null;
@@ -50,32 +61,67 @@ function render() {
   show("game");
   const team = teamById(state.career.userTeamId);
   const last = lastSeason();
-  const sp = shownStats();
   $("team-crest").innerHTML = logoHTML(team);
   $("team-title").textContent = team.name;
   $("team-season").textContent = String(seasonYear(state.career.season));
   const style = styleOf(team);
-  const ambition = style && { label: tr(style.label), goal: tr(teamGoal(team, state.teams, state.players)) };
+  // Objectif de saison pour toutes les équipes (sim/objectives.js), mentalité pour les orgs seulement.
+  const ambition = { label: style ? tr(style.label) : t("No org"), goal: tr(teamGoal(team, state.teams, state.players)) };
   $("team-info").innerHTML = clubFiguresHTML(Math.round(state.career.budgets[team.id]), salaryCost(team), ambition);
   $("view-season").style.display = last ? "inline-block" : "none";
   $("sim").disabled = mustWatchFirst() || mustHandleMarket();
   $("sim").textContent = t(liveRun() ? "Continue season" : "Play season");
   renderMarket();
   showClubEvents(); // fenêtre des événements de club de l'intersaison, une fois
+  showRetirements(); // adieux des joueurs et du coach du club partis à la retraite, une fois (après les événements)
+  showOutbids(); // « Surenchéri ! » : une équipe IA a pris un joueur ou un jeune que vous vouliez (sim/outbids.js)
+  showDeals(); // « Accord trouvé ! » : un contrat négocié par l'utilisateur vient d'être signé (sim/deals.js)
+  showTransferBoard(); // pop-up « Qui va où ? », une fois par fenêtre, si l'onglet Transfer window est affiché
   // Onglet Transfer window : panneau du marché si la fenêtre est ouverte, sinon message "fermée".
   const marketOpen = $("market").style.display !== "none" && $("market").innerHTML !== "";
   $("market-closed").hidden = marketOpen;
   setTabBadge("market", marketOpen);
-  $("overview").innerHTML = overviewHTML(team, { marketOpen: mustHandleMarket() });
-  $("qualification").innerHTML = qualificationHTML(team, last);
-  $("summary").innerHTML = last ? summaryHTML(last, team) : `<p class="summary-why">${t("No season played yet.")}</p>`;
-  $("roster").innerHTML = rosterHTML(team, sp);
-  $("leaders").innerHTML = Object.keys(sp).length ? leadersHTML(sp) : `<p class="hint">${t("No season played yet.")}</p>`;
-  $("all-players").innerHTML = allPlayersHTML(sp, team);
-  $("all-rosters").innerHTML = allRostersHTML(team);
-  // Académie et primes de performance, sous le roster ; pastille sur Roster quand une prime attend une réponse.
-  renderClubProjects();
+  // Pastilles des onglets Roster (prime en attente) et Academy, calculées sans dessiner les onglets.
   setTabBadge("roster", pendingBonusCount() > 0);
+  setTabBadge("academy", academyAlertCount() > 0);
+  // Seul l'onglet affiché est redessiné ; les autres le seront à leur ouverture.
+  stalePanels = new Set(Object.keys(PANELS));
+  renderPanel(currentTab());
+}
+
+/**
+ * Contenu de chaque onglet du club (le marché est dessiné à chaque rendu, pour sa pastille).
+ * @type {Record<string, (team: any) => void>}
+ */
+const PANELS = {
+  overview: (team) => ($("overview").innerHTML = overviewHTML(team, { marketOpen: mustHandleMarket() })),
+  qualification: (team) => ($("qualification").innerHTML = qualificationHTML(team, lastSeason())),
+  summary: (team) => {
+    const last = lastSeason();
+    $("summary").innerHTML = last ? summaryHTML(last, team) : `<p class="summary-why">${t("No season played yet.")}</p>`;
+  },
+  // Roster et primes de performance en dessous.
+  roster: (team) => {
+    $("roster").innerHTML = rosterHTML(team, shownStats());
+    renderClubProjects();
+  },
+  academy: () => renderAcademy(),
+  circuit: () => renderCircuit(),
+  leaders: () => {
+    const sp = shownStats();
+    $("leaders").innerHTML = Object.keys(sp).length ? leadersHTML(sp) : `<p class="hint">${t("No season played yet.")}</p>`;
+  },
+  players: (team) => ($("all-players").innerHTML = allPlayersHTML(shownStats(), team)),
+  rosters: (team) => ($("all-rosters").innerHTML = allRostersHTML(team)),
+};
+/** Onglets à redessiner avant leur prochain affichage. */
+let stalePanels = new Set(Object.keys(PANELS));
+
+/** Dessine un onglet s'il n'est plus à jour. */
+function renderPanel(/** @type {string} */ id) {
+  if (!state.career || !stalePanels.has(id)) return;
+  stalePanels.delete(id);
+  PANELS[id](teamById(state.career.userTeamId));
 }
 
 // Stats affichées (notes, buts...) : celles de la saison en cours dès qu'elle a commencé, sinon la dernière jouée.
@@ -98,6 +144,7 @@ $("login").onclick = async () => {
 };
 
 $("logout").onclick = async () => {
+  await flushSaves(); // dernière action envoyée avant de quitter le compte
   await signOut();
   location.reload();
 };
@@ -110,12 +157,12 @@ $("new-career").onclick = async () => {
     worlds: {},
     history: [],
     seenSeason: true,
-    prospects: [],
+    prospects: startingProspects(Math.random, state.teams), // régens de 11-12 ans déjà en ranked
     retired: {},
   };
   snapshotWorld(state.career);
   startCareer(); // coachs des équipes IA + fenêtre de pré-saison
-  await saveCareer();
+  saveCareer();
   render();
 };
 
@@ -123,7 +170,7 @@ $("reset").onclick = async () => {
   if (!confirm(t("Delete your career and start over?"))) return;
   state.career = null;
   await loadData(); // repart des joueurs de base (âges, OVR, rosters d'origine)
-  await saveCareer();
+  saveCareer();
   render();
 };
 
@@ -146,14 +193,30 @@ const MARKET_ACTIONS = {
   hire: hireStaffCoach,
   contract: proposeContract,
   position: changePosition,
+  loan: loanPlayer,
   renew: renewContract,
   letGo,
+  // Mercato en 3 phases et liste des transferts (sim/morale.js).
+  list: toggleListed,
+  exitAccept: (id) => answerExit(id, true),
+  exitRefuse: (id) => answerExit(id, false),
+  finish: () => (finishUserWindow() ? null : "Answer every offer, settle ending contracts and complete your roster before the next matches."),
 };
 initMarket(async (kind, id, value) => {
   const error = MARKET_ACTIONS[kind]?.(id, value) ?? null;
-  await saveCareer();
+  saveCareer();
   render();
   return error;
+});
+
+// Onglet Roster : rôle dans l'effectif (automatique, titulaire, remplaçant, réserve), à tout moment.
+$("roster").addEventListener("change", async (e) => {
+  const select = e.target.closest?.("select[data-squad-role]");
+  if (!select) return;
+  const error = changeSquadRole(select.dataset.squadRole, select.value);
+  saveCareer();
+  render();
+  if (error) alert(tr(error));
 });
 
 // Onglet Roster : bouton « Libérer » -> modale avec le coût, puis libération (sim/transfers.js) si confirmée.
@@ -167,7 +230,7 @@ $("roster").addEventListener("click", async (e) => {
   const budget = state.career.budgets[state.career.userTeamId] ?? 0;
   if (!(await confirmRelease({ name: p.name, coach, cost: releaseCost(p, market.window), budget }))) return;
   const error = coach ? releaseTeamCoach() : releaseFromRoster(p.id);
-  await saveCareer();
+  saveCareer();
   render();
   if (error) alert(tr(error));
 });
@@ -208,22 +271,51 @@ mountLanguageSelect($("lang"));
 // Onglet All rosters : filtre de région ; noms d'équipe cliquables partout -> fiche équipe (ui/teamSheet.js).
 initRostersFilter($("all-rosters"), () => ($("all-rosters").innerHTML = allRostersHTML(teamById(state.career.userTeamId))));
 
-// Onglet Roster : académie (fonder, recruter, promouvoir, libérer) et primes de performance (verser, refuser).
+// Onglet Roster : académie (recruter, coach d'académie, promouvoir, promotion d'urgence, libérer) et primes de performance (verser, refuser).
 const CLUB_ACTIONS = {
-  found: clubProjects.createAcademy,
-  signYoung: clubProjects.signAcademyPlayer,
+  // Offre de contrat d'attente : data-id = "id|montant" (enchère face aux académies IA).
+  bidYoung: (value) => {
+    const [id, salary] = value.split("|");
+    return clubProjects.bidAcademyPlayer(id, Number(salary));
+  },
   promote: clubProjects.promoteAcademyPlayer,
   releaseYoung: clubProjects.releaseAcademyPlayer,
+  hireAcademyCoach: clubProjects.hireAcademyCoachAction,
+  releaseAcademyCoach: clubProjects.releaseAcademyCoachAction,
+  callUp: clubProjects.callUpAcademyPlayer,
+  sendBack: clubProjects.sendBackAcademyPlayer,
+  academyRole: clubProjects.setAcademyRoleAction,
+  resetAcademyRoles: clubProjects.resetAcademyRolesAction,
   payBonus: clubProjects.payPerformanceBonus,
   declineBonus: clubProjects.declinePerformanceBonus,
 };
-initClubProjects(async (kind, id) => {
+/** Action de club (académie ou primes) : sauvegarde puis réaffichage ; renvoie le message d'erreur éventuel. */
+const runClubAction = async (/** @type {string} */ kind, /** @type {string} */ id) => {
   const error = CLUB_ACTIONS[kind]?.(id) ?? null;
-  await saveCareer();
+  saveCareer();
+  render();
+  return error;
+};
+initClubProjects(runClubAction);
+initAcademy(runClubAction);
+// Tuto de l'académie : fonder depuis la fenêtre du tuto, dans la région choisie.
+initAcademyGuide(async (region) => {
+  const error = clubProjects.createAcademy(region);
+  saveCareer();
   render();
   return error;
 });
 initTeamLinks();
+// Pseudos cliquables partout -> fiche joueur avec bouton Négocier (ui/playerSheet.js).
+initPlayerLinks();
+// Onglet ouvert : dessiné à ce moment s'il a changé depuis le dernier rendu.
+onTabSelect((id) => renderPanel(id));
+// Fermeture de l'onglet du navigateur pendant un envoi : le navigateur demande confirmation.
+window.addEventListener("beforeunload", (e) => {
+  if (isSaving()) e.preventDefault();
+});
+// Arrivée sur l'onglet Transfer window : pop-up « Qui va où ? » si elle n'a pas encore été vue pour cette fenêtre.
+onTabSelect((id) => id === "market" && showTransferBoard());
 // Onglets du bandeau : depuis la saison en direct ou la visionneuse, un clic ramène au club.
 initTabs($("main-nav"), $("home"), {
   onLeave: () => {

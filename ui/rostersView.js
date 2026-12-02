@@ -11,10 +11,20 @@ import { coachingOf } from "../sim/coach.js";
 import { teamRating } from "../sim/lineup.js";
 import { assignedPosition } from "../sim/positions.js";
 import { POSITIONS } from "../data/playerRules.js";
-import { injuryEventsLeft } from "../sim/injuries.js";
-import { teamLinkHTML, ratingPill, rosterGroups } from "./teamSheet.js";
+import { injuryEventsLeft, isIll } from "../sim/injuries.js";
+import { teamLinkHTML, ratingPill, rosterGroups, loanTag } from "./teamSheet.js";
+import { playerNameHTML } from "./flag.js";
 
 const STORAGE_KEY = "rlManager.rostersRegion";
+const MODE_KEY = "rlManager.rostersMode";
+/** Affichage : cartes par région ("cards") ou classement de toutes les équipes par note ("ranking"). */
+let mode = (() => {
+  try {
+    return localStorage.getItem(MODE_KEY) === "ranking" ? "ranking" : "cards";
+  } catch {
+    return "cards";
+  }
+})();
 /** Région filtrée ("" = toutes). Gardée dans le navigateur. */
 let region = (() => {
   try {
@@ -25,17 +35,17 @@ let region = (() => {
   }
 })();
 
-function memberLine(/** @type {any} */ p, /** @type {"starter" | "bench" | "coach"} */ kind, coachPlays = false) {
+function memberLine(/** @type {any} */ p, /** @type {"starter" | "bench" | "reserve" | "coach"} */ kind, coachPlays = false) {
   if (!p) return "";
-  const hurt = injuryEventsLeft(p) ? ` <span class="injury">${t("Injured")}</span>` : "";
+  const hurt = injuryEventsLeft(p) ? ` <span class="injury">${isIll(p) ? t("Long illness") : t("Injured")}</span>` : "";
   const pos = t(POSITIONS.short[assignedPosition(p)]);
   const meta = kind === "coach" ? t("Coaching {value}", { value: Math.round(coachingOf(p)) }) : coachPlays ? `${t("Coach (plays)")} · ${pos}` : pos;
   const note = kind === "coach" ? "" : ratingPill(overall(p));
-  return `<li class="rc-member rc-${kind}"><span class="rc-name">${esc(p.name)}${hurt}</span><span class="rc-meta">${meta}</span>${note}</li>`;
+  return `<li class="rc-member rc-${kind}"><span class="rc-name">${playerNameHTML(p)}${hurt}${loanTag(p)}</span><span class="rc-meta">${meta}</span>${note}</li>`;
 }
 
 function teamCard(/** @type {any} */ team, /** @type {string | undefined} */ uid) {
-  const { starters, bench, coach, coachPlays } = rosterGroups(team);
+  const { starters, bench, reserve, coach, coachPlays } = rosterGroups(team);
   const pl = (/** @type {string} */ id) => state.players[id];
   const block = (/** @type {string} */ title, /** @type {string} */ items) =>
     items ? `<div class="rc-block"><h4>${title}</h4><ul>${items}</ul></div>` : "";
@@ -44,17 +54,40 @@ function teamCard(/** @type {any} */ team, /** @type {string | undefined} */ uid
     <header class="rc-head">${logoHTML(team)}<h3>${teamLinkHTML(team)}</h3>${ratingPill(teamRating(team, state.players))}</header>
     ${block(t("Starters"), startersHTML)}
     ${block(t("Bench"), bench.map((/** @type {string} */ id) => memberLine(pl(id), "bench")).join(""))}
+    ${block(t("Reserve"), reserve.map((/** @type {string} */ id) => memberLine(pl(id), "reserve")).join(""))}
     ${block(t("Coach"), coach && !coachPlays ? memberLine(coach, "coach") : coach ? "" : `<li class="rc-member dim">${t("No coach.")}</li>`)}
   </article>`;
 }
 
-/** Contenu de l'onglet : filtre de région, puis une grille de cartes par région (équipes triées par note). */
+/** Classement des équipes par note d'équipe (toutes régions, ou la région filtrée). */
+function rankingHTML(/** @type {string | undefined} */ uid) {
+  const rows = state.teams
+    .filter((x) => !region || x.region === region)
+    .map((team) => ({ team, rating: teamRating(team, state.players), ...rosterGroups(team) }))
+    .sort((a, b) => b.rating - a.rating)
+    .map(({ team, rating, starters, coach }, i) => {
+      const best = starters.map((id) => state.players[id]).filter(Boolean).sort((a, b) => overall(b) - overall(a))[0];
+      const names = starters.map((id) => playerNameHTML(state.players[id])).join(", ");
+      return `<tr${team.id === uid ? ` class="mine"` : ""}><td class="rank">${i + 1}</td><td><span class="cell-team">${logoHTML(team)} ${teamLinkHTML(team)}</span></td><td class="dim">${esc(team.region)}</td><td class="num">${ratingPill(rating)}</td><td>${names}</td><td>${best ? `${playerNameHTML(best)} ${ratingPill(overall(best))}` : `<span class="dim">-</span>`}</td><td class="num">${coach ? Math.round(coachingOf(coach)) : `<span class="dim">-</span>`}</td></tr>`;
+    })
+    .join("");
+  return `<div class="scroll scroll--page"><table class="sheet rosters-ranking">
+    <thead><tr><th>#</th><th>${t("Team")}</th><th>${t("Region")}</th><th class="num" title="${t("Average OVR of the starters")}">${t("Team rating")}</th><th>${t("Starters")}</th><th>${t("Best player")}</th><th class="num">${t("Coaching")}</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+
+/** Contenu de l'onglet : filtre de région et choix d'affichage, puis les cartes par région ou le classement. */
 export function allRostersHTML(/** @type {any} */ userTeam) {
   const uid = userTeam?.id;
   const regions = region ? [region] : REGIONS;
   const options = [["", t("All regions")], ...REGIONS.map((r) => [r, r])]
     .map(([v, l]) => `<option value="${v}"${v === region ? " selected" : ""}>${esc(l)}</option>`)
     .join("");
+  const modeBtn = (/** @type {string} */ m, /** @type {string} */ label) =>
+    `<button type="button" class="seg-btn" data-rosters-mode="${m}" aria-pressed="${mode === m}">${t(label)}</button>`;
+  const tools = `<div class="rosters-tools"><div class="seg" role="group" aria-label="${t("Display")}">${modeBtn("cards", "Rosters by region")}${modeBtn("ranking", "Team ranking")}</div><label class="field field--inline"><span>${t("Region")}</span><select data-rosters-region>${options}</select></label>
+    <p class="hint">${t("Teams sorted by team rating (average OVR of the starters). Click a team name to open its sheet.")}</p></div>`;
+  if (mode === "ranking") return tools + rankingHTML(uid);
   const sections = regions
     .map((r) => {
       const teams = state.teams.filter((x) => x.region === r).sort((a, b) => teamRating(b, state.players) - teamRating(a, state.players));
@@ -63,12 +96,22 @@ export function allRostersHTML(/** @type {any} */ userTeam) {
         <div class="rosters-grid">${teams.map((x) => teamCard(x, uid)).join("")}</div></section>`;
     })
     .join("");
-  return `<div class="rosters-tools"><label class="field field--inline"><span>${t("Region")}</span><select data-rosters-region>${options}</select></label>
-    <p class="hint">${t("Teams sorted by team rating (average OVR of the starters). Click a team name to open its sheet.")}</p></div>${sections}`;
+  return tools + sections;
 }
 
-/** Changement de région : seul l'onglet est redessiné. */
+/** Changement de région ou d'affichage : seul l'onglet est redessiné. */
 export function initRostersFilter(/** @type {HTMLElement} */ el, /** @type {() => void} */ onChange) {
+  el.addEventListener("click", (e) => {
+    const m = /** @type {HTMLElement} */ (e.target).closest?.("[data-rosters-mode]")?.getAttribute("data-rosters-mode");
+    if (!m || m === mode) return;
+    mode = m === "ranking" ? "ranking" : "cards";
+    try {
+      localStorage.setItem(MODE_KEY, mode);
+    } catch {
+      /* stockage bloqué : affichage gardé jusqu'au rechargement */
+    }
+    onChange();
+  });
   el.addEventListener("change", (e) => {
     const sel = /** @type {HTMLSelectElement} */ (e.target);
     if (!sel.matches?.("[data-rosters-region]")) return;
