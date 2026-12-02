@@ -3,6 +3,7 @@ import { playerName } from "../data/careerStore.js";
 import { esc, ordinal, sortByPoints, topText, formatMoney } from "../core/format.js";
 import { overall } from "../data/loader.js";
 import { noteOf } from "../sim/stats.js";
+import { seasonLeaders } from "../sim/leaders.js";
 import { titlesOf, awardsOf, awardCount } from "../sim/career.js";
 import { t, tr } from "../core/i18n.js";
 import { realMajorTitles, realWorldTitles, seasonYear } from "../data/honours.js";
@@ -114,29 +115,20 @@ export function injuryBadge(p) {
   return ` <span class="injury" title="${t("Out for {n} more event(s)", { n: left })}">${isIll(p) ? t("Long illness") : t("Injured")} · ${left}</span>`;
 }
 
+// Panneau des leaders : classements de la saison en cours, joueurs en activité seulement (sim/leaders.js).
 export function leadersHTML(sp) {
-  const rows = Object.entries(sp)
-    .filter(([, s]) => s.games > 0)
-    .map(([id, s]) => ({
-      id,
-      name: playerName(id),
-      goals: s.goals,
-      saves: s.saves,
-      points: s.points,
-      note: s.score / s.games,
-    }));
-  const block = (title, key, fmt) => {
-    const top = [...rows].sort((a, b) => b[key] - a[key]).slice(0, 5);
-    const lines = top
-      .map((r, i) => `<tr><td class="rank">${i + 1}</td><td>${playerNameHTML(state.players[r.id] ?? { id: r.id, name: r.name })}</td><td class="num">${fmt(r)}</td></tr>`)
+  const leaders = seasonLeaders(sp, state.players);
+  const block = (title, rows, fmt) => {
+    const lines = rows
+      .map((r, i) => `<tr><td class="rank">${i + 1}</td><td>${playerNameHTML(state.players[r.id] ?? { id: r.id, name: playerName(r.id) })}</td><td class="num">${fmt(r)}</td></tr>`)
       .join("");
     return `<div><h3>${t(title)}</h3><table><tbody>${lines}</tbody></table></div>`;
   };
   return (
-    block("Note", "note", (r) => r.note.toFixed(2)) +
-    block("Points", "points", (r) => r.points) +
-    block("Goals", "goals", (r) => r.goals) +
-    block("Saves", "saves", (r) => r.saves)
+    block("Note", leaders.note, (r) => r.note.toFixed(2)) +
+    block("Points", leaders.points, (r) => r.points) +
+    block("Goals", leaders.goals, (r) => r.goals) +
+    block("Saves", leaders.saves, (r) => r.saves)
   );
 }
 

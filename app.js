@@ -109,9 +109,11 @@ const PANELS = {
   },
   academy: () => renderAcademy(),
   circuit: () => renderCircuit(),
+  // Leaders : saison en cours uniquement ; entre deux saisons (mercato), rien tant qu'aucun match n'est joué.
   leaders: () => {
-    const sp = shownStats();
-    $("leaders").innerHTML = Object.keys(sp).length ? leadersHTML(sp) : `<p class="hint">${t("No season played yet.")}</p>`;
+    const sp = liveRun()?.seasonStats ?? {};
+    const played = Object.values(sp).some((s) => s.games > 0);
+    $("leaders").innerHTML = played ? leadersHTML(sp) : `<p class="hint">${t("No match played yet this season.")}</p>`;
   },
   players: (team) => ($("all-players").innerHTML = allPlayersHTML(shownStats(), team)),
   rosters: (team) => ($("all-rosters").innerHTML = allRostersHTML(team)),
