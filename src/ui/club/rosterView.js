@@ -13,7 +13,7 @@ import { noteOf } from "../../domain/competition/match/stats.js";
 import { coachingOf } from "../../domain/clubs/coachInfluence.js";
 import { windowIsOpen } from "../../app/career.js";
 import { assignedPosition, positionOf, positionMalus } from "../../domain/players/positions.js";
-import { isListed } from "../../domain/players/morale.js";
+import { isListed, inContractTalks } from "../../domain/players/morale.js";
 import { pendingOffers, pendingLoanOffers, isLoanListed, mustAcceptOffers } from "../../domain/market/transfers.js";
 import { ROLE_LABEL } from "./teamSheet.js";
 import { teamLinkHTML } from "../components/teamLink.js";
@@ -68,7 +68,11 @@ function statusTags(p, market) {
 // Actions d'un joueur : listes des transferts et des prêts (à tout moment), libération (pendant une fenêtre).
 function actionsCell(p, coach) {
   if (coach) return `<td><span class="actions roster-actions">${releaseButton(p.id, true)}</span></td>`;
-  const list = actionButton("list", p.id, t(isListed(p) ? "Unlist (transfer)" : "Transfer-list"));
+  // Pas de liste des transferts pendant la négociation de son contrat (Gauthier 03/12/2026).
+  const talks = !isListed(p) && windowIsOpen() && inContractTalks(state.career?.market, p.id);
+  const list = talks
+    ? `<button type="button" class="btn btn--quiet" disabled title="${esc(t("You are negotiating his contract"))}">${t("Transfer-list")}</button>`
+    : actionButton("list", p.id, t(isListed(p) ? "Unlist (transfer)" : "Transfer-list"));
   const loan = actionButton("loanList", p.id, t(isLoanListed(p) ? "Unlist (loan)" : "Loan-list"));
   return `<td><span class="actions roster-actions">${list}${loan}${releaseButton(p.id, false)}</span></td>`;
 }

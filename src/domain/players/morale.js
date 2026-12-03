@@ -29,6 +29,14 @@ export const moraleOf = (/** @type {Player} */ p) => mood(p).morale ?? 50;
 export const isListed = (/** @type {Player | null | undefined} */ p) => Boolean(p && mood(p).transferListed);
 
 /**
+ * Vrai si l'utilisateur négocie le contrat de ce joueur (prolongation encore sans réponse dans la fenêtre) :
+ * on ne peut pas le mettre sur la liste des transferts pendant ce temps (Gauthier 03/12/2026).
+ * @param {{ renewals?: { playerId: string, status: string }[] } | null | undefined} market
+ * @param {string} playerId
+ */
+export const inContractTalks = (market, playerId) => Boolean(market?.renewals?.some((r) => r.playerId === playerId && r.status === "pending"));
+
+/**
  * Vétéran d'un projet jeune (rebuild autour d'un vétéran) : le plus âgé des titulaires, s'il a l'âge de vétéran.
  * Il est fidèle : il ne demande jamais à partir.
  * @param {World} world
@@ -162,12 +170,14 @@ export function answerExitRequest(world, userTeamId, playerId, accept) {
  * @param {World} world
  * @param {string} userTeamId
  * @param {string} playerId
+ * @param {{ renewals?: { playerId: string, status: string }[] } | null} [market] fenêtre ouverte : pas de liste pendant une négociation
  * @returns {{ error: string } | null}
  */
-export function toggleTransferList(world, userTeamId, playerId) {
+export function toggleTransferList(world, userTeamId, playerId, market = null) {
   const team = world.teams.find((t) => t.id === userTeamId);
   const p = mood(world.players[playerId]);
   if (!team?.playerIds.includes(playerId) || !p || p.role === "coach") return { error: "Only your own players can be listed." };
+  if (!p.transferListed && inContractTalks(market, playerId)) return { error: "You are negotiating his contract: extend him or let him go before putting him on the transfer list." };
   p.transferListed = !p.transferListed;
   return null;
 }

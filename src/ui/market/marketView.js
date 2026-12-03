@@ -23,7 +23,7 @@ import { showMoneyAlert } from "../components/moneyAlert.js";
 import { openTransferBoard, transferBoardCount } from "./transferBoard.js";
 import { openRetirementBoard, lastRetirementRecap, retirementCount, fateText } from "../players/retirementBoard.js";
 import { userRetirements } from "../../domain/players/retirements.js";
-import { isListed, moraleOf, pendingExitRequests } from "../../domain/players/morale.js";
+import { isListed, moraleOf, pendingExitRequests, inContractTalks } from "../../domain/players/morale.js";
 import { CLUB_EVENT_TEXT, clubEventKey, clubEventParams, isArrival } from "./clubEventText.js";
 
 const WINDOW_LABEL = {
@@ -199,7 +199,7 @@ function releaseHTML(team, market) {
     .map((id) => state.players[id])
     .map((p) => `<tr><td>${playerLine(p)}</td><td>${t(roleOf(p.id))}</td><td>${positionSelect("data-position-for", p.id, assignedPosition(p))}</td>
       <td class="num">${p.contract.salary}</td><td class="num">${p.contract.seasonsLeft}</td>
-      <td><span class="actions">${button("list", p.id, t(isListed(p) ? "Remove from transfer list" : "Transfer-list"))}
+      <td><span class="actions">${!isListed(p) && inContractTalks(market, p.id) ? `<button class="btn btn--secondary" disabled title="${esc(t("You are negotiating his contract"))}">${t("Transfer-list")}</button>` : button("list", p.id, t(isListed(p) ? "Remove from transfer list" : "Transfer-list"))}
       ${squad.reserve.includes(p.id) && p.contract.seasonsLeft > 0 ? loanCell(p, market) : ""}
       ${button("release", p.id, t("Release ({cost})", { cost: costText(cost(p)) }), "btn--danger")}</span></td></tr>`)
     .join("");

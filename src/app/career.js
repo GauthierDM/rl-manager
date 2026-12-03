@@ -32,13 +32,14 @@ import { resolveSlots, resolveWorldsQuota } from "../domain/competition/season/s
 import {
   academyCost, academyOffseason, foundAcademy, bidForYoung, releaseFromAcademy, promoteFromAcademy, hireAcademyCoach, releaseAcademyCoach,
   callUpFromAcademy, sendBackToAcademy, endAcademyCallUps, finishAcademySeason, setAcademyRole, resetAcademyRoles,
+  moveAcademy, sellGraduate, loanGraduate, resolveGraduates, signYoungPro,
 } from "../domain/academy/academy.js";
 import { asFreeProspect, freeAcademyCoach } from "../domain/academy/academyShared.js";
 import { detectFeats, expireBonuses, payBonus, declineBonus } from "../domain/economy/bonuses.js";
 import { rosterTarget } from "../domain/clubs/lineup.js";
 import { outbidsFromReactions, recordOutbid } from "../domain/market/outbids.js";
 import { advanceAdaptation } from "../domain/players/adaptation.js";
-import { recordDeal, dealFor } from "../domain/market/deals.js";
+import { recordDeal, dealFor, recordTalksFailure } from "../domain/market/deals.js";
 import { ADAPTATION } from "../domain/players/languages.js";
 
 // Coût annuel des salaires d'une équipe, coach et réserve compris (0 pour une équipe sans organisation).
@@ -131,6 +132,8 @@ export function finishUserWindow() {
   const career = state.career;
   const market = career?.market;
   if (!market || market.phase === 3 || marketIsBlocking(career)) return false;
+  // Jeunes à 75 d'OVR encore à l'académie : vendus au club le plus intéressé, sinon promus (Gauthier 03/12/2026).
+  market.academyExits = resolveGraduates();
   const world = liveWorld();
   const reactions = runAiReactions(world, career.budgets, {
     window: market.window,
@@ -168,7 +171,7 @@ const squadAction = (action) => {
 // Liste des transferts (sim/morale.js), à tout moment. Pendant la fenêtre, les IA regardent aussitôt le joueur listé.
 export const toggleListed = (playerId) =>
   squadAction((w, market) => {
-    const res = toggleTransferList(w, state.career.userTeamId, playerId);
+    const res = toggleTransferList(w, state.career.userTeamId, playerId, market);
     if (!res && market && w.players[playerId]?.transferListed) scoutListedPlayer(w, market, playerId, budgets());
     return res;
   });
@@ -302,12 +305,25 @@ export const acceptCounterOffer = (bidId) => guarded((w, m) => {
   const res = acceptCounter(w, m, bidId, budgets());
   return "error" in res ? res : { error: "Deal agreed with the club. Now offer a contract." };
 });
+// Négociation ratée : pop-up avec la raison (ui/market/talksFailedModal.js, Gauthier 03/12/2026).
+function noteTalksFailure(p, kind, res, terms) {
+  if (!p) return;
+  recordTalksFailure(state.career, {
+    kind, playerId: p.id, name: p.name, nationality: p.nationality, region: p.region, isCoach: p.role === "coach",
+    status: "error" in res ? "error" : res.status, offer: Math.max(0, Math.round(Number(terms?.salary) || 0)),
+    demand: "error" in res ? 0 : res.demand, message: "error" in res ? res.error : "", season: state.career.season,
+  });
+}
+const personIn = (w, id) => w.players[id] ?? w.prospects.find((p) => p.id === id) ?? w.coachPool.find((c) => c.id === id) ?? null;
+
 // Contrat proposé au joueur ou au coach (durée, salaire, poste) après l'accord avec le club.
 export const proposeContract = (bidId, terms) =>
   guarded((w, m) => {
     const bid = m.bids?.find((b) => b.id === bidId);
     const seller = bid?.fromTeamId ? w.teams.find((x) => x.id === bid.fromTeamId) : null;
+    const person = bid ? personIn(w, bid.playerId) : null;
     const res = offerContract(w, m, bidId, terms, budgets());
+    if ("error" in res || res.status !== "signed") noteTalksFailure(person, "transfer", res, terms);
     if ("error" in res) return res;
     if (res.status === "signed") {
       // Pop-up « Accord trouvé » (ui/dealModal.js) : indemnité payée au club vendeur, contrat signé par le joueur.
@@ -335,7 +351,9 @@ export const hireStaffCoach = (coachId) => guarded((w, m) => hireCoach(w, m, coa
 // Fin de contrat de ses propres joueurs : prolonger (durée, salaire, poste) ou laisser partir.
 export const renewContract = (playerId, terms) =>
   guarded((w, m) => {
+    const person = w.players[playerId] ?? null;
     const res = offerRenewal(w, m, playerId, terms);
+    if ("error" in res || res.status !== "signed") noteTalksFailure(person, "renewal", res, terms);
     if ("error" in res) return res;
     if (res.status === "signed") {
       recordSignedDeal(w, m, playerId, "renewal", { fromName: null, fee: 0 });
@@ -383,6 +401,16 @@ export function promoteAcademyPlayer(id) {
     if (!res.error && state.career.market && team.playerIds.length >= rosterTarget(team)) state.career.market.candidates = [];
     return res;
   });
+}
+// Jeune pro d'un autre club envoyé dans l'académie (une tentative par fenêtre, il peut refuser).
+export const signYoungProAction = (id) => (windowIsOpen() ? clubAction(() => signYoungPro(id)) : "The transfer window is closed.");
+// Déménager l'académie (une fois par saison, pendant une fenêtre) : région d'arrivée.
+export const moveAcademyAction = (region) => (windowIsOpen() ? clubAction(() => moveAcademy(region)) : "The transfer window is closed.");
+// Jeune à 75 d'OVR : value = "id|sell|club" (vente) ou "id|loan|club" (prêt), pendant une fenêtre.
+export function academyExitAction(value) {
+  if (!windowIsOpen()) return "The transfer window is closed.";
+  const [id, kind, teamId] = value.split("|");
+  return clubAction(() => (kind === "loan" ? loanGraduate(id, teamId) : kind === "sell" ? sellGraduate(id, teamId) : { error: "Unknown action." }));
 }
 export const payPerformanceBonus = (id) => clubAction(() => payBonus(id));
 export const declinePerformanceBonus = (id) => clubAction(() => declineBonus(id));

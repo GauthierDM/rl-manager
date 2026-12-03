@@ -70,3 +70,11 @@
 @media (prefers-reduced-motion: reduce) {
   .dl-card, .dl-stamp span, .dl-rule, .dl-name, .dl-figures, .dl-clubs, .dl-arrow, .dl-term, .dl-term.is-gold dd, .deal-dialog::backdrop { animation: none; }
 }
+
+/* Pop-up « Pas d'accord » (ui/market/talksFailedModal.js, 03/12/2026) : même carte, ton rouge, sans tampon ni or animé. */
+.talks-dialog { --tone: var(--color-error); --tone-wash: var(--color-error-wash); }
+.talks-dialog::backdrop { background: radial-gradient(ellipse at 50% 30%, rgb(40 10 12 / 0.65), rgb(5 9 18 / 0.92) 70%); }
+.talks-card { animation: dl-in 400ms var(--ease-out) both; }
+.talks-title { margin: var(--space-xs) 0 var(--space-sm); color: var(--tone); font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-xl); text-transform: uppercase; letter-spacing: var(--tracking-display); }
+.talks-card .dl-name, .talks-card .dl-terms, .talks-card .dl-term { animation: none; }
+.talks-card .dl-term.is-gold dd { animation: none; color: var(--tone); }

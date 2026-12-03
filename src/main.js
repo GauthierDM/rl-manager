@@ -40,6 +40,7 @@ import { showClubEvents } from "./ui/club/clubEventModal.js";
 import { showRetirements } from "./ui/players/retirementModal.js";
 import { showOutbids } from "./ui/market/outbidModal.js";
 import { showDeals } from "./ui/market/dealModal.js";
+import { showTalksFailures } from "./ui/market/talksFailedModal.js";
 
 // Sélecteur d'équipe de l'écran "New career", remonté à chaque affichage (les équipes changent après un reset).
 let teamPicker = null;
@@ -77,6 +78,7 @@ function render() {
   showRetirements(); // adieux des joueurs et du coach du club partis à la retraite, une fois (après les événements)
   showOutbids(); // « Surenchéri ! » : une équipe IA a pris un joueur ou un jeune que vous vouliez (sim/outbids.js)
   showDeals(); // « Accord trouvé ! » : un contrat négocié par l'utilisateur vient d'être signé (sim/deals.js)
+  showTalksFailures(); // « Pas d'accord » : une offre de contrat de l'utilisateur n'a pas abouti, avec la raison (sim/deals.js)
   showTransferBoard(); // pop-up « Qui va où ? », une fois par fenêtre, si l'onglet Transfer window est affiché
   // Onglet Transfer window : panneau du marché si la fenêtre est ouverte, sinon message "fermée".
   const marketOpen = $("market").style.display !== "none" && $("market").innerHTML !== "";
@@ -312,6 +314,9 @@ const CLUB_ACTIONS = {
   sendBack: clubProjects.sendBackAcademyPlayer,
   academyRole: clubProjects.setAcademyRoleAction,
   resetAcademyRoles: clubProjects.resetAcademyRolesAction,
+  moveAcademy: clubProjects.moveAcademyAction, // région d'arrivée
+  youngPro: clubProjects.signYoungProAction, // jeune pro d'un autre club vers l'académie
+  academyExit: clubProjects.academyExitAction, // "id|sell|club" ou "id|loan|club" (jeune à 75 d'OVR)
   payBonus: clubProjects.payPerformanceBonus,
   declineBonus: clubProjects.declinePerformanceBonus,
 };

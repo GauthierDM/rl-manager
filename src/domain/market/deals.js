@@ -57,3 +57,34 @@ export const pendingDeals = (/** @type {{ deals?: Deal[] } | null | undefined} *
 export function clearDeals(/** @type {{ deals?: Deal[] }} */ career) {
   career.deals = [];
 }
+
+// ---------- Négociations ratées (Gauthier 03/12/2026 : « afficher la raison dans une pop-up ») ----------
+// Une offre de contrat de l'utilisateur (mercato pro ou prolongation) qui n'aboutit pas : la raison attend dans
+// career.talksFailures jusqu'à son affichage par ui/market/talksFailedModal.js.
+
+/**
+ * @typedef {"countered" | "tooLow" | "walkedAway" | "refusesBench" | "error"} TalksStatus
+ * @typedef {{
+ *   id: string, kind: "transfer" | "renewal", playerId: string, name: string, nationality?: string, region?: string,
+ *   isCoach: boolean, status: TalksStatus, offer: number, demand: number, message: string, season: number
+ * }} TalksFailure message : texte du domaine (refus du conseil en dette, marge salariale…) quand status = "error"
+ */
+
+/**
+ * Ajoute une négociation ratée à la file d'affichage (la dernière par joueur seulement).
+ * @param {{ talksFailures?: TalksFailure[] }} career
+ * @param {Omit<TalksFailure, "id">} failure
+ */
+export function recordTalksFailure(career, failure) {
+  const list = (career.talksFailures ??= []).filter((f) => f.playerId !== failure.playerId);
+  list.push({ ...failure, id: `talks-${failure.season}-${failure.playerId}-${Date.now()}` });
+  career.talksFailures = list.slice(-MAX_PENDING);
+}
+
+/** Négociations ratées pas encore montrées. */
+export const pendingTalksFailures = (/** @type {{ talksFailures?: TalksFailure[] } | null | undefined} */ career) => career?.talksFailures ?? [];
+
+/** Vide la file une fois la pop-up ouverte. */
+export function clearTalksFailures(/** @type {{ talksFailures?: TalksFailure[] }} */ career) {
+  career.talksFailures = [];
+}
