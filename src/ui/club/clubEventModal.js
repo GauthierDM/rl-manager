@@ -23,6 +23,7 @@ const isMemorial = (/** @type {{ kind: string }} */ e) => e.kind === "deathPlaye
 const LOOK = {
   sponsor: { tone: "good", icon: "coin", title: "Sponsor secured!" },
   megaSponsor: { tone: "good", icon: "bolt", title: "Mega deal!" },
+  investor: { tone: "good", icon: "coin", title: "Big investor!" },
   leagueSlot: { tone: "bad", icon: "drain", title: "Money goes elsewhere" },
   otherGameTransfer: { tone: "bad", icon: "drain", title: "Budget raided" },
   bootcampCancelled: { tone: "bad", icon: "tent", title: "Bootcamp cancelled" },

@@ -17,7 +17,8 @@ import { raisePotential } from "../players/progression.js";
 /**
  * @typedef {{
  *   season: number, played: string[], points: Record<string, number>, splitPoints: Record<string, Record<string, number>>,
- *   events: { id: string, kind: CircuitKind, title: string, ranking: string[], names: Record<string, string>, boosted: string[] }[]
+ *   events: { id: string, kind: CircuitKind, title: string, ranking: string[], names: Record<string, string>, boosted: string[],
+ *     prize?: { teamId: string, amount: number } | null }[]
  * }} Circuit
  */
 
@@ -97,7 +98,9 @@ export function playCircuitStep(circuit, step, squads, rng = Math.random) {
       (p.academyLog ??= []).push({ season: circuit.season, event: step.id, title: step.title, place: place + 1, of: ranking.length, potential: boost ? 1 : 0 });
     }
   });
-  const event = { id: step.id, kind, title: step.title, ranking, names: Object.fromEntries(field.map((s) => [s.id, s.name])), boosted };
+  // Worlds académiques : petite prime pour le club vainqueur (versée par academy.js, qui tient les budgets).
+  const prize = kind === "worlds" && ranking[0] ? { teamId: ranking[0], amount: ACADEMY.circuit.worldsPrize } : null;
+  const event = { id: step.id, kind, title: step.title, ranking, names: Object.fromEntries(field.map((s) => [s.id, s.name])), boosted, prize };
   circuit.events.push(event);
   return event;
 }

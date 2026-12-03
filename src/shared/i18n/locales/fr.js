@@ -253,6 +253,7 @@ export const FR = {
   "Intl. results": "Résultats intern.",
   "Top-4 level": "Niveau top 4",
   "Investment": "Investissement",
+  "A big investor puts money into {team}: +${cash}K for the Rocket League budget.": "Un gros investisseur mise sur {team} : +{cash} K$ pour le budget Rocket League.",
   "{team} signs a new sponsorship deal (+{pct} % revenue).": "{team} signe un nouveau contrat de sponsoring (+{pct} % de revenus).",
   "A huge sponsor signs with {team}: it keeps its best player, hires a coach and buys two much stronger players.": "Un très gros sponsor arrive chez {team} : l'org garde son meilleur joueur, engage un coach et recrute deux joueurs bien plus forts.",
   "A huge sponsor signs with {team}: your revenue is multiplied by 4 and you get a big transfer budget.": "Un très gros sponsor arrive chez {team} : vos revenus sont multipliés par 4 et vous avez un gros budget de transferts.",
@@ -598,6 +599,7 @@ export const FR = {
   // Fenêtre des événements de club de l'intersaison (ui/clubEventModal.js).
   "Sponsor secured!": "Sponsor décroché !",
   "Mega deal!": "Contrat XXL !",
+  "Big investor!": "Gros investisseur !",
   "Money goes elsewhere": "L'argent file ailleurs",
   "Budget raided": "Budget siphonné",
   "Bootcamp cancelled": "Bootcamp annulé",

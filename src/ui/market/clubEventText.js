@@ -7,6 +7,7 @@ export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
   sponsor: "{team} signs a new sponsorship deal (+{pct} % revenue).",
   megaSponsor: "A huge sponsor signs with {team}: it keeps its best player, hires a coach and buys two much stronger players.",
   megaSponsorUser: "A huge sponsor signs with {team}: your revenue is multiplied by 4 and you get a big transfer budget.",
+  investor: "A big investor puts money into {team}: +${cash}K for the Rocket League budget.",
   leagueSlot: "{team} buys a {league} slot in {game}: the Rocket League budget loses ${loss}K and revenue drops for {seasons} seasons.",
   otherGameTransfer: "{team} pays a big transfer in {game}: the Rocket League budget loses ${loss}K.",
   bootcampCancelled: "{team} cancels its bootcamp to save money: the team will play a bit worse next season.",

@@ -4,6 +4,8 @@
 // retards de salaires, banqueroute ou pause d'un an de la structure, décès du dirigeant (l'org se retire, section 7).
 // Les effets sur le roster (reconstruction, banqueroute, pause) ne touchent jamais l'équipe de l'utilisateur
 // (mêmes chances que les orgs IA, mais seulement les effets d'argent et de moral).
+// Un club dans le rouge (budget < 0, sim/debt.js) ne tire plus que les bonnes nouvelles (GOOD_NEWS) ; seule une org IA
+// très endettée peut encore faire banqueroute. « salaryDelays » n'est plus tiré (gardé pour les anciennes sauvegardes).
 import { CLUB_EVENTS, OTHER_GAMES, PRIVATE_LEAGUES, CONTENDER_REVENUE, DEFAULT_ORG_REVENUE, YOUTH_PROJECT_ROSTER, NEW_ORGS, WITHDRAWAL, NEW_ORG_TARGET } from "../rules/economy.js";
 import { PRO_MIN_AGE } from "../rules/playerRules.js";
 import { ovrOf, structureRevenue, salaryFor, isOrg } from "../players/players.js";
@@ -11,12 +13,13 @@ import { clubOf, clubRevenue, existingClub, renameTeam } from "../clubs/clubs.js
 import { freeCoach } from "../clubs/coaches.js";
 import { fillRoster } from "../market/offseason.js";
 import { teamRating, lineupIds } from "../clubs/lineup.js";
+import { isInDebt } from "./debt.js";
 
 /** @typedef {import("../market/offseason.js").World} World */
 /** @typedef {import("../market/offseason.js").Team} Team */
 /** @typedef {import("../clubs/clubs.js").RecruitingStyle} RecruitingStyle */
 /**
- * @typedef {"sponsor" | "megaSponsor" | "leagueSlot" | "otherGameTransfer" | "bootcampCancelled" | "salaryDelays" | "bankruptcy" | "pause" | "withdrawal" | "comeback" | "comebackRoster"
+ * @typedef {"sponsor" | "megaSponsor" | "investor" | "leagueSlot" | "otherGameTransfer" | "bootcampCancelled" | "salaryDelays" | "bankruptcy" | "pause" | "withdrawal" | "comeback" | "comebackRoster"
  *   | "newOrgYouth" | "newOrgOpportunist" | "newOrgGiant" | "ceoDeath" | "ceoReturn" | "deathPlayer" | "deathCoach" | "deathActiveCoach"} ClubEventKind
  *   newOrg* : arrivée d'une nouvelle structure (rollNewOrgs) ; ceo* : décès du dirigeant, retour de l'org ; death* : décès (sim/mortality.js)
  * @typedef {{ season: number, name: string, cause: string, user: boolean }} WithdrawnOrg org retirée après le décès de son dirigeant
@@ -248,6 +251,9 @@ export function resumePausedClubs(world, budgets, season, userTeamId = null) {
   return events;
 }
 
+/** Événements financiers sans malus : les seuls qu'un club dans le rouge peut encore tirer. */
+export const GOOD_NEWS = new Set(/** @type {ClubEventKind[]} */ (["sponsor", "megaSponsor", "investor"]));
+
 /**
  * Événement d'une org (IA ou club de l'utilisateur, mêmes chances) : le tirage r tombe dans la chance de l'un d'eux (cumulées dans l'ordre), sinon rien.
  * @param {{ kind: ClubEventKind, chance: number }[]} options
@@ -307,49 +313,51 @@ export function rollClubEvents(world, budgets, { season, userTeamId }, rng = Mat
     const leagues = games.filter((g) => g in PRIVATE_LEAGUES);
     /** @param {ClubEventKind} kind @param {Record<string, string | number>} [params] */
     const log = (kind, params) => events.push({ teamId: team.id, kind, ...(params ? { params } : {}) });
-    const r = rng();
+    let r = rng();
+    const inDebt = isInDebt(budgets, team.id);
 
-    // Dans le rouge : retards de salaires, ou banqueroute (parfois une pause d'un an à la place).
-    if ((budgets[team.id] ?? 0) < E.debtBelow) {
+    // Org IA très endettée : banqueroute (parfois une pause d'un an à la place), qui remet sa dette à zéro.
+    // Jamais le club de l'utilisateur : en dette, il ne subit plus aucun malus (Gauthier, 02/12/2026).
+    if (!isUser && (budgets[team.id] ?? 0) < E.debtBelow) {
       if (r < E.bankruptcy.chance) {
-        if (!isUser && rng() < E.bankruptcy.pauseShare) {
+        budgets[team.id] = 0;
+        if (rng() < E.bankruptcy.pauseShare) {
           club.pausedSeason = next;
-          budgets[team.id] = 0;
           pauseStructure(world, team);
           log("pause", { org: club.withdrawal?.name ?? team.name, orgless: team.name });
           continue;
         }
-        budgets[team.id] = 0;
         club.revenueFactor = underdogFactor(team);
         club.tempRevenue = null;
         club.styleRestore = null;
         club.style = "youthProject";
-        if (!isUser) restartWithYouth(world, team, nextId, rng);
-        log("bankruptcy", { user: Number(isUser) });
-      } else if (r < E.bankruptcy.chance + E.salaryDelays.chance) {
-        club.morale = { malus: E.salaryDelays.moraleMalus, season: next };
-        log("salaryDelays");
+        restartWithYouth(world, team, nextId, rng);
+        log("bankruptcy", { user: 0 });
+        continue;
       }
-      continue;
+      // Pas de banqueroute : le tirage, ramené sur [0, 1[, sert aux bonnes nouvelles ci-dessous.
+      r = (r - E.bankruptcy.chance) / (1 - E.bankruptcy.chance);
     }
 
-    // Retrait d'un an au hasard (cahier des charges, section 4) : jamais l'org de l'utilisateur.
-    if (!isUser && rng() < WITHDRAWAL.chance) {
+    // Retrait d'un an au hasard (cahier des charges, section 4) : jamais l'org de l'utilisateur, ni une org dans le rouge.
+    if (!isUser && !inDebt && rng() < WITHDRAWAL.chance) {
       club.pausedSeason = next;
       pauseStructure(world, team);
       log("withdrawal", { org: club.withdrawal?.name ?? team.name, orgless: team.name });
       continue;
     }
 
-    // Sinon, au plus un événement, tiré dans l'ordre : très gros sponsor, sponsor, slot de ligue, transfert, bootcamp.
+    // Sinon, au plus un événement, tiré dans l'ordre : très gros sponsor, sponsor, investisseur, slot de ligue, transfert, bootcamp.
+    // Club dans le rouge (IA ou utilisateur) : seulement les bonnes nouvelles, sinon il ne s'en sort jamais.
     /** @type {{ kind: ClubEventKind, chance: number }[]} */
     const options = [
       ...(club.style === "underdog" || club.style === "youthProject" ? [{ kind: /** @type {ClubEventKind} */ ("megaSponsor"), chance: E.megaSponsor.chance }] : []),
       { kind: "sponsor", chance: E.sponsor.chance },
+      { kind: "investor", chance: E.investor.chance },
       ...(leagues.length ? [{ kind: /** @type {ClubEventKind} */ ("leagueSlot"), chance: E.leagueSlot.chance }] : []),
       ...(games.length ? [{ kind: /** @type {ClubEventKind} */ ("otherGameTransfer"), chance: E.otherGameTransfer.chance }] : []),
       { kind: "bootcampCancelled", chance: E.bootcampCancelled.chance },
-    ];
+    ].filter((o) => !inDebt || GOOD_NEWS.has(o.kind));
     const kind = pickEvent(options, r);
     if (kind === "megaSponsor") {
       club.revenueFactor *= E.megaSponsor.revenueFactor;
@@ -363,6 +371,9 @@ export function rollClubEvents(world, budgets, { season, userTeamId }, rng = Mat
       if (club.style === "underdog" && clubRevenue(team, next) >= CONTENDER_REVENUE) club.style = "contender";
       if (!isUser) club.rebuild = "sponsor";
       log("sponsor", { pct: Math.round((E.sponsor.revenueBoost - 1) * 100) });
+    } else if (kind === "investor") {
+      budgets[team.id] += E.investor.cash;
+      log("investor", { cash: E.investor.cash });
     } else if (kind === "leagueSlot") {
       const game = leagues[Math.floor(rng() * leagues.length)];
       const loss = loseShare(budgets, team.id, E.leagueSlot.budgetLoss);

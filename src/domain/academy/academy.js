@@ -391,6 +391,19 @@ function circuitSquads() {
   return squads.filter((s) => s.players.length);
 }
 
+/**
+ * Joue une étape du circuit et verse la prime des Worlds académiques au club vainqueur (utilisateur ou IA).
+ * @param {import("./academyCircuit.js").Circuit} circuit
+ * @param {{ id: string, kind: string, split: number, title: string }} step
+ * @param {import("../../shared/random.js").Rng} rng
+ */
+function playStep(circuit, step, rng) {
+  const event = playCircuitStep(circuit, step, circuitSquads(), rng);
+  const prize = event?.prize;
+  if (prize && state.career.budgets) state.career.budgets[prize.teamId] = (state.career.budgets[prize.teamId] ?? 0) + prize.amount;
+  return event;
+}
+
 /** Circuit de la saison en cours (créé au premier événement). */
 export function academyCircuit() {
   const career = state.career;
@@ -450,7 +463,7 @@ export function academyAfterStep(step, rng = Math.random) {
   // Pas d'appel pendant une fenêtre de transferts ni après les Worlds (l'intersaison soigne tout).
   if (step.kind !== "worlds" && step.kind !== "window") aiCallUps(state, aiAcademies());
   const circuit = academyCircuit();
-  playCircuitStep(circuit, step, circuitSquads(), rng);
+  playStep(circuit, step, rng);
   recordCircuitTitles(academyRecordsOf(state.career), circuit.season, circuit.events); // titres gardés hors de l'historique archivé
 }
 
@@ -461,7 +474,7 @@ export function academyAfterStep(step, rng = Math.random) {
 export function finishAcademySeason(rng = Math.random) {
   endAcademyCallUps({ all: true });
   const circuit = academyCircuit();
-  for (const step of SEASON_STEPS) playCircuitStep(circuit, step, circuitSquads(), rng);
+  for (const step of SEASON_STEPS) playStep(circuit, step, rng);
   recordCircuitTitles(academyRecordsOf(state.career), circuit.season, circuit.events);
   return circuit.events.map(({ id, kind, title, ranking, names }) => ({ id, kind, title, ranking: ranking.slice(0, 8), names }));
 }

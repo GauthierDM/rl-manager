@@ -349,7 +349,12 @@ export const PRIVATE_LEAGUES = {
  */
 export const CLUB_EVENTS = {
   /** Nouveau sponsor : revenus +25 % ; un petit poucet qui passe le seuil devient contender ; un renfort à la fenêtre suivante. */
-  sponsor: { chance: 0.06, revenueBoost: 1.25, cash: 150 },
+  sponsor: { chance: 0.07, revenueBoost: 1.25, cash: 150 },
+  /**
+   * Gros investisseur (02/12/2026, Gauthier : « j'ai que des malus ») : +300 K$ de trésorerie, sans changer les revenus.
+   * Avec le sponsor, les bonnes nouvelles (≈ 12 %) pèsent autant que les malus d'une org présente sur d'autres jeux (13 %).
+   */
+  investor: { chance: 0.05, cash: 300 },
   /**
    * Très gros sponsor (petit poucet ou projet jeune seulement, très rare) : revenus ×4, l'org garde son meilleur joueur,
    * prend un coach et deux joueurs bien plus forts à la fenêtre suivante.
@@ -362,12 +367,13 @@ export const CLUB_EVENTS = {
   /** Bootcamp annulé pour économiser : +50 K$, mais l'équipe joue un peu moins bien la saison suivante. */
   bootcampCancelled: { chance: 0.04, saving: 50, moraleMalus: 1 },
   /**
-   * Org dans le rouge (budget sous debtBelow) : retards de salaires (joueurs moins efficaces), ou banqueroute.
+   * Org IA très endettée (budget sous debtBelow) : banqueroute, qui remet sa dette à zéro.
    * Banqueroute : budget à 0, revenus de petit poucet, l'org repart avec 3 jeunes et un vétéran fort qui baisse son salaire.
    * Une fois sur 4, l'org préfère une pause d'un an : l'équipe joue la saison sans org, puis l'org revient.
+   * 02/12/2026 (Gauthier) : un club dans le rouge (budget < 0, IA ou utilisateur) ne subit plus aucun malus
+   * (retards de salaires supprimés, ni slot de ligue, ni transfert, ni bootcamp annulé) ; les sponsors restent possibles.
    */
   debtBelow: -150,
-  salaryDelays: { chance: 0.4, moraleMalus: 1.5 },
   bankruptcy: { chance: 0.3, veteranSalaryCut: 0.5, pauseShare: 0.25 },
   /**
    * Décès du dirigeant (cahier des charges, section 7), rare, pour toute org (celle de l'utilisateur comprise) :
@@ -460,6 +466,8 @@ export const ACADEMY = {
     noise: 6,
     emptySlotOvr: 30,
     minSquads: 2,
+    /** Petite prime ($K) versée au club dont l'académie gagne les Worlds académiques (utilisateur et IA, Gauthier 02/12/2026). */
+    worldsPrize: 100,
     potentialChance: {
       open: [0.15, 0.08, 0.04, 0.04],
       major: [0.35, 0.2, 0.1, 0.1],
