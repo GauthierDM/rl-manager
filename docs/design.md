@@ -272,16 +272,18 @@ Tirés à chaque intersaison (sim/clubEvents.js, `CLUB_EVENTS` dans data/economy
 
 | Événement | Chance / saison | Effet |
 |---|---|---|
-| Nouveau sponsor | 6 % | revenus +25 % ; un petit poucet qui passe 650 K$ devient contender ; un renfort à la fenêtre suivante |
+| Nouveau sponsor | 7 % (6 % avant le 02/12/2026) | revenus +25 % ; un petit poucet qui passe 650 K$ devient contender ; un renfort à la fenêtre suivante |
 | Très gros sponsor | 0,2 % (petit poucet ou projet jeune) | revenus ×4, +2 000 K$ ; l'org garde son meilleur joueur, prend un coach et deux joueurs bien plus forts ; devient contender |
+| Gros investisseur | 5 % (ajouté le 02/12/2026) | +300 K$ de trésorerie, revenus inchangés |
 | Slot de ligue fermée (LEC, LTA, VCT) | 4 % (orgs présentes sur LoL ou Valorant) | budget RL −60 %, revenus −20 % pendant 2 saisons, mentalité d'un cran en dessous pendant 2 saisons |
 | Gros transfert sur un autre jeu | 5 % (orgs présentes sur un autre jeu) | budget RL −30 % |
 | Bootcamp annulé | 4 % | +50 K$, −1 de note d'équipe la saison suivante |
-| Retards de salaires | 40 % si budget < −150 K$ | −1,5 de note d'équipe la saison suivante |
-| Banqueroute | 30 % si budget < −150 K$ | budget à 0, revenus de petit poucet, mentalité projet jeune ; l'org garde son meilleur vétéran (salaire −50 %) et signe trois jeunes à fort potentiel, sans coach |
+| ~~Retards de salaires~~ | supprimé le 02/12/2026 (plus de malus en dette) | — |
+| Banqueroute | 30 % si budget < −150 K$ (orgs IA seulement) | budget à 0, revenus de petit poucet, mentalité projet jeune ; l'org garde son meilleur vétéran (salaire −50 %) et signe trois jeunes à fort potentiel, sans coach |
 | Pause d'un an | 1 banqueroute sur 4 (IA) | l'org se retire une saison : l'équipe joue sans org (pas de salaires, cash prizes aux joueurs), puis l'org revient en petit poucet |
 | Décès du dirigeant (section 7) | 0,5 % pour toute org, celle de l'utilisateur comprise (tiré à part, `rollCeoDeaths`) | accident de voiture ou crise cardiaque : la nouvelle direction retire l'org de l'esport. L'équipe joue sans org (pas de salaires, cash prizes aux joueurs), budget à 0 (une dette reste), effets en cours annulés ; pour l'utilisateur, l'académie ferme (ses jeunes redeviennent prospects) et il continue en manager d'équipe sans org, sans événements annexes. **Rédemption** : si l'équipe gagne un Major ou les Worlds, l'org revient en petit poucet (budget d'une saison de revenus, salaires de nouveau payés) et nomme l'utilisateur CEO. Une équipe IA sans org peut aussi être reprise entre-temps par une nouvelle structure. Liste : `career.withdrawnOrgs` |
 
+- **Pas de malus en dette** (Gauthier, 02/12/2026) : un club dont le budget est sous 0, utilisateur ou IA, ne tire plus que les bonnes nouvelles (sponsor, très gros sponsor). Ni slot de ligue, ni transfert sur un autre jeu, ni bootcamp annulé, ni retards de salaires, ni retrait d'un an : sinon il ne remonte jamais. Seule une org IA sous −150 K$ peut encore faire banqueroute (ou une pause), ce qui remet sa dette à zéro ; le club de l'utilisateur, jamais. Sans banqueroute, le tirage sert aux sponsors (`GOOD_NEWS` dans sim/clubEvents.js).
 - Autres jeux des orgs (`OTHER_GAMES`) : LoL, Valorant, Counter-Strike, Rainbow Six, Overwatch, à vérifier.
 
 ### Mode dette (sim/debt.js, `DEBT` dans data/economy.js, Gauthier, 02/12/2026)
@@ -292,7 +294,7 @@ Un club dont le budget passe sous 0 est **en dette** ; sous −300 K$, en **dett
 - **Refus interdit** : le conseil oblige à vendre ; les offres ne peuvent pas être refusées tant que le budget est sous 0 (`DEBT.canRefuse`). Dès qu'une vente remet le budget au-dessus de 0, le refus redevient possible.
 - **Plus de re-signature sans argent** : en dette, seuls les joueurs de 21 ans ou moins peuvent être prolongés ; les autres (et le coach) doivent partir libres. Recruter un joueur ou un coach demandait déjà le budget (buyout + une saison de salaire).
 - **Jouer les jeunes** : les recrues proposées par la fenêtre et les promotions de l'académie restent possibles pour compléter le roster.
-- **Orgs IA en dette** : avant leur mercato (phase 1), elles vendent leur joueur le plus cher, au prix soldé, à l'org la plus riche (de la région d'abord) qui peut payer et tenir la saison, pour qui c'est au moins un renfort égal ; 2 ventes par fenêtre au plus, tant qu'elles restent dans le rouge (`runDebtSales`, raison « Fire sale » dans « Qui va où ? »). Elles ne peuvent déjà plus acheter (budget insuffisant). Retards de salaires et banqueroute (événements ci-dessus) restent tirés sous −150 K$.
+- **Orgs IA en dette** : avant leur mercato (phase 1), elles vendent leur joueur le plus cher, au prix soldé, à l'org la plus riche (de la région d'abord) qui peut payer et tenir la saison, pour qui c'est au moins un renfort égal ; 2 ventes par fenêtre au plus, tant qu'elles restent dans le rouge (`runDebtSales`, raison « Fire sale » dans « Qui va où ? »). Elles ne peuvent déjà plus acheter (budget insuffisant). Sous −150 K$, la banqueroute (événements ci-dessus) reste possible pour elles ; aucun autre malus d'événement en dette.
 - Interface : bandeau rouge en tête de la fenêtre de transferts, bouton Refuser remplacé par « En dette : refus impossible » (fenêtre et onglet Roster), rappel au-dessus des fins de contrat.
 
 ### Partage des cash prizes
