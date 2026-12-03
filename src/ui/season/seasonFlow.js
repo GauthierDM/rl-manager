@@ -206,7 +206,8 @@ function renderPreview(view) {
       </div>
       <div class="actions">${button("watch", t("Watch live"))}${button("result", t("Show result"), "btn--secondary")}${button("bracket", "Bracket", "btn--quiet")}${button("skipStep", t("Skip to end of event"), "btn--quiet")}</div>
     </section>
-    ${meanwhile.length ? `<section class="flow-results"><h3>${t("Meanwhile")}</h3>${resultsHTML(meanwhile)}</section>` : ""}`,
+    ${meanwhile.length ? `<section class="flow-results"><h3>${t("Meanwhile")}</h3>${resultsHTML(meanwhile)}</section>` : ""}
+    ${liveStandingsHTML(view, team.id)}`,
     bracketPanelHTML(view, playedLines(view), upcomingLines(view), team.id), pressure);
 }
 
@@ -362,6 +363,17 @@ function standingsHTML(uid) {
     : "";
   const worlds = raceTableHTML(t("Worlds ranking"), run.totals, run.worldsQuota?.[team.region] ?? 0, uid);
   return `<div class="flow-races">${major}${worlds}</div>`;
+}
+
+/**
+ * Classements de qualification pendant un Open ou un Major (Gauthier 03/12/2026 : « voir le classement pour la
+ * qualification Major et Worlds quand on joue l'Open ou le Major ») : avant les points de l'événement en cours.
+ */
+function liveStandingsHTML(view, uid) {
+  if (view.kind !== "open" && view.kind !== "major") return "";
+  return `<section class="flow-live-races"><h3>${t("Qualification standings")}</h3>
+    <p class="hint">${t("Before this event: its points are added when it ends. Highlighted: in the qualifying zone right now. Every region in the Qualification tab.")}</p>
+    ${standingsHTML(uid)}</section>`;
 }
 
 function raceTableHTML(title, points, slots, uid) {

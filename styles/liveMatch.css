@@ -231,3 +231,7 @@ th .live-swatch { height: 1em; margin-right: var(--space-2xs); vertical-align: -
 .sp--compact .sp-label { height: 16px; line-height: 16px; font-size: 10px; }
 .sp--compact .sp-row { font-size: 11px; gap: 6px; padding: 0 6px; }
 .sp--compact .sp-row .logo { width: 16px; height: 16px; font-size: 7px; }
+
+/* Classements de qualification pendant un Open ou un Major (ui/season/seasonFlow.js, 03/12/2026). */
+.flow-live-races { margin-top: var(--space-lg); }
+.flow-live-races > h3 { margin-bottom: var(--space-2xs); }
