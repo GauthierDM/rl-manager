@@ -146,8 +146,18 @@ th .live-swatch { height: 1em; margin-right: var(--space-2xs); vertical-align: -
 .flow-event-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); margin-bottom: var(--space-sm); max-width: 60rem; }
 .flow-event-head h3 { margin: 0; }
 
-/* Bracket en cours, à droite de l'écran avant chaque match */
-.flow-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(24rem, 34rem); gap: var(--space-lg); align-items: start; }
+/* Écran d'événement : roster à gauche, match au centre, live bracket à droite (seasonFlow.js layoutHTML).
+   Les deux boxes latérales restent collées en haut et défilent seules si elles dépassent. */
+.flow-layout { display: grid; grid-template-columns: minmax(19rem, 23rem) minmax(0, 1fr) minmax(24rem, 34rem); grid-template-areas: "roster main bracket"; gap: var(--space-lg); align-items: start; }
+.flow-layout > .flow-main { grid-area: main; }
+.flow-layout > .flow-roster { grid-area: roster; }
+.flow-layout > .flow-bracket { grid-area: bracket; }
+.flow-layout > .flow-roster, .flow-layout > .flow-bracket { position: sticky; top: var(--space-md); max-height: calc(100vh - 2 * var(--space-md)); overflow-y: auto; min-width: 0; }
+/* Écran moyen : le roster passe sous le match, dans sa propre box ; le bracket garde toute la hauteur à droite. */
+@media (max-width: 88rem) {
+  .flow-layout { grid-template-columns: minmax(0, 1fr) minmax(24rem, 34rem); grid-template-areas: "main bracket" "roster bracket"; }
+  .flow-layout > .flow-roster { position: static; max-height: none; }
+}
 .flow-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); min-width: 0; }
 .flow-bracket { position: sticky; top: var(--space-md); display: flex; flex-direction: column; gap: var(--space-2xs); max-height: calc(100vh - 2 * var(--space-md)); overflow-y: auto; background: var(--color-paper-2); border-top: var(--rule-bar) solid var(--color-accent); padding: var(--space-md); }
 .fb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-xs); }
@@ -165,13 +175,11 @@ th .live-swatch { height: 1em; margin-right: var(--space-2xs); vertical-align: -
 .flow-bracket .bd-standings li { break-inside: avoid; }
 .fb-groups .bd-group li b { padding-right: 0; }
 @media (max-width: 960px) {
-  .flow-layout { grid-template-columns: 1fr; }
-  .flow-bracket { position: static; max-height: none; }
+  .flow-layout { grid-template-columns: 1fr; grid-template-areas: "main" "roster" "bracket"; }
+  .flow-layout > .flow-roster, .flow-layout > .flow-bracket { position: static; max-height: none; overflow: visible; }
 }
 
-/* Colonne de droite : bracket puis roster de l'utilisateur ; c'est la colonne entière qui reste collée et défile. */
-.flow-aside { position: sticky; top: var(--space-md); display: flex; flex-direction: column; gap: var(--space-md); max-height: calc(100vh - 2 * var(--space-md)); overflow-y: auto; min-width: 0; }
-.flow-aside .flow-bracket { position: static; max-height: none; overflow: visible; }
+/* Box du roster de l'utilisateur */
 .flow-roster { display: flex; flex-direction: column; gap: var(--space-xs); background: var(--color-paper-2); border-top: var(--rule-bar) solid var(--color-accent); padding: var(--space-md); }
 .fr-rating { font-size: var(--text-sm); color: var(--color-muted); white-space: nowrap; }
 .fr-table { width: 100%; font-size: var(--text-sm); }
@@ -181,9 +189,6 @@ th .live-swatch { height: 1em; margin-right: var(--space-2xs); vertical-align: -
 .fr-table .fr-row--reserve td { color: var(--color-muted); }
 .fr-coach { margin: 0; font-size: var(--text-sm); display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) var(--space-sm); }
 .fr-morale { margin: 0; }
-@media (max-width: 960px) {
-  .flow-aside { position: static; max-height: none; overflow: visible; }
-}
 
 /* Fenêtre Bracket sans barre de défilement horizontale : plus large, et les colonnes se partagent la place
    au lieu d'avoir une largeur fixe (les noms trop longs sont coupés par une ellipse). */

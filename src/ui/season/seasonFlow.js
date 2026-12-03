@@ -196,7 +196,7 @@ function renderPreview(view) {
   const meanwhile = resultsSince(view, view.cursor);
   const pressure = PRESSURE[view.kind] ?? 0;
   $("f-title").textContent = tr(view.eventName ?? view.title);
-  $("f-content").innerHTML = `<div class="flow-layout"><div class="flow-main">${lastSeenHTML()}
+  $("f-content").innerHTML = layoutHTML(`${lastSeenHTML()}
     <section class="flow-card flow-match">
       <p class="flow-kicker">${t("Your next match")} · ${esc(tr(s.label))} · Best of ${s.bestOf}</p>
       <div class="flow-versus">
@@ -206,12 +206,16 @@ function renderPreview(view) {
       </div>
       <div class="actions">${button("watch", t("Watch live"))}${button("result", t("Show result"), "btn--secondary")}${button("bracket", "Bracket", "btn--quiet")}${button("skipStep", t("Skip to end of event"), "btn--quiet")}</div>
     </section>
-    ${meanwhile.length ? `<section class="flow-results"><h3>${t("Meanwhile")}</h3>${resultsHTML(meanwhile)}</section>` : ""}
-    </div>${asideHTML(bracketPanelHTML(view, playedLines(view), upcomingLines(view), team.id), pressure)}</div>`;
+    ${meanwhile.length ? `<section class="flow-results"><h3>${t("Meanwhile")}</h3>${resultsHTML(meanwhile)}</section>` : ""}`,
+    bracketPanelHTML(view, playedLines(view), upcomingLines(view), team.id), pressure);
 }
 
-/** Colonne de droite : le bracket, puis l'état du roster juste en dessous. */
-const asideHTML = (bracket, pressure) => `<div class="flow-aside">${bracket}${rosterPanelHTML(pressure)}</div>`;
+/**
+ * Écran d'événement en trois boxes : roster à gauche, match au centre, live bracket à droite.
+ * L'ordre du HTML (match, roster, bracket) est celui de la lecture sur petit écran ; la grille place les boxes (liveMatch.css).
+ */
+const layoutHTML = (main, bracket, pressure) =>
+  `<div class="flow-layout"><div class="flow-main">${main}</div>${rosterPanelHTML(pressure)}${bracket}</div>`;
 
 /**
  * État du roster pendant la saison : titulaires, remplaçants, coach, blessures et note moyenne de la saison en cours.
@@ -323,9 +327,8 @@ function renderEventEnd(view) {
     : `${button("playStep", t("Play {event}", { event: stepLabel(next) }), "btn--primary", blocking)}${button("simRest", t("Simulate rest of season"), "btn--quiet", blocking)}`;
   $("f-title").textContent = tr(view.eventName ?? view.title);
   // Panneau du bracket aussi en fin d'événement, y compris quand l'équipe n'y joue pas (ex. Worlds sans qualification).
-  const panel = view.kind === "window" ? "" : asideHTML(bracketPanelHTML(view, playedLines(view), [], uid), PRESSURE[view.kind] ?? 0);
   const main = `<div class="flow-next actions">${actions}</div>${body}${standingsHTML(uid)}`;
-  $("f-content").innerHTML = panel ? `<div class="flow-layout"><div class="flow-main">${main}</div>${panel}</div>` : main;
+  $("f-content").innerHTML = view.kind === "window" ? main : layoutHTML(main, bracketPanelHTML(view, playedLines(view), [], uid), PRESSURE[view.kind] ?? 0);
 }
 
 /** Classement final compact de l'événement ; le détail est dans la fenêtre « Full bracket ». */
