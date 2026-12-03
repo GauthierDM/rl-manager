@@ -123,7 +123,8 @@ function openWindow(window, worldsField = []) {
  * cherchent un vrai remplaçant, puis les objectifs de toutes les équipes sont revus (achats, ventes, finances).
  * La fenêtre se ferme (windowIsOpen faux) ; les réactions s'ajoutent à la pop-up « Qui va où ? ».
  * Sans effet si la fenêtre bloque encore (offre ou renouvellement sans réponse, roster incomplet) ou est déjà close.
- * Appelée par le bouton « Finish my transfer window », et au plus tard au match suivant (season/liveSeason.js).
+ * Appelée par le bouton « Finish my transfer window » ou la pop-up qui bloque le match suivant (ui/market/finishMarketDialog.js) ;
+ * en dernier recours au match suivant (app/liveSeason.js), ce qui ne concerne plus que la fenêtre des Worlds.
  * @returns {boolean} vrai si la phase 3 vient de se jouer
  */
 export function finishUserWindow() {
@@ -232,6 +233,16 @@ export function windowIsOpen() {
 
 // Vrai tant que l'utilisateur doit répondre à une offre ou compléter son roster.
 export const mustHandleMarket = () => marketIsBlocking(state.career);
+
+/**
+ * Vrai tant que l'utilisateur n'a pas validé la fin de son mercato (phase 2 encore ouverte).
+ * Le match suivant attend cette validation : les IA réagissent alors (phase 3) et l'utilisateur voit leurs mouvements
+ * avant de jouer. La fenêtre des Worlds n'a pas de bouton de fin : elle se clôt d'elle-même au match suivant.
+ */
+export function mustFinishMarket() {
+  const market = state.career?.market;
+  return Boolean(market) && market.phase === 2 && market.window !== "worlds" && windowIsOpen();
+}
 
 // Actions de l'utilisateur sur la fenêtre en cours. Les rosters sont resauvegardés ensuite.
 function onMarket(action) {

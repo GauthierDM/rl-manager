@@ -7,7 +7,7 @@
 //   log = tous les matchs de cet événement, dans l'ordre où ils se jouent
 import { state, teamById } from "./state.js";
 import { rateTeam } from "../domain/clubs/rating.js";
-import { applySeason, openMidSeasonWindow, openWorldsWindow, mustHandleMarket, progressDuringSeason, finishUserWindow } from "./career.js";
+import { applySeason, openMidSeasonWindow, openWorldsWindow, mustHandleMarket, mustFinishMarket, progressDuringSeason, finishUserWindow } from "./career.js";
 import { coachModifier } from "../domain/clubs/coachInfluence.js";
 import { lineupIds, teamRating, rememberStarters } from "../domain/clubs/lineup.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
@@ -63,7 +63,8 @@ export const nextSeries = (view = liveView()) => (view && !viewDone(view) ? view
  * les autres ne gardent que le score. Renvoie la nouvelle vue.
  */
 export function playNext() {
-  // Mercato en 3 phases : si l'utilisateur reprend la saison sans avoir clos sa fenêtre, les IA réagissent maintenant.
+  // Mercato en 3 phases : l'écran de saison exige d'abord la validation du mercato (mustFinishMarket) ;
+  // il ne reste ici que la fenêtre des Worlds, close d'elle-même au match suivant.
   finishUserWindow();
   const live = ensureSeason();
   const step = currentStep(live.run);
@@ -202,6 +203,12 @@ export function finishSeason() {
 
 /** Vrai si l'utilisateur doit encore répondre à des offres ou compléter son roster avant de reprendre la saison. */
 export const transferWindowBlocking = () => mustHandleMarket();
+
+/** Vrai si l'utilisateur doit valider la fin de son mercato avant le match suivant (les IA réagissent alors). */
+export const transferWindowUnfinished = () => mustFinishMarket();
+
+/** Valide la fin du mercato de l'utilisateur (phase 3 : réactions des IA). Vrai si la fenêtre vient d'être close. */
+export const finishTransferWindow = () => finishUserWindow();
 
 /** Impact du coach sur la note d'équipe pour un niveau de pression donné. */
 export const coachImpact = (team, pressure) => coachModifier(team, state.players, pressure, lineupIds(team, state.players));
