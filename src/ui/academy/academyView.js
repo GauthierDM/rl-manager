@@ -16,7 +16,10 @@ import {
   academyOf, aiAcademies, academyScouting, canFoundAcademy, academyCost, academyRegion, prospectList, rivalFor,
   academyFoundingCost, academyUpkeep, cheapestFoundingCost,
   academyCoachCandidates, callUpNeeds, calledUpPlayers, academyCircuit, academyRoles, userAcademyLineup,
+  graduateBuyers, graduateLoanHosts, academyMoveCost, moveRefusal, youngProTargets,
 } from "../../domain/academy/academy.js";
+import { isGraduate } from "../../domain/academy/academyShared.js";
+import { REGIONS } from "../../domain/rules/constants.js";
 import { ACADEMY_STARTERS } from "../../domain/academy/academyCircuit.js";
 import { coachingOf } from "../../domain/clubs/coachInfluence.js";
 import { coachSalary } from "../../domain/clubs/coaches.js";
@@ -30,12 +33,12 @@ import { findPerson } from "../players/playerSheet.js";
 /** @typedef {{ season: number, age: number, ovr: number, potential: number, salary: number }} AcademyJoin */
 /**
  * @typedef {{
- *   id: string, name: string, nationality?: string, season: number, kind: "promoted" | "released" | "aged",
+ *   id: string, name: string, nationality?: string, season: number, kind: "promoted" | "released" | "aged" | "sold" | "loaned",
  *   age: number, ovr: number, potential: number, join: AcademyJoin | null, log: CircuitLogEntry[]
  * }} Alumnus
  */
 
-const ALUMNUS_LABEL = { promoted: "Promoted to the roster", released: "Released", aged: "Left at 19" };
+const ALUMNUS_LABEL = { promoted: "Promoted to the roster", released: "Released", aged: "Left at 19", sold: "Sold", loaned: "Loaned out" };
 
 let notice = "";
 
@@ -115,6 +118,21 @@ function lineupHTML(/** @type {any} */ academy) {
   return `<p class="academy-lineup"><b>${t("Academy circuit lineup:")}</b> ${names.join(", ") || `<span class="dim">–</span>`} · ${mode}</p>`;
 }
 
+/**
+ * Jeune à 75 d'OVR (Gauthier 03/12/2026) : il doit quitter l'académie. Pendant la fenêtre : vente ou prêt au choix
+ * (menu + bouton Valider, data-club="academyExit"), en plus de Promouvoir ; sinon il part à la validation du mercato.
+ */
+function graduateHTML(/** @type {Player} */ p, /** @type {boolean} */ open) {
+  const why = `<br><span class="summary-why">${t("{ovr} OVR: too strong for the academy. Promote, loan or sell him before you finish your transfer window, or he is sold to the most interested club.", { ovr: ACADEMY.graduateOvr })}</span>`;
+  if (!open) return why;
+  const sales = graduateBuyers(p).slice(0, 6)
+    .map((b) => `<option value="sell|${esc(b.teamId)}">${esc(t("Sell to {team} ({region}) for {fee}", { team: b.name, region: b.region, fee: formatMoney(b.fee) }))}</option>`);
+  const loans = graduateLoanHosts(p).slice(0, 6)
+    .map((h) => `<option value="loan|${esc(h.teamId)}">${esc(t("Loan to {team} ({region})", { team: h.name, region: h.region }))}</option>`);
+  if (!sales.length && !loans.length) return `${why}<br><span class="dim">${t("No club wants him right now: promote him.")}</span>`;
+  return `${why}<br><select data-academy-exit="${esc(p.id)}" aria-label="${esc(t("Sale or loan of {name}", { name: p.name }))}" style="width:auto">${sales.join("")}${loans.join("")}</select> ${button("academyExit", p.id, t("Confirm"), "btn--primary")}`;
+}
+
 function squadHTML(/** @type {any} */ academy, /** @type {boolean} */ open) {
   if (!academy.players.length) return `<p class="hint">${t("No young player yet.")}</p>`;
   const needs = open ? [] : callUpNeeds();
@@ -125,7 +143,7 @@ function squadHTML(/** @type {any} */ academy, /** @type {boolean} */ open) {
     .map((/** @type {any} */ p) => {
       const tooYoung = p.age < PRO_MIN_AGE;
       const callUp = needs.length ? `${button("callUp", p.id, t("Replace the injured"), "btn--primary")} ` : "";
-      const tag = p.age === ACADEMY.maxAge ? `<br><span class="dim">${t("Last season in the academy")}</span>` : tooYoung ? `<br><span class="dim">${t("Waiting contract until {age}", { age: PRO_MIN_AGE })}</span>` : "";
+      const tag = isGraduate(p) ? graduateHTML(p, open) : p.age === ACADEMY.maxAge ? `<br><span class="dim">${t("Last season in the academy")}</span>` : tooYoung ? `<br><span class="dim">${t("Waiting contract until {age}", { age: PRO_MIN_AGE })}</span>` : "";
       const actions = `${callUp}${button("promote", p.id, t("Promote"), "btn--primary", !open || tooYoung)} ${button("releaseYoung", p.id, t("Release"))}${tag}`;
       const plays = starters.has(p.id);
       const role = `<span class="role${plays ? " role--starter" : ""}">${t(plays ? "Starter" : "On the bench")}</span><br>${circuitRoleSelect(p, roles, startersFull)}`;
@@ -161,11 +179,35 @@ const rivalCell = (/** @type {Player} */ p) => {
 /** Parcours d'un prospect : dans le ranked depuis ses 11 ans (les régens apparaissent à cet âge). */
 const rankedSince = (/** @type {Player} */ p) =>
   t("Ranked since {year}", { year: seasonYear(Math.max(1, state.career.season - (p.age - REGEN_NORMAL.age))) });
+// Tableaux de recrutement côte à côte (Gauthier 03/12/2026) : colonnes resserrées, détails sous le pseudo.
+const recruitHead = `<th>${t("Player")}</th><th class="num">${t("Age")}</th><th>${t("Pos.")}</th><th class="num">OVR</th><th class="num">${t("Pot.")}</th>`;
+const recruitCells = (/** @type {Player} */ p, /** @type {string} */ detail) =>
+  `<td><b>${playerNameHTML(p)}</b><br><small class="dim">${detail}</small></td><td class="num">${p.age}</td><td>${t(POSITIONS.short[positionOf(p)])}</td><td class="num">${ovr(p)}</td><td class="num">${p.potential}</td>`;
 const scoutTable = (/** @type {Player[]} */ list, /** @type {boolean} */ canBid) =>
   table(
-    `${baseHead}<th>${t("Journey")}</th><th>${t("Rival")}</th><th></th>`,
-    list.map((p) => `<tr>${baseCells(p)}<td class="dim">${rankedSince(p)}</td><td>${rivalCell(p)}</td><td>${bidButtons(p, canBid)}</td></tr>`).join(""),
+    `${recruitHead}<th>${t("Offer")}</th>`,
+    list.map((p) => `<tr>${recruitCells(p, `${rankedSince(p)} · ${rivalCell(p)}`)}<td class="academy-bids">${bidButtons(p, canBid)}</td></tr>`).join(""),
   );
+
+/** Une boîte de recrutement : titre, explication, tableau ou message vide. */
+const recruitBox = (/** @type {string} */ title, /** @type {string} */ hint, /** @type {string} */ body) =>
+  `<section class="academy-recruit-box"><h3>${title}</h3><p class="hint">${hint}</p>${body}</section>`;
+
+/** Jeunes pros d'autres clubs (remplaçants ou réserve) : indemnité, salaire d'académie, chance qu'il accepte. */
+function youngProsTable(/** @type {boolean} */ canBid) {
+  const list = youngProTargets();
+  if (!list.length) return `<p class="dim">${t("No young pro available right now.")}</p>`;
+  const rows = list
+    .map((x) => {
+      const action = x.refused
+        ? `<span class="dim">${t("Said no")}</span>`
+        : button("youngPro", x.p.id, t("Try ({fee})", { fee: formatMoney(x.fee) }), "btn--secondary", !canBid);
+      const detail = `${esc(x.teamName)} · ${esc(x.p.region)} · ${t("{cost} per season", { cost: formatMoney(x.salary) })}`;
+      return `<tr>${recruitCells(x.p, detail)}<td class="num">${Math.round(100 * x.chance)} %</td><td>${action}</td></tr>`;
+    })
+    .join("");
+  return table(`${recruitHead}<th class="num">${t("Chance")}</th><th></th>`, rows);
+}
 
 function prospectsHTML(/** @type {any} */ academy, /** @type {any} */ team, /** @type {boolean} */ open) {
   const room = academy.players.length < ACADEMY.maxPlayers;
@@ -175,10 +217,22 @@ function prospectsHTML(/** @type {any} */ academy, /** @type {any} */ team, /** 
   const region = academyRegion() ?? team.region;
   // Les essais (joueurs repérés hors prospects) sont tirés à chaque fenêtre : on ne les montre que pendant le mercato.
   const scouting = canBid ? academyScouting() : [];
-  return `<h3>${t("Prospects under {age} in ranked", { age: ACADEMY.prospects.underAge })} <span class="dim">· ${esc(region)}</span></h3>
-    <p class="hint">${t("Sign them on a small waiting contract. If an AI academy wants him too, the highest offer wins: you never see theirs.")}${why ? ` ${why}` : ""}</p>
-    ${prospects.length ? scoutTable(prospects, canBid) : `<p class="hint">${t("No prospect under {age} in this region right now.", { age: ACADEMY.prospects.underAge })}</p>`}
-    ${scouting.length ? `<h3>${region === team.region ? t("Young talents of your region") : t("Young talents of {region}", { region: esc(region) })}</h3>${scoutTable(scouting, canBid)}` : ""}`;
+  const ranked = recruitBox(
+    `${t("Prospects under {age} in ranked", { age: ACADEMY.prospects.underAge })} <span class="dim">· ${esc(region)}</span>`,
+    t("Sign them on a small waiting contract. If an AI academy wants him too, the highest offer wins: you never see theirs."),
+    prospects.length ? scoutTable(prospects, canBid) : `<p class="dim">${t("No prospect under {age} in this region right now.", { age: ACADEMY.prospects.underAge })}</p>`,
+  );
+  const talents = recruitBox(
+    region === team.region ? t("Young talents of your region") : t("Young talents of {region}", { region: esc(region) }),
+    t("Players from {min} years old spotted by your academy, renewed at each transfer window.", { min: PRO_MIN_AGE }),
+    scouting.length ? scoutTable(scouting, canBid) : `<p class="dim">${open ? t("No young talent right now.") : t("Offers open with the next transfer window.")}</p>`,
+  );
+  const pros = recruitBox(
+    t("Young pros"),
+    t("Substitutes and reserve players aged {min} to {max} of other clubs. Harder to bring in: you pay his club a fee, he keeps part of his salary and he may say no (one try per window).", { min: PRO_MIN_AGE, max: ACADEMY.maxAge }),
+    youngProsTable(canBid),
+  );
+  return `<h2 class="academy-section">${t("Players to recruit")}</h2>${why ? `<p class="hint">${why}</p>` : ""}<div class="academy-recruit">${ranked}${talents}${pros}</div>`;
 }
 
 /** Places du classement montrées dans la colonne (le reste dans l'onglet Circuit académique). */
@@ -217,9 +271,12 @@ function circuitHTML(/** @type {string} */ teamId) {
     ${more}`;
 }
 
-/** Contenu principal à gauche, circuit académique à droite (empilés sur petit écran). */
+/**
+ * Récap de l'année (circuit académique) dans une colonne à gauche, jeunes au centre, recrutement en dessous
+ * (Gauthier 03/12/2026 ; empilés sur petit écran).
+ */
 const withCircuit = (/** @type {string} */ main, /** @type {string} */ teamId) =>
-  `<div class="academy-grid"><div class="academy-main">${main}</div><aside class="academy-side" aria-label="${esc(t("Academy circuit"))}">${circuitHTML(teamId)}</aside></div>`;
+  `<div class="academy-grid"><aside class="academy-side" aria-label="${esc(t("Academy circuit"))}">${circuitHTML(teamId)}</aside><div class="academy-main">${main}</div></div>`;
 
 /** Où joue un ancien aujourd'hui : équipe pro, autre académie, retour en ranked, ou plus de trace (retraite). */
 function whereNow(/** @type {string} */ id) {
@@ -264,6 +321,17 @@ function foundingHTML(/** @type {any} */ team) {
   return `<p class="hint">${intro}</p><p>${status}</p>`;
 }
 
+/** Déménager l'académie (pendant une fenêtre) : région d'arrivée et prix, régions impossibles grisées. */
+function moveHTML(/** @type {any} */ team, /** @type {boolean} */ open) {
+  if (!open) return "";
+  const current = academyRegion() ?? team.region;
+  const options = REGIONS.filter((r) => r !== current).map((r) => {
+    const home = r === team.region ? ` · ${t("your region")}` : "";
+    return `<option value="${esc(r)}"${moveRefusal(r) ? " disabled" : ""}>${esc(`${r}${home} · ${formatMoney(academyMoveCost(r))}`)}</option>`;
+  }).join("");
+  return `<p class="academy-move">${t("Move the academy to another region (once per season, the young players follow):")} <select data-academy-move aria-label="${esc(t("New region of the academy"))}" style="width:auto">${options}</select> ${button("moveAcademy", "academy", t("Move"))}</p>`;
+}
+
 function academyHTML(/** @type {any} */ team) {
   const academy = academyOf();
   if (!academy) return withCircuit(foundingHTML(team), team.id);
@@ -277,13 +345,14 @@ function academyHTML(/** @type {any} */ team) {
   const rivals = Object.keys(aiAcademies()).length;
   return withCircuit(`<p class="academy-meta">${esc(academyRegion() ?? team.region)} · ${academy.players.length}/${ACADEMY.maxPlayers} · ${t("{cost} per season", { cost: formatMoney(academyCost()) })} · ${t("{n} AI academies", { n: rivals })} ${button("guide", "academy", t("Guide"), "btn--quiet")}</p>
     <p class="hint">${t("Young players train every off-season (+{bonus} OVR on top of their normal growth) and play the academy circuit. Promote one to your roster during a transfer window from {min} years old; at {age} a young player not promoted leaves the academy.", { bonus: ACADEMY.trainingBonus, min: PRO_MIN_AGE, age: ACADEMY.maxAge + 1 })}${promoteTip ? ` ${t("Promotion: {why}.", { why: promoteTip })}` : ""}</p>
+    ${moveHTML(team, open)}
     ${needs.length ? `<p class="summary-why">${t("A starter is injured: a young player of the academy, whatever his age, can replace him until he is back. The academy coach takes his place in the academy circuit.")}</p>` : ""}
     ${called ? `<ul class="hint">${called}</ul>` : ""}
     <h3>${t("Your young players")}</h3>
     ${squadHTML(academy, open)}
+    ${prospectsHTML(academy, team, open)}
     <h3>${t("Academy coach")}</h3>
     ${coachHTML(academy, open)}
-    ${prospectsHTML(academy, team, open)}
     ${alumniHTML(academy)}`, team.id);
 }
 
@@ -310,8 +379,20 @@ export function initAcademy(/** @type {(kind: string, id: string) => Promise<str
     const btn = /** @type {HTMLButtonElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("button[data-club]"));
     if (!btn || btn.disabled) return;
     if (btn.dataset.club === "guide") return openAcademyGuide(); // le tuto gère lui-même la fondation
+    // Vente / prêt d'un jeune à 75 et déménagement : la valeur vient du menu voisin.
+    let id = btn.dataset.id ?? "";
+    if (btn.dataset.club === "academyExit") {
+      const pick = /** @type {HTMLSelectElement | null} */ (btn.parentElement?.querySelector("select[data-academy-exit]") ?? null);
+      if (!pick?.value) return;
+      id = `${id}|${pick.value}`;
+    }
+    if (btn.dataset.club === "moveAcademy") {
+      const pick = /** @type {HTMLSelectElement | null} */ (root()?.querySelector("select[data-academy-move]") ?? null);
+      if (!pick?.value) return;
+      id = pick.value;
+    }
     btn.disabled = true;
-    notice = (await onAction(btn.dataset.club ?? "", btn.dataset.id ?? "")) ?? "";
+    notice = (await onAction(btn.dataset.club ?? "", id)) ?? "";
     renderAcademy();
   });
 }

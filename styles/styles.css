@@ -693,8 +693,21 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 .academy-journey { margin: 0.25rem 0 0.5rem; padding-left: 1.25rem; line-height: 1.6; }
 .sheet tr.is-user td { background: var(--color-accent-wash); }
 
-/* Onglet Académie : circuit académique dans une colonne à droite (01/12/2026), empilé sous 70rem. */
-.academy-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); gap: var(--space-lg); align-items: start; }
+/* Onglet Académie : récap de l'année (circuit académique) dans une colonne à gauche (03/12/2026, avant : à droite),
+   jeunes au centre, recrutement en dessous en 3 tableaux côte à côte ; empilé sous 60rem. */
+.academy-grid { display: grid; grid-template-columns: minmax(16rem, 21rem) minmax(0, 1fr); gap: var(--space-lg); align-items: start; }
+.academy-section { margin: var(--space-lg) 0 var(--space-xs); font-size: var(--text-lg); }
+.academy-recruit { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: var(--space-md); align-items: start; }
+.academy-recruit-box {
+  min-width: 0; padding: var(--space-sm) var(--space-md) var(--space-md);
+  border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); background: var(--color-paper);
+}
+.academy-recruit-box h3 { margin: var(--space-2xs) 0 var(--space-2xs); }
+.academy-recruit-box .hint { font-size: var(--text-sm); }
+.academy-recruit-box .sheet { font-size: var(--text-sm); }
+.academy-recruit-box .sheet td small { font-size: 0.85em; }
+.academy-bids { white-space: nowrap; }
+.academy-bids .btn { padding-inline: 0.45em; }
 .academy-main { min-width: 0; }
 .academy-side {
   position: sticky; top: var(--space-md); min-width: 0;
@@ -704,7 +717,7 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 .academy-side h3 { margin-top: 0; }
 .academy-side h4 { margin: var(--space-md) 0 var(--space-2xs); color: var(--color-muted); font-size: var(--text-sm); font-weight: 600; }
 .academy-side .sheet { font-size: var(--text-sm); }
-@media (max-width: 70rem) {
+@media (max-width: 60rem) {
   .academy-grid { grid-template-columns: minmax(0, 1fr); }
   .academy-side { position: static; }
 }
