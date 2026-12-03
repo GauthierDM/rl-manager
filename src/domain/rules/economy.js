@@ -417,6 +417,28 @@ export const ACADEMY = {
   rivalRichBid: 30,
   richTreasury: 3000,
   trainingBonus: 1,
+  /**
+   * Sortie de l'académie (Gauthier 03/12/2026) : un jeune de 13 ans et plus qui atteint graduateOvr d'OVR doit la quitter.
+   * L'utilisateur le promeut, le prête ou le vend pendant la fenêtre ; s'il est encore là quand il valide son mercato,
+   * il est vendu au meilleur acheteur (promu en réserve si personne n'en veut). Indemnité : transferFee × saleFactor.
+   * Les académies IA le promeuvent (réserve comprise), sinon il part libre. On ne peut plus signer un jeune à ce niveau.
+   */
+  graduateOvr: 75,
+  graduateSaleFactor: 1,
+  /**
+   * Déménagement de l'académie vers une autre région (Gauthier 03/12/2026) : costShare × prix de fondation de la région
+   * d'arrivée (prix de la saison, regionPricing), pendant une fenêtre de transferts, une fois par saison. Les jeunes suivent.
+   */
+  move: { costShare: 0.5 },
+  /**
+   * Jeunes pros à faire venir dans l'académie (Gauthier 03/12/2026 : « plus dur de les faire venir ») : joueurs de 13 à
+   * maxAge ans sous graduateOvr, remplaçants ou en réserve d'un autre club (jamais un titulaire), choices proposés
+   * (les plus gros potentiels). Indemnité au club = transferFee × feeFactor ; à l'académie, il garde salaryShare de son
+   * salaire pro (au moins le plus gros contrat d'attente). Il accepte avec la chance baseChance, moins potentialPenalty
+   * s'il a un potentiel d'au moins bigPotential, moins abroadPenalty si l'académie n'est pas dans sa région (au moins minChance).
+   * Une seule tentative par joueur et par fenêtre.
+   */
+  youngPros: { choices: 8, feeFactor: 1.2, salaryShare: 0.5, baseChance: 0.55, bigPotential: 88, potentialPenalty: 0.15, abroadPenalty: 0.15, minChance: 0.15 },
   /** Jeunes du ranked repérés quand la région n'a pas assez de prospects : âge, OVR sous le niveau régional, potentiel minimum (OVR + minGrowth). */
   trialists: { ages: [13, 17], ovrGap: [-22, -12], minGrowth: 6 },
   /** Coach d'académie : coachs libres proposés (les meilleurs), plus un coach généré bon marché (coaching tiré dans generated). */

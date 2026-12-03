@@ -15,7 +15,7 @@ import { rosterTarget, teamRating } from "../clubs/lineup.js";
 import { styleKeyOf } from "../market/recruiting.js";
 import {
   academyCostOf, trainAcademy, asFreeProspect, academyContract, hireAcademyCoachFrom, freeAcademyCoach,
-  academyCoachChoices, injuredStartersWithoutCover, callUp, markJoined,
+  academyCoachChoices, injuredStartersWithoutCover, callUp, markJoined, isGraduate, fitsAcademy, addAlumnus,
 } from "./academyShared.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
@@ -30,7 +30,7 @@ const YOUNGEST = Math.min(REGEN_NORMAL.age, REGEN_CRACK.ages[0]);
 
 /** Prospects qu'une académie peut signer : de sa région, entre l'âge de repérage et la dernière année d'académie. */
 export const signableProspects = (/** @type {Player[]} */ prospects, /** @type {string} */ region) =>
-  prospects.filter((p) => p.region === region && p.role !== "coach" && p.age >= YOUNGEST && p.age < ACADEMY.maxAge);
+  prospects.filter((p) => p.region === region && p.role !== "coach" && p.age >= YOUNGEST && p.age < ACADEMY.maxAge && fitsAcademy(p));
 
 /**
  * Académie IA rivale pour un prospect : la plus riche de sa région qui a encore de la place.
@@ -105,7 +105,7 @@ function promoteKid(/** @type {World} */ world, /** @type {Team} */ team, /** @t
   academy.players = academy.players.filter((p) => p !== kid);
   kid.teamId = team.id;
   kid.teamName = team.name;
-  kid.contract = newContract(rng, kid, team.id, true);
+  kid.contract = newContract(rng, kid, team.id, true, team.region); // formé en académie : prix du marché du club
   markFirstClub(kid, team.id, rng, PERSONALITY.academyLoyalChance, true); // formé au club : souvent fidèle
   world.players[kid.id] = kid;
   team.playerIds.push(kid.id);
@@ -128,6 +128,27 @@ export function promoteReady(/** @type {World} */ world, /** @type {Team} */ tea
     if (!slot) continue;
     promoteKid(world, team, academy, kid, slot.release, rng);
     ids.push(kid.id);
+  }
+  return ids;
+}
+
+/**
+ * Jeunes qui ont atteint ACADEMY.graduateOvr : ils quittent l'académie. Promus s'il y a une place (réserve comprise),
+ * sinon ils partent libres (les équipes IA peuvent les signer au mercato).
+ * @returns {string[]} ids des jeunes promus
+ */
+function graduate(/** @type {World} */ world, /** @type {Team} */ team, /** @type {Academy} */ academy, /** @type {number} */ season, /** @type {Rng} */ rng) {
+  const ids = [];
+  for (const kid of academy.players.filter(isGraduate).sort((a, b) => ovrOf(b) - ovrOf(a))) {
+    const slot = promotionSlot(world, team, kid, true);
+    if (slot) {
+      promoteKid(world, team, academy, kid, slot.release, rng);
+      ids.push(kid.id);
+      continue;
+    }
+    academy.players = academy.players.filter((p) => p !== kid);
+    addAlumnus(academy, kid, season, "released");
+    world.prospects.push(asFreeProspect(kid));
   }
   return ids;
 }
@@ -171,7 +192,7 @@ export function aiAcademiesOffseason(world, academies, budgets, { season, userTe
     world.prospects.push(...trainAcademy(academy, fallback, season, rng).map(asFreeProspect));
     staffAcademy(world, academy);
     const promoted = promoteReady(world, team, academy, rng, { max: ACADEMY.ai.promotionsPerSeason - lastChance.length });
-    report.promoted.push(...lastChance, ...promoted);
+    report.promoted.push(...lastChance, ...promoted, ...graduate(world, team, academy, season, rng));
   }
 
   for (const team of world.teams) {

@@ -88,6 +88,18 @@ export function salaryFor(/** @type {number} */ ovr, /** @type {string} */ regio
 }
 
 /**
+ * Salaire pro d'un joueur dans un club de `teamRegion` : barème de sa région. Un jeune formé en académie (p.academyJoin)
+ * demande en plus le prix du marché du club s'il est plus haut (Gauthier 03/12/2026 : un jeune de SSA promu en Europe
+ * ne touche plus 40 % du salaire d'un pro du même niveau, comme les recrues étrangères des IA, aiMarket.js salaryIn).
+ * @param {Player} p
+ * @param {string | null | undefined} teamRegion
+ */
+export function proSalaryFor(p, teamRegion) {
+  const own = salaryFor(ovrOf(p), p.region);
+  return /** @type {any} */ (p).academyJoin && teamRegion ? Math.max(own, salaryFor(ovrOf(p), teamRegion)) : own;
+}
+
+/**
  * Vraie organisation (sponsors, salaires) ou équipe de joueurs sans org ("org": false dans teams.json) :
  * ces équipes n'ont ni budget ni salaires, elles vivent des cash prizes.
  */
@@ -109,9 +121,10 @@ export function newContract(
   /** @type {import("../../shared/random.js").Rng} */ rng,
   /** @type {Player} */ p,
   /** @type {string | null} */ teamId,
-  paid = true
+  paid = true,
+  /** @type {string | null} */ teamRegion = null
 ) {
-  const salary = paid ? salaryFor(ovrOf(p), p.region) : 0;
+  const salary = paid ? proSalaryFor(p, teamRegion) : 0;
   return { teamId, salary, seasonsLeft: randInt(rng, CONTRACT_SEASONS[0], CONTRACT_SEASONS[1]) };
 }
 

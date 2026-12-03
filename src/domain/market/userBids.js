@@ -1,7 +1,7 @@
 // @ts-check
 // Offres de l'utilisateur : cibles, prix demandé, négociation, contrats, libérations, postes et coach.
 // Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
-import { ovrOf, regionLevel, isOrg, salaryFor } from "../players/players.js";
+import { ovrOf, regionLevel, isOrg, proSalaryFor } from "../players/players.js";
 import { PRO_MIN_AGE, CONTRACT_TALKS, RELEASE, POSITIONS, TRIO_PITCH } from "../rules/playerRules.js";
 import { USER_BIDS, COACH_HIRING } from "../rules/economy.js";
 import { lineupIds, teamRating, recordSigningFee } from "../clubs/lineup.js";
@@ -146,7 +146,7 @@ export function contractDemand(world, p, team, terms) {
   const current = teamOfPlayer(world, p);
   const weaker = current && teamRating(current, world.players) - teamRating(team, world.players) >= T.weakerTeamGap;
   if (isCoach(p)) return Math.round(coachSalary(coachingOf(p)) * (weaker ? T.weakerTeamFactor : 1));
-  let demand = salaryFor(ovrOf(p), p.region);
+  let demand = proSalaryFor(p, team.region); // jeune formé en académie : prix du marché du club (players.js)
   if (terms.position && terms.position !== positionOf(p)) demand *= T.wrongPositionFactor;
   if (terms.bench) demand *= T.benchFactor;
   if (weaker) demand *= T.weakerTeamFactor;

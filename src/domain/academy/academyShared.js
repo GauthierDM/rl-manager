@@ -4,7 +4,7 @@
 import { ACADEMY } from "../rules/economy.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
 import { progressPlayer, raiseOvr } from "../players/progression.js";
-import { COACH_GROWTH, ROSTER } from "../rules/playerRules.js";
+import { COACH_GROWTH, ROSTER, PRO_MIN_AGE } from "../rules/playerRules.js";
 import { ovrOf } from "../players/players.js";
 import { isInjured } from "../players/injuries.js";
 import { teamRating } from "../clubs/lineup.js";
@@ -15,12 +15,15 @@ import { coachSalary } from "../clubs/coaches.js";
  * @typedef {{
  *   founded: number, region?: string, players: Player[], coach?: Player | null,
  *   left?: { name: string, season: number }[], trialists?: { key: string, players: Player[] },
- *   roles?: Record<string, import("./academyCircuit.js").AcademyRole>
+ *   roles?: Record<string, import("./academyCircuit.js").AcademyRole>, movedSeason?: number,
+ *   youngProTries?: { key: string, ids: string[] }
  * }} Academy
  *   region : région où l'académie recrute (absente dans les sauvegardes d'avant : région de l'équipe).
  *   coach : coach de l'académie (2e coach de la structure), hors de state.players.
  *   trialists : jeunes du ranked repérés pour la fenêtre en cours (key = saison-fenêtre).
  *   roles : titulaires / banc du circuit académique choisis par l'utilisateur (absent ou vide = automatique).
+ *   movedSeason : saison du dernier déménagement de l'académie (un par saison).
+ *   youngProTries : jeunes pros déjà sollicités pendant la fenêtre en cours (key = saison-fenêtre).
  */
 
 /**
@@ -69,12 +72,18 @@ export function markJoined(/** @type {Player} */ p, /** @type {number} */ season
   p.academyLog = [];
 }
 
-/** Garde la trace d'un jeune qui quitte l'académie (les 30 derniers). kind : promoted, released, aged, called. */
+/** Garde la trace d'un jeune qui quitte l'académie (les 30 derniers). kind : promoted, released, aged, sold, loaned. */
 export function addAlumnus(/** @type {Academy} */ academy, /** @type {Player} */ p, /** @type {number} */ season, /** @type {string} */ kind) {
   const alumni = (academy.alumni ??= []);
   alumni.unshift({ id: p.id, name: p.name, nationality: p.nationality, season, kind, age: p.age, ovr: Math.round(ovrOf(p)), potential: p.potential, join: p.academyJoin ?? null, log: p.academyLog ?? [] });
   alumni.length = Math.min(alumni.length, 30);
 }
+
+/** Trop fort pour l'académie (ACADEMY.graduateOvr, 13 ans minimum) : il doit la quitter (promu, prêté ou vendu). */
+export const isGraduate = (/** @type {Player} */ p) => p.age >= PRO_MIN_AGE && ovrOf(p) >= ACADEMY.graduateOvr;
+
+/** Encore assez faible pour entrer à l'académie (sous ACADEMY.graduateOvr). */
+export const fitsAcademy = (/** @type {Player} */ p) => ovrOf(p) < ACADEMY.graduateOvr;
 
 /** Joueur rendu libre (prospect sans contrat). */
 export const asFreeProspect = (/** @type {Player} */ p) => ({ ...p, teamId: null, teamName: "", contract: { teamId: null, salary: 0, seasonsLeft: 0 } });

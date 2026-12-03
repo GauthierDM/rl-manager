@@ -6,7 +6,7 @@
 // montent dans le roster pendant une fenêtre de transferts (13 ans minimum), ou remplacent un titulaire blessé
 // le temps de sa blessure (promotion d'urgence, quel que soit leur âge).
 import { state } from "../../app/state.js";
-import { ACADEMY } from "../rules/economy.js";
+import { ACADEMY, LOANS } from "../rules/economy.js";
 import { REGIONS } from "../rules/constants.js";
 import { PRO_MIN_AGE, PERSONALITY } from "../rules/playerRules.js";
 import { markFirstClub } from "../players/personality.js";
@@ -14,12 +14,15 @@ import { ovrOf, newContract, isOrg, regionLevel, statsForOvr } from "../players/
 import { randInt } from "../../shared/random.js";
 import { createReplacement, drawNormalPotential } from "../players/regens.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
-import { rosterTarget, teamRating } from "../clubs/lineup.js";
+import { rosterTarget, teamRating, lineupIds } from "../clubs/lineup.js";
 import { SEASON_STEPS } from "../competition/season/seasonRunner.js";
 import {
   academyCostOf, trainAcademy, asFreeProspect, academyContract, rivalMaxBid, academyCoachChoices,
   hireAcademyCoachFrom, freeAcademyCoach, injuredStartersWithoutCover, callUp, sendBack, endCallUps, markJoined, addAlumnus,
+  isGraduate, fitsAcademy,
 } from "./academyShared.js";
+import { transferFee } from "../market/marketShared.js";
+import { loanRefusal, startLoan } from "../market/loans.js";
 import { aiAcademiesOffseason, aiCallUps, rivalAcademyFor, aiSignProspect, signableProspects } from "./aiAcademies.js";
 import { newCircuit, playCircuitStep, academyLineup, ACADEMY_STARTERS } from "./academyCircuit.js";
 import { recordOutbid } from "../market/outbids.js";
@@ -110,6 +113,43 @@ export function foundAcademy(/** @type {string | undefined} */ region) {
   return {};
 }
 
+// ---------- Déménagement de l'académie (Gauthier 03/12/2026) ----------
+
+/** Prix d'un déménagement vers `region` ($K) : part du prix de fondation de la saison dans cette région (ACADEMY.move). */
+export const academyMoveCost = (/** @type {string} */ region) => Math.round(academyFoundingCost(region) * ACADEMY.move.costShare);
+
+/**
+ * Raison pour laquelle l'académie ne peut pas déménager vers `region`, ou null : une fois par saison,
+ * vers une autre région, avec de quoi payer. La fenêtre de transferts est vérifiée par l'appelant (app/career.js).
+ */
+export function moveRefusal(/** @type {string} */ region) {
+  const academy = academyOf();
+  if (!academy) return "Found the academy first.";
+  if (!REGIONS.includes(region)) return "Unknown region.";
+  if (region === academyRegion()) return "Your academy is already there.";
+  if (academy.movedSeason === state.career.season) return "Your academy already moved this season.";
+  const cost = academyMoveCost(region);
+  if (budgetOf() < cost) return `Moving the academy costs ${cost}K.`;
+  return null;
+}
+
+/**
+ * Déménage l'académie dans une autre région (plus forte, ou retour dans celle du club). Les jeunes et le coach suivent
+ * et gardent leur région d'origine ; le recrutement (prospects, essais, rivaux) se fait ensuite dans la nouvelle région,
+ * et l'entretien suit son prix.
+ */
+export function moveAcademy(/** @type {string} */ region) {
+  const refusal = moveRefusal(region);
+  if (refusal) return { error: refusal };
+  const academy = /** @type {Academy} */ (academyOf());
+  const career = /** @type {any} */ (state.career);
+  career.budgets[career.userTeamId] -= academyMoveCost(region);
+  academy.region = region;
+  academy.movedSeason = career.season;
+  delete academy.trialists; // nouveaux essais repérés dans la nouvelle région
+  return {};
+}
+
 // ---------- Recrutement : jeunes de 13 ans et plus, liste des prospects de moins de 13 ans ----------
 
 /**
@@ -122,7 +162,7 @@ export function academyScouting(rng = Math.random) {
   if (!academy || !team) return [];
   const region = academy.region ?? team.region;
   const prospects = (state.career.prospects ?? [])
-    .filter((p) => p.region === region && p.role !== "coach" && p.age >= PRO_MIN_AGE && p.age < ACADEMY.maxAge)
+    .filter((p) => p.region === region && p.role !== "coach" && p.age >= PRO_MIN_AGE && p.age < ACADEMY.maxAge && fitsAcademy(p))
     .sort((a, b) => b.potential - a.potential || ovrOf(b) - ovrOf(a))
     .slice(0, ACADEMY.scoutChoices);
   const key = `${state.career.season}-${state.career.market?.window ?? ""}`;
@@ -141,7 +181,7 @@ export function academyScouting(rng = Math.random) {
       }),
     };
   }
-  return [...prospects, ...academy.trialists.players]
+  return [...prospects, ...academy.trialists.players.filter(fitsAcademy)]
     .sort((a, b) => b.potential - a.potential || ovrOf(b) - ovrOf(a))
     .slice(0, ACADEMY.scoutChoices);
 }
@@ -154,6 +194,91 @@ export function prospectList() {
     .filter((p) => p.age < ACADEMY.prospects.underAge)
     .sort((a, b) => b.potential - a.potential || ovrOf(b) - ovrOf(a))
     .slice(0, ACADEMY.prospects.choices);
+}
+
+// ---------- Jeunes pros d'autres clubs (Gauthier 03/12/2026) ----------
+
+/** Clé de la fenêtre en cours : une tentative par jeune pro et par fenêtre. */
+const windowKey = () => `${state.career.season}-${state.career.market?.window ?? ""}`;
+
+/**
+ * Conditions pour faire venir un jeune pro dans l'académie : indemnité au club, salaire d'académie, chance qu'il accepte.
+ * @param {Player} p
+ */
+export function youngProTerms(p) {
+  const Y = ACADEMY.youngPros;
+  const fee = Math.round(transferFee(p) * Y.feeFactor);
+  const salary = Math.max(ACADEMY.bids.at(-1) ?? 0, Math.round((p.contract?.salary ?? 0) * Y.salaryShare));
+  let chance = Y.baseChance;
+  if (p.potential >= Y.bigPotential) chance -= Y.potentialPenalty;
+  if (p.region !== academyRegion()) chance -= Y.abroadPenalty;
+  return { fee, salary, chance: Math.max(Y.minChance, chance) };
+}
+
+/**
+ * Jeunes pros qu'on peut envoyer dans son académie : 13 à 18 ans, sous ACADEMY.graduateOvr, remplaçants ou en réserve
+ * d'une autre équipe (pas prêtés, pas appelés d'urgence), les plus gros potentiels d'abord (ceux de la région de l'académie
+ * à égalité). Avec leur club, leurs conditions et s'ils ont déjà dit non pendant cette fenêtre.
+ */
+export function youngProTargets() {
+  const academy = academyOf();
+  if (!academy) return [];
+  const userId = state.career.userTeamId;
+  const tried = academy.youngProTries?.key === windowKey() ? academy.youngProTries.ids : [];
+  const region = academyRegion();
+  return state.teams
+    .filter((t) => t.id !== userId)
+    .flatMap((t) => {
+      const starters = new Set(lineupIds(t, state.players));
+      return t.playerIds
+        .map((id) => state.players[id])
+        .filter((/** @type {any} */ p) => p && !starters.has(p.id) && p.role !== "coach" && !p.loan && !p.callUp && p.age >= PRO_MIN_AGE && p.age <= ACADEMY.maxAge && fitsAcademy(p))
+        .map((p) => ({ p, teamId: t.id, teamName: t.name, ...youngProTerms(p), refused: tried.includes(p.id) }));
+    })
+    .sort((a, b) => b.p.potential - a.p.potential || Number(b.p.region === region) - Number(a.p.region === region) || ovrOf(b.p) - ovrOf(a.p))
+    .slice(0, ACADEMY.youngPros.choices);
+}
+
+/**
+ * Tente de faire venir un jeune pro dans l'académie : son club accepte l'indemnité, puis lui accepte ou non (chance
+ * de youngProTerms). Une seule tentative par fenêtre. Signé : il quitte son club (qui pourra recruter un remplaçant
+ * en fin de mercato) et rejoint l'académie avec un contrat d'attente.
+ * @returns {{ error?: string, signed?: boolean }}
+ */
+export function signYoungPro(/** @type {string} */ id, rng = Math.random) {
+  const academy = academyOf();
+  if (!academy) return { error: "Found the academy first." };
+  if (academy.players.length >= ACADEMY.maxPlayers) return { error: "The academy is full." };
+  const target = youngProTargets().find((x) => x.p.id === id);
+  if (!target) return { error: "This player is no longer available." };
+  if (target.refused) return { error: "He already said no during this transfer window." };
+  if (budgetOf() < target.fee) return { error: `His club wants ${target.fee}K: not enough budget.` };
+  if (academy.youngProTries?.key !== windowKey()) academy.youngProTries = { key: windowKey(), ids: [] };
+  academy.youngProTries.ids.push(id);
+  if (rng() >= target.chance) return { error: `${target.p.name} prefers to stay at ${target.teamName}.` };
+  const seller = /** @type {any} */ (state.teams.find((t) => t.id === target.teamId));
+  const p = target.p;
+  const budgets = state.career.budgets;
+  budgets[state.career.userTeamId] -= target.fee;
+  budgets[seller.id] = (budgets[seller.id] ?? 0) + target.fee;
+  seller.playerIds = seller.playerIds.filter((/** @type {string} */ x) => x !== p.id);
+  seller.rating = teamRating(seller, state.players);
+  delete state.players[p.id];
+  delete /** @type {any} */ (p).transferListed;
+  p.teamId = null;
+  p.teamName = "";
+  p.contract = academyContract(target.salary);
+  markJoined(p, state.career.season, target.salary);
+  academy.players.push(p);
+  // Le club vendeur cherche un remplaçant quand l'utilisateur termine son mercato (phase 3, app/career.js).
+  const market = state.career.market;
+  if (market) (market.losses ??= []).push(seller.id);
+  const team = userTeam();
+  recordDeal(state.career, dealFor(p, {
+    kind: "academy", ovr: ovrOf(p), teamId: team?.id ?? state.career.userTeamId, teamName: team?.name ?? teamName(state.career.userTeamId),
+    fromName: null, salary: target.salary, seasons: 0, season: state.career.season,
+  }));
+  return { signed: true };
 }
 
 /** Académie IA qui s'intéresse aussi à ce prospect (la plus riche de sa région avec de la place), ou null. */
@@ -179,6 +304,7 @@ export function bidForYoung(id, salary) {
   const listed = [...prospectList(), ...academyScouting()].some((x) => x.id === id);
   const p = listed ? prospect ?? trialist : null;
   if (!p) return { error: "This player is no longer available." };
+  if (!fitsAcademy(p)) return { error: `Too strong for the academy (${ACADEMY.graduateOvr} OVR or more).` };
   const rival = prospect ? rivalFor(prospect) : null;
   if (rival && salary <= rivalMaxBid(p, rival.treasury)) {
     const world = liveWorld();
@@ -233,13 +359,123 @@ export function promoteFromAcademy(/** @type {string} */ id, rng = Math.random) 
   recordPromotion(academyRecordsOf(state.career), team.id, p, state.career.season, ovrOf(p)); // bilan de l'académie (fiche équipe)
   p.teamId = team.id;
   p.teamName = team.name;
-  p.contract = newContract(rng, p, team.id, true);
+  p.contract = newContract(rng, p, team.id, true, team.region); // formé en académie : prix du marché du club
   // Formé dans ton académie : ton équipe est son club formateur, et il y devient souvent fidèle.
   markFirstClub(p, team.id, rng, PERSONALITY.academyLoyalChance, true);
   state.players[p.id] = p;
   team.playerIds.push(p.id);
   team.rating = teamRating(team, state.players);
   return {};
+}
+
+// ---------- Sortie à 75 d'OVR : promu, prêté ou vendu (Gauthier 03/12/2026) ----------
+
+/** Jeunes de l'utilisateur trop forts pour l'académie (ACADEMY.graduateOvr) : ils doivent la quitter pendant la fenêtre. */
+export const academyGraduates = () => academyOf()?.players.filter(isGraduate) ?? [];
+
+/** OVR du plus faible titulaire d'une équipe (0 sans titulaire). */
+const weakestStarterOvr = (/** @type {any} */ team) => {
+  const ovrs = lineupIds(team, state.players).map((id) => ovrOf(state.players[id]));
+  return ovrs.length ? Math.min(...ovrs) : 0;
+};
+
+/**
+ * Clubs IA prêts à acheter un jeune diplômé, le plus intéressé d'abord : une org qui peut payer l'indemnité et une saison
+ * de salaire, avec de la place (réserve comprise) ; d'abord celles où il serait titulaire, puis les plus riches.
+ * @param {Player} p
+ * @returns {{ teamId: string, name: string, region: string, fee: number, salary: number, starter: boolean }[]}
+ */
+export function graduateBuyers(p) {
+  const userId = state.career.userTeamId;
+  const budgets = state.career.budgets ?? {};
+  const fee = Math.round(transferFee(p) * ACADEMY.graduateSaleFactor);
+  return state.teams
+    .filter((t) => t.id !== userId && isOrg(t) && t.playerIds.length < rosterTarget(t) + LOANS.aiReserveMax)
+    .map((t) => ({
+      teamId: t.id, name: t.name, region: t.region, fee, salary: newContract(() => 0, p, t.id, true, t.region).salary,
+      starter: t.playerIds.length < rosterTarget(t) || ovrOf(p) > weakestStarterOvr(t), budget: budgets[t.id] ?? 0,
+    }))
+    .filter((b) => b.budget >= b.fee + b.salary)
+    .sort((a, b) => Number(b.starter) - Number(a.starter) || b.budget - a.budget)
+    .map(({ budget, ...b }) => b);
+}
+
+/** Contrat pro que le jeune signerait chez l'utilisateur (prêt), sans toucher au joueur. */
+const userProContract = (/** @type {Player} */ p, rng = Math.random) => newContract(rng, p, state.career.userTeamId, true, userTeam()?.region);
+
+/** Clubs qui accepteraient le jeune en prêt une fois passé pro (mêmes règles qu'un prêt de la réserve, loans.js). */
+export function graduateLoanHosts(/** @type {Player} */ p) {
+  const userId = state.career.userTeamId;
+  const kid = { ...p, teamId: userId, contract: userProContract(p, () => 0) };
+  const world = { players: state.players, teams: state.teams, prospects: [] };
+  return state.teams
+    .filter((t) => t.id !== userId && !loanRefusal(/** @type {any} */ (world), kid, /** @type {any} */ (t), state.career.budgets ?? {}))
+    .sort((a, b) => (a.region === p.region ? 0 : 1) - (b.region === p.region ? 0 : 1) || teamRating(a, state.players) - teamRating(b, state.players))
+    .map((t) => ({ teamId: t.id, name: t.name, region: t.region }));
+}
+
+/**
+ * Vend un jeune diplômé à un club IA (buyerId, sinon le plus intéressé) : il signe un contrat pro chez lui,
+ * l'indemnité va au club de l'utilisateur. Renvoie { error } ou { fee, buyerName }.
+ */
+export function sellGraduate(/** @type {string} */ id, /** @type {string} */ buyerId = "", rng = Math.random) {
+  const academy = academyOf();
+  const p = academy?.players.find((x) => x.id === id);
+  if (!academy || !p) return { error: "Unknown academy player." };
+  if (!isGraduate(p)) return { error: `Only a young player with ${ACADEMY.graduateOvr} OVR or more can be sold from the academy.` };
+  const offer = graduateBuyers(p).find((b) => !buyerId || b.teamId === buyerId);
+  const buyer = offer && state.teams.find((t) => t.id === offer.teamId);
+  if (!offer || !buyer) return { error: "No club wants to buy him right now." };
+  const budgets = state.career.budgets;
+  budgets[buyer.id] -= offer.fee;
+  budgets[state.career.userTeamId] += offer.fee;
+  academy.players = academy.players.filter((x) => x !== p);
+  addAlumnus(academy, p, state.career.season, "sold");
+  p.teamId = buyer.id;
+  p.teamName = buyer.name;
+  p.contract = newContract(rng, p, buyer.id, true, buyer.region);
+  state.players[p.id] = p;
+  buyer.playerIds.push(p.id);
+  buyer.rating = teamRating(buyer, state.players);
+  return { fee: offer.fee, buyerName: buyer.name };
+}
+
+/**
+ * Prête un jeune diplômé : il passe pro chez l'utilisateur (contrat au prix du marché du club) et part aussitôt
+ * jusqu'à la fin de la saison chez hostId (sinon le club le plus intéressé), comme un prêt de la réserve.
+ */
+export function loanGraduate(/** @type {string} */ id, /** @type {string} */ hostId = "", rng = Math.random) {
+  const academy = academyOf();
+  const p = academy?.players.find((x) => x.id === id);
+  if (!academy || !p) return { error: "Unknown academy player." };
+  if (!isGraduate(p)) return { error: `Only a young player with ${ACADEMY.graduateOvr} OVR or more can be loaned from the academy.` };
+  const pick = graduateLoanHosts(p).find((h) => !hostId || h.teamId === hostId);
+  const host = pick && state.teams.find((t) => t.id === pick.teamId);
+  if (!host) return { error: "No club would take him on loan right now." };
+  const res = promoteFromAcademy(id, rng);
+  if (res.error) return res;
+  const alumnus = academy.alumni?.[0];
+  if (alumnus?.id === p.id) alumnus.kind = "loaned"; // parcours : prêté plutôt que promu
+  startLoan(/** @type {any} */ ({ players: state.players, teams: state.teams, prospects: state.career.prospects ?? [] }), p, /** @type {any} */ (host), state.career.season);
+  return { hostName: host.name };
+}
+
+/**
+ * Fin du mercato (app/career.js finishUserWindow) : les jeunes diplômés encore à l'académie sont vendus au club
+ * le plus intéressé, ou promus dans le roster (réserve) si personne n'en veut. Renvoie ce qui s'est passé.
+ */
+export function resolveGraduates(rng = Math.random) {
+  /** @type {{ id: string, name: string, kind: "sold" | "promoted", team: string, fee: number }[]} */
+  const done = [];
+  for (const p of academyGraduates()) {
+    const sold = sellGraduate(p.id, "", rng);
+    if (!("error" in sold)) {
+      done.push({ id: p.id, name: p.name, kind: "sold", team: sold.buyerName ?? "", fee: sold.fee ?? 0 });
+      continue;
+    }
+    if (!promoteFromAcademy(p.id, rng).error) done.push({ id: p.id, name: p.name, kind: "promoted", team: userTeam()?.name ?? "", fee: 0 });
+  }
+  return done;
 }
 
 // ---------- Coach d'académie (2e coach de la structure) ----------

@@ -1,7 +1,7 @@
 // @ts-check
 // Renouvellement des contrats expirés des joueurs et du coach de l'utilisateur.
 // Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
-import { ovrOf, isOrg, salaryFor } from "../players/players.js";
+import { ovrOf, isOrg, proSalaryFor } from "../players/players.js";
 import { CONTRACT_TALKS, POSITIONS } from "../rules/playerRules.js";
 import { teamRating } from "../clubs/lineup.js";
 import { coachCandidates, freeCoach, coachSalary } from "../clubs/coaches.js";
@@ -35,7 +35,7 @@ export function renewalDemand(/** @type {World} */ world, /** @type {Player} */ 
   if (!isOrg(team)) return 0;
   if (isCoach(p)) return coachSalary(coachingOf(p));
   const T = CONTRACT_TALKS;
-  let demand = salaryFor(ovrOf(p), p.region);
+  let demand = proSalaryFor(p, team.region); // jeune formé en académie : prix du marché du club (players.js)
   if (terms.position && terms.position !== positionOf(p)) demand *= T.wrongPositionFactor;
   if (terms.bench) demand *= T.benchFactor;
   if (p.age >= T.veteranAge && terms.seasons === 1) demand *= T.shortDealFactor;
