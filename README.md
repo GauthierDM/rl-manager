@@ -1,110 +1,113 @@
 # RL Manager
 
-Jeu de gestion d'équipe Rocket League dans le navigateur : on prend en main une équipe de la scène RLCS
-et on enchaîne les saisons (pas de limite), entre mercato, académie, compétitions et finances du club.
+**English** · [Français](README.fr.md)
 
-JavaScript vanilla (modules ES, sans framework ni build), sauvegarde en ligne avec Supabase.
-Interface en anglais par défaut, français au choix.
+A Rocket League esports management game in the browser: take over a team from the RLCS scene
+and play season after season (no limit), between the transfer market, your academy, competitions and club finances.
 
-## Fonctionnalités
+Vanilla JavaScript (ES modules, no framework, no build step), online saves with Supabase.
+The interface is in English by default, with French available.
 
-- **Scène réelle** : 112 équipes et leurs joueurs, coachs, âges, nationalités et gains de carrière (Liquipedia, novembre 2026),
-  7 régions (EU, NA, SAM, MENA, OCE, APAC, SSA), palmarès réel des Worlds, Majors et Régionales.
-- **Saisons RLCS** : Opens, Majors, Worlds, qualifications et classements régionaux, matchs suivis en direct.
-- **Joueurs** : stats, postes (1er, 2e, 3e homme), potentiel, progression et réactivité qui baissent avec l'âge, retraites,
-  personnalité et moral, blessures, maladies, adaptation à une nouvelle région, trophées individuels.
-- **Régens** : nouveaux joueurs repérés à 11 ans en ranked, cracks, pseudos générés (voir [pseudo-generator](../pseudo-generator)).
-- **Mercato** : transferts, buyouts, pré-contrats, prêts, listes des transferts et des prêts, surenchères, négociation de contrat.
-- **Académie** : jeunes, circuit académique, promotions, académies des clubs IA.
-- **Club** : budget, salaires, sponsors, cash prizes, événements financiers, ambitions et objectifs selon le niveau, coachs.
-- **Monde vivant** : les clubs IA recrutent, des orgs arrivent, d'autres se retirent pour un an.
+## Features
 
-Les règles détaillées sont dans [docs/design.md](docs/design.md), l'historique des changements dans [JOURNAL.md](JOURNAL.md).
+- **Real scene**: 112 teams with their players, coaches, ages, nationalities and career earnings (Liquipedia, November 2026),
+  7 regions (EU, NA, SAM, MENA, OCE, APAC, SSA), real honours for the Worlds, Majors and Regionals.
+- **RLCS seasons**: Opens, Majors, Worlds, qualification and regional standings, matches you can watch live.
+- **Players**: stats, positions (1st, 2nd, 3rd man), potential, growth and reactivity that drop with age, retirements,
+  personality and morale, injuries, illnesses, adapting to a new region, individual awards.
+- **Regens**: new players scouted at 11 in ranked, wonderkids, generated nicknames (see [pseudo-generator](../pseudo-generator)).
+- **Transfer market**: transfers, buyouts, pre-contracts, loans, transfer and loan lists, outbids, contract negotiation.
+- **Academy**: young players, academy circuit, promotions, moving the academy to another region, young pros from other clubs,
+  AI club academies.
+- **Club**: budget, salaries, sponsors, prize money, financial events, ambitions and goals that match your level, coaches.
+- **Living world**: AI clubs recruit, new orgs arrive, others step away for a year.
 
-## Lancer le jeu
+The detailed rules are in [docs/design.md](docs/design.md) (French), the change log in [JOURNAL.md](JOURNAL.md) (French).
 
-Le jeu charge `data/*.json` avec `fetch` : il faut l'ouvrir via un petit serveur web local, pas en double-cliquant sur `index.html`.
+## Running the game
+
+The game loads `data/*.json` with `fetch`: open it through a small local web server, not by double-clicking `index.html`.
 
 ```powershell
-# Au choix, depuis le dossier rl-manager :
-npx serve .                 # puis ouvrir l'adresse affichée
-python -m http.server 8000  # puis ouvrir http://localhost:8000
+# Either one, from the rl-manager folder:
+npx serve .                 # then open the address it prints
+python -m http.server 8000  # then open http://localhost:8000
 ```
 
-Ou l'extension **Live Server** de VS Code (clic droit sur `index.html` → « Open with Live Server »).
+Or the VS Code **Live Server** extension (right-click `index.html` → "Open with Live Server").
 
-La connexion et la sauvegarde passent par Supabase (`src/infra/supabase/config.js`).
+Sign-in and saves go through Supabase (`src/infra/supabase/config.js`).
 
 ## Tests
 
-Tous les tests d'un coup (Node 18 ou plus) :
+All tests at once (Node 18 or later):
 
 ```powershell
-npm test                  # tous les fichiers tests/**/*.test.js
-npm test -- market        # seulement ceux dont le chemin contient « market »
-node tests/market/mercato.test.js   # un seul fichier
+npm test                  # every tests/**/*.test.js file
+npm test -- market        # only the ones whose path contains "market"
+node tests/market/mercato.test.js   # a single file
 ```
 
-Vérification des types (JSDoc + `// @ts-check`, sans build) : `npm install` une fois, puis `npm run typecheck`.
+Type checking (JSDoc + `// @ts-check`, no build): run `npm install` once, then `npm run typecheck`.
 
 ## Architecture
 
-Le code est rangé par domaine du jeu, en couches (architecture hexagonale légère) :
+The code is organised by game domain, in layers (a light hexagonal architecture):
 
 ```
-ui  ──▶  app  ──▶  domain  ◀──  infra        (shared : utilisable partout)
+ui  ──▶  app  ──▶  domain  ◀──  infra        (shared: usable everywhere)
 ```
 
-- `domain/` : les règles du jeu, sans DOM ni réseau. Une règle ne lit jamais la sauvegarde.
-- `app/` : l'état global et les cas d'usage qui enchaînent une carrière (saison, mercato).
-- `infra/` : Supabase, sauvegarde, chargement des JSON.
-- `ui/` : les écrans ; une vue n'appelle jamais Supabase directement.
+- `domain/`: the game rules, with no DOM and no network. A rule never reads the save.
+- `app/`: the global state and the use cases that drive a career (season, transfer market).
+- `infra/`: Supabase, saving, loading the JSON files.
+- `ui/`: the screens; a view never calls Supabase directly.
 
 ```
-index.html             page (charge styles/ et src/main.js)
+index.html             page (loads styles/ and src/main.js)
 src/
-  main.js              point d'entrée : onglets, actions de l'utilisateur
-  shared/              aléatoire, formatage, DOM, traductions (i18n/, locales/fr.js)
-  lib/pseudoGenerator/ générateur de pseudos (copie du projet pseudo-generator)
-  infra/supabase/      config.js, connexion, file de sauvegarde
-  infra/persistence/   chargement des données, sauvegarde de la carrière, archivage des saisons
-  app/                 state.js, career.js (carrière), liveSeason.js (saison match par match)
+  main.js              entry point: tabs, user actions
+  shared/              randomness, formatting, DOM, translations (i18n/, locales/fr.js)
+  lib/pseudoGenerator/ nickname generator (copy of the pseudo-generator project)
+  infra/supabase/      config.js, sign-in, save queue
+  infra/persistence/   data loading, career save, season archiving
+  app/                 state.js, career.js (career), liveSeason.js (season match by match)
   domain/
-    rules/             barèmes : constants, playerRules, economy
-    players/           joueurs, postes, progression, personnalité, moral, blessures, retraites, régens, pseudos
-    clubs/             clubs, coachs, lineup, note d'équipe, ambitions et objectifs
-    economy/           sponsors et primes, événements financiers, dette
-    market/            transferts, mercato de l'IA, prêts, surenchères, accords, recrutement, intersaison
-    academy/           académie, circuit académique, académies de l'IA, bilans
-    competition/       index.js (façade), season/ (calendrier, qualifications), tournament/ (formats), match/ (moteur)
-    history/           palmarès réel (Worlds, Majors, Régionales), personnes
+    rules/             tables and settings: constants, playerRules, economy
+    players/           players, positions, growth, personality, morale, injuries, retirements, regens, nicknames
+    clubs/             clubs, coaches, lineup, team rating, ambitions and goals
+    economy/           sponsors and bonuses, financial events, debt
+    market/            transfers, AI market, loans, outbids, deals, recruiting, off-season
+    academy/           academy, academy circuit, AI academies, records
+    competition/       index.js (facade), season/ (calendar, qualification), tournament/ (formats), match/ (engine)
+    history/           real honours (Worlds, Majors, Regionals), people
   ui/
-    components/        drapeau, logo, lien d'équipe, onglets, carte de match, alerte d'argent
-    club/ players/ market/ academy/ season/   un dossier par écran
-styles/                CSS (tokens.css = couleurs et polices)
+    components/        flag, logo, team link, tabs, match card, money alert
+    club/ players/ market/ academy/ season/   one folder per screen
+styles/                CSS (tokens.css = colours and fonts)
 data/                  teams.json, stats.json, careers.json
-assets/                brand/ (logo du jeu), flags/ (drapeaux), logos/ (logos des équipes, ignorés par git)
-tests/                 même découpage que src/domain/
-docs/design.md         règles du jeu
-tools/                 scripts PowerShell (téléchargement des logos et photos)
+assets/                brand/ (game logo), flags/ (flags), logos/ (team logos, ignored by git)
+tests/                 same layout as src/domain/
+docs/design.md         game rules (French)
+tools/                 PowerShell scripts (downloading logos and photos)
 ```
 
-`backup/`, `scratch/` et `assets/logos/` restent en local (ignorés par git).
+`backup/`, `scratch/` and `assets/logos/` stay local (ignored by git).
 
-## Logos des équipes
+## Team logos
 
-Les logos des vraies organisations ne sont pas fournis avec le jeu : ce sont des marques déposées
-dont nous n'avons pas les droits. Sans logo, chaque équipe reçoit un logo généré (écusson, mascotte,
-monogramme ou emblème, dans sa couleur), toujours le même pour une même équipe : voir `lib/logoGenerator/`,
-copie du projet logo-generator. Les nouvelles structures créées en cours de partie en reçoivent un aussi.
+The logos of the real organisations are not shipped with the game: they are trademarks
+we have no rights to. Without a logo, each team gets a generated one (crest, mascot,
+monogram or emblem, in its colour), always the same for a given team: see `lib/logoGenerator/`,
+a copy of the logo-generator project. New orgs created during a career get one too.
 
-Pour afficher les logos chez toi :
+To show the logos on your machine:
 
-1. Crée le dossier `assets/logos/` (à côté de `assets/flags/`).
-2. Dépose un fichier PNG par équipe, nommé avec l'identifiant de l'équipe : `assets/logos/<id>.png`
-   (par exemple `assets/logos/g2.png`, `assets/logos/team-bds.png`). La liste des identifiants attendus est dans
+1. Create the `assets/logos/` folder (next to `assets/flags/`).
+2. Drop one PNG file per team, named after the team id: `assets/logos/<id>.png`
+   (for example `assets/logos/g2.png`, `assets/logos/team-bds.png`). The list of expected ids is in
    `src/ui/components/logoManifest.js`.
-3. Recharge la page.
+3. Reload the page.
 
-Un logo absent ou illisible n'empêche rien : l'équipe garde son logo généré. Le dossier `assets/logos/`
-est ignoré par git, donc tes fichiers restent sur ton ordinateur.
+A missing or unreadable logo breaks nothing: the team keeps its generated logo. The `assets/logos/` folder
+is ignored by git, so your files stay on your computer.
