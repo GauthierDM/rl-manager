@@ -95,3 +95,48 @@ export class GslGroup {
     return { id: this.id, matches: this.bracket.matches, standings: this.standings };
   }
 }
+// Groupe GSL à 4 (Open, Gauthier 04/12/2026, comme les groupes des Opens RLCS) : double élimination.
+// Ouvertures S1-S4 et S2-S3, match des vainqueurs (1er), match d'élimination (4e), décisif (2e et 3e).
+export class Gsl4Group {
+  constructor(id, teamIds) {
+    if (teamIds.length !== 4) throw new Error(`GSL group ${id} needs 4 teams, got ${teamIds.length}`);
+    this.id = id;
+    this.teamIds = teamIds;
+    this.bracket = new Bracket(`gsl4-${id}`, "gsl-group");
+  }
+
+  play(playSeries, onMatch) {
+    const keys = Object.fromEntries(this.teamIds.map((t, i) => [`S${i + 1}`, t]));
+    const b = this.bracket;
+    const g = BO.gsl;
+    b.add(`${this.id}-o1`, `Group ${this.id} · Opening`, 1, g.regular, "S1", "S4");
+    b.add(`${this.id}-o2`, `Group ${this.id} · Opening`, 1, g.regular, "S2", "S3");
+    b.add(`${this.id}-win`, `Group ${this.id} · Winners' match`, 2, g.regular, `W:${this.id}-o1`, `W:${this.id}-o2`);
+    b.add(`${this.id}-elim`, `Group ${this.id} · Elimination match`, 2, g.regular, `L:${this.id}-o1`, `L:${this.id}-o2`);
+    b.add(`${this.id}-dec`, `Group ${this.id} · Decider`, 3, g.regular, `L:${this.id}-win`, `W:${this.id}-elim`);
+    b.play(keys, playSeries, onMatch);
+    return this;
+  }
+
+  /** Places 1 à 4 : vainqueur du match des vainqueurs, du décisif, perdant du décisif, perdant de l'élimination. */
+  ranking() {
+    const b = this.bracket;
+    const at = (/** @type {string} */ m) => b.get(`${this.id}-${m}`);
+    return [at("win").winnerId, at("dec").winnerId, at("dec").loserId, at("elim").loserId];
+  }
+
+  /** Bilans (victoires, défaites, écart), rangés selon les places du groupe. */
+  get standings() {
+    const rows = standingsOf(this.teamIds, this.bracket.matches);
+    const order = this.ranking();
+    return order.map((id) => rows.find((r) => r.id === id));
+  }
+
+  get matches() {
+    return this.bracket.matches;
+  }
+
+  toData() {
+    return { id: this.id, matches: this.bracket.matches, standings: this.standings };
+  }
+}

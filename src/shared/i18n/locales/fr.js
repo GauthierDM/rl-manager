@@ -1130,4 +1130,10 @@ export const FR = {
   "Confirm his exit": "Valider sa sortie",
   "{name} refuses to sign: unhappy with his time at the academy, he leaves as a free agent.": "{name} refuse de signer : déçu de son passage à l'académie, il part libre.",
   "Morale: {label}": "Moral : {label}",
+  "Format: 16 teams. 4 GSL groups of 4 (BO3, double elimination, top 2 advance), then single-elimination playoffs (BO5, final BO7). Group 3rd places finish 9th to 12th, 4th places 13th to 16th.": "Format : 16 équipes. 4 groupes GSL de 4 (BO3, double élimination, les 2 premiers passent), puis playoffs à élimination directe (BO5, finale BO7). Les 3es de groupe finissent 9e à 12e, les 4es 13e à 16e.",
+  "Group stage (GSL, BO3)": "Phase de groupes (GSL, BO3)",
+  "Group {id} · Opening": "Groupe {id} · Ouverture",
+  "Group {id} · Winners' match": "Groupe {id} · Match des vainqueurs",
+  "Group {id} · Elimination match": "Groupe {id} · Match éliminatoire",
+  "Group {id} · Decider": "Groupe {id} · Match décisif",
 };

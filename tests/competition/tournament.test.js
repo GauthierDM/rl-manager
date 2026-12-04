@@ -86,18 +86,25 @@ for (let k = 0; k < 100; k++) {
   assert.ok(firstRounds.size > 150, `Swiss : ronde 1 tirée au sort (${firstRounds.size} tirages différents sur 200)`);
 }
 {
-  // Open : quarts = un des 4 meilleurs bilans contre un des 4 suivants ; le premier n'a pas toujours le même chemin.
-  const sides = new Set();
+  // Open : 4 groupes GSL de 4 ; en quart, un premier de groupe contre un deuxième d'un autre groupe.
   for (let k = 0; k < 200; k++) {
     const o = new OpenStage("Open", t16).play(playSeries);
-    const top4 = new Set(o.swiss.qualified.slice(0, 4));
+    assert.equal(o.groups.length, 4, "Open : 4 groupes");
+    for (const g of o.groups) {
+      assert.equal(g.matches.length, 5, "Open : 5 matchs par groupe GSL");
+      assert.equal(new Set(g.ranking()).size, 4, "Open : 4 places distinctes par groupe");
+    }
+    const firsts = new Set(o.groups.map((g) => g.ranking()[0]));
+    const groupOf = Object.fromEntries(o.groups.flatMap((g) => g.teamIds.map((id) => [id, g.id])));
     for (const id of ["qf1", "qf2", "qf3", "qf4"]) {
       const m = o.playoffs.get(id);
-      assert.equal(top4.has(m.teamA) + top4.has(m.teamB), 1, "Open : chapeau 1 contre chapeau 2 en quart");
+      assert.equal(firsts.has(m.teamA) + firsts.has(m.teamB), 1, "Open : premier contre deuxième en quart");
+      assert.notEqual(groupOf[m.teamA], groupOf[m.teamB], "Open : pas deux équipes du même groupe en quart");
     }
-    sides.add(["qf1", "qf2"].some((id) => [o.playoffs.get(id).teamA, o.playoffs.get(id).teamB].includes(o.swiss.qualified[0])));
+    const r = o.ranking;
+    assert.deepEqual(new Set(r.slice(8, 12)), new Set(o.groups.map((g) => g.ranking()[2])), "Open : 3es de groupe 9e-12e");
+    assert.deepEqual(new Set(r.slice(12)), new Set(o.groups.map((g) => g.ranking()[3])), "Open : 4es de groupe 13e-16e");
   }
-  assert.equal(sides.size, 2, "Open : le premier de la phase suisse change de moitié de tableau");
 }
 {
   // Major et Worlds : vainqueurs de groupe en upper ; Worlds, un 2e ne retrouve pas un 3e de son groupe.

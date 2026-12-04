@@ -16,19 +16,15 @@ function toRounds(matches) {
   return rounds;
 }
 
-function toSwissMatches(matches) {
-  return matches.map((m) => ({ round: m.round, ...toMatch(m) }));
-}
-
-// Open régional : 16 équipes. Swiss -> top 8 -> playoffs.
+// Open régional : 16 équipes. 4 groupes GSL -> top 8 -> playoffs (avant le 04/12/2026 : phase suisse, swissMatches).
 export function simulateOpen(teams, playSeries, name) {
   const seeds = [...teams].sort(byRating).map((t) => t.id);
   const stage = new OpenStage(name, seeds).play(playSeries).toData();
   return {
     ranking: stage.ranking,
     points: Object.fromEntries(stage.ranking.map((id, i) => [id, OPEN_POINTS[i] ?? 0])),
-    swissMatches: toSwissMatches(stage.brackets[0].matches),
-    playoffRounds: toRounds(stage.brackets[1].matches),
+    groups: stage.groups,
+    playoffRounds: toRounds(stage.brackets[0].matches),
   };
 }
 

@@ -57,19 +57,22 @@ export function openCard(open, uid, expanded = false) {
   const o = expanded ? " open" : "";
   return `<details class="open"${o}>
     <summary><span>${t("Your result")}</span><span class="open-result">${ordinal(place)}, ${topText(place)}, ${open.points[uid] ?? 0} pts</span></summary>
-    <p class="hint">${t("Format: 16 teams. Swiss BO3 (top 8 advance), then single-elimination playoffs (BO5, final BO7). Teams 9 to 16 are ranked by their Swiss record.")}</p>
+    <p class="hint">${t(open.groups ? "Format: 16 teams. 4 GSL groups of 4 (BO3, double elimination, top 2 advance), then single-elimination playoffs (BO5, final BO7). Group 3rd places finish 9th to 12th, 4th places 13th to 16th." : "Format: 16 teams. Swiss BO3 (top 8 advance), then single-elimination playoffs (BO5, final BO7). Teams 9 to 16 are ranked by their Swiss record.")}</p>
     <details${o}><summary>${t("Final ranking and points")}</summary>${rankingHTML(open, uid)}</details>
-    <details${o}><summary>${t("Swiss stage (BO3)")}</summary>${swissGridHTML(open.swissMatches, uid)}</details>
+    ${open.groups
+      ? `<details${o}><summary>${t("Group stage (GSL, BO3)")}</summary><div class="groups">${open.groups.map((g) => groupHTML(g, uid, 2)).join("")}</div></details>`
+      : `<details${o}><summary>${t("Swiss stage (BO3)")}</summary>${swissGridHTML(open.swissMatches ?? [], uid)}</details>`}
     <details${o}><summary>${t("Playoffs (BO5, final BO7)")}</summary>${openPlayoffsHTML(open.playoffRounds, uid)}</details>
   </details>`;
 }
 
 // Table d'un groupe de 4 et ses cartes de match. Vert = Upper QF, jaune = Lower R1, rouge = éliminé.
-function groupHTML(g, uid) {
+// qualified (Open) : les N premiers passent (vert), les autres sont éliminés.
+function groupHTML(g, uid, qualified = 0) {
   const rows = g.standings
     .map((r, i) => {
       const t = teamById(r.id);
-      const cls = i === 0 ? "adv-upper" : i < 3 ? "adv-lower" : "elim";
+      const cls = qualified ? (i < qualified ? "adv-upper" : "elim") : i === 0 ? "adv-upper" : i < 3 ? "adv-lower" : "elim";
       const mine = r.id === uid ? " mine" : "";
       const diff = r.gw - r.gl;
       return `<tr class="${cls}${mine}"><td>${i + 1}</td><td><span class="cell-team">${logoHTML(t)} ${teamLinkHTML(t)}</span></td><td class="num">${r.w}-${r.l}</td><td class="num">${diff > 0 ? "+" : ""}${diff}</td></tr>`;

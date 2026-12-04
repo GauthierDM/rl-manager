@@ -49,8 +49,8 @@ const history = state.career.history;
 assert.ok(history[0].archived && history[1].archived, "anciennes saisons archivées");
 assert.ok(!history[2].archived, "dernière saison complète");
 assert.equal(lastSeason(), history[2], "le récapitulatif lit la saison complète");
-assert.ok(history[2].splits[0].opens[0].swissMatches, "détail des matchs gardé pour la dernière saison");
-assert.equal(history[0].splits[0].opens[0].swissMatches, undefined, "détail des matchs retiré des archives");
+assert.ok(history[2].splits[0].opens[0].groups, "détail des matchs gardé pour la dernière saison");
+assert.equal(history[0].splits[0].opens[0].groups, undefined, "détail des matchs retiré des archives");
 
 // Ce que le jeu relit est identique avant et après archivage : palmarès, rankings, stats, points de Major.
 const name = (/** @type {string} */ id) => id;
