@@ -337,7 +337,8 @@ for (let s = 0; s < SEASONS; s++) {
     const b = ovrBefore[p.id];
     if (b && b.age >= 15 && b.age <= 19 && b.ovr >= 75) maxYoungGain = Math.max(maxYoungGain, ovrOf(p) - b.ovr);
   }
-  assert.ok(state.teams.every((t) => rosterOk(t, userId)), "3 titulaires + 1 remplaçant (ou le coach), réserve IA bornée, 1 prêté au plus");
+  const badRoster = state.teams.find((t) => !rosterOk(t, userId));
+  assert.ok(!badRoster, `3 titulaires + 1 remplaçant (ou le coach), réserve IA bornée, 1 prêté au plus : ${badRoster && JSON.stringify({ id: badRoster.id, org: badRoster.org, n: badRoster.playerIds.length, own: ownCount(badRoster), target: rosterTarget(badRoster), coach: badRoster.coachId })}`);
   assert.ok(state.teams.every((t) => lineupIds(t, state.players).length === ROSTER.starters), "3 titulaires par équipe");
   for (const p of Object.values(state.players)) {
     if (p.role === "coach") continue; // le mental d'un coach monte avec son coaching (potentiel de coach à part)

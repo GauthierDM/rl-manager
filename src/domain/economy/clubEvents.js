@@ -12,6 +12,7 @@ import { ovrOf, structureRevenue, salaryFor, isOrg } from "../players/players.js
 import { clubOf, clubRevenue, existingClub, renameTeam } from "../clubs/clubs.js";
 import { freeCoach } from "../clubs/coaches.js";
 import { fillRoster } from "../market/offseason.js";
+import { releaseSurplus } from "../market/transferWindow.js";
 import { teamRating, lineupIds } from "../clubs/lineup.js";
 import { isInDebt } from "./debt.js";
 
@@ -119,14 +120,17 @@ export function orglessName(world, team) {
 /**
  * Pause d'un an : l'org se retire, l'équipe joue la saison suivante sans org (pas de salaires, cash prizes aux joueurs),
  * sous un nom généré par ses joueurs et avec un drapeau neutre (team.withdrawn). Le nom de l'org est gardé dans club.withdrawal.
+ * Sans org, une équipe IA ne peut plus payer de réserve : les joueurs en trop (hors titulaires) deviennent libres.
  * @param {World} world
  * @param {Team} team
+ * @param {boolean} [isUser] équipe de l'utilisateur : il garde tout son effectif
  */
-function pauseStructure(world, team) {
+function pauseStructure(world, team, isUser = false) {
   const club = clubOf(team);
   club.withdrawal = { name: team.name, region: team.region };
   team.org = false;
   /** @type {any} */ (team).withdrawn = true;
+  if (!isUser) releaseSurplus(world, team);
   for (const id of [...team.playerIds, team.coachId].filter(Boolean)) world.players[id ?? ""].contract.salary = 0;
   renameTeam(team, orglessName(world, team), world.players);
 }
@@ -196,12 +200,13 @@ function resumeStructure(world, team, budgets, userTeamId = null) {
  * @param {World} world
  * @param {Team} team
  * @param {Record<string, number>} budgets
+ * @param {boolean} isUser
  */
-function withdrawOrg(world, team, budgets) {
+function withdrawOrg(world, team, budgets, isUser) {
   const club = clubOf(team);
   Object.assign(club, { pausedSeason: null, rebuild: null, tempRevenue: null, styleRestore: null, morale: null });
   budgets[team.id] = Math.min(0, budgets[team.id] ?? 0);
-  pauseStructure(world, team);
+  pauseStructure(world, team, isUser);
 }
 
 /**
@@ -284,7 +289,7 @@ export function rollCeoDeaths(world, budgets, { season, userTeamId, withdrawn },
     const isUser = team.id === userTeamId;
     const org = team.name;
     withdrawn[team.id] = { season: season + 1, name: org, cause, user: isUser };
-    withdrawOrg(world, team, budgets);
+    withdrawOrg(world, team, budgets, isUser);
     // org : nom de l'org qui se retire (celui que le joueur connaît) ; orgless : nom sous lequel l'équipe joue désormais.
     events.push({ teamId: team.id, kind: "ceoDeath", params: { cause, user: Number(isUser), org, orgless: team.name } });
   }

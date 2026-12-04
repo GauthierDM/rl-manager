@@ -1,5 +1,10 @@
 # Journal
 
+## 04/12/2026 18:10 — Tests instables (seasonClubs, simulation)
+- Fichiers créés / modifiés : src/domain/economy/clubEvents.js (pauseStructure libère la réserve), tests/clubs/seasonClubs.test.js, tests/simulation.test.js (message d'échec détaillé), backup/2026-12-04-tests-instables/ (sauvegarde avant modif)
+- Décisions prises : demande de Gauthier (« vérifie les tests instables »). seasonClubs : le test d'idempotence donnait un club à un agent libre resté sans club, ce qui échouait selon le tirage ; il vérifie maintenant que rien de déjà reconstruit ne change. Simulation (« réserve IA bornée ») : vrai bug du jeu. Une org IA qui gardait un joueur en réserve puis se mettait en pause (banqueroute, retrait d'un an, décès du dirigeant) restait à 5 joueurs sans org, donc sans pouvoir payer sa réserve. En passant sans org, l'équipe IA libère désormais ses joueurs en trop (le plus faible hors titulaires, comme au mercato) ; l'équipe de l'utilisateur garde tout son effectif.
+- Reste à faire : rien.
+
 ## 04/12/2026 17:40 — My Team : passage pro
 - Fichiers créés / modifiés : src/domain/clubs/myTeam.js (openPlayoffsOf, proPayroll, proProgress, turnPro), src/domain/rules/economy.js (MY_TEAM_PRO), src/app/career.js (cash prizes gardés par l'équipe en ranked, turnProAction), src/ui/club/clubProjectsView.js (bloc « Passer pro » dans l'onglet Roster), src/main.js, styles/styles.css, src/shared/i18n/locales/fr.js, tests/clubs/myTeam.test.js, backup/2026-12-04-passage-pro/ (sauvegarde avant modif)
 - Décisions prises : demande de Gauthier (« passer pro après plusieurs qualifs aux playoffs d'Open et un minimum d'argent pour payer des salaires »). Tant qu'elle est en ranked, l'équipe garde tous ses cash prizes (les joueurs jouent sans salaire). Passage pro possible après 3 Top 8 d'Open depuis la création de l'équipe, avec en caisse un quart d'une saison de salaires pro du roster au barème (environ 30K en EU, 12K en région mineure). Bouton « Passer pro » avec les deux compteurs dans l'onglet Roster. En passant pro : org (CEO et GM), salaires au barème, une saison de revenus de sponsors ajoutée à la caisse, mercato ouvert à tous les joueurs.

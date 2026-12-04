@@ -73,7 +73,20 @@ for (const season of old.history) {
 }
 assert.ok(guessed > 0, "les autres clubs sont marqués estimés");
 assert.ok(found / total > 0.9, `clubs reconstitués : ${found}/${total}`);
-assert.equal(backfillSeasonClubs(old.history, () => "x"), false, "idempotent");
+// Idempotent : un second passage ne change rien. Le test donnait avant un club « x » à tout joueur sans club :
+// un agent libre resté sans club (cas permis ci-dessus) le recevait, d'où un échec aléatoire selon les saisons simulées.
+const filled = JSON.stringify(old.history.map((/** @type {any} */ h) => h.players));
+assert.equal(backfillSeasonClubs(old.history, () => null), false, "idempotent");
+assert.equal(JSON.stringify(old.history.map((/** @type {any} */ h) => h.players)), filled, "rien de changé");
+// Un club déjà reconstitué n'est jamais remplacé, même si le club actuel a changé.
+const copy = structuredClone(old.history);
+backfillSeasonClubs(copy, () => "x");
+for (const [i, h] of copy.entries()) {
+  for (const [id, st] of Object.entries(h.players)) {
+    const before = clubsOf(old.history[i].players[id]);
+    if (before.length) assert.deepEqual(clubsOf(/** @type {any} */ (st)), before, "club reconstitué gardé");
+  }
+}
 state.career = old;
 const guessedId = Object.entries(old.history[0].players).find(([id, st]) => state.players[id] && /** @type {any} */ (st).clubGuess)?.[0];
 assert.ok(guessedId);
