@@ -16,7 +16,7 @@ import {
   academyOf, aiAcademies, academyScouting, canFoundAcademy, academyCost, academyRegion, prospectList, rivalFor,
   academyFoundingCost, academyUpkeep, cheapestFoundingCost,
   academyCoachCandidates, callUpNeeds, calledUpPlayers, academyCircuit, academyRoles, userAcademyLineup,
-  graduateBuyers, graduateLoanHosts, academyMoveCost, moveRefusal, youngProTargets,
+  graduateBuyers, graduateLoanHosts, academyMoveCost, moveRefusal, youngProTargets, counterTargets,
 } from "../../domain/academy/academy.js";
 import { isGraduate } from "../../domain/academy/academyShared.js";
 import { REGIONS } from "../../domain/rules/constants.js";
@@ -27,7 +27,9 @@ import { windowIsOpen } from "../../app/career.js";
 import { openAcademyGuide } from "./academyGuide.js";
 import { playerNameHTML } from "../components/flag.js";
 import { findPerson } from "../players/playerSheet.js";
+import { selectTab } from "../components/tabs.js";
 import { homegrownDemand } from "../../domain/academy/homegrownPay.js";
+import { openAllAcademies } from "./allAcademiesModal.js";
 import { TRAIT_LABEL, TRAIT_HELP } from "../market/marketView.js";
 
 /** @typedef {import("../../domain/players/players.js").Player} Player */
@@ -45,6 +47,8 @@ const ALUMNUS_LABEL = { promoted: "Promoted to the roster", released: "Released"
 let notice = "";
 
 const root = () => document.getElementById("academy");
+/** Onglet Transferts académiques (Gauthier 04/12/2026) : recrutement de l'académie, à la place de l'onglet Circuit. */
+const transfersRoot = () => document.getElementById("academy-transfers");
 
 const button = (/** @type {string} */ action, /** @type {string} */ id, /** @type {string} */ label, cls = "btn--secondary", disabled = false) =>
   `<button class="btn ${cls}" data-club="${action}" data-id="${esc(id)}"${disabled ? " disabled" : ""}>${label}</button>`;
@@ -236,7 +240,7 @@ function prospectsHTML(/** @type {any} */ academy, /** @type {any} */ team, /** 
   const scouting = canBid ? academyScouting() : [];
   const ranked = recruitBox(
     `${t("Prospects under {age} in ranked", { age: ACADEMY.prospects.underAge })} <span class="dim">· ${esc(region)}</span>`,
-    t("Sign them on a small waiting contract. If an AI academy wants him too, the highest offer wins: you never see theirs."),
+    t("Sign them on a small waiting contract. If an AI academy wants him too, the highest offer wins: you only see theirs if you lose, and you can then try one counter-offer."),
     prospects.length ? scoutTable(prospects, canBid) : `<p class="dim">${t("No prospect under {age} in this region right now.", { age: ACADEMY.prospects.underAge })}</p>`,
   );
   const talents = recruitBox(
@@ -265,7 +269,7 @@ function circuitHTML(/** @type {string} */ teamId) {
   const entered = teamId in circuit.points;
   const head = `<h3>${t("Academy circuit")} <span class="dim">· ${seasonYear(circuit.season)}${entered ? ` · ${t("{n} pts", { n: circuit.points[teamId] })}` : ""}</span></h3>`;
   const intro = `<p class="hint">${t("Academy Opens, Majors and Worlds are played alongside the RLCS. No OVR gain: only a small potential boost for the best placed.")}</p>`;
-  const more = `<p><button class="btn btn--quiet" data-goto-tab="circuit">${t("See the whole circuit")}</button></p>`;
+  const more = `<p>${button("showCircuit", "circuit", t("See the whole circuit"), "btn--quiet")}</p>`;
   if (!circuit.events.length) return `${head}${intro}<p class="dim">${t("No academy event played yet this season.")}</p>${more}`;
   const names = Object.assign({}, ...circuit.events.map((e) => e.names));
   const events = circuit.events
@@ -367,7 +371,7 @@ function academyHTML(/** @type {any} */ team) {
     ${called ? `<ul class="hint">${called}</ul>` : ""}
     <h3>${t("Your young players")}</h3>
     ${squadHTML(academy, team, open)}
-    ${prospectsHTML(academy, team, open)}
+    <p>${button("gotoTransfers", "academy", t("Recruit for the academy"), "btn--secondary")}</p>
     <h3>${t("Academy coach")}</h3>
     ${coachHTML(academy, open)}
     ${alumniHTML(academy)}`, team.id);
@@ -382,36 +386,95 @@ export function renderAcademy() {
   el.innerHTML = `${notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : ""}${academyHTML(team)}`;
 }
 
+/**
+ * Jeunes perdus à l'enchère pendant la fenêtre (Gauthier 04/12/2026) : offre du rival et contre-proposition,
+ * une fois par jeune ; la chance de réussite (très faible) n'est jamais affichée.
+ */
+function lostBidsHTML(/** @type {boolean} */ open) {
+  const list = open ? counterTargets() : [];
+  if (!list.length) return "";
+  const rows = list
+    .map((b) => {
+      const p = /** @type {Player} */ (b.p);
+      const offers = b.offers.map((a) => button("counterYoung", `${b.playerId}|${a}`, t("Offer {cost}", { cost: formatMoney(a) }))).join(" ");
+      return `<tr>${recruitCells(p, `${esc(b.rivalName)} · ${t("their offer: {cost} per season", { cost: formatMoney(b.theirOffer) })}`)}<td class="academy-bids">${offers}</td></tr>`;
+    })
+    .join("");
+  return recruitBox(
+    t("Signed by a rival academy"),
+    t("You lost the sealed bid. Counter-offer: he has just signed, changing his mind would be a surprise. One try only."),
+    table(`${recruitHead}<th>${t("Counter-offer")}</th>`, rows),
+  );
+}
+
+/**
+ * Onglet Transferts académiques : les trois listes de recrutement l'une sous l'autre (pleine largeur), puis le bouton
+ * de la pop-up de tous les jeunes des académies, IA comprises (allAcademiesModal.js).
+ */
+export function renderAcademyTransfers() {
+  const el = transfersRoot();
+  if (!el) return;
+  if (!state.career) return void (el.innerHTML = "");
+  const team = teamById(state.career.userTeamId);
+  const academy = academyOf();
+  const intro = notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : "";
+  const recruit = academy
+    ? prospectsHTML(academy, team, windowIsOpen())
+    : `<p class="hint">${t("Found an academy to recruit young players.")} ${button("guide", "academy", t("Guide"), "btn--quiet")}</p>`;
+  const lost = academy ? lostBidsHTML(windowIsOpen()) : "";
+  el.innerHTML = `${intro}<div class="academy-transfers">${lost ? `<div class="academy-recruit">${lost}</div>` : ""}${recruit}</div>
+    <section class="academy-all">
+      <h2 class="academy-section">${t("All academy players")}</h2>
+      <p class="hint">${t("Every young player of your academy and of the AI academies, ranked by potential.")}</p>
+      ${button("allAcademies", "academy", t("See all academy players"), "btn--primary")}
+    </section>`;
+}
+
+/** Redessine les deux onglets de l'académie après une action (message compris). */
+function renderBoth() {
+  renderAcademy();
+  renderAcademyTransfers();
+}
+
 /** Branche les boutons de l'onglet (délégation, une seule fois). onAction(kind, id) est async et renvoie un message ou null. */
 export function initAcademy(/** @type {(kind: string, id: string) => Promise<string | null>} */ onAction) {
-  // Titulaire / banc au circuit académique : data-id = "id|rôle" (rôle vide = automatique).
-  root()?.addEventListener("change", async (e) => {
-    const select = /** @type {HTMLSelectElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("select[data-academy-role]"));
-    if (!select) return;
-    select.disabled = true;
-    notice = (await onAction("academyRole", `${select.dataset.academyRole ?? ""}|${select.value}`)) ?? "";
-    renderAcademy();
-  });
-  root()?.addEventListener("click", async (e) => {
-    const btn = /** @type {HTMLButtonElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("button[data-club]"));
-    if (!btn || btn.disabled) return;
-    if (btn.dataset.club === "guide") return openAcademyGuide(); // le tuto gère lui-même la fondation
-    // Vente / prêt d'un jeune à 75 et déménagement : la valeur vient du menu voisin.
-    let id = btn.dataset.id ?? "";
-    if (btn.dataset.club === "academyExit") {
-      const pick = /** @type {HTMLSelectElement | null} */ (btn.parentElement?.querySelector("select[data-academy-exit]") ?? null);
-      if (!pick?.value) return;
-      id = `${id}|${pick.value}`;
-    }
-    if (btn.dataset.club === "moveAcademy") {
-      const pick = /** @type {HTMLSelectElement | null} */ (root()?.querySelector("select[data-academy-move]") ?? null);
-      if (!pick?.value) return;
-      id = pick.value;
-    }
-    btn.disabled = true;
-    notice = (await onAction(btn.dataset.club ?? "", id)) ?? "";
-    renderAcademy();
-  });
+  for (const el of [root(), transfersRoot()]) {
+    // Titulaire / banc au circuit académique : data-id = "id|rôle" (rôle vide = automatique).
+    el?.addEventListener("change", async (e) => {
+      const select = /** @type {HTMLSelectElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("select[data-academy-role]"));
+      if (!select) return;
+      select.disabled = true;
+      notice = (await onAction("academyRole", `${select.dataset.academyRole ?? ""}|${select.value}`)) ?? "";
+      renderBoth();
+    });
+    el?.addEventListener("click", async (e) => {
+      const btn = /** @type {HTMLButtonElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("button[data-club]"));
+      if (!btn || btn.disabled) return;
+      if (btn.dataset.club === "guide") return openAcademyGuide(); // le tuto gère lui-même la fondation
+      if (btn.dataset.club === "allAcademies") return openAllAcademies();
+      if (btn.dataset.club === "gotoTransfers") return selectTab("academyTransfers");
+      if (btn.dataset.club === "showCircuit") {
+        const full = /** @type {HTMLDetailsElement | null} */ (document.getElementById("academy-circuit-full"));
+        if (full) full.open = true;
+        return full?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      // Vente / prêt d'un jeune à 75 et déménagement : la valeur vient du menu voisin.
+      let id = btn.dataset.id ?? "";
+      if (btn.dataset.club === "academyExit") {
+        const pick = /** @type {HTMLSelectElement | null} */ (btn.parentElement?.querySelector("select[data-academy-exit]") ?? null);
+        if (!pick?.value) return;
+        id = `${id}|${pick.value}`;
+      }
+      if (btn.dataset.club === "moveAcademy") {
+        const pick = /** @type {HTMLSelectElement | null} */ (root()?.querySelector("select[data-academy-move]") ?? null);
+        if (!pick?.value) return;
+        id = pick.value;
+      }
+      btn.disabled = true;
+      notice = (await onAction(btn.dataset.club ?? "", id)) ?? "";
+      renderBoth();
+    });
+  }
 }
 
 /** Pastille de l'onglet : un titulaire blessé peut être remplacé par un jeune de l'académie. */

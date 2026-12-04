@@ -93,6 +93,8 @@ export function renderPage(i) {
   // Sur petit écran la frise défile : garde l'étape en cours visible.
   $("v-timeline").querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   $("v-content").innerHTML = page.html();
+  // Majors et Worlds (pages de la phase Worlds, Major du split) : région à côté du nom des équipes (teamLink.js).
+  $("v-content").classList.toggle("show-regions", page.phase === "Worlds" || /major/i.test(String(page.step)));
   $("v-prev").disabled = state.viewerIndex === 0;
   $("v-next").textContent = t(state.viewerIndex === state.viewerPages.length - 1 ? "End" : "Next");
   window.scrollTo(0, 0);

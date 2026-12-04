@@ -32,7 +32,7 @@ import { resolveSlots, resolveWorldsQuota } from "../domain/competition/season/s
 import {
   academyCost, academyOffseason, foundAcademy, bidForYoung, releaseFromAcademy, promoteFromAcademy, hireAcademyCoach, releaseAcademyCoach,
   callUpFromAcademy, sendBackToAcademy, endAcademyCallUps, finishAcademySeason, setAcademyRole, resetAcademyRoles,
-  moveAcademy, sellGraduate, loanGraduate, resolveGraduates, signYoungPro,
+  moveAcademy, sellGraduate, loanGraduate, resolveGraduates, signYoungPro, counterOfferYoung,
 } from "../domain/academy/academy.js";
 import { asFreeProspect, freeAcademyCoach } from "../domain/academy/academyShared.js";
 import { detectFeats, expireBonuses, payBonus, declineBonus } from "../domain/economy/bonuses.js";
@@ -404,6 +404,17 @@ export function promoteAcademyPlayer(id) {
 }
 // Jeune pro d'un autre club envoyé dans l'académie (une tentative par fenêtre, il peut refuser).
 export const signYoungProAction = (id) => (windowIsOpen() ? clubAction(() => signYoungPro(id)) : "The transfer window is closed.");
+/**
+ * Contre-proposition à un jeune qui vient de signer dans une académie IA (Gauthier 04/12/2026) : value = "id|montant".
+ * Renvoie { signed } (true : il rejoint votre académie) ou { error }.
+ */
+export function counterYoungAction(/** @type {string} */ value) {
+  if (!windowIsOpen()) return { error: "The transfer window is closed." };
+  const [id, amount] = value.split("|");
+  const res = counterOfferYoung(id, Number(amount));
+  snapshotWorld(state.career);
+  return res;
+}
 // Déménager l'académie (une fois par saison, pendant une fenêtre) : région d'arrivée.
 export const moveAcademyAction = (region) => (windowIsOpen() ? clubAction(() => moveAcademy(region)) : "The transfer window is closed.");
 // Jeune à 75 d'OVR : value = "id|sell|club" (vente) ou "id|loan|club" (prêt), pendant une fenêtre.

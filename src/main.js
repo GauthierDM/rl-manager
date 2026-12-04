@@ -29,7 +29,7 @@ import { releaseCost } from "./domain/market/transfers.js";
 import { allRostersHTML, initRostersFilter } from "./ui/club/rostersView.js";
 import { rosterHTML, rosterOffersHTML, rosterAlertCount } from "./ui/club/rosterView.js";
 import { renderClubProjects, initClubProjects, pendingBonusCount } from "./ui/club/clubProjectsView.js";
-import { renderAcademy, initAcademy, academyAlertCount } from "./ui/academy/academyView.js";
+import { renderAcademy, renderAcademyTransfers, initAcademy, academyAlertCount } from "./ui/academy/academyView.js";
 import { initAcademyGuide } from "./ui/academy/academyGuide.js";
 import { renderCircuit } from "./ui/academy/circuitView.js";
 import * as clubProjects from "./app/career.js";
@@ -38,9 +38,10 @@ import { initTeamLinks } from "./ui/club/teamSheet.js";
 import { initPlayerLinks } from "./ui/players/playerSheet.js";
 import { showClubEvents } from "./ui/club/clubEventModal.js";
 import { showRetirements } from "./ui/players/retirementModal.js";
-import { showOutbids } from "./ui/market/outbidModal.js";
+import { showOutbids, initOutbidCounter } from "./ui/market/outbidModal.js";
 import { showDeals } from "./ui/market/dealModal.js";
 import { showTalksFailures } from "./ui/market/talksFailedModal.js";
+import { showAcademyDemands } from "./ui/academy/academyDemandsModal.js";
 
 // Sélecteur d'équipe de l'écran "New career", remonté à chaque affichage (les équipes changent après un reset).
 let teamPicker = null;
@@ -80,6 +81,7 @@ function render() {
   showDeals(); // « Accord trouvé ! » : un contrat négocié par l'utilisateur vient d'être signé (sim/deals.js)
   showTalksFailures(); // « Pas d'accord » : une offre de contrat de l'utilisateur n'a pas abouti, avec la raison (sim/deals.js)
   showTransferBoard(); // pop-up « Qui va où ? », une fois par fenêtre, si l'onglet Transfer window est affiché
+  showAcademyDemands(); // prétentions salariales des jeunes de l'académie, à l'ouverture de chaque fenêtre (homegrownPay.js)
   // Onglet Transfer window : panneau du marché si la fenêtre est ouverte, sinon message "fermée".
   const marketOpen = $("market").style.display !== "none" && $("market").innerHTML !== "";
   $("market-closed").hidden = marketOpen;
@@ -109,8 +111,12 @@ const PANELS = {
     $("roster").innerHTML = rosterHTML(team, shownStats());
     renderClubProjects();
   },
-  academy: () => renderAcademy(),
-  circuit: () => renderCircuit(),
+  // Académie (circuit complet en bas de l'onglet) ; recrutement dans l'onglet Transferts académiques (04/12/2026).
+  academy: () => {
+    renderAcademy();
+    renderCircuit();
+  },
+  academyTransfers: () => renderAcademyTransfers(),
   // Leaders : saison en cours uniquement ; entre deux saisons (mercato), rien tant qu'aucun match n'est joué.
   leaders: () => {
     const sp = liveRun()?.seasonStats ?? {};
@@ -316,6 +322,11 @@ const CLUB_ACTIONS = {
   resetAcademyRoles: clubProjects.resetAcademyRolesAction,
   moveAcademy: clubProjects.moveAcademyAction, // région d'arrivée
   youngPro: clubProjects.signYoungProAction, // jeune pro d'un autre club vers l'académie
+  // Contre-proposition après une enchère perdue : "id|montant" ; refus = message, réussite = pop-up « Accord trouvé ».
+  counterYoung: (value) => {
+    const res = clubProjects.counterYoungAction(value);
+    return "error" in res ? res.error : res.signed ? null : "He turned down your counter-offer and stays in his academy.";
+  },
   academyExit: clubProjects.academyExitAction, // "id|sell|club" ou "id|loan|club" (jeune à 75 d'OVR)
   payBonus: clubProjects.payPerformanceBonus,
   declineBonus: clubProjects.declinePerformanceBonus,
@@ -329,6 +340,13 @@ const runClubAction = async (/** @type {string} */ kind, /** @type {string} */ i
 };
 initClubProjects(runClubAction);
 initAcademy(runClubAction);
+// Contre-proposition depuis la pop-up « Surenchéri ! » (ui/market/outbidModal.js).
+initOutbidCounter(async (id, amount) => {
+  const res = clubProjects.counterYoungAction(`${id}|${amount}`);
+  saveCareer();
+  render();
+  return res;
+});
 // Tuto de l'académie : fonder depuis la fenêtre du tuto, dans la région choisie.
 initAcademyGuide(async (region) => {
   const error = clubProjects.createAcademy(region);

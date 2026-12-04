@@ -2,10 +2,10 @@
 // Navigation par onglets de l'écran du club (barre du haut, à côté de "RL Manager"), visible sur tous les écrans du jeu.
 // Chaque onglet montre un seul [data-tab-panel] ; l'onglet choisi est gardé dans le navigateur.
 
-/** @typedef {"overview" | "qualification" | "roster" | "academy" | "circuit" | "leaders" | "summary" | "market" | "players" | "rosters"} TabId */
+/** @typedef {"overview" | "qualification" | "roster" | "academy" | "academyTransfers" | "leaders" | "summary" | "market" | "players" | "rosters"} TabId */
 
 /** @type {readonly TabId[]} Ordre d'affichage. */
-export const TAB_IDS = Object.freeze(["overview", "qualification", "roster", "academy", "circuit", "leaders", "summary", "market", "players", "rosters"]);
+export const TAB_IDS = Object.freeze(["overview", "qualification", "roster", "academy", "academyTransfers", "leaders", "summary", "market", "players", "rosters"]);
 const DEFAULT_TAB = /** @type {TabId} */ ("overview");
 const STORAGE_KEY = "rlManager.tab";
 

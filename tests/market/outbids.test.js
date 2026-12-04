@@ -63,11 +63,11 @@ for (let i = 0; i < 30 && !academyOutbids; i++) {
   assert.equal(o.kind, "academy");
   assert.equal(o.playerId, p.id);
   assert.equal(o.yourOffer, losing);
-  assert.equal(o.theirOffer, null, "l'offre du rival reste secrète");
+  assert.ok(/** @type {number} */ (o.theirOffer) >= losing, "enchère perdue : l'offre du rival est révélée (04/12/2026)");
   assert.equal(o.rivalId, "gentle-mates");
   const card = cardHTML(o, 0, 1);
   assert.ok(!hole.test(card), "carte académie sans trou");
-  assert.ok(card.includes("is-sealed") && card.includes("ob-stamp"));
+  assert.ok(!card.includes("is-sealed") && card.includes("ob-stamp"), "offre du rival affichée, plus de barre secrète");
   academyOutbids++;
 }
 assert.equal(academyOutbids, 1, "une enchère d'académie perdue");

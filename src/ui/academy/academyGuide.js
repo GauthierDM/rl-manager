@@ -113,7 +113,7 @@ function steps() {
       title: t("Sign young talents"),
       done: signedOnce,
       body: () => `<p>${t("Young players appear in ranked from {age} years old. The Academy tab lists the prospects under {under} of the academy region, then the best young players aged {under} and over.", { age: REGEN_NORMAL.age, under: ACADEMY.prospects.underAge })}</p>
-        <p>${t("You sign them on a small waiting contract ({bids} per season). Rich AI orgs have academies too: if one wants the same player, the highest offer wins and you never see theirs. Too low, and he signs for them.", { bids: ACADEMY.bids.map(m).join(" / ") })}</p>
+        <p>${t("You sign them on a small waiting contract ({bids} per season). Rich AI orgs have academies too: if one wants the same player, the highest offer wins and you only see theirs once you lose. Too low, and he signs for them; you can still try one counter-offer, but he rarely changes his mind.", { bids: ACADEMY.bids.map(m).join(" / ") })}</p>
         <p>${t("Up to {max} young players. Look at potential (Pot.) more than OVR: it is how high they can grow.", { max: ACADEMY.maxPlayers })}</p>`,
     },
     {

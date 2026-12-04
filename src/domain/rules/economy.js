@@ -458,6 +458,12 @@ export const ACADEMY = {
    * s'il a un potentiel d'au moins bigPotential, moins abroadPenalty si l'académie n'est pas dans sa région (au moins minChance).
    * Une seule tentative par joueur et par fenêtre.
    */
+  /**
+   * Contre-proposition après une enchère perdue (Gauthier 04/12/2026) : le jeune vient de signer dans l'académie IA,
+   * l'utilisateur voit l'offre du rival et peut proposer factors × cette offre ($K par saison), une fois par jeune et par
+   * fenêtre. Chance (jamais montrée) : baseChance + perExtra × (facteur − 1), au plus maxChance ; très faible.
+   */
+  counterOffer: { factors: [1.5, 2, 3], baseChance: 0.05, perExtra: 0.05, maxChance: 0.15 },
   youngPros: { choices: 8, feeFactor: 1.2, salaryShare: 0.5, baseChance: 0.55, bigPotential: 88, potentialPenalty: 0.15, abroadPenalty: 0.15, minChance: 0.15 },
   /** Jeunes du ranked repérés quand la région n'a pas assez de prospects : âge, OVR sous le niveau régional, potentiel minimum (OVR + minGrowth). */
   trialists: { ages: [13, 17], ovrGap: [-22, -12], minGrowth: 6 },

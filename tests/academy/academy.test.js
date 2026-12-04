@@ -15,6 +15,7 @@ import { progressPlayer } from "../../src/domain/players/progression.js";
 import { runSeason, applySeason } from "../../src/app/career.js";
 import {
   foundAcademy, canFoundAcademy, academyOf, academyCost, prospectList, bidForYoung, rivalFor, promoteFromAcademy,
+  counterTargets, counterOfferYoung, counterChance,
   callUpFromAcademy, callUpNeeds, endAcademyCallUps, hireAcademyCoach, academyCoachCandidates, aiAcademies, academyAfterStep,
   academyCircuit, circuitOverview, academyUpkeep,
 } from "../../src/domain/academy/academy.js";
@@ -98,6 +99,29 @@ const losing = ACADEMY.bids.filter((b) => b <= cap).at(-1);
 if (losing) {
   assert.match(String(bidForYoung(wanted.id, losing).error), /Outbid/, "offre trop basse : le rival signe");
   assert.ok(aiAcademies()[rivalId].players.some((p) => p.id === wanted.id), "le prospect part dans l'académie rivale");
+  // Contre-proposition (Gauthier 04/12/2026) : offre du rival révélée, une tentative, chance très faible et cachée.
+  const signedThere = aiAcademies()[rivalId].players.find((p) => p.id === wanted.id);
+  assert.equal(signedThere?.contract.salary, cap, "il signe chez le rival à l'offre du rival");
+  const [target] = counterTargets();
+  assert.equal(target?.playerId, wanted.id, "contre-proposition possible");
+  assert.equal(target.theirOffer, cap, "offre du rival visible");
+  assert.ok(target.offers.every((a) => a > cap), "contre-propositions au-dessus de l'offre du rival");
+  assert.ok(target.offers.every((a) => counterChance(cap, a) > 0 && counterChance(cap, a) <= ACADEMY.counterOffer.maxChance), "chance faible");
+  assert.equal(counterOfferYoung(wanted.id, target.offers[0] + 1).error, "Unknown offer.");
+  assert.deepEqual(counterOfferYoung(wanted.id, target.offers[0], () => 0.99), { signed: false }, "refus");
+  assert.equal(counterTargets().length, 0, "une seule tentative par jeune");
+  assert.ok(aiAcademies()[rivalId].players.some((p) => p.id === wanted.id), "refus : il reste chez le rival");
+  // Réussite (tirage forcé) sur un autre jeune perdu à l'enchère.
+  const second = regen(12, 92);
+  const cap2 = rivalMaxBid(second, state.career.budgets[rivalId]);
+  const losing2 = ACADEMY.bids.filter((b) => b <= cap2).at(-1);
+  if (losing2 && academyOf()?.players.length < ACADEMY.maxPlayers) {
+    assert.match(String(bidForYoung(second.id, losing2).error), /Outbid/);
+    const offer = counterTargets()[0].offers.at(-1) ?? 0;
+    assert.deepEqual(counterOfferYoung(second.id, offer, () => 0), { signed: true }, "réussite");
+    assert.equal(academyOf()?.players.find((p) => p.id === second.id)?.contract.salary, offer, "il rejoint votre académie à votre offre");
+    assert.ok(!aiAcademies()[rivalId].players.some((p) => p.id === second.id), "il quitte l'académie rivale");
+  }
 }
 const other = regen(12, 80);
 const winning = ACADEMY.bids.find((b) => b > rivalMaxBid(other, state.career.budgets[rivalId]));

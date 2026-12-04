@@ -4,10 +4,14 @@
 // Une file comme les adieux (ui/retirementModal.js) : une carte par surenchère, « Suivant » passe à la prochaine.
 // Données : career.outbids (sim/outbids.js), remplie par l'académie (enchère sous pli) et la phase 3 du mercato.
 // Si une autre pop-up est ouverte (événements de club, retraites, « Qui va où ? »), elle attend sa fermeture.
+// Académie (Gauthier 04/12/2026) : l'offre du rival est révélée une fois l'enchère perdue, et une contre-proposition
+// est possible (une fois, chance très faible et jamais affichée : academy.js, counterOfferYoung).
 import { esc, formatMoney } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
 import { pendingOutbids, clearOutbids } from "../../domain/market/outbids.js";
+import { counterTargets } from "../../domain/academy/academy.js";
+import { windowIsOpen } from "../../app/career.js";
 import { playerNameHTML } from "../components/flag.js";
 import { logoHTML } from "../components/logo.js";
 
@@ -15,6 +19,15 @@ import { logoHTML } from "../components/logo.js";
 
 /** @type {HTMLDialogElement | null} */
 let dialog = null;
+/** @type {((id: string, amount: number) => Promise<{ signed?: boolean, error?: string }>) | null} */
+let onCounter = null;
+
+/** Branche la contre-proposition (main.js : action, sauvegarde, réaffichage). */
+export const initOutbidCounter = (/** @type {NonNullable<typeof onCounter>} */ fn) => void (onCounter = fn);
+
+/** Montants de contre-proposition encore possibles pour ce jeune (fenêtre ouverte, pas encore tenté), sinon []. */
+const counterAmounts = (/** @type {Outbid} */ o) =>
+  o.kind === "academy" && onCounter && windowIsOpen() ? counterTargets().find((b) => b.playerId === o.playerId)?.offers ?? [] : [];
 
 /** Largeur des barres d'offres, en % de la plus haute. Offre secrète : barre pleine (au moins égale à la vôtre). */
 export function offerWidths(/** @type {Outbid} */ o) {
@@ -32,7 +45,8 @@ function amountText(/** @type {Outbid} */ o, /** @type {number | null} */ value)
 /** Phrase principale : qui a pris le joueur, et ce qu'on sait de son offre. */
 function storyText(/** @type {Outbid} */ o) {
   if (o.kind === "academy") {
-    return t("{name} signs for the {team} academy. Sealed bid: their offer was at least as high as yours.", { name: o.name, team: o.rivalName });
+    if (o.theirOffer == null) return t("{name} signs for the {team} academy. Sealed bid: their offer was at least as high as yours.", { name: o.name, team: o.rivalName });
+    return t("{name} signs for the {team} academy, who offered him {offer}.", { name: o.name, team: o.rivalName, offer: t("{cost} per season", { cost: formatMoney(o.theirOffer) }) });
   }
   return t("{team} signed {name} while you were still negotiating. Transfer fee: {fee}.", { name: o.name, team: o.rivalName, fee: formatMoney(o.theirOffer ?? 0) });
 }
@@ -50,6 +64,30 @@ function duelHTML(/** @type {Outbid} */ o) {
   </div>`;
 }
 
+/** Contre-proposition au jeune qui vient de signer chez le rival : quelques montants, sans le taux de réussite. */
+function counterHTML(/** @type {Outbid} */ o) {
+  const amounts = counterAmounts(o);
+  if (!amounts.length) return "";
+  const buttons = amounts
+    .map((a) => `<button value="counter:${a}" class="btn btn--secondary">${esc(t("Offer {cost}", { cost: t("{cost} per season", { cost: formatMoney(a) }) }))}</button>`)
+    .join("");
+  return `<div class="ob-counter">
+    <p class="event-rest">${esc(t("Counter-offer: he has just signed, changing his mind would be a surprise. One try only."))}</p>
+    <div class="ob-counter-actions">${buttons}</div>
+  </div>`;
+}
+
+/** Réponse du jeune à la contre-proposition (refus ; une réussite passe par la pop-up « Accord trouvé »). */
+function counterResultHTML(/** @type {Outbid} */ o, /** @type {{ signed?: boolean, error?: string }} */ res, /** @type {boolean} */ last) {
+  const text = res.error ? res.error : t("{name} turns down your counter-offer and stays at the {team} academy.", { name: o.name, team: o.rivalName });
+  return `<form method="dialog" class="ob-card">
+    <p class="event-tag ob-tag"><span>${t("Counter-offer")}</span></p>
+    <p class="ob-name">${playerNameHTML({ id: o.playerId, name: o.name, nationality: o.nationality, region: o.region }, { link: false })}</p>
+    <p class="event-text">${esc(t(text))}</p>
+    <div class="event-actions"><button value="next" class="btn btn--primary" autofocus>${last ? t("Continue") : t("Next")}</button></div>
+  </form>`;
+}
+
 /** Une carte de surenchère (exportée pour les tests). */
 export function cardHTML(/** @type {Outbid} */ o, /** @type {number} */ index, /** @type {number} */ count) {
   const last = index === count - 1;
@@ -65,6 +103,7 @@ export function cardHTML(/** @type {Outbid} */ o, /** @type {number} */ index, /
     <dl class="ob-figures">${figures}</dl>
     ${duelHTML(o)}
     <p class="event-text">${esc(storyText(o))}</p>
+    ${counterHTML(o)}
     <div class="event-actions">
       <button value="next" class="btn btn--primary" autofocus>${last ? t("Continue") : t("Next")}</button>
     </div>
@@ -99,11 +138,29 @@ export function showOutbids() {
     d.innerHTML = cardHTML(list[i], i, list.length);
     d.dataset.kind = list[i].kind;
   };
-  d.onclose = () => {
-    if (d.returnValue === "next" && ++i < list.length) {
+  const reopen = () => {
+    d.returnValue = "";
+    d.showModal();
+  };
+  d.onclose = async () => {
+    const value = d.returnValue;
+    if (value.startsWith("counter:") && onCounter) {
+      const o = list[i];
+      const res = await onCounter(o.playerId, Number(value.slice("counter:".length)));
+      if (res.signed) {
+        // Réussite : la pop-up « Accord trouvé » l'annonce ; la file reprend ensuite.
+        if (++i < list.length) {
+          showCard();
+          reopen();
+        }
+        return;
+      }
+      d.innerHTML = counterResultHTML(o, res, i === list.length - 1);
+      return reopen();
+    }
+    if (value === "next" && ++i < list.length) {
       showCard();
-      d.returnValue = "";
-      d.showModal();
+      reopen();
     }
   };
   showCard();

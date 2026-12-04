@@ -71,6 +71,7 @@ export function openBracket(view, lines, uid, onClose) {
     </div>
     <div class="bd-tabs" role="tablist">${tabs}</div>
     <div class="bd-body">${panels}</div>`;
+  d.classList.toggle("show-regions", view.kind === "major" || view.kind === "worlds"); // région à côté des noms
   d.onclose = () => onClose?.();
   d.showModal();
 }

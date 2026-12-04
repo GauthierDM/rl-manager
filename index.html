@@ -39,7 +39,7 @@
           <button type="button" role="tab" data-tab="qualification" data-i18n>Qualification</button>
           <button type="button" role="tab" data-tab="roster" data-i18n>Roster</button>
           <button type="button" role="tab" data-tab="academy" data-i18n>Academy</button>
-          <button type="button" role="tab" data-tab="circuit" data-i18n>Academy circuit</button>
+          <button type="button" role="tab" data-tab="academyTransfers" data-i18n>Academy transfers</button>
           <button type="button" role="tab" data-tab="leaders" data-i18n>Leaders</button>
           <button type="button" role="tab" data-tab="summary" data-i18n>Season summary</button>
           <button type="button" role="tab" data-tab="market" data-i18n>Transfer window</button>
@@ -159,12 +159,18 @@
         <section class="panel" data-tab-panel="academy" hidden>
           <h2 data-i18n>Academy</h2>
           <div id="academy"></div>
+          <!-- Circuit académique complet (toutes régions, visible sans académie) : rempli par ui/circuitView.js -->
+          <details id="academy-circuit-full" class="academy-circuit-full">
+            <summary data-i18n>Whole academy circuit</summary>
+            <div id="academy-circuit"></div>
+          </details>
         </section>
 
-        <!-- Circuit académique (toutes régions, visible sans académie) : #academy-circuit est rempli par ui/circuitView.js -->
-        <section class="panel" data-tab-panel="circuit" hidden>
-          <h2 data-i18n>Academy circuit</h2>
-          <div id="academy-circuit"></div>
+        <!-- Transferts académiques (Gauthier 04/12/2026) : recrutement de l'académie et tous les jeunes des académies,
+             #academy-transfers est rempli par ui/academy/academyView.js (renderAcademyTransfers) -->
+        <section class="panel" data-tab-panel="academyTransfers" hidden>
+          <h2 data-i18n>Academy transfers</h2>
+          <div id="academy-transfers"></div>
         </section>
 
         <section class="panel" data-tab-panel="leaders" hidden>

@@ -150,6 +150,8 @@ function startLive(series) {
 export function renderFlow() {
   $("season-flow").classList.remove("is-live");
   const view = liveView();
+  // Majors et Worlds : plusieurs régions, la région de chaque structure s'affiche à côté de son nom (teamLink.js).
+  $("season-flow").classList.toggle("show-regions", view?.kind === "major" || view?.kind === "worlds");
   renderBar();
   if (!view) renderIntro();
   else if (!viewDone(view)) renderPreview(view);

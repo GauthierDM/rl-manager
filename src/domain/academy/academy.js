@@ -307,15 +307,19 @@ export function bidForYoung(id, salary) {
   if (!p) return { error: "This player is no longer available." };
   if (!fitsAcademy(p)) return { error: `Too strong for the academy (${ACADEMY.graduateOvr} OVR or more).` };
   const rival = prospect ? rivalFor(prospect) : null;
-  if (rival && salary <= rivalMaxBid(p, rival.treasury)) {
+  const rivalBid = rival ? rivalMaxBid(p, rival.treasury) : 0;
+  if (rival && salary <= rivalBid) {
     const world = liveWorld();
-    aiSignProspect(world, aiAcademies()[rival.teamId], p, ACADEMY.salary, state.career.season);
+    // Il signe chez le rival à l'offre du rival (son plafond), révélée une fois l'enchère perdue (Gauthier 04/12/2026).
+    aiSignProspect(world, aiAcademies()[rival.teamId], p, rivalBid, state.career.season);
     keepLists(world);
-    // Pop-up « Surenchéri » (ui/outbidModal.js) : l'offre du rival reste secrète (enchère sous pli).
+    // Seules les enchères de la fenêtre en cours sont gardées (contre-proposition possible jusqu'à la fin du mercato).
+    academy.lostBids = [...(academy.lostBids ?? []).filter((b) => b.key === windowKey()), { playerId: p.id, rivalId: rival.teamId, rivalName: rival.name, yourOffer: salary, theirOffer: rivalBid, key: windowKey() }];
+    // Pop-up « Surenchéri » (ui/outbidModal.js) : offre du rival et contre-proposition possible.
     recordOutbid(state.career, {
       kind: "academy", playerId: p.id, name: p.name, nationality: p.nationality, region: p.region, age: p.age,
       ovr: Math.round(ovrOf(p)), potential: p.potential, rivalId: rival.teamId, rivalName: rival.name,
-      yourOffer: salary, theirOffer: null, season: state.career.season,
+      yourOffer: salary, theirOffer: rivalBid, season: state.career.season,
     });
     return { error: `Outbid: ${p.name} signed for the ${rival.name} academy.` };
   }
@@ -331,6 +335,63 @@ export function bidForYoung(id, salary) {
     fromName: rival?.name ?? null, salary, seasons: 0, season: state.career.season,
   }));
   return {};
+}
+
+// ---------- Contre-proposition après une enchère perdue (Gauthier 04/12/2026) ----------
+
+/** Montants de contre-proposition possibles face à l'offre du rival ($K par saison, arrondis à 5). */
+export const counterOffers = (/** @type {number} */ theirOffer) =>
+  [...new Set(ACADEMY.counterOffer.factors.map((f) => Math.max(theirOffer + 5, Math.round((theirOffer * f) / 5) * 5)))];
+
+/** Chance (cachée) qu'un jeune quitte l'académie rivale pour une contre-proposition de `amount`. */
+export function counterChance(/** @type {number} */ theirOffer, /** @type {number} */ amount) {
+  const C = ACADEMY.counterOffer;
+  const factor = amount / Math.max(1, theirOffer);
+  return factor <= 1 ? 0 : Math.min(C.maxChance, C.baseChance + C.perExtra * (factor - 1));
+}
+
+/**
+ * Enchères perdues de la fenêtre en cours où une contre-proposition est encore possible : le jeune est toujours dans
+ * l'académie du rival et l'utilisateur n'a pas encore tenté sa chance.
+ */
+export function counterTargets() {
+  const academy = academyOf();
+  if (!academy) return [];
+  const key = windowKey();
+  return (academy.lostBids ?? [])
+    .filter((b) => b.key === key && !b.tried)
+    .map((b) => ({ ...b, p: aiAcademies()[b.rivalId]?.players.find((x) => x.id === b.playerId) ?? null, offers: counterOffers(b.theirOffer) }))
+    .filter((b) => b.p);
+}
+
+/**
+ * Contre-proposition à un jeune qui vient de signer dans une académie IA : une seule tentative, réussite rare et cachée
+ * (counterChance). Réussie : il quitte l'académie rivale et signe chez vous à ce contrat d'attente. Renvoie { signed } ou { error }.
+ * @param {string} id
+ * @param {number} amount
+ */
+export function counterOfferYoung(id, amount, rng = Math.random) {
+  const academy = academyOf();
+  if (!academy) return { error: "Found the academy first." };
+  const target = counterTargets().find((b) => b.playerId === id);
+  if (!target || !target.p) return { error: "This player is no longer available." };
+  if (!target.offers.includes(amount)) return { error: "Unknown offer." };
+  if (academy.players.length >= ACADEMY.maxPlayers) return { error: "The academy is full." };
+  const lost = (academy.lostBids ?? []).find((b) => b.playerId === id && b.key === target.key);
+  if (lost) lost.tried = true;
+  if (rng() >= counterChance(target.theirOffer, amount)) return { signed: false };
+  const p = target.p;
+  const rival = aiAcademies()[target.rivalId];
+  rival.players = rival.players.filter((x) => x !== p);
+  p.contract = academyContract(amount);
+  markJoined(p, state.career.season, amount);
+  academy.players.push(p);
+  const team = userTeam();
+  recordDeal(state.career, dealFor(p, {
+    kind: "academy", ovr: ovrOf(p), teamId: team?.id ?? state.career.userTeamId, teamName: team?.name ?? teamName(state.career.userTeamId),
+    fromName: target.rivalName, salary: amount, seasons: 0, season: state.career.season,
+  }));
+  return { signed: true };
 }
 
 /** Libère un jeune de l'académie : il redevient un prospect libre. */

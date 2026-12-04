@@ -130,7 +130,7 @@ function offersHTML(market) {
         o.status === "pending"
           ? `${button("accept", o.id, t("Accept"), "btn--primary")} ${forced ? `<span class="role">${t("In debt: cannot refuse")}</span>` : button("refuse", o.id, t("Refuse"))}`
           : `<span class="role">${t(STATUS_LABEL[o.status])}</span>`;
-      return `<tr><td>${o.status === "accepted" ? `<b>${playerNameHTML(p)}</b>` : playerLine(p)}</td><td>${teamLinkHTML(o.toTeamId)}</td>
+      return `<tr><td>${o.status === "accepted" ? `<b>${playerNameHTML(p)}</b>` : playerLine(p)}</td><td>${teamLinkHTML(o.toTeamId, { region: true })}</td>
         <td class="num">${o.fee}</td><td class="num">${o.salaryLeft}</td><td class="num"><b>${o.total}</b></td><td>${actions}</td></tr>`;
     })
     .join("");

@@ -16,7 +16,8 @@ import { coachSalary } from "../clubs/coaches.js";
  *   founded: number, region?: string, players: Player[], coach?: Player | null,
  *   left?: { name: string, season: number }[], trialists?: { key: string, players: Player[] },
  *   roles?: Record<string, import("./academyCircuit.js").AcademyRole>, movedSeason?: number,
- *   youngProTries?: { key: string, ids: string[] }
+ *   youngProTries?: { key: string, ids: string[] },
+ *   lostBids?: LostBid[]
  * }} Academy
  *   region : région où l'académie recrute (absente dans les sauvegardes d'avant : région de l'équipe).
  *   coach : coach de l'académie (2e coach de la structure), hors de state.players.
@@ -24,6 +25,11 @@ import { coachSalary } from "../clubs/coaches.js";
  *   roles : titulaires / banc du circuit académique choisis par l'utilisateur (absent ou vide = automatique).
  *   movedSeason : saison du dernier déménagement de l'académie (un par saison).
  *   youngProTries : jeunes pros déjà sollicités pendant la fenêtre en cours (key = saison-fenêtre).
+ *   lostBids : enchères perdues contre une académie IA pendant la fenêtre (contre-proposition possible, academy.js).
+ */
+/**
+ * @typedef {{ playerId: string, rivalId: string, rivalName: string, yourOffer: number, theirOffer: number, key: string, tried?: boolean }} LostBid
+ *   theirOffer : contrat d'attente signé chez le rival ($K par saison) ; key : saison-fenêtre ; tried : contre-proposition déjà faite.
  */
 
 /**

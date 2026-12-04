@@ -725,3 +725,14 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 .debt-banner { margin-block: var(--space-sm) var(--space-md); padding: var(--space-sm) var(--space-md); border-left: 4px solid var(--color-error); border-radius: var(--radius-card); background: var(--color-error-wash); color: var(--color-ink); }
 .debt-banner strong { color: var(--color-error); font-family: var(--font-display); font-size: var(--text-lg); letter-spacing: var(--tracking-display); text-transform: uppercase; }
 .debt-banner p { margin: var(--space-2xs) 0 0; color: var(--color-ink-2); }
+
+/* Onglet Transferts académiques (Gauthier 04/12/2026) : les listes de recrutement l'une sous l'autre, pleine largeur. */
+.academy-transfers .academy-recruit { grid-template-columns: minmax(0, 1fr); }
+.academy-transfers .academy-recruit-box .sheet { font-size: var(--text-base, 1rem); }
+.academy-all { margin-top: var(--space-xl, 2rem); }
+.academy-circuit-full { margin-top: var(--space-lg); }
+.academy-circuit-full > summary { cursor: pointer; font-weight: 600; padding: var(--space-xs) 0; }
+/* Pop-up de tous les jeunes des académies (ui/academy/allAcademiesModal.js). */
+.all-academies-dialog { width: min(860px, calc(100vw - 32px)); }
+.all-academies-dialog > .actions, .all-academies-dialog > p { margin: var(--space-sm) var(--space-lg); }
+.all-academies-dialog > .scroll { flex: 1; min-height: 0; overflow: auto; margin: 0 var(--space-lg) var(--space-lg); }

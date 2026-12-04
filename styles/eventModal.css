@@ -123,3 +123,8 @@
   .event-confetti { display: none; }
   .event-neon span, .event-dialog[data-fx="neon"] .event-title { animation: none; }
 }
+
+/* Prétentions salariales des jeunes à l'ouverture du mercato (ui/academy/academyDemandsModal.js) : carte plus large, tableau. */
+.event-dialog.demands-dialog { width: min(640px, calc(100vw - 32px)); }
+.demands-card .event-text { max-width: 52ch; }
+.demands-table { width: 100%; max-height: 50vh; margin-top: var(--space-md); text-align: left; }

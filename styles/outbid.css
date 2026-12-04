@@ -67,3 +67,7 @@
 @media (prefers-reduced-motion: reduce) {
   .ob-card, .ob-stamp span, .ob-name, .ob-figures, .ob-duel, .ob-bar::after, .ob-row.is-rival b, .outbid-dialog::backdrop { animation: none; }
 }
+
+/* Contre-proposition après une enchère d'académie perdue (Gauthier 04/12/2026). */
+.ob-counter { width: 100%; margin-top: var(--space-md); padding-top: var(--space-sm); border-top: var(--rule-hair) solid var(--color-rule-2); }
+.ob-counter-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-xs); margin-top: var(--space-xs); }
