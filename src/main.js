@@ -41,7 +41,6 @@ import { showRetirements } from "./ui/players/retirementModal.js";
 import { showOutbids, initOutbidCounter } from "./ui/market/outbidModal.js";
 import { showDeals } from "./ui/market/dealModal.js";
 import { showTalksFailures } from "./ui/market/talksFailedModal.js";
-import { showAcademyDemands } from "./ui/academy/academyDemandsModal.js";
 import { renderManagerSetup, readManagerSetup } from "./ui/club/managerSetup.js";
 import { foundUserOrg } from "./domain/clubs/userOrg.js";
 import { isOrg } from "./domain/players/players.js";
@@ -93,7 +92,6 @@ function render() {
   showDeals(); // « Accord trouvé ! » : un contrat négocié par l'utilisateur vient d'être signé (sim/deals.js)
   showTalksFailures(); // « Pas d'accord » : une offre de contrat de l'utilisateur n'a pas abouti, avec la raison (sim/deals.js)
   showTransferBoard(); // pop-up « Qui va où ? », une fois par fenêtre, si l'onglet Transfer window est affiché
-  showAcademyDemands(); // prétentions salariales des jeunes de l'académie, à l'ouverture de chaque fenêtre (homegrownPay.js)
   // Onglet Transfer window : panneau du marché si la fenêtre est ouverte, sinon message "fermée".
   const marketOpen = $("market").style.display !== "none" && $("market").innerHTML !== "";
   $("market-closed").hidden = marketOpen;
