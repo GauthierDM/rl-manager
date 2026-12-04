@@ -29,8 +29,9 @@ const real = teams.find((t) => hasLogoImage(t.logo ?? t.id));
 assert.ok(real && logoHTML(real).includes(`src="assets/logos/${real.logo ?? real.id}.png"`) && logoHTML(real).includes("data-fallback="), "vrai logo + secours");
 
 // 4. Nouvelle structure sans fichier de logo : même logo généré dans toutes les régions (graine = clé de l'org).
-const missing = NEW_ORGS.orgs.find((o) => !hasLogoImage(o.logo ?? o.key));
-assert.ok(missing, "une nouvelle org sans fichier de logo");
+// Toutes les nouvelles orgs ont aujourd'hui un logo : une org fictive sans fichier sert de témoin.
+const missing = NEW_ORGS.orgs.find((o) => !hasLogoImage(o.logo ?? o.key)) ?? { key: "nova-org", name: "Nova Org", logo: undefined };
+assert.ok(!hasLogoImage(missing.logo ?? missing.key), "une nouvelle org sans fichier de logo");
 const inEu = { id: `${missing.key}-eu`, name: missing.name, region: "EU", logo: missing.logo ?? missing.key, color: null };
 const inNa = { ...inEu, id: `${missing.key}-na`, region: "NA" };
 assert.equal(generatedLogoSeed(inEu), generatedLogoSeed(inNa));

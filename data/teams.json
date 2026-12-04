@@ -1530,7 +1530,6 @@
     "id": "take-flyte",
     "name": "Take Flyte",
     "region": "OCE",
-    "org": false,
     "players": [
       {
         "id": "oce-amphis",
@@ -1641,7 +1640,6 @@
     "id": "bgns",
     "name": "BGNS",
     "region": "OCE",
-    "org": false,
     "players": [
       {
         "id": "oce-shu",
@@ -1847,7 +1845,6 @@
     "id": "god-speed",
     "name": "God Speed",
     "region": "APAC",
-    "org": false,
     "players": [
       {
         "id": "apac-eco",
@@ -2077,7 +2074,6 @@
     "id": "gracesblaze",
     "name": "GracesBlaze",
     "region": "APAC",
-    "org": false,
     "players": [
       {
         "id": "apac-hiroki",
@@ -2252,7 +2248,6 @@
     "id": "synthesis",
     "name": "Synthesis",
     "region": "SSA",
-    "org": false,
     "players": [
       {
         "id": "ssa-dapz",

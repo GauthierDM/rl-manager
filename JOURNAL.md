@@ -1,5 +1,10 @@
 # Journal
 
+## 04/12/2026 20:30 — 5 rosters passés en org après vérification
+- Fichiers créés / modifiés : data/teams.json, src/domain/players/nationalities.js (ORG_NATIONALITY), tests/clubs/generatedLogo.test.js, tests/simulation.test.js, backup/2026-12-04-logos/ (sauvegarde avant modif)
+- Décisions prises : recherches web hors Liquipedia (bloqué en 403) sur les 19 rosters dont Gauthier a donné le logo. Vraies orgs passées en org : Take Flyte (OCE, site takeflytegg.com), BGNS (OCE, BGNS Esports, aussi en CS2), God Speed (APAC, Malaisie, plusieurs jeux), GracesBlaze (APAC, Japon, club avec section Rocket League), Synthesis (SSA, org sud-africaine de ThendoPlays). Restent sans org (rosters, ou rien trouvé) : WASSUP, Nihil, Dynasty (homonyme d'une org néerlandaise), Totem (homonyme de Reply Totem, italienne), The Beasts From Beyond, 3CATS, Jungle Juicers (« FA team »), INARIZAKI, The Punishers, Marine Region, La Masia, Midwest Mafia, Unity, Radosin Corp (Kaydop Corp, non officielle). Test du logo généré : une org fictive sert de témoin (toutes les nouvelles orgs ont un logo). Test de simulation : le décès du dirigeant de l'utilisateur (équipe redevenue amateur) peut retirer des joueurs.
+- Reste à faire : rien.
+
 ## 04/12/2026 20:10 — Logos de 19 rosters sans org
 - Fichiers créés / modifiés : src/ui/components/logoManifest.js, assets/logos/ (copies renommées <id>.png, dossier non versionné), backup/2026-12-04-logos/logoManifest.2.js (sauvegarde avant modif)
 - Décisions prises : logos téléchargés par Gauthier pour 3cats, bgns, the-beasts-from-beyond, dynasty, god-speed, gracesblaze, inarizaki, jungle-juicers, la-masia, marine-region, midwest-mafia, nihil, radosin-corp (Kaydop Corp, org non officielle soutenue par Kaydop, d'après Gauthier), synthesis, take-flyte, the-punishers, totem, unity, wassup. Les équipes restent sans org dans le jeu : Liquipedia refuse les accès automatiques, impossible de vérifier lesquelles sont de vraies orgs.
