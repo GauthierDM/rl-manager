@@ -11,5 +11,7 @@ export const state = {
   viewerIndex: 0,
 };
 
-// Une équipe en jeu, ou une ancienne équipe (historique, palmarès).
-export const teamById = (id) => state.teams.find((t) => t.id === id) ?? state.formerTeams.find((t) => t.id === id);
+import { amateurTeam } from "../domain/competition/season/amateurs.js";
+
+// Une équipe en jeu, une ancienne équipe (historique, palmarès) ou une équipe amateur des qualifs ouvertes.
+export const teamById = (id) => state.teams.find((t) => t.id === id) ?? state.formerTeams.find((t) => t.id === id) ?? amateurTeam(id) ?? undefined;

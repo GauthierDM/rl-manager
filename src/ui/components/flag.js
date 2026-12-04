@@ -7,6 +7,7 @@ import { getLang, t } from "../../shared/i18n/i18n.js";
 import { SPECIAL_NATION_NAMES } from "../../domain/players/nationalities.js";
 import { nationalityOf, teamNationality, orgNationalityByName, nationalityByName } from "../../domain/players/nationality.js";
 import { findPerson, findPersonByName } from "../../domain/history/people.js";
+import { amateurPlayer } from "../../domain/competition/season/amateurs.js";
 
 /** @type {Map<string, Intl.DisplayNames | null>} */
 const displayNames = new Map();
@@ -57,7 +58,7 @@ export function playerNameHTML(p, { link = true } = {}) {
 /** Pseudo cliquable d'un joueur ou coach connu par son id : en poste, libre, à l'académie ou retraité (sinon l'id seul). */
 export function playerNameByIdHTML(/** @type {string} */ id) {
   const found = findPerson(id);
-  return found ? playerNameHTML(found.person) : esc(id ?? "");
+  return found ? playerNameHTML(found.person) : esc(amateurPlayer(id)?.name ?? id ?? "");
 }
 
 /**

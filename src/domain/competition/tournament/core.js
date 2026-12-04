@@ -5,6 +5,7 @@ export const BO = {
   group: 3,
   open: { qf: 5, sf: 5, final: 7 },
   gsl: { regular: 3, upperFinal: 5, qualifier: 3 },
+  qualifier: 3,
   major: { upperQf: 7, lowerR1: 7, lowerQf: 5, semi: 7, grand: 7 },
   worlds: { upperQf: 5, lowerR1: 5, lowerR2: 5, lowerQf: 5, semi: 7, grand: 7 },
   playIn: { upperQf: 5, upperSemi: 5, lowerQf: 5, lowerSemi: 5 },

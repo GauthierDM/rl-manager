@@ -2,6 +2,19 @@
 export const PRESSURE = { open: 0, major: 2, lcq: 1, worlds: 3 };
 // Points RLCS officiels d'un Open (barème 2026) : 1er 15, 2e 10, 3-4 7, 5-6 5, 7-8 3, 9-12 2, 13-16 1.
 export const OPEN_POINTS = [15, 10, 7, 7, 5, 5, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1];
+// Qualifs ouvertes des Opens (Gauthier 04/12/2026) : 16 pros + 48 amateurs par région = 64 équipes.
+// Double élimination jusqu'à 32 (2 victoires avant 2 défaites), Suisse jusqu'à 16, puis l'Open (groupes et Top 8).
+// Amateurs : 16 de niveau moyen (1 à 7 points sous la plus faible équipe pro de la région), 32 faibles (8 à 18 sous).
+export const AMATEURS = {
+  perRegion: 48,
+  semiPro: 16,
+  semiProGap: { min: 1, max: 7 },
+  weakGap: { min: 8, max: 18 },
+  /** Note de départ si la région n'a pas d'équipe pro. */
+  defaultFloor: 60,
+  /** Niveau des joueurs amateurs dans le moteur de match (répartition des buts et arrêts seulement). */
+  playerOvr: 62,
+};
 export const MAJOR_MULTIPLIER = 2; // 1er au Major = 16 x 2 = 32
 // Quotas officiels RLCS 2026 (vérifiés le 29/11/2026, Dignitas et rocketleague.com) :
 // Majors 16 = EU 4, NA 4, MENA 2, SAM 2, OCE 1, APAC 1, SSA 1 + 1 slot (gagné par l'EU au Kickoff) ;

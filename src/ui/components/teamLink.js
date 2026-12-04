@@ -41,6 +41,8 @@ export function teamLinkHTML(teamOrId, { fallback = "", cls = "", region = false
     const text = fallback || (typeof teamOrId === "string" ? teamOrId : "");
     return `${orgFlagByName(text)}${esc(text)}`; // org du palmarès disparue du jeu : drapeau seul
   }
+  // Équipe amateur des qualifs ouvertes : pas de fiche, son nom en italique.
+  if (team.amateur) return `<span class="team-amateur" title="${esc(t("Amateur team (open qualifiers)"))}">${esc(team.name)}</span>${regionTagHTML(team, region)}`;
   const label = t("Open the {team} team sheet", { team: team.name });
   return `${teamFlag(team)}<span class="team-link${cls ? ` ${cls}` : ""}" role="button" tabindex="0" data-team-id="${esc(team.id)}" title="${esc(label)}">${esc(team.name)}</span>${regionTagHTML(team, region)}`;
 }

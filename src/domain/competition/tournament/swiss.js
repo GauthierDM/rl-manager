@@ -30,11 +30,14 @@ function pairSwissRound(active, rng) {
   return pairs;
 }
 
+// 16 équipes (Opens d'avant, LCQ) ou 32 (qualifs ouvertes) : 3 victoires pour passer, 3 défaites pour sortir,
+// la moitié des équipes passe. label(round) : intitulé des matchs.
 export class SwissStage {
-  constructor(id, teamIds, rng = Math.random) {
-    if (teamIds.length !== 16) throw new Error(`${id} needs 16 teams, got ${teamIds.length}`);
+  constructor(id, teamIds, rng = Math.random, label = (/** @type {number} */ round) => `Round ${round}`) {
+    if (teamIds.length !== 16 && teamIds.length !== 32) throw new Error(`${id} needs 16 or 32 teams, got ${teamIds.length}`);
     this.id = id;
     this.rng = rng;
+    this.label = label;
     this.teamIds = teamIds;
     this.bracket = new Bracket(id, "swiss");
     this.ranking = [];
@@ -51,7 +54,7 @@ export class SwissStage {
       const pairs = pairSwissRound(active, this.rng);
       if (pairs.length === 0) break;
       pairs.forEach(([a, b], i) => {
-        const m = new Match({ id: `${this.id}-r${round}-${i + 1}`, label: `Round ${round}`, round, bestOf: BO.swiss });
+        const m = new Match({ id: `${this.id}-r${round}-${i + 1}`, label: this.label(round), round, bestOf: BO.swiss });
         m.play(a.id, b.id, playSeries);
         this.bracket.matches.push(m);
         onMatch?.(m);
@@ -68,8 +71,9 @@ export class SwissStage {
       active = active.filter((r) => r.w < 3 && r.l < 3);
     }
     this.ranking = this.standings.map((r) => r.id);
-    this.qualified = this.ranking.slice(0, 8);
-    this.eliminated = this.ranking.slice(8);
+    const half = this.teamIds.length / 2;
+    this.qualified = this.ranking.slice(0, half);
+    this.eliminated = this.ranking.slice(half);
     return this;
   }
 

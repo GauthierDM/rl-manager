@@ -37,6 +37,8 @@ export function ensureSeason() {
     career.currentRun = { run: createSeasonRun(state.teams, career.season, career.regionSlots ?? null), seasonStats: state.seasonStats, view: null };
   }
   state.seasonStats = career.currentRun.seasonStats;
+  // Détail des qualifs ouvertes gardé pour la région de l'utilisateur seulement (saison/seasonRunner.js).
+  career.currentRun.run.detailRegion ??= userTeam()?.region ?? null;
   return career.currentRun;
 }
 

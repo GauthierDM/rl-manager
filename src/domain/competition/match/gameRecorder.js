@@ -5,6 +5,10 @@ import { state } from "../../../app/state.js";
 import { NOTE_WEIGHTS, NOTE_LEVEL, gameNote } from "./stats.js";
 import { simulateGame } from "./matchEngine.js";
 import { noteClub } from "../../clubs/seasonClubs.js";
+import { amateurPlayer } from "../season/amateurs.js";
+
+/** Joueur du jeu, ou joueur d'une équipe amateur des qualifs ouvertes (sans fiche ni stats de saison). */
+const personOf = (/** @type {string} */ id) => state.players[id] ?? amateurPlayer(id);
 
 /** Poids de la passe décisive dans la note (le reste vient de sim/stats.js). */
 const ASSIST_WEIGHT = 0.6;
@@ -16,7 +20,7 @@ const ASSIST_WEIGHT = 0.6;
 
 const engineTeam = (/** @type {{ id: string }} */ team, /** @type {TeamRate} */ rate) => ({
   id: team.id,
-  players: (rate.ratings ?? []).map(({ id, r }) => ({ id, name: state.players[id].name, stats: state.players[id].stats, r })),
+  players: (rate.ratings ?? []).map(({ id, r }) => ({ id, name: personOf(id).name, stats: personOf(id).stats, r })),
 });
 
 /**
@@ -59,6 +63,7 @@ export function recordReport(report, teamRatings = [], form = [], teamIds = []) 
   const avgForm = form.length ? form.reduce((s, x) => s + x.r, 0) / form.length : 0;
 
   for (const id of ids) {
+    if (!state.players[id] && amateurPlayer(id)) continue; // joueur amateur : pas de stats de saison
     const l = report.lines[id];
     const s = (state.seasonStats[id] ??= { games: 0, goals: 0, saves: 0, points: 0, mvps: 0, score: 0 });
     const isMvp = id === report.mvpId;

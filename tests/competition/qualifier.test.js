@@ -1,0 +1,87 @@
+// @ts-check
+// Qualifs ouvertes des Opens (Gauthier 04/12/2026) : 16 pros + 48 amateurs par région, double élimination
+// jusqu'à 32, phase suisse jusqu'à 16, puis l'Open. Les amateurs ne prennent pas de points de Major.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { state, teamById } from "../../src/app/state.js";
+import { buildBaseData } from "../../src/infra/persistence/loader.js";
+import { OpenQualifier } from "../../src/domain/competition/tournament/engine.js";
+import { seedOrder } from "../../src/domain/competition/tournament/formats/qualifier.js";
+import { simulateOpen } from "../../src/domain/competition/season/tournaments.js";
+import { simulateSeason } from "../../src/domain/competition/season/simulateSeason.js";
+import { makeSeriesResolver } from "../../src/domain/competition/season/series.js";
+import { amateurIds, amateurTeam, amateurPlayer, amateursOf, drawAmateurRatings, isAmateurId } from "../../src/domain/competition/season/amateurs.js";
+import { AMATEURS } from "../../src/domain/competition/season/config.js";
+
+/** Fausse série : pile ou face par manche. */
+const playSeries = (/** @type {string} */ a, /** @type {string} */ b, /** @type {number} */ bestOf) => {
+  const need = Math.ceil(bestOf / 2);
+  let wa = 0;
+  let wb = 0;
+  while (wa < need && wb < need) Math.random() < 0.5 ? wa++ : wb++;
+  return { winnerId: wa === need ? a : b, scoreA: wa, scoreB: wb };
+};
+
+// 1. Tableau : 1 contre 64, les seeds 1 et 2 dans deux moitiés opposées.
+const order = seedOrder(64);
+assert.deepEqual(order.slice(0, 2), [1, 64]);
+assert.equal(new Set(order).size, 64);
+assert.ok(order.indexOf(2) >= 32, "seed 2 dans l'autre moitié");
+
+// 2. 80 matchs de double élimination, 32 en phase suisse, 16 qualifiés, 48 éliminés, chacun une seule fois.
+const t64 = Array.from({ length: 64 }, (_, i) => `T${i + 1}`);
+for (let k = 0; k < 100; k++) {
+  const q = new OpenQualifier("Open", t64).play(playSeries);
+  assert.equal(q.bracket.matches.length, 80);
+  assert.equal(q.swiss?.teamIds.length, 32);
+  assert.equal(q.qualified.length, 16);
+  assert.equal(new Set([...q.qualified, ...q.eliminated]).size, 64, "chaque équipe a une place");
+  // Personne n'est éliminé du tableau avant sa 2e défaite.
+  const losses = {};
+  for (const m of q.bracket.matches) losses[/** @type {string} */ (m.loserId)] = (losses[/** @type {string} */ (m.loserId)] ?? 0) + 1;
+  for (const id of q.eliminated.slice(16)) assert.equal(losses[id], 2, `${id} sorti après 2 défaites`);
+  // Lower tour 2 : jamais la revanche d'un match du tour 1.
+  for (let i = 1; i <= 16; i++) {
+    const m = q.bracket.get(`l2-${i}`);
+    const met = q.bracket.matches.some((x) => x.round === 1 && [x.teamA, x.teamB].includes(m.teamA) && [x.teamA, x.teamB].includes(m.teamB));
+    assert.ok(!met, "pas de revanche au Lower tour 2");
+  }
+}
+
+// 3. Équipes amateurs : toujours les mêmes noms et joueurs, notes sous la plus faible équipe pro de la région.
+const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
+buildBaseData(readJson("teams.json"), readJson("stats.json"));
+const ids = amateurIds("EU");
+assert.equal(ids.length, AMATEURS.perRegion);
+assert.equal(new Set(ids.map((id) => amateurTeam(id)?.name)).size, ids.length, "noms différents dans une région");
+assert.equal(amateurTeam(ids[0]), amateurTeam(ids[0]), "même équipe à chaque appel");
+assert.equal(teamById(ids[0])?.name, amateurTeam(ids[0])?.name, "teamById trouve les équipes amateurs");
+assert.ok(amateurPlayer(`${ids[0]}-1`)?.name, "joueurs amateurs nommés");
+assert.equal(amateurTeam(`${ids[0]}-1`), null, "un id de joueur n'est pas une équipe");
+const ratings = drawAmateurRatings(state.teams, ["EU"]);
+const floor = Math.min(...state.teams.filter((t) => t.region === "EU").map((t) => t.rating));
+ids.forEach((id, i) => {
+  const gap = i < AMATEURS.semiPro ? AMATEURS.semiProGap : AMATEURS.weakGap;
+  assert.ok(ratings[id] <= floor - gap.min + 0.05 && ratings[id] >= floor - gap.max - 0.05, `${id} : ${ratings[id]} sous ${floor}`);
+});
+
+// 4. Open à 64 : 16 à l'Open, points pour eux seuls, détail des qualifs seulement si demandé.
+const pros = state.teams.filter((t) => t.region === "EU");
+const field = [...pros, ...amateursOf("EU", ratings)];
+const byId = Object.fromEntries(field.map((t) => [t.id, t]));
+const open = simulateOpen(field, makeSeriesResolver(byId, 0), "Open 1 (EU)");
+assert.equal(open.ranking.length, 16);
+assert.deepEqual(new Set(open.ranking), new Set(open.qualifier?.qualified));
+assert.equal(open.qualifier?.bracket?.length, 80, "détail du tableau");
+const light = simulateOpen(field, makeSeriesResolver(byId, 0), "Open 1 (EU)", { detail: false });
+assert.equal(light.qualifier?.bracket, undefined, "autre région : pas de détail");
+
+// 5. Saison complète : Opens à 64, aucun point ni place de Major pour une équipe amateur.
+const result = simulateSeason(state.teams);
+for (const split of result.splits) {
+  for (const o of split.opens) assert.equal(o.qualifier?.size, 64, `${o.name} : 64 équipes`);
+  assert.ok(Object.keys(split.splitPoints).every((id) => !isAmateurId(id)), "pas de points de Major pour les amateurs");
+  assert.ok(split.major.field.every((/** @type {string} */ id) => !isAmateurId(id)), "Major sans amateur");
+}
+
+console.log("qualifier OK");

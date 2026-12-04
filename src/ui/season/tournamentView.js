@@ -5,6 +5,8 @@ import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { matchCardHTML } from "../components/matchCard.js";
 import { treeHTML, MAJOR_TREE, WORLDS_TREE, PLAYIN_TREE, OPEN_TREE } from "./bracketTree.js";
+import { qualifierBracketHTML } from "./qualifierView.js";
+import { swissHTML as swissBracketHTML } from "./bracketModal.js";
 
 // Adapte un match d'Open (ancien format : a, b, winner) vers le format du moteur.
 function fromLegacy(m, id, label, bestOf, round) {
@@ -51,13 +53,38 @@ function rankingHTML(open, uid) {
   return `<ol class="ranking">${items}</ol>`;
 }
 
-// Un Open complet. expanded = toutes les parties ouvertes par défaut.
-export function openCard(open, uid, expanded = false) {
+// Match compact des qualifs ([équipe A, équipe B, score A, score B], season/tournaments.js) vers une ligne de bracket.
+const qualifierLine = (/** @type {any[]} */ [a, b, scoreA, scoreB]) => ({ a, b, scoreA, scoreB, winnerId: scoreA > scoreB ? a : b });
+
+// Qualifs ouvertes d'un Open (64 équipes) : tableau à double élimination puis phase suisse. Repliées par défaut.
+// Sans détail des matchs (autre région), seulement le format et les équipes qualifiées.
+function qualifierHTML(q, uid) {
+  if (!q) return "";
+  const hint = `<p class="hint">${t("Open qualifiers: {n} teams, the 16 pro teams and {m} amateur teams. Double elimination BO3 down to 32 (2 wins before 2 losses), then a Swiss stage BO3: 3 wins to reach the Open, 3 losses to go out.", { n: q.size, m: q.size - 16 })}</p>`;
+  if (!q.bracket) return `<details><summary>${t("Open qualifiers ({n} teams)", { n: q.size })}</summary>${hint}</details>`;
+  const bracket = q.bracket.map(([id, ...m]) => ({ id, ...qualifierLine(m) }));
+  const swiss = (q.swissMatches ?? []).map(([round, ...m], i) => ({ id: `q-swiss-r${round}-${i}`, label: "Qualifier", round, ...qualifierLine(m) }));
+  return `<details><summary>${t("Open qualifiers ({n} teams)", { n: q.size })}</summary>${hint}
+    <h5>${t("Double elimination (BO3)")}</h5>${qualifierBracketHTML(bracket, uid)}
+    <h5>${t("Swiss stage (BO3)")}</h5>${swissBracketHTML(swiss, uid)}
+  </details>`;
+}
+
+// Résultat de l'utilisateur : place à l'Open, ou place dans les qualifs (17e à 64e, sans points).
+function openResultText(open, uid) {
   const place = open.ranking.indexOf(uid) + 1;
+  if (place) return `${ordinal(place)}, ${topText(place)}, ${open.points[uid] ?? 0} pts`;
+  const out = open.qualifier?.eliminated?.indexOf(uid) ?? -1;
+  return out >= 0 ? t("Out in the qualifiers ({place}), 0 pts", { place: ordinal(17 + out) }) : t("Did not play");
+}
+
+// Un Open complet. expanded = toutes les parties ouvertes par défaut (sauf les qualifs, très longues).
+export function openCard(open, uid, expanded = false) {
   const o = expanded ? " open" : "";
   return `<details class="open"${o}>
-    <summary><span>${t("Your result")}</span><span class="open-result">${ordinal(place)}, ${topText(place)}, ${open.points[uid] ?? 0} pts</span></summary>
+    <summary><span>${t("Your result")}</span><span class="open-result">${openResultText(open, uid)}</span></summary>
     <p class="hint">${t(open.groups ? "Format: 16 teams. 4 GSL groups of 4 (BO3, double elimination, top 2 advance), then single-elimination playoffs (BO5, final BO7). Group 3rd places finish 9th to 12th, 4th places 13th to 16th." : "Format: 16 teams. Swiss BO3 (top 8 advance), then single-elimination playoffs (BO5, final BO7). Teams 9 to 16 are ranked by their Swiss record.")}</p>
+    ${qualifierHTML(open.qualifier, uid)}
     <details${o}><summary>${t("Final ranking and points")}</summary>${rankingHTML(open, uid)}</details>
     ${open.groups
       ? `<details${o}><summary>${t("Group stage (GSL, BO3)")}</summary><div class="groups">${open.groups.map((g) => groupHTML(g, uid, 2)).join("")}</div></details>`

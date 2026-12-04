@@ -1,4 +1,4 @@
-import { OpenStage, MajorStage } from "../tournament/engine.js";
+import { OpenStage, MajorStage, OpenQualifier } from "../tournament/engine.js";
 import { OPEN_POINTS, MAJOR_MULTIPLIER } from "./config.js";
 
 const byRating = (x, y) => y.rating - x.rating;
@@ -16,11 +16,34 @@ function toRounds(matches) {
   return rounds;
 }
 
+// Match compact des qualifs : [équipe A, équipe B, score A, score B] (le vainqueur a le plus grand score).
+const compact = (m) => [m.teamA, m.teamB, m.scoreA, m.scoreB];
+
 // Open régional : 16 équipes. 4 groupes GSL -> top 8 -> playoffs (avant le 04/12/2026 : phase suisse, swissMatches).
-export function simulateOpen(teams, playSeries, name) {
-  const seeds = [...teams].sort(byRating).map((t) => t.id);
+// Avec 64 équipes, les qualifs ouvertes désignent d'abord les 16 de l'Open (qualifier, détail des matchs si detail).
+// Les points ne vont qu'aux 16 équipes de l'Open.
+export function simulateOpen(teams, playSeries, name, { detail = true } = {}) {
+  let field = teams;
+  let qualifier = null;
+  if (teams.length > 16) {
+    const q = new OpenQualifier(name, [...teams].sort(byRating).map((t) => t.id)).play(playSeries);
+    const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
+    field = q.qualified.map((id) => byId[id]);
+    qualifier = {
+      size: teams.length,
+      qualified: q.qualified,
+      eliminated: q.eliminated,
+      ...(detail && {
+        bracket: q.bracket.matches.map((m) => [m.id, ...compact(m)]),
+        swiss: /** @type {any} */ (q.swiss).standings.map((r) => [r.id, r.w, r.l, r.gw - r.gl]),
+        swissMatches: /** @type {any} */ (q.swiss).bracket.matches.map((m) => [m.round, ...compact(m)]),
+      }),
+    };
+  }
+  const seeds = [...field].sort(byRating).map((t) => t.id);
   const stage = new OpenStage(name, seeds).play(playSeries).toData();
   return {
+    ...(qualifier && { qualifier }),
     ranking: stage.ranking,
     points: Object.fromEntries(stage.ranking.map((id, i) => [id, OPEN_POINTS[i] ?? 0])),
     groups: stage.groups,

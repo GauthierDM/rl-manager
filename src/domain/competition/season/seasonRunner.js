@@ -6,6 +6,7 @@ import { resolveSlots, resolveWorldsQuota } from "./slots.js";
 import { qualifyForMajor, bestRegionAtMajors, regionalWorldsQualifiers, lcqRegions } from "./qualification.js";
 import { makeSeriesResolver, drawEventForm } from "./series.js";
 import { simulateOpen, simulateMajor } from "./tournaments.js";
+import { drawAmateurRatings, amateursOf, amateurRate } from "./amateurs.js";
 
 // Ordre de la saison. "window" = fenêtre de transferts entre les deux splits (rien n'y est simulé).
 export const SEASON_STEPS = [
@@ -62,15 +63,19 @@ export const isRunFinished = (run) => run.stepIndex >= SEASON_STEPS.length;
 export function playNextStep(run, teams, { rate, onGame, onSeries } = {}) {
   const step = currentStep(run);
   if (!step) throw new Error("Season is already finished");
-  const teamById = Object.fromEntries(teams.map((t) => [t.id, t]));
+  // Qualifs ouvertes : équipes amateurs de la saison (tirées au premier Open, aussi pour une saison commencée avant).
+  if (step.kind === "open") run.amateurs ??= drawAmateurRatings(teams, run.regions);
+  const amateurs = run.amateurs ? run.regions.flatMap((r) => amateursOf(r, run.amateurs)) : [];
+  const teamById = Object.fromEntries([...teams, ...amateurs].map((t) => [t.id, t]));
+  const rateAny = rate && ((t, pressure) => (t.amateur ? amateurRate(t) : rate(t, pressure)));
   // field : équipes de l'événement, pour tirer leur forme (exploits rares, drawEventForm). Les équipes
   // en état de grâce sont notées dans run.hot (nom de l'événement -> ids) pour l'affichage.
   const resolver = (pressure, eventName, field) => {
     const form = drawEventForm(field);
     if (Object.keys(form).length) (run.hot ??= {})[eventName] = Object.keys(form);
-    return makeSeriesResolver(teamById, pressure, rate, onGame, onSeries && ((s) => onSeries({ ...s, eventName })), form);
+    return makeSeriesResolver(teamById, pressure, rateAny, onGame, onSeries && ((s) => onSeries({ ...s, eventName })), form);
   };
-  const ctx = { run, teams, teamById, byRegion: groupByRegion(teams), resolver };
+  const ctx = { run, teams, teamById, byRegion: groupByRegion(teams), amateurs: groupByRegion(amateurs), resolver };
 
   if (step.kind === "open") playOpen(ctx, step);
   else if (step.kind === "major") playMajor(ctx, step);
@@ -81,13 +86,19 @@ export function playNextStep(run, teams, { rate, onGame, onSeries } = {}) {
 }
 
 // Un Open par région, joués en même temps.
-function playOpen({ run, byRegion, resolver }, step) {
+// Qualifs ouvertes : les 16 pros et les 48 amateurs de la région ; détail des matchs des qualifs seulement
+// pour la région suivie (run.detailRegion, celle de l'utilisateur), pour garder la sauvegarde légère.
+// Une équipe amateur qualifiée prend des points d'Open mais ne va jamais en Major (seules les pros y vont).
+function playOpen({ run, byRegion, amateurs, resolver }, step) {
   const split = run.splits[step.split - 1];
   for (const region of run.regions) {
     const name = openName(step.open, region);
-    const res = simulateOpen(byRegion[region], resolver(PRESSURE.open, name, byRegion[region]), name);
+    const entrants = [...byRegion[region], ...(amateurs[region] ?? [])];
+    const detail = !run.detailRegion || run.detailRegion === region;
+    const res = simulateOpen(entrants, resolver(PRESSURE.open, name, entrants), name, { detail });
     split.opens.push({ name, split: step.split, region, ...res });
     for (const [id, pts] of Object.entries(res.points)) {
+      if (!(id in split.splitPoints)) continue; // équipe amateur
       split.splitPoints[id] += pts;
       run.totals[id] += pts;
     }

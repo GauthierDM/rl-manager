@@ -3,6 +3,7 @@
 // Ne fait que rejouer les comptes rendus produits par match/matchEngine.js : aucun tirage ici,
 // sauf le petit bruit visuel des déplacements.
 import { state, teamById } from "../../app/state.js";
+import { amateurPlayer } from "../../domain/competition/season/amateurs.js";
 import { esc } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { logoHTML } from "../components/logo.js";
@@ -31,7 +32,7 @@ const POSSESSION = { carry: [1.2, 3], passChance: 0.75, passSpeed: 1.6, leadIn: 
 const ANCHOR_TYPES = new Set(["goal", "save", "shot", "overtime"]);
 const FIELD_RATIO = 1.55;
 
-const playerName = (id) => state.players[id]?.name ?? state.career?.retired?.[id]?.name ?? id;
+const playerName = (id) => state.players[id]?.name ?? state.career?.retired?.[id]?.name ?? amateurPlayer(id)?.name ?? id;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const smooth = (u) => u * u * (3 - 2 * u);
 const lerp = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u });

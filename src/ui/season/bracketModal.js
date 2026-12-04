@@ -7,21 +7,23 @@ import { t, tr } from "../../shared/i18n/i18n.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { sapinHTML } from "./bracketSapin.js";
+import { isQualifierLine, qualifierBracketHTML, miniMatchHTML } from "./qualifierView.js";
 
 /** Étapes affichées selon le type d'événement, dans l'ordre où elles se jouent. */
 const STAGES_BY_KIND = {
-  open: ["swiss", "playoffs"],
+  open: ["qualifier", "swiss", "groups", "playoffs"], // qualifs ouvertes (double élimination, Suisse), puis l'Open
   major: ["groups", "playoffs"],
   lcq: ["playoffs"],
   worlds: ["playIn", "groups", "playoffs"],
 };
-const STAGE_TITLES = { swiss: "Swiss stage", groups: "Groups", playIn: "Play-in", playoffs: "Playoffs" };
+const STAGE_TITLES = { qualifier: "Qualifiers", swiss: "Swiss stage", groups: "Groups", playIn: "Play-in", playoffs: "Playoffs" };
 /** Victoires (ou défaites) qui terminent la phase suisse. */
 const SWISS_TARGET = 3;
 
 /** Étape d'un match d'après son identifiant (voir tournament/). */
 export function stageOf(line) {
   const id = line.id ?? "";
+  if (isQualifierLine(line)) return "qualifier";
   if (/-swiss-r\d+-/.test(id) || /^Round \d+$/.test(line.label)) return "swiss";
   if (/^[A-D]-\d+$/.test(id) || line.label.startsWith("Group ")) return "groups";
   if (/^p(u|us|l|ls)\d$/.test(id)) return "playIn";
@@ -96,8 +98,9 @@ export function bracketPanelHTML(view, lines, upcoming, uid) {
   const current = upcoming.length ? stageOf(upcoming[0]) : played;
   const done = byStage[current] ?? [];
   let body;
-  if (current === "swiss") body = swissPanelHTML(done, upcoming, uid);
-  else if (current === "groups") body = groupsPanelHTML(done, upcoming, uid);
+  if (current === "qualifier") body = `${qualifierBracketHTML(done, uid, { mineOnly: true })}${upcomingHTML(upcoming, uid)}`;
+  else if (current === "swiss") body = swissPanelHTML(done, upcoming, uid);
+  else if (current === "groups") body = groupsPanelHTML(done, upcoming, uid, view.kind);
   else body = treePanelHTML(current === "playIn" ? "playIn" : view.kind, done, upcoming, uid);
   const kicker = upcoming.length ? t("Live bracket") : "Bracket";
   return `<aside class="flow-bracket">
@@ -131,7 +134,10 @@ function swissPanelHTML(lines, upcoming, uid) {
   return `<div class="bd-standings"><div class="bk-title">${t("Standings")}</div><ol>${rows}</ol></div>${upcomingHTML(upcoming, uid)}`;
 }
 
-function groupsPanelHTML(lines, upcoming, uid) {
+/** Équipes qui sortent d'un groupe par le haut : 2 dans un Open (Top 8), 1 ailleurs (Upper bracket). */
+const groupUp = (/** @type {string} */ kind) => (kind === "open" ? 2 : 1);
+
+function groupsPanelHTML(lines, upcoming, uid, kind) {
   const letter = (l) => (l.id?.match(/^([A-D])-/) ?? l.label.match(/^Group ([A-D])/))?.[1] ?? "?";
   const groups = {};
   for (const l of [...lines, ...upcoming]) groups[letter(l)] ??= { done: [], next: [] };
@@ -141,7 +147,7 @@ function groupsPanelHTML(lines, upcoming, uid) {
     .sort()
     .map((g) => {
       const rows = records(groups[g].done, groups[g].next)
-        .map((r, i, all) => teamRowHTML(r.id, uid, `${r.w}-${r.l}`, i === 0 && r.w ? "is-up" : i === all.length - 1 && r.l ? "is-out" : ""))
+        .map((r, i, all) => teamRowHTML(r.id, uid, `${r.w}-${r.l}`, i < groupUp(kind) && r.w ? "is-up" : i === all.length - 1 && r.l ? "is-out" : ""))
         .join("");
       return `<div class="bd-group"><div class="bk-title">${t("Group {id}", { id: g })}</div><ol>${rows}</ol></div>`;
     })
@@ -157,13 +163,14 @@ function treePanelHTML(kind, lines, upcoming, uid) {
 
 function stageHTML(stage, lines, kind, uid) {
   if (!lines.length) return `<p class="bd-empty">${t("Not started yet.")}</p>`;
+  if (stage === "qualifier") return qualifierBracketHTML(lines, uid);
   if (stage === "swiss") return swissHTML(lines, uid);
-  if (stage === "groups") return groupsHTML(lines, uid);
+  if (stage === "groups") return groupsHTML(lines, uid, kind);
   return sapinHTML(stage === "playIn" ? "playIn" : kind, Object.fromEntries(lines.map((l) => [l.id, l])), uid, "full");
 }
 
 // ---------- Phase suisse : une colonne par round, matchs groupés par bilan ----------
-function swissHTML(lines, uid) {
+export function swissHTML(lines, uid) {
   const rec = {};
   const get = (id) => (rec[id] ??= { id, w: 0, l: 0, gd: 0 });
   const rounds = {};
@@ -203,12 +210,12 @@ function swissHTML(lines, uid) {
   return `<div class="bd-split">
       <div class="sw-grid">${columns}</div>
       <aside class="bd-standings"><div class="bk-title">${t("Standings")}</div><ol>${rows}</ol>
-        <p class="hint">${t("{n} wins: playoffs. {n} losses: out.", { n: SWISS_TARGET })}</p></aside>
+        <p class="hint">${t(lines.some((l) => l.label?.startsWith("Qualifier")) ? "{n} wins: qualified for the Open. {n} losses: out." : "{n} wins: playoffs. {n} losses: out.", { n: SWISS_TARGET })}</p></aside>
     </div>`;
 }
 
 // ---------- Groupes de 4 ----------
-function groupsHTML(lines, uid) {
+function groupsHTML(lines, uid, kind) {
   const groups = {};
   for (const l of lines) {
     const g = (l.id?.match(/^([A-D])-/) ?? l.label.match(/^Group ([A-D])/))?.[1] ?? "?";
@@ -227,8 +234,8 @@ function groupsHTML(lines, uid) {
         }
       }
       const rows = Object.values(rec)
-        .sort((a, b) => b.w - a.w || b.gd - a.gd)
-        .map((r, i) => teamRowHTML(r.id, uid, `${r.w}-${r.l}`, i === 0 ? "is-up" : i === 3 ? "is-out" : ""))
+        .sort((a, b) => b.w - a.w || a.l - b.l || b.gd - a.gd)
+        .map((r, i) => teamRowHTML(r.id, uid, `${r.w}-${r.l}`, i < groupUp(kind) ? "is-up" : i === 3 ? "is-out" : ""))
         .join("");
       return `<div class="bd-group"><div class="bk-title">${t("Group {id}", { id: g })}</div><ol>${rows}</ol>${groups[g].map((l) => miniMatchHTML(l, uid)).join("")}</div>`;
     })
@@ -240,12 +247,3 @@ function teamRowHTML(id, uid, record, status) {
   return `<li class="${status}${id === uid ? " mine" : ""}">${logoHTML(t)}<span>${teamLinkHTML(t)}</span><b>${record}</b></li>`;
 }
 
-/** Match compact : deux équipes, score, gagnant en clair. Sans score pour un match à venir. */
-function miniMatchHTML(l, uid, played = true) {
-  const side = (id, score) => {
-    const t = teamById(id);
-    const cls = [played && l.winnerId === id ? "won" : "", id === uid ? "mine" : ""].join(" ").trim();
-    return `<div class="mm-row ${cls}">${logoHTML(t)}<span>${teamLinkHTML(t)}</span><b>${played ? score : ""}</b></div>`;
-  };
-  return `<div class="mm">${side(l.a, l.scoreA)}${side(l.b, l.scoreB)}</div>`;
-}

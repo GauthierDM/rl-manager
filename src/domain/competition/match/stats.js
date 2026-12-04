@@ -1,6 +1,10 @@
 import { state } from "../../../app/state.js";
 import { pickWeighted } from "../../clubs/rating.js";
 import { noteClub } from "../../clubs/seasonClubs.js";
+import { amateurPlayer } from "../season/amateurs.js";
+
+/** Stats d'un joueur du jeu, ou d'un joueur d'une équipe amateur des qualifs ouvertes. */
+const statsOf = (/** @type {string} */ id) => (state.players[id] ?? amateurPlayer(id)).stats;
 
 // Note par manche (0 à 10), calculée par gameNote ci-dessous.
 export const NOTE_WEIGHTS = { goal: 1.0, save: 0.8, point: 0.002 };
@@ -50,13 +54,13 @@ export function recordGame({ a, b, aWins, ra, rb }) {
 
   const gw = 3 + Math.floor(Math.random() * 4);
   const gl = Math.floor(Math.random() * gw);
-  for (let i = 0; i < gw; i++) bump(pickWeighted(onField.get(winner), (id) => state.players[id].stats.attack), "goals");
-  for (let i = 0; i < gl; i++) bump(pickWeighted(onField.get(loser), (id) => state.players[id].stats.attack), "goals");
+  for (let i = 0; i < gw; i++) bump(pickWeighted(onField.get(winner), (id) => statsOf(id).attack), "goals");
+  for (let i = 0; i < gl; i++) bump(pickWeighted(onField.get(loser), (id) => statsOf(id).attack), "goals");
 
   for (const team of [a, b]) {
     const n = 1 + Math.floor(Math.random() * 4);
     for (let i = 0; i < n; i++) {
-      bump(pickWeighted(onField.get(team), (id) => state.players[id].stats.goalkeeping + state.players[id].stats.defense), "saves");
+      bump(pickWeighted(onField.get(team), (id) => statsOf(id).goalkeeping + statsOf(id).defense), "saves");
     }
   }
 
@@ -78,6 +82,7 @@ export function recordGame({ a, b, aWins, ra, rb }) {
   // Seconde passe : note de la manche et totaux de saison.
   const seasonStats = state.seasonStats;
   for (const id of ids) {
+    if (!state.players[id] && amateurPlayer(id)) continue; // joueur amateur : pas de stats de saison
     const s = (seasonStats[id] ??= { games: 0, goals: 0, saves: 0, points: 0, mvps: 0, score: 0 });
     const g = game[id] ?? { goals: 0, saves: 0 };
     const points = g.goals * 100 + g.saves * 50;
