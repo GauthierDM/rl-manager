@@ -11,6 +11,9 @@ import { amateurTeam, amateurPlayer, isAmateurId } from "../../src/domain/compet
 import { simulateSeason } from "../../src/domain/competition/season/simulateSeason.js";
 import { orderedTeams } from "../../src/ui/club/teamPicker.js";
 import { AMATEURS } from "../../src/domain/competition/season/config.js";
+import { REAL_AMATEUR_NAMES } from "../../src/domain/competition/season/amateurNames.js";
+import { REGIONS } from "../../src/domain/rules/constants.js";
+import { NEW_ORGS } from "../../src/domain/rules/economy.js";
 
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
 buildBaseData(readJson("teams.json"), readJson("stats.json"));
@@ -23,6 +26,18 @@ assert.ok(state.teams.every((t) => choices.some((c) => c.id === t.id)), "toute �
 const eu = amateurChoices("EU");
 const floor = Math.min(...state.teams.filter((t) => t.region === "EU").map((t) => t.rating));
 assert.ok(eu.every((t) => !isOrg(t) && t.amateur && t.rating < floor), "amateurs : sans org, sous la plus faible pro");
+
+// 1 bis. Noms (Gauthier 04/12/2026) : tous les vrais noms de sa liste, inventés seulement pour compléter ;
+// aucun doublon, ni avec une équipe du jeu ou une nouvelle org.
+const key = (/** @type {string} */ n) => n.toLowerCase().replace(/[^a-z0-9]/g, "");
+const taken = new Set([...state.teams.map((t) => t.name), ...NEW_ORGS.orgs.map((o) => o.name)].map(key));
+const allNames = REGIONS.flatMap((r) => amateurChoices(r).map((t) => t.name));
+assert.equal(new Set(allNames.map(key)).size, allNames.length, "aucun nom en double");
+assert.ok(allNames.every((n) => !taken.has(key(n))), "aucun nom d'une équipe du jeu");
+for (const r of REGIONS) {
+  const names = amateurChoices(r).map((t) => t.name);
+  assert.ok((REAL_AMATEUR_NAMES[r] ?? []).every((n) => names.includes(n)), `${r} : tous les vrais noms`);
+}
 
 // 2. Reprise : vraie équipe sans org, 3 vrais joueurs (pseudos des qualifs), sans coach ni budget.
 const ghost = /** @type {any} */ (amateurTeam(eu[0].id));

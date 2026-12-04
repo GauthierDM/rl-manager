@@ -2,10 +2,11 @@
 // Équipes amateurs des qualifs ouvertes (Gauthier 04/12/2026) : en plus des 16 équipes pro, chaque région a
 // 48 équipes amateurs, 16 de niveau moyen et 32 faibles, qui ne jouent que les qualifs des Opens.
 // Pas de mercato, de budget ni de Major pour elles. Leur nom et leurs 3 joueurs viennent de leur id
-// (toujours les mêmes d'une partie à l'autre) ; leur note est tirée à chaque saison, sous la plus faible
+// (toujours les mêmes d'une partie à l'autre ; noms : vrais noms de la région, amateurNames.js) ; leur note est tirée à chaque saison, sous la plus faible
 // équipe pro de la région, et gardée dans la saison (run.amateurs).
 import { statsForOvr } from "../../players/players.js";
 import { AMATEURS } from "./config.js";
+import { REAL_AMATEUR_NAMES, FILL_AMATEUR_NAMES } from "./amateurNames.js";
 
 /** @typedef {{ id: string, name: string, region: string, amateur: true, playerIds: string[], coachId: null, rating: number }} AmateurTeam */
 /** @typedef {{ id: string, name: string, teamId: string, stats: Record<string, number> }} AmateurPlayer */
@@ -39,12 +40,19 @@ const namesCache = new Map();
 function namesOf(/** @type {string} */ region) {
   if (!namesCache.has(region)) {
     const rng = seeded(`names-${region}`);
-    const all = FIRST.flatMap((a) => SECOND.map((b) => `${a} ${b}`));
-    for (let i = all.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [all[i], all[j]] = [all[j], all[i]];
-    }
-    namesCache.set(region, all.slice(0, AMATEURS.perRegion));
+    const shuffle = (/** @type {string[]} */ list) => {
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      return list;
+    };
+    // Vrais noms de la région d'abord ; noms inventés (puis génériques) seulement s'il en manque.
+    const real = [...(REAL_AMATEUR_NAMES[region] ?? [])];
+    const fill = shuffle([...(FILL_AMATEUR_NAMES[region] ?? [])]);
+    const generic = shuffle(FIRST.flatMap((a) => SECOND.map((b) => `${a} ${b}`)));
+    const all = [...real, ...fill, ...generic].slice(0, Math.max(real.length, AMATEURS.perRegion));
+    namesCache.set(region, shuffle(all).slice(0, AMATEURS.perRegion));
   }
   return namesCache.get(region);
 }

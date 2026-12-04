@@ -1,5 +1,12 @@
 # Journal
 
+## 04/12/2026 18:05 — Vrais noms pour les équipes amateurs des qualifs
+
+- Les équipes amateurs des qualifs prennent les vrais noms d'équipes tier 2/3 de la liste de Gauthier, par région (src/domain/competition/season/amateurNames.js, REAL_AMATEUR_NAMES).
+- Exclus car déjà dans le jeu : Sprout, Unicorns of Love, Wildcard, et Outlaws en OCE (déjà pris en SSA).
+- Il manque des vrais noms pour remplir les 48 équipes : 9 en EU, 14 en NA, 11 en SAM, 23 en SSA, 4 en APAC, 23 en OCE et 18 en MENA. Le reste est complété par des noms inventés dans le même style (FILL_AMATEUR_NAMES).
+- Test : tests/clubs/amateurClub.test.js vérifie que tous les vrais noms sont utilisés, qu'il n'y a aucun doublon et aucun nom d'équipe ou d'org du jeu.
+
 ## 04/12/2026 17:55 — Toutes les équipes jouables
 
 - Les 112 équipes de teams.json (pros et rosters sans org) étaient déjà jouables. Les 48 équipes amateurs des qualifs ouvertes de chaque région (336 en tout) ne l'étaient pas : elles n'existaient que comme nom et note.
