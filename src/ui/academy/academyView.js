@@ -12,11 +12,12 @@ import { seasonYear } from "../../domain/history/honours.js";
 import { ACADEMY } from "../../domain/rules/economy.js";
 import { POSITIONS, PRO_MIN_AGE, REGEN_NORMAL } from "../../domain/rules/playerRules.js";
 import { positionOf } from "../../domain/players/positions.js";
+import { moraleOf } from "../../domain/players/morale.js";
 import {
   academyOf, aiAcademies, academyScouting, canFoundAcademy, academyCost, academyRegion, prospectList, rivalFor,
   academyFoundingCost, academyUpkeep, cheapestFoundingCost,
   academyCoachCandidates, callUpNeeds, calledUpPlayers, academyCircuit, academyRoles, userAcademyLineup,
-  graduateBuyers, graduateLoanHosts, academyMoveCost, moveRefusal, youngProTargets, counterTargets,
+  graduateBuyers, graduateLoanHosts, agedOutKids, academyMoveCost, moveRefusal, youngProTargets, counterTargets,
 } from "../../domain/academy/academy.js";
 import { isGraduate } from "../../domain/academy/academyShared.js";
 import { REGIONS } from "../../domain/rules/constants.js";
@@ -165,8 +166,13 @@ function squadHTML(/** @type {any} */ academy, /** @type {any} */ team, /** @typ
     .map((/** @type {any} */ p) => {
       const tooYoung = p.age < PRO_MIN_AGE;
       const callUp = needs.length ? `${button("callUp", p.id, t("Replace the injured"), "btn--primary")} ` : "";
-      const tag = isGraduate(p) ? graduateHTML(p, open) : p.age === ACADEMY.maxAge ? `<br><span class="dim">${t("Last season in the academy")}</span>` : tooYoung ? `<br><span class="dim">${t("Waiting contract until {age}", { age: PRO_MIN_AGE })}</span>` : "";
-      const actions = `${callUp}${button("promoteOpen", p.id, t("Promote"), "btn--primary", !open || tooYoung)} ${button("releaseYoung", p.id, t("Release"))}${tag}`;
+      const aged = p.age > ACADEMY.maxAge;
+      const mood = moraleOf(p) >= 70 ? "Happy" : moraleOf(p) >= 40 ? "Settled" : "Unhappy"; // mêmes paliers que la fiche joueur
+      const agedTag = `<br><span class="academy-aged">${t("Age limit reached: sign him or confirm his exit before the end of the window.")}</span> <span class="dim">${t("Morale: {label}", { label: t(mood) })}</span>`;
+      const tag = isGraduate(p) ? graduateHTML(p, open) : aged ? agedTag : p.age === ACADEMY.maxAge ? `<br><span class="dim">${t("Last season in the academy")}</span>` : tooYoung ? `<br><span class="dim">${t("Waiting contract until {age}", { age: PRO_MIN_AGE })}</span>` : "";
+      const actions = aged
+        ? `${button("promoteOpen", p.id, t("Sign him"), "btn--primary", !open)} ${button("releaseYoung", p.id, t("Confirm his exit"))}${tag}`
+        : `${callUp}${button("promoteOpen", p.id, t("Promote"), "btn--primary", !open || tooYoung)} ${button("releaseYoung", p.id, t("Release"))}${tag}`;
       const plays = starters.has(p.id);
       const role = `<span class="role${plays ? " role--starter" : ""}">${t(plays ? "Starter" : "On the bench")}</span><br>${circuitRoleSelect(p, roles, startersFull)}`;
       return `<tr>${baseCells(p)}<td>${role}</td>${journeyCells(p)}${demandCell(p, team)}<td>${actions}</td></tr>
@@ -366,7 +372,7 @@ function academyHTML(/** @type {any} */ team) {
     .join("");
   const rivals = Object.keys(aiAcademies()).length;
   return withCircuit(`<p class="academy-meta">${esc(academyRegion() ?? team.region)} · ${academy.players.length}/${ACADEMY.maxPlayers} · ${t("{cost} per season", { cost: formatMoney(academyCost()) })} · ${t("{n} AI academies", { n: rivals })} ${button("guide", "academy", t("Guide"), "btn--quiet")}</p>
-    <p class="hint">${t("Young players train every off-season (+{bonus} OVR on top of their normal growth) and play the academy circuit. Promote one to your roster during a transfer window from {min} years old; at {age} a young player not promoted leaves the academy.", { bonus: ACADEMY.trainingBonus, min: PRO_MIN_AGE, age: ACADEMY.maxAge + 1 })}${promoteTip ? ` ${t("Promotion: {why}.", { why: promoteTip })}` : ""}</p>
+    <p class="hint">${t("Young players train every off-season (+{bonus} OVR on top of their normal growth) and play the academy circuit. Promote one to your roster during a transfer window from {min} years old; at {age} you sign him or confirm his exit (if he played little, he may refuse to sign).", { bonus: ACADEMY.trainingBonus, min: PRO_MIN_AGE, age: ACADEMY.maxAge + 1 })}${promoteTip ? ` ${t("Promotion: {why}.", { why: promoteTip })}` : ""}</p>
     ${moveHTML(team, open)}
     ${needs.length ? `<p class="summary-why">${t("A starter is injured: a young player of the academy, whatever his age, can replace him until he is back. The academy coach takes his place in the academy circuit.")}</p>` : ""}
     ${called ? `<ul class="hint">${called}</ul>` : ""}
@@ -488,4 +494,4 @@ export function initAcademy(/** @type {(kind: string, id: string) => Promise<str
 
 /** Pastille de l'onglet : un titulaire blessé peut être remplacé par un jeune de l'académie. */
 export const academyAlertCount = () =>
-  state.career && academyOf()?.players.length && !windowIsOpen() ? callUpNeeds().length : 0;
+  !state.career || !academyOf()?.players.length ? 0 : windowIsOpen() ? agedOutKids().length : callUpNeeds().length;

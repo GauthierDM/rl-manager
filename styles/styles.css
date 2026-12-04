@@ -690,6 +690,7 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 .academy-meta { color: var(--color-muted); }
 .academy-journey-row > td { padding-top: 0; border-top: 0; }
 .academy-journey-row summary { cursor: pointer; color: var(--color-muted); font-size: 0.875em; }
+.academy-aged { color: oklch(84% 0.150 85); font-weight: 600; } /* jeune à l'âge limite : à signer ou à laisser partir (même ambre que la jauge de contrat) */
 .academy-journey { margin: 0.25rem 0 0.5rem; padding-left: 1.25rem; line-height: 1.6; }
 .sheet tr.is-user td { background: var(--color-accent-wash); }
 

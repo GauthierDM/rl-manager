@@ -418,7 +418,13 @@ export const ACADEMY = {
   upkeep: 100, // fonctionnement par saison (staff, bootcamps)
   salary: 15, // jeune de 13 ans et plus signé sans concurrence (par saison)
   maxPlayers: 6,
-  maxAge: 18, // 18 ans maximum (avant : 21) : à 19 ans, un jeune non promu part
+  maxAge: 18, // 18 ans maximum (avant : 21) : à 19 ans, l'utilisateur le signe ou valide sa sortie (sinon il part en fin de mercato)
+  /**
+   * Jeune à l'âge limite (Gauthier 04/12/2026) : son moral (p.morale) dépend de son temps de jeu sur le circuit
+   * pendant sa dernière saison (base + play × part des matchs joués, + loyalBonus s'il est fidèle). Sous calmMorale,
+   * il peut refuser de signer et partir : chance cachée = maxRefusal × (calmMorale − moral) / calmMorale.
+   */
+  agedExit: { baseMorale: 35, play: 40, loyalBonus: 10, calmMorale: 60, maxRefusal: 0.9 },
   scoutChoices: 6, // jeunes de 13 ans et plus de la région proposés à chaque fenêtre (les plus gros potentiels)
   /** Liste des prospects : jeunes du ranked de moins de underAge ans, signés avec un petit contrat d'attente. */
   prospects: { underAge: 13, choices: 8 },

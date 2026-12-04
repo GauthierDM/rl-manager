@@ -32,7 +32,7 @@ import { resolveSlots, resolveWorldsQuota } from "../domain/competition/season/s
 import {
   academyCost, academyOffseason, foundAcademy, bidForYoung, releaseFromAcademy, promoteFromAcademy, hireAcademyCoach, releaseAcademyCoach,
   callUpFromAcademy, sendBackToAcademy, endAcademyCallUps, finishAcademySeason, setAcademyRole, resetAcademyRoles,
-  moveAcademy, sellGraduate, loanGraduate, resolveGraduates, signYoungPro, counterOfferYoung,
+  moveAcademy, sellGraduate, loanGraduate, resolveGraduates, resolveAgedOut, signYoungPro, counterOfferYoung,
 } from "../domain/academy/academy.js";
 import { asFreeProspect, freeAcademyCoach } from "../domain/academy/academyShared.js";
 import { detectFeats, expireBonuses, payBonus, declineBonus } from "../domain/economy/bonuses.js";
@@ -134,6 +134,7 @@ export function finishUserWindow() {
   if (!market || market.phase === 3 || marketIsBlocking(career)) return false;
   // Jeunes à 75 d'OVR encore à l'académie : vendus au club le plus intéressé, sinon promus (Gauthier 03/12/2026).
   market.academyExits = resolveGraduates();
+  market.academyAgedLeft = resolveAgedOut(); // âge limite, ni signé ni laissé partir : il quitte l'académie
   const world = liveWorld();
   const reactions = runAiReactions(world, career.budgets, {
     window: market.window,

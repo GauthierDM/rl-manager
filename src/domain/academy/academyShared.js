@@ -44,12 +44,15 @@ export const academyCostOf = (/** @type {Academy | null | undefined} */ academy,
 /**
  * Intersaison d'une académie : les jeunes s'entraînent avec le coach d'académie (sans lui, le coach de l'équipe première)
  * et vieillissent ; ceux qui dépassent ACADEMY.maxAge partent. Renvoie les partants (à rendre aux prospects).
+ * keepAged (académie de l'utilisateur, Gauthier 04/12/2026) : ils restent jusqu'à son choix pendant le mercato
+ * (le signer ou valider sa sortie, academy.js : agedOutKids).
  * @param {Academy} academy
  * @param {number | null} fallbackCoaching coaching du coach de l'équipe première
  * @param {number} season
  * @param {import("../../shared/random.js").Rng} rng
+ * @param {{ keepAged?: boolean }} [opts]
  */
-export function trainAcademy(academy, fallbackCoaching, season, rng) {
+export function trainAcademy(academy, fallbackCoaching, season, rng, { keepAged = false } = {}) {
   const coaching = academy.coach ? coachingOf(academy.coach) : fallbackCoaching;
   for (const p of academy.players) {
     progressPlayer(p, { note: null, worldsPlace: null, coaching }, rng);
@@ -61,6 +64,7 @@ export function trainAcademy(academy, fallbackCoaching, season, rng) {
     // Le coach d'académie prend sa retraite comme un coach libre (COACH_GROWTH).
     if (academy.coach.age >= COACH_GROWTH.retireFromAge && rng() < COACH_GROWTH.retireChance) academy.coach = null;
   }
+  if (keepAged) return [];
   const leaving = academy.players.filter((p) => p.age > ACADEMY.maxAge);
   academy.players = academy.players.filter((p) => p.age <= ACADEMY.maxAge);
   (academy.left ??= []).push(...leaving.map((p) => ({ name: p.name, season })));

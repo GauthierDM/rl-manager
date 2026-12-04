@@ -9,7 +9,8 @@ import { state } from "../../app/state.js";
 import { ACADEMY, LOANS } from "../rules/economy.js";
 import { REGIONS } from "../rules/constants.js";
 import { PRO_MIN_AGE, PERSONALITY } from "../rules/playerRules.js";
-import { markFirstClub, academyLoyalRoll } from "../players/personality.js";
+import { markFirstClub, academyLoyalRoll, traitOf } from "../players/personality.js";
+import { moraleOf } from "../players/morale.js";
 import { homegrownDemand } from "./homegrownPay.js";
 import { ovrOf, newContract, isOrg, regionLevel, statsForOvr } from "../players/players.js";
 import { randInt } from "../../shared/random.js";
@@ -394,13 +395,40 @@ export function counterOfferYoung(id, amount, rng = Math.random) {
   return { signed: true };
 }
 
-/** Libère un jeune de l'académie : il redevient un prospect libre. */
+/** Jeunes qui ont dépassé l'âge de l'académie (ACADEMY.maxAge) : à signer ou à laisser partir pendant le mercato. */
+export const agedOutKids = () => academyOf()?.players.filter((p) => p.age > ACADEMY.maxAge) ?? [];
+
+/**
+ * Moral d'un jeune à l'âge limite : temps de jeu sur le circuit pendant sa dernière saison (comparé au jeune
+ * qui a le plus joué), et fidélité. Posé sur p.morale (fiche joueur, choix de le signer).
+ * @param {Player[]} aged
+ * @param {Player[]} squad toute l'académie (référence de temps de jeu)
+ */
+export function setAgedExitMorale(aged, squad) {
+  const logs = squad.flatMap((p) => /** @type {any} */ (p).academyLog ?? []);
+  const last = Math.max(0, ...logs.map((l) => l.season));
+  const played = (/** @type {any} */ p) => (p.academyLog ?? []).filter((/** @type {any} */ l) => l.season === last).length;
+  const most = Math.max(1, ...squad.map(played));
+  const { baseMorale, play, loyalBonus } = ACADEMY.agedExit;
+  for (const p of aged) {
+    const loyal = traitOf(p) === "loyal" ? loyalBonus : 0;
+    /** @type {any} */ (p).morale = Math.max(0, Math.min(100, Math.round(baseMorale + (play * played(p)) / most + loyal)));
+  }
+}
+
+/** Chance cachée qu'un jeune à l'âge limite refuse de signer, selon son moral (nulle à partir de calmMorale). */
+export function agedRefusalChance(/** @type {Player} */ p) {
+  const { calmMorale, maxRefusal } = ACADEMY.agedExit;
+  return Math.max(0, Math.min(1, (calmMorale - moraleOf(p)) / calmMorale)) * maxRefusal;
+}
+
+/** Libère un jeune de l'académie : il redevient un prospect libre (sortie validée s'il a passé l'âge limite). */
 export function releaseFromAcademy(/** @type {string} */ id) {
   const academy = academyOf();
   const p = academy?.players.find((x) => x.id === id);
   if (!academy || !p) return { error: "Unknown academy player." };
   academy.players = academy.players.filter((x) => x !== p);
-  addAlumnus(academy, p, state.career.season, "released");
+  addAlumnus(academy, p, state.career.season, p.age > ACADEMY.maxAge ? "aged" : "released");
   (state.career.prospects ??= []).push(asFreeProspect(p));
   return {};
 }
@@ -415,6 +443,11 @@ export function promoteFromAcademy(/** @type {string} */ id, rng = Math.random) 
   const p = academy?.players.find((x) => x.id === id);
   if (!academy || !team || !p) return { error: "Unknown academy player." };
   if (p.age < PRO_MIN_AGE) return { error: `Too young to sign a pro contract (${PRO_MIN_AGE} minimum).` };
+  // À l'âge limite, son moral décide : malheureux à l'académie, il peut refuser et partir (Gauthier 04/12/2026).
+  if (p.age > ACADEMY.maxAge && rng() < agedRefusalChance(p)) {
+    releaseFromAcademy(p.id);
+    return { error: `${p.name} refuses to sign: unhappy with his time at the academy, he leaves as a free agent.` };
+  }
   // Effectif illimité : au-delà des 3 titulaires et du remplaçant, il commence en réserve (sim/lineup.js).
   academy.players = academy.players.filter((x) => x !== p);
   addAlumnus(academy, p, state.career.season, "promoted");
@@ -540,6 +573,13 @@ export function resolveGraduates(rng = Math.random) {
     if (!promoteFromAcademy(p.id, rng).error) done.push({ id: p.id, name: p.name, kind: "promoted", team: userTeam()?.name ?? "", fee: 0 });
   }
   return done;
+}
+
+/** Fin du mercato : un jeune à l'âge limite que l'utilisateur n'a ni signé ni laissé partir quitte l'académie. */
+export function resolveAgedOut() {
+  const names = agedOutKids().map((p) => p.name);
+  for (const p of agedOutKids()) releaseFromAcademy(p.id);
+  return names;
 }
 
 // ---------- Coach d'académie (2e coach de la structure) ----------
@@ -791,12 +831,12 @@ export function academyOffseason(world, revenueOf = () => 0, rng = Math.random) 
   const academy = academyOf();
   const team = userTeam();
   /** @type {string[]} */
-  let left = [];
+  const left = []; // plus de départ automatique à l'âge limite (agedOutKids)
   if (academy && team) {
     const coaching = team.coachId ? coachingOf(state.players[team.coachId]) : null;
-    const leaving = trainAcademy(academy, coaching, career.season, rng);
-    world.prospects.push(...leaving.map(asFreeProspect)); // à 19 ans, il redevient un joueur libre
-    left = leaving.map((p) => p.name);
+    // À l'âge limite, il ne part plus seul : l'utilisateur le signe ou valide sa sortie pendant le mercato (agedOutKids).
+    trainAcademy(academy, coaching, career.season, rng, { keepAged: true });
+    setAgedExitMorale(academy.players.filter((p) => p.age > ACADEMY.maxAge), academy.players);
   }
   const ai = aiAcademiesOffseason(world, aiAcademies(), career.budgets, { season: career.season, userTeamId: career.userTeamId, revenueOf, prices: academyPrices() }, rng);
   // Jeunes promus par les IA : notés au bilan de leur académie (fiche équipe).

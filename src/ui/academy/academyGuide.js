@@ -124,7 +124,7 @@ function steps() {
         <p>${t("They play the academy circuit (Opens, Majors and Worlds) alongside the RLCS. No OVR gain there: the best placed can win a point of potential.")}</p>
         <p>${t("Promote one to your roster during a transfer window (from {age} years old, if a roster spot is free). He gets a pro contract, and your club becomes his home club: {loyal}% of them turn loyal.", { age: PRO_MIN_AGE, loyal: Math.round(PERSONALITY.academyLoyalChance * 100) })}</p>
         <p>${t("Injured starter: any young player of the academy, whatever his age, can replace him until he is back (the academy coach takes his place in the academy circuit). Outside a real injury, nobody under {age} can play pro.", { age: PRO_MIN_AGE })}</p>
-        <p>${t("At {age}, a young player who was not promoted leaves the academy.", { age: ACADEMY.maxAge + 1 })}</p>`,
+        <p>${t("At {age}, you sign him or confirm his exit during the transfer window; if he did not play much in the academy circuit, he may refuse to sign.", { age: ACADEMY.maxAge + 1 })}</p>`,
     },
   ];
 }
