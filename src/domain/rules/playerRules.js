@@ -271,6 +271,9 @@ export const CONTRACT_TALKS = {
   // Gauthier 04/12/2026 : dans la zone orange de la jauge (70 à 100 % de sa demande), il fait toujours une contre-offre.
   counterFrom: 0.7, // offre entre 70 % et 100 % du salaire demandé : il fait une contre-proposition (son prix)
   walkAwayBelow: 0.7, // sous 70 % : il met fin aux discussions (zone rouge)
+  // Offre sous sa demande : chance cachée qu'il accepte quand même (market/lowOffer.js), nulle sous floor,
+  // maxChance juste sous sa demande, en courbe : 95 % ≈ 40 %, 85 % ≈ 25 %, 70 % ≈ 8 %, 60 % ≈ 2 %.
+  lowOffer: { floor: 0.5, maxChance: 0.5, curve: 2 },
   leaveTrioFactor: 1.3, // joueur d'un trio sans org : il abandonne son projet et ses coéquipiers, + 30 %
   trioLeaderFactor: 1.2, // en plus pour le meilleur joueur du trio, souvent celui qui a monté le projet
   // Clause Remplaçant : il ne joue que si un titulaire est blessé, et demande 25 % de moins.

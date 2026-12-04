@@ -3,6 +3,7 @@
 // Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
 import { ovrOf, regionLevel, isOrg, proSalaryFor } from "../players/players.js";
 import { PRO_MIN_AGE, CONTRACT_TALKS, RELEASE, POSITIONS, TRIO_PITCH } from "../rules/playerRules.js";
+import { acceptsOffer } from "./lowOffer.js";
 import { USER_BIDS, COACH_HIRING } from "../rules/economy.js";
 import { lineupIds, teamRating, recordSigningFee } from "../clubs/lineup.js";
 import { isOnLoan } from "./loans.js";
@@ -251,7 +252,7 @@ export function offerContract(world, market, bidId, terms, budgets, rng = Math.r
   // Marge salariale : après le buyout, le budget doit encore couvrir une saison du salaire proposé.
   if ((budgets[user.id] ?? 0) - total < clean.salary) return { error: "Not enough salary room." };
   const demand = contractDemand(world, p, user, clean);
-  if (clean.salary >= demand) {
+  if (acceptsOffer(clean.salary, demand, rng)) {
     bid.status = "signed";
     if (bid.kind === "coach") completeCoachTransfer(world, market, p, total, clean, budgets, rng);
     else completeTransfer(world, market, p, total, clean, budgets, rng);

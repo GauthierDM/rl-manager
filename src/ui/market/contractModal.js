@@ -42,9 +42,9 @@ const userTeam = () => teamById(state.career.userTeamId);
 export function offerVerdict(offer, demand) {
   const ratio = demand > 0 ? offer / demand : 1;
   if (ratio >= 1) return { key: "signs", ratio, text: "He signs." };
-  if (ratio >= CONTRACT_TALKS.counterFrom) return { key: "counter", ratio, text: "{pct} % of his demand: he will make a counter-offer." };
+  if (ratio >= CONTRACT_TALKS.counterFrom) return { key: "counter", ratio, text: "{pct} % of his demand: he may accept, otherwise he makes a counter-offer." };
   if (ratio >= CONTRACT_TALKS.walkAwayBelow) return { key: "low", ratio, text: "{pct} % of his demand: too low, you can try again." };
-  return { key: "walk", ratio, text: "{pct} % of his demand: he feels undervalued and leaves for free." };
+  return { key: "walk", ratio, text: "{pct} % of his demand: he will most likely feel undervalued and leave." };
 }
 
 /** Textes propres à chaque usage : étiquette, boutons, réponse quand il part. */

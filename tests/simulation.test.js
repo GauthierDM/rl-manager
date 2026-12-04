@@ -611,7 +611,7 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
     const ask = renewalDemand(w, state.players[zenId], team, { seasons: 2, salary: 0, position: "first" });
     // Zone orange de la jauge (70 à 100 % de sa demande) : contre-offre à son prix, jamais un refus (Gauthier 04/12/2026).
     for (const share of [0.72, 0.8, 0.95]) {
-      const res = offerRenewal(w, m, zenId, { seasons: 2, salary: Math.floor(ask * share), position: "first" });
+      const res = offerRenewal(w, m, zenId, { seasons: 2, salary: Math.floor(ask * share), position: "first" }, () => 0.99); // tirage caché raté
       assert.deepEqual(res, { status: "countered", demand: ask }, `contre-offre à ${share * 100} % de sa demande`);
     }
     assert.equal("status" in offerRenewal(w, m, zenId, { seasons: 2, salary: ask, position: "first" }) && state.players[zenId].contract.seasonsLeft, 2, "zen prolonge 2 saisons");

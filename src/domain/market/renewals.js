@@ -3,6 +3,7 @@
 // Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
 import { ovrOf, isOrg, proSalaryFor } from "../players/players.js";
 import { CONTRACT_TALKS, POSITIONS } from "../rules/playerRules.js";
+import { acceptsOffer } from "./lowOffer.js";
 import { teamRating } from "../clubs/lineup.js";
 import { coachCandidates, freeCoach, coachSalary } from "../clubs/coaches.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
@@ -97,7 +98,7 @@ export function offerRenewal(world, market, playerId, terms, rng = Math.random) 
   const clean = { seasons, salary: isOrg(team) ? Math.max(0, Math.round(terms.salary)) : 0, position, bench };
   if (bench && wouldStart(world, team, p)) return { status: "refusesBench", demand: 0 };
   const demand = renewalDemand(world, p, team, clean);
-  if (clean.salary >= demand) {
+  if (acceptsOffer(clean.salary, demand, rng)) {
     // Sans clause, il garde le rôle choisi par l'utilisateur (titulaire, remplaçant, réserve).
     const role = bench ? { role: "bench", benchClause: true } : p.contract.role && !p.contract.benchClause ? { role: p.contract.role } : {};
     p.contract = { teamId: team.id, salary: clean.salary, seasonsLeft: seasons, ...(position ? { position } : {}), ...role };
