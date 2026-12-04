@@ -1,7 +1,8 @@
 import { state } from "./state.js";
 import { simulateSeason } from "../domain/competition/index.js";
 import { isOrg, ovrOf } from "../domain/players/players.js";
-import { ORG_PRIZE_SHARE, EVENT_PRIZES, OPEN_PRIZE_FACTOR, RESULTS_SPONSORING } from "../domain/rules/economy.js";
+import { ORG_PRIZE_SHARE, EVENT_PRIZES, OPEN_PRIZE_FACTOR, RESULTS_SPONSORING, MY_TEAM_PRO } from "../domain/rules/economy.js";
+import { isRankedTeam, turnPro } from "../domain/clubs/myTeam.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { archiveOldSeasons } from "../infra/persistence/historyArchive.js";
 import { IN_SEASON_GROWTH, MISSED_EVENT_NOTE } from "../domain/rules/playerRules.js";
@@ -387,6 +388,8 @@ const clubAction = (action) => {
 };
 // region : région où l'académie recrute (absente : celle de l'équipe).
 export const createAcademy = (region) => clubAction(() => foundAcademy(region));
+// Passage pro de l'équipe My Team (domain/clubs/myTeam.js).
+export const turnProAction = () => clubAction(() => turnPro());
 // Recruter ou promouvoir change l'effectif : seulement pendant une fenêtre de transferts. Libérer un jeune, tout le temps.
 // Offre pour un jeune (prospect de moins de 13 ans ou jeune de 13 ans et plus) : contrat d'attente de `salary` par saison.
 export const bidAcademyPlayer = (id, salary) => (windowIsOpen() ? clubAction(() => bidForYoung(id, salary)) : "The transfer window is closed.");
@@ -534,7 +537,8 @@ function payEvent(event, kind) {
     const team = state.teams.find((t) => t.id === teamId);
     const prize = eventPrize(kind, place, event.region ?? team?.region);
     if (!team || prize <= 0) return;
-    const orgShare = isOrg(team) ? prize * ORG_PRIZE_SHARE : 0;
+    // Équipe My Team en ranked : elle garde ses cash prizes pour passer pro (domain/clubs/myTeam.js).
+    const orgShare = isRankedTeam(team.id) ? prize * MY_TEAM_PRO.prizeShare : isOrg(team) ? prize * ORG_PRIZE_SHARE : 0;
     state.career.budgets[team.id] = (state.career.budgets[team.id] ?? 0) + orgShare;
     const members = rewardedIds(team, state.players);
     for (const id of members) {

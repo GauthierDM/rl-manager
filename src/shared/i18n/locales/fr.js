@@ -1172,4 +1172,11 @@ export const FR = {
   "Choose a name for your team.": "Choisis un nom pour ton équipe.",
   "Pick 3 ranked players of the region.": "Choisis 3 joueurs de ranked de la région.",
   "Your team is still a ranked team: you can only sign ranked players (never pro). Turn pro first.": "Votre équipe est encore une équipe de ranked : vous ne pouvez recruter que des joueurs de ranked (jamais passés pro). Passez pro d'abord.",
+  "Turn pro": "Passer pro",
+  "Your team plays in ranked: no org, no salaries, you keep all your cash prizes and you only sign ranked players. To turn pro, reach the playoffs (Top 8) of {n} Opens and save enough to pay a quarter of a season of pro salaries. Sponsors then add a season of revenue.": "Votre équipe joue en ranked : pas d'org, pas de salaires, vous gardez tous vos cash prizes et ne recrutez que des joueurs de ranked. Pour passer pro, atteignez les playoffs (Top 8) de {n} Opens et mettez de côté de quoi payer un quart de saison de salaires pro. Les sponsors ajoutent alors une saison de revenus.",
+  "Open playoffs: {done} / {needed}": "Playoffs d'Open : {done} / {needed}",
+  "Cash: {cash} / {needed}": "Caisse : {cash} / {needed}",
+  "Your team is already pro.": "Votre équipe est déjà pro.",
+  "Reach the playoffs (Top 8) of more Opens first.": "Atteignez d'abord les playoffs (Top 8) d'autres Opens.",
+  "Not enough money to pay the salaries yet.": "Pas encore assez d'argent pour payer les salaires.",
 };

@@ -85,7 +85,7 @@ function render() {
   // Pseudo de l'utilisateur : CEO et GM s'il a professionnalisé un roster sans org, sinon GM.
   const manager = state.career.manager;
   $("team-manager").innerHTML = manager
-    ? `${t(state.career.userOrg?.teamId === team.id ? "CEO and GM" : "GM")} : <b>${esc(manager)}</b>`
+    ? `${t(state.career.userOrg?.teamId === team.id || state.career.myTeam?.teamId === team.id ? "CEO and GM" : "GM")} : <b>${esc(manager)}</b>`
     : "";
   const style = styleOf(team);
   // Objectif de saison pour toutes les équipes (sim/objectives.js), mentalité pour les orgs seulement.
@@ -352,6 +352,7 @@ const CLUB_ACTIONS = {
     return clubProjects.bidAcademyPlayer(id, Number(salary));
   },
   promote: clubProjects.promoteAcademyPlayer,
+  turnPro: () => clubProjects.turnProAction(),
   releaseYoung: clubProjects.releaseAcademyPlayer,
   hireAcademyCoach: clubProjects.hireAcademyCoachAction,
   releaseAcademyCoach: clubProjects.releaseAcademyCoachAction,

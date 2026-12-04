@@ -4,15 +4,18 @@
 // des joueurs de ranked (jamais passés pro). Les anciens joueurs et le coach deviennent libres (les IA les recrutent
 // pendant la pré-saison). Enregistré dans career.myTeam, réappliqué au chargement (careerStore.js).
 import { state } from "../../app/state.js";
-import { renameTeam } from "./clubs.js";
+import { renameTeam, clubRevenue } from "./clubs.js";
 import { teamRating } from "./lineup.js";
 import { cleanName, orgNameRefusal } from "./userOrg.js";
 import { asFreeProspect } from "../academy/academyShared.js";
-import { freeCoach } from "./coaches.js";
+import { freeCoach, coachSalary } from "./coaches.js";
+import { coachingOf } from "./coachInfluence.js";
+import { ovrOf, salaryFor } from "../players/players.js";
+import { MY_TEAM_PRO } from "../rules/economy.js";
 
 /** @typedef {import("../market/offseason.js").Team} Team */
 /** @typedef {import("../players/players.js").Player} Player */
-/** @typedef {{ teamId: string, season: number, formerName: string, status: "ranked" | "pro", openPlayoffs: number, proSeason?: number }} MyTeam */
+/** @typedef {{ teamId: string, season: number, formerName: string, status: "ranked" | "pro", proSeason?: number }} MyTeam */
 
 /** Joueurs de ranked à choisir au départ. */
 export const MY_TEAM_SIZE = 3;
@@ -74,8 +77,77 @@ export function startMyTeam(team, { name, playerIds }) {
   applyMyTeamLogo(team);
   career.budgets[team.id] = 0;
   /** @type {MyTeam} */
-  const myTeam = { teamId: team.id, season: career.season, formerName, status: "ranked", openPlayoffs: 0 };
+  const myTeam = { teamId: team.id, season: career.season, formerName, status: "ranked" };
   career.myTeam = myTeam;
+  team.rating = teamRating(team, state.players);
+  return {};
+}
+
+// ---------- Passage pro ----------
+
+/** Tournois d'une saison (archivée ou en cours) : Opens où l'équipe a fini dans le Top 8 (playoffs). */
+const openPlayoffsIn = (/** @type {any} */ run, /** @type {string} */ teamId) =>
+  (run?.splits ?? []).flatMap((/** @type {any} */ s) => s.opens ?? []).filter((/** @type {any} */ o) => {
+    const i = (o.ranking ?? []).indexOf(teamId);
+    return i >= 0 && i < 8;
+  }).length;
+
+/** Top 8 d'Open de l'équipe My Team depuis sa création (saisons passées et saison en cours). */
+export function openPlayoffsOf(/** @type {string} */ teamId) {
+  const career = state.career;
+  const since = career?.myTeam?.season ?? 1;
+  const past = (career?.history ?? []).filter((/** @type {any} */ h) => h.splits && h.season >= since);
+  return [...past, career?.currentRun?.run].reduce((n, run) => n + openPlayoffsIn(run, teamId), 0);
+}
+
+/** Salaires pro d'une saison du roster (barème de son niveau) et du coach. */
+export function proPayroll(/** @type {Team} */ team) {
+  const players = team.playerIds.map((id) => state.players[id]).filter(Boolean);
+  const coach = team.coachId ? state.players[team.coachId] : null;
+  return players.reduce((sum, p) => sum + salaryFor(ovrOf(p), p.region), 0) + (coach ? coachSalary(coachingOf(coach)) : 0);
+}
+
+/**
+ * Où en est l'équipe My Team sur la route du passage pro.
+ * @returns {{ playoffs: number, playoffsNeeded: number, cash: number, cashNeeded: number, ready: boolean } | null}
+ */
+export function proProgress() {
+  const career = state.career;
+  const myTeam = career?.myTeam;
+  if (!career || !myTeam || myTeam.status !== "ranked") return null;
+  const team = /** @type {Team} */ (state.teams.find((t) => t.id === myTeam.teamId));
+  if (!team) return null;
+  const playoffs = openPlayoffsOf(team.id);
+  const cash = Math.round(career.budgets[team.id] ?? 0);
+  const cashNeeded = Math.ceil(proPayroll(team) * MY_TEAM_PRO.salaryCover);
+  return { playoffs, playoffsNeeded: MY_TEAM_PRO.openPlayoffs, cash, cashNeeded, ready: playoffs >= MY_TEAM_PRO.openPlayoffs && cash >= cashNeeded };
+}
+
+/**
+ * L'équipe My Team passe pro : elle devient une org (l'utilisateur en est le CEO et le GM), ses joueurs et son coach
+ * touchent le salaire du barème (au moins une saison de contrat), les sponsors ajoutent une saison de revenus à sa caisse,
+ * et le mercato s'ouvre à tous les joueurs.
+ * @returns {{ error?: string }}
+ */
+export function turnPro() {
+  const career = state.career;
+  const progress = proProgress();
+  if (!career || !progress) return { error: "Your team is already pro." };
+  if (progress.playoffs < progress.playoffsNeeded) return { error: "Reach the playoffs (Top 8) of more Opens first." };
+  if (progress.cash < progress.cashNeeded) return { error: "Not enough money to pay the salaries yet." };
+  const myTeam = /** @type {MyTeam} */ (career.myTeam);
+  const team = /** @type {Team} */ (state.teams.find((t) => t.id === myTeam.teamId));
+  team.org = true;
+  for (const id of [...team.playerIds, team.coachId].filter(Boolean)) {
+    const p = state.players[id ?? ""];
+    if (!p) continue;
+    p.contract = { ...p.contract, teamId: team.id, salary: p.role === "coach" ? coachSalary(coachingOf(p)) : salaryFor(ovrOf(p), p.region), seasonsLeft: Math.max(p.contract?.seasonsLeft ?? 0, 1) };
+  }
+  career.budgets[team.id] = (career.budgets[team.id] ?? 0) + clubRevenue(team);
+  myTeam.status = "pro";
+  myTeam.proSeason = career.season;
+  // Org fondée par l'utilisateur : CEO et GM, org réappliquée au chargement (careerStore.js).
+  career.userOrg = { teamId: team.id, season: career.season, formerName: myTeam.formerName, renamed: true };
   team.rating = teamRating(team, state.players);
   return {};
 }

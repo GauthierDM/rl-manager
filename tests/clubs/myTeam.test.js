@@ -9,7 +9,9 @@ import { snapshotWorld, restoreWorld } from "../../src/infra/persistence/careerS
 import { isOrg, ovrOf, regionLevel } from "../../src/domain/players/players.js";
 import { createRankedPool, createRankedPlayer } from "../../src/domain/players/regens.js";
 import { RANKED_POOL } from "../../src/domain/rules/playerRules.js";
-import { startMyTeam, isRankedTeam, isRankedPlayer } from "../../src/domain/clubs/myTeam.js";
+import { startMyTeam, isRankedTeam, isRankedPlayer, proProgress, turnPro, proPayroll } from "../../src/domain/clubs/myTeam.js";
+import { MY_TEAM_PRO } from "../../src/domain/rules/economy.js";
+import { clubRevenue } from "../../src/domain/clubs/clubs.js";
 import { startCareer } from "../../src/app/career.js";
 import { searchTargets, placeBid } from "../../src/domain/market/userBids.js";
 
@@ -73,5 +75,30 @@ assert.equal(again.name, "Gotye Squad");
 assert.ok(!isOrg(again), "toujours sans org après rechargement");
 assert.equal(again.logo, `user-org-${team.id}`);
 assert.deepEqual(again.playerIds, eu);
+
+// 5. Passage pro : 3 Top 8 d'Open et un quart de saison de salaires pro en caisse.
+const career = /** @type {any} */ (state.career);
+const openWith = (/** @type {number} */ place) => ({ ranking: Array.from({ length: 16 }, (_, i) => (i === place - 1 ? team.id : `x${i}`)) });
+career.history = [{ season: 1, splits: [{ opens: [openWith(3), openWith(12), openWith(8)] }, { opens: [openWith(16)] }] }];
+let progress = /** @type {any} */ (proProgress());
+assert.equal(progress.playoffs, 2, "seuls les Top 8 comptent");
+assert.equal(progress.cashNeeded, Math.ceil(proPayroll(again) * MY_TEAM_PRO.salaryCover));
+assert.match(String(turnPro().error), /playoffs/);
+career.history[0].splits[1].opens.push(openWith(1));
+career.budgets[team.id] = progress.cashNeeded - 1;
+assert.match(String(turnPro().error), /money/);
+career.budgets[team.id] = progress.cashNeeded;
+assert.ok(/** @type {any} */ (proProgress()).ready);
+assert.deepEqual(turnPro(), {});
+assert.ok(isOrg(again) && !isRankedTeam(team.id), "équipe pro");
+assert.equal(career.budgets[team.id], progress.cashNeeded + clubRevenue(again), "sponsors : une saison de revenus en plus");
+assert.ok(again.playerIds.every((/** @type {string} */ id) => state.players[id].contract.salary > 0), "salaires au barème");
+assert.equal(proProgress(), null);
+const proTargets = searchTargets(/** @type {any} */ ({ ...world, players: state.players, teams: state.teams }), market);
+assert.ok(proTargets.some((x) => !isRankedPlayer(x.player)), "mercato ouvert aux pros");
+snapshotWorld(state.career);
+buildBaseData(readJson("teams.json"), readJson("stats.json"));
+restoreWorld(state.career);
+assert.ok(isOrg(/** @type {any} */ (state.teams.find((t) => t.id === team.id))), "toujours pro après rechargement");
 
 console.log("myTeam OK");

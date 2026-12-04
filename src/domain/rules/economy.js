@@ -122,6 +122,14 @@ export const RESULTS_SPONSORING = {
  * 3 titulaires + 1 remplaçant + le coach (PRIZE_SHARES au plus). Ni la réserve ni un joueur prêté ne touchent rien.
  */
 export const ORG_PRIZE_SHARE = 0.2;
+
+/**
+ * Passage pro d'une équipe My Team (Gauthier 04/12/2026) : tant qu'elle est en ranked, elle garde tous ses cash prizes
+ * (prizeShare, les joueurs jouent sans salaire). Elle peut passer pro après openPlayoffs Top 8 d'Open, avec de quoi payer
+ * salaryCover d'une saison de salaires pro de son roster (barème). En passant pro, les sponsors arrivent : une saison de
+ * revenus de structure s'ajoute à sa caisse.
+ */
+export const MY_TEAM_PRO = { openPlayoffs: 3, salaryCover: 0.25, prizeShare: 1 };
 export const PRIZE_SHARES = 5;
 
 /**

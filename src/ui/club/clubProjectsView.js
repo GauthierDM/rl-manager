@@ -6,6 +6,7 @@ import { t, tr } from "../../shared/i18n/i18n.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { PERFORMANCE_BONUSES, BONUS_LIMITS } from "../../domain/rules/economy.js";
 import { pendingBonuses, allBonuses, bonusMorale } from "../../domain/economy/bonuses.js";
+import { proProgress } from "../../domain/clubs/myTeam.js";
 
 const FEAT_LABEL = {
   perfectMajor: "Perfect Major",
@@ -65,6 +66,20 @@ function bonusesHTML(team) {
     ${pastRows ? `<details><summary>${t("Past bonuses")}</summary>${table(head, pastRows)}</details>` : ""}`;
 }
 
+/** Équipe My Team en ranked : la route vers le passage pro (Top 8 d'Open, caisse pour les salaires) et le bouton. */
+function proPathHTML() {
+  const p = proProgress();
+  if (!p) return "";
+  const mark = (/** @type {boolean} */ ok) => (ok ? "✓" : "○");
+  return `<section class="pro-path"><h3>${t("Turn pro")}</h3>
+    <p class="hint">${t("Your team plays in ranked: no org, no salaries, you keep all your cash prizes and you only sign ranked players. To turn pro, reach the playoffs (Top 8) of {n} Opens and save enough to pay a quarter of a season of pro salaries. Sponsors then add a season of revenue.", { n: p.playoffsNeeded })}</p>
+    <ul class="pro-steps">
+      <li>${mark(p.playoffs >= p.playoffsNeeded)} ${t("Open playoffs: {done} / {needed}", { done: p.playoffs, needed: p.playoffsNeeded })}</li>
+      <li>${mark(p.cash >= p.cashNeeded)} ${t("Cash: {cash} / {needed}", { cash: formatMoney(p.cash), needed: formatMoney(p.cashNeeded) })}</li>
+    </ul>
+    ${button("turnPro", "team", t("Turn pro"), "btn--primary", !p.ready)}</section>`;
+}
+
 /** Nombre de primes en attente (pastille de l'onglet Roster). */
 export const pendingBonusCount = () => (state.career ? pendingBonuses().length : 0);
 
@@ -73,7 +88,7 @@ export function renderClubProjects() {
   const el = panel();
   if (!state.career) return (el.innerHTML = "");
   const team = teamById(state.career.userTeamId);
-  el.innerHTML = `${notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : ""}${bonusesHTML(team)}`;
+  el.innerHTML = `${notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : ""}${proPathHTML()}${bonusesHTML(team)}`;
 }
 
 /** Branche les boutons (délégation, une seule fois). onAction(kind, id) est async et renvoie un message ou null. */
