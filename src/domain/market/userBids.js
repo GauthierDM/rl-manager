@@ -1,6 +1,7 @@
 // @ts-check
 // Offres de l'utilisateur : cibles, prix demandé, négociation, contrats, libérations, postes et coach.
 // Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
+import { isRankedTeam, isRankedPlayer } from "../clubs/myTeam.js";
 import { ovrOf, regionLevel, isOrg, proSalaryFor } from "../players/players.js";
 import { PRO_MIN_AGE, CONTRACT_TALKS, RELEASE, POSITIONS, TRIO_PITCH } from "../rules/playerRules.js";
 import { acceptsOffer } from "./lowOffer.js";
@@ -98,10 +99,14 @@ export function searchTargets(world, market, { region = "", query = "", kind = "
   const q = query.trim().toLowerCase();
   // Pendant les Worlds, les équipes qualifiées jouent : elles ne vendent pas.
   const others = world.teams.filter((t) => t.id !== market.userTeamId && !(market.window === "worlds" && market.worldsField?.includes(t.id)));
+  // Équipe My Team encore en ranked (domain/clubs/myTeam.js) : seulement des joueurs de ranked, jamais passés pro.
+  const rankedOnly = isRankedTeam(market.userTeamId);
   const pool =
     kind === "coach"
       ? [...others.filter((t) => t.coachId && world.players[t.coachId]).map((t) => world.players[/** @type {string} */ (t.coachId)]), ...(world.coachPool ?? [])]
-      : [
+      : rankedOnly
+        ? world.prospects.filter((p) => p.age >= PRO_MIN_AGE && isRankedPlayer(p))
+        : [
           // Un joueur prêté appartient à un autre club : on ne l'achète pas à son hôte.
           ...others.flatMap((t) => t.playerIds.map((id) => world.players[id])).filter((p) => !isOnLoan(p)),
           ...world.prospects.filter((p) => p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(p.region) - USER_BIDS.freeAgentMinOvrGap),
@@ -184,6 +189,9 @@ export function placeBid(world, market, playerId, fee, budgets) {
   if (previous?.status === "stays") return { error: `${p.name} stays with his teammates for this window.` };
   if (previous?.status === "pitch") return { error: `Convince ${p.name} to leave his teammates first.` };
   const kind = isCoach(p) ? "coach" : "player";
+  if (kind === "player" && isRankedTeam(market.userTeamId) && !isRankedPlayer(p)) {
+    return { error: "Your team is still a ranked team: you can only sign ranked players (never pro). Turn pro first." };
+  }
   if (market.window === "worlds" && p.teamId && market.worldsField?.includes(p.teamId)) return { error: "This team is playing the Worlds: wait for the next window." };
   const price = askingPrice(world, p, market, budgets);
   const offered = Math.max(0, Math.round(fee));

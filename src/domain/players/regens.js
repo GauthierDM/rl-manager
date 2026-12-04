@@ -2,7 +2,7 @@
 // Génération des nouveaux joueurs (docs/design.md, section 1 « Régens »).
 import { statsForOvr, regionLevel } from "./players.js";
 import { randInt, pickByWeight } from "../../shared/random.js";
-import { REGEN_NORMAL, REGEN_CRACK, REPLACEMENT, RANKED_GAIN } from "../rules/playerRules.js";
+import { REGEN_NORMAL, REGEN_CRACK, REPLACEMENT, RANKED_GAIN, RANKED_POOL } from "../rules/playerRules.js";
 import { drawNationality } from "./nationality.js";
 import { newPseudo } from "./pseudos.js";
 
@@ -82,6 +82,41 @@ export function createReplacement(/** @type {Rng} */ rng, /** @type {string} */ 
     potential: Math.min(99, ovr + randInt(rng, REPLACEMENT.potentialGain[0], REPLACEMENT.potentialGain[1])),
   });
 }
+
+/**
+ * Joueur de ranked (RANKED_POOL) : joueur libre jamais passé pro, quelques points sous le niveau de sa région ;
+ * 1 fois sur 100, une pépite de 13 à 16 ans déjà très forte, au potentiel de 92 à 99 (p.pepite).
+ * @param {Rng} rng
+ * @param {string} id
+ * @param {string} region
+ * @returns {Player}
+ */
+export function createRankedPlayer(rng, id, region) {
+  const pep = RANKED_POOL.pepite;
+  if (rng() < pep.chance) {
+    const p = makePlayer(rng, { id, region, age: randInt(rng, pep.ages[0], pep.ages[1]), ovr: randInt(rng, pep.ovr[0], pep.ovr[1]), potential: randInt(rng, pep.potential[0], pep.potential[1]) });
+    return { ...p, ranked: true, pepite: true };
+  }
+  const ovr = regionLevel(region) - randInt(rng, RANKED_POOL.ovrGap[0], RANKED_POOL.ovrGap[1]);
+  const p = makePlayer(rng, {
+    id,
+    region,
+    age: randInt(rng, RANKED_POOL.ages[0], RANKED_POOL.ages[1]),
+    ovr,
+    potential: Math.min(99, ovr + randInt(rng, RANKED_POOL.potentialGain[0], RANKED_POOL.potentialGain[1])),
+  });
+  return { ...p, ranked: true };
+}
+
+/**
+ * Joueurs de ranked d'une série de régions.
+ * @param {Rng} rng
+ * @param {string[]} regions
+ * @param {number} perRegion
+ * @param {() => string} nextId
+ */
+export const createRankedPool = (rng, regions, perRegion, nextId) =>
+  regions.flatMap((region) => Array.from({ length: perRegion }, () => createRankedPlayer(rng, nextId(), region)));
 
 /**
  * Prospects de début de carrière (Gauthier, 30/11/2026) : les régens apparaissent à 11 ans, donc sans eux

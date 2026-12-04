@@ -197,6 +197,21 @@ export const REGEN_CRACK = {
 
 /** Un prospect non signé à cet âge quitte le jeu. */
 export const PROSPECT_MAX_AGE = 21;
+
+/**
+ * Joueurs de ranked (Gauthier 04/12/2026) : joueurs jamais passés pro, recrutables par tous et seuls recrutables
+ * par une équipe My Team tant qu'elle n'est pas pro. Chaque saison, perRegion nouveaux par région (startPerRegion au début
+ * de la carrière), quelques points sous le niveau de la région. Une pépite (pepite.chance par joueur, 1 %) :
+ * 13 à 16 ans, déjà très fort (OVR ovr), potentiel 92 à 99.
+ */
+export const RANKED_POOL = {
+  startPerRegion: 9,
+  perRegion: 6,
+  ages: [16, 20],
+  ovrGap: [4, 12],
+  potentialGain: [0, 10],
+  pepite: { chance: 0.01, ages: [13, 16], ovr: [76, 82], potential: [92, 99] },
+};
 /** Un prospect peut remplacer un retraité s'il est à moins de cet écart du niveau régional. */
 export const PROSPECT_READY_GAP = 18;
 

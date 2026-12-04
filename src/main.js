@@ -33,7 +33,10 @@ import { renderAcademy, renderAcademyTransfers, initAcademy, academyAlertCount }
 import { initAcademyGuide } from "./ui/academy/academyGuide.js";
 import { renderCircuit } from "./ui/academy/circuitView.js";
 import * as clubProjects from "./app/career.js";
-import { startingProspects } from "./domain/players/regens.js";
+import { startingProspects, createRankedPool } from "./domain/players/regens.js";
+import { RANKED_POOL } from "./domain/rules/playerRules.js";
+import { REGIONS } from "./domain/rules/constants.js";
+import { startMyTeam } from "./domain/clubs/myTeam.js";
 import { initTeamLinks } from "./ui/club/teamSheet.js";
 import { initPlayerLinks } from "./ui/players/playerSheet.js";
 import { showClubEvents } from "./ui/club/clubEventModal.js";
@@ -48,6 +51,11 @@ import { esc } from "./shared/format.js";
 
 // Sélecteur d'équipe de l'écran "New career", remonté à chaque affichage (les équipes changent après un reset).
 let teamPicker = null;
+// Joueurs de ranked de début de carrière (toutes les régions), tirés à l'affichage de l'écran "New career" :
+// ils rejoignent les prospects de la carrière ; en mode My Team, l'utilisateur en choisit 3 dans sa région.
+let setupRanked = [];
+let rankedSeq = 0;
+const rankedOf = (/** @type {string} */ region) => setupRanked.filter((p) => p.region === region).sort((a, b) => b.potential - a.potential);
 
 // Affiche une seule section parmi auth, setup et game.
 const show = (view) => ["auth", "setup", "game"].forEach((v) => ($(v).style.display = v === view ? "block" : "none"));
@@ -58,11 +66,12 @@ function render() {
   closeSeasonFlow();
   if (!state.career) {
     show("setup");
+    setupRanked = createRankedPool(Math.random, REGIONS, RANKED_POOL.startPerRegion, () => `ranked-start-${++rankedSeq}`);
     teamPicker?.destroy();
     teamPicker = mountTeamPicker($("team-picker"), {
       onChange: (team) => {
         $("new-career").textContent = t("Start with {team}", { team: team.name });
-        renderManagerSetup($("manager-setup"), team); // pseudo, et nom de l'org pour un roster sans org
+        renderManagerSetup($("manager-setup"), team, "", { ranked: rankedOf(team.region) }); // pseudo, mode, nom de l'org ou de la team
       },
     });
     return;
@@ -175,7 +184,8 @@ $("new-career").onclick = async () => {
   const team = teamById(teamPicker.getSelectedId());
   // Pseudo de l'utilisateur ; roster sans org : il le professionnalise sous son nom ou un nouveau (domain/clubs/userOrg.js).
   const setup = readManagerSetup(team);
-  if (setup.error) return renderManagerSetup($("manager-setup"), team, setup.error);
+  const ranked = { ranked: rankedOf(team.region) };
+  if (setup.error) return renderManagerSetup($("manager-setup"), team, setup.error, ranked);
   state.career = {
     season: 1,
     userTeamId: team.id,
@@ -183,11 +193,18 @@ $("new-career").onclick = async () => {
     worlds: {},
     history: [],
     seenSeason: true,
-    prospects: startingProspects(Math.random, state.teams), // régens de 11-12 ans déjà en ranked
+    prospects: [...startingProspects(Math.random, state.teams), ...setupRanked], // régens de 11-12 ans et joueurs de ranked
     retired: {},
     ...(setup.manager ? { manager: setup.manager } : {}),
   };
-  if (!isOrg(team)) {
+  // My Team : le roster est remplacé par 3 joueurs de ranked, sans org ni argent (domain/clubs/myTeam.js).
+  if (setup.mode === "myTeam") {
+    const res = startMyTeam(team, { name: setup.teamName, playerIds: setup.picked });
+    if (res.error) {
+      state.career = null; // refusé avant tout changement de roster
+      return renderManagerSetup($("manager-setup"), team, res.error, ranked);
+    }
+  } else if (!isOrg(team)) {
     const res = foundUserOrg(team, { orgName: setup.orgName });
     if (res.error) {
       state.career = null;

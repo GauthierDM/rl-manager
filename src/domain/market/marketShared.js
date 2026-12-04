@@ -1,6 +1,7 @@
 // @ts-check
 // Briques communes du mercato : valeur et indemnité d'un joueur, équipe par id, recrues proposées, titulaire ou non.
 // Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
+import { isRankedTeam, isRankedPlayer } from "../clubs/myTeam.js";
 import { ovrOf, newContract, regionLevel, isOrg } from "../players/players.js";
 import { PRO_MIN_AGE, PROSPECT_READY_GAP, ROSTER } from "../rules/playerRules.js";
 import { TRANSFER_FEE_TIERS, TRANSFER_FEE_CAP, TRANSFER_YOUTH_AGE, SIGNING_CHOICES } from "../rules/economy.js";
@@ -45,6 +46,8 @@ export function refreshCandidates(world, market, rng) {
   if (market.candidates.length) return;
   const ready = world.prospects
     .filter((p) => p.region === team.region && p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(team.region) - PROSPECT_READY_GAP)
+    // Équipe My Team en ranked : pas d'ancien pro (domain/clubs/myTeam.js).
+    .filter((p) => !isRankedTeam(team.id) || isRankedPlayer(p))
     .sort((a, b) => ovrOf(b) - ovrOf(a))
     .slice(0, SIGNING_CHOICES);
   const generated = Array.from({ length: SIGNING_CHOICES - ready.length }, () =>

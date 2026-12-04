@@ -8,7 +8,8 @@ import { progressPlayer, raiseOvr, raisePotential, seasonNote } from "../players
 import { retirementChance } from "../players/retirementChance.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
 import { progressCoach, coachingCareerChance, coachFromRetired, ageCoachPool, coachSalary, coachRetirementChance } from "../clubs/coaches.js";
-import { createNormalRegen, createCrack, crackAppears, createReplacement } from "../players/regens.js";
+import { createNormalRegen, createCrack, crackAppears, createReplacement, createRankedPool } from "../players/regens.js";
+import { RANKED_POOL } from "../rules/playerRules.js";
 import { styleKeyOf, recruitValue } from "./recruiting.js";
 import { markFirstClub } from "../players/personality.js";
 import { rollDeaths } from "../players/mortality.js";
@@ -162,6 +163,10 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
     world.prospects.push(crack);
     report.cracks.push(crack.id);
   }
+  // Nouveaux joueurs de ranked (dont, rarement, une pépite).
+  const ranked = createRankedPool(rng, [...new Set(world.teams.map((t) => t.region))], RANKED_POOL.perRegion, nextId);
+  world.prospects.push(...ranked);
+  report.cracks.push(...ranked.filter((p) => p.pepite).map((p) => p.id));
 
   // 8. Rosters incomplets (3 titulaires + 1 remplaçant, ou 3 + le coach) :
   //    meilleur prospect prêt de la région (13 ans minimum, choisi sur l'OVR), sinon un joueur généré.
