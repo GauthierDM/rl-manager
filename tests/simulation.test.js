@@ -11,10 +11,10 @@ import { ROSTER, POSITIONS } from "../src/domain/rules/playerRules.js";
 import { lineupIds, rosterTarget, teamRating, squadOf, rewardedIds } from "../src/domain/clubs/lineup.js";
 
 // Effectif maximal d'une équipe IA : 3 + 1 (le coach peut aussi tenir le rôle de remplaçant), sa réserve (LOANS.aiReserveMax) et un joueur prêté.
-// L'équipe de l'utilisateur n'a pas de limite (réserve illimitée).
+// L'équipe de l'utilisateur n'a pas de limite (réserve illimitée) ; 3 joueurs lui suffisent, sans coach ni remplaçant (Gauthier 04/12/2026).
 const ownCount = (/** @type {any} */ t) => t.playerIds.filter((/** @type {string} */ id) => !(/** @type {any} */ (state.players[id] ?? {})).loan).length;
 const rosterOk = (/** @type {any} */ t, /** @type {string | null} */ userTeamId = null) =>
-  t.playerIds.length >= rosterTarget(t) && (t.id === userTeamId || (ownCount(t) <= ROSTER.size + (t.org === false ? 0 : LOANS.aiReserveMax) && t.playerIds.length - ownCount(t) <= LOANS.maxPerHost));
+  t.playerIds.length >= (t.id === userTeamId ? ROSTER.starters : rosterTarget(t)) && (t.id === userTeamId || (ownCount(t) <= ROSTER.size + (t.org === false ? 0 : LOANS.aiReserveMax) && t.playerIds.length - ownCount(t) <= LOANS.maxPerHost));
 import { runSeason, applySeason } from "../src/app/career.js";
 import { retirementChance } from "../src/domain/players/retirementChance.js";
 import { drawNormalPotential, drawCrackPotential } from "../src/domain/players/regens.js";
@@ -415,7 +415,7 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
   assert.ok(buyer.playerIds.length <= rosterTarget(buyer) + LOANS.aiReserveMax, "l'acheteur garde au plus 1 joueur en réserve");
   assert.ok(marketIsBlocking({ market }), "roster incomplet : recrue à choisir");
   signCandidate(world, market, market.candidates[0].id);
-  assert.equal(user.playerIds.length, rosterTarget(user), "roster complété par le choix de l'utilisateur");
+  assert.equal(user.playerIds.length, ROSTER.starters, "roster complété par le choix de l'utilisateur (3 joueurs suffisent)");
 }
 
 // Équipes sans organisation : ni budget ni salaires (données de base).

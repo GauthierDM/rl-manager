@@ -15,6 +15,7 @@ import { MY_TEAM_PRO, AMATEUR_TEAM, REPUTATION } from "../../src/domain/rules/ec
 import { clubRevenue } from "../../src/domain/clubs/clubs.js";
 import { startCareer } from "../../src/app/career.js";
 import { searchTargets, placeBid } from "../../src/domain/market/userBids.js";
+import { expiredContracts, refreshCandidates, marketIsBlocking } from "../../src/domain/market/transfers.js";
 
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
 
@@ -161,5 +162,25 @@ assert.ok(target.teamId !== org.id && target.contract.salary > 0 && !org.playerI
 (career.withdrawnOrgs ??= {})[org.id] = { season: 2, name: org.name, cause: "car", user: true };
 leaveAmateur(org);
 assert.ok(isOrg(org) && !career.myTeam && !career.withdrawnOrgs[org.id] && !isRankedTeam(org.id));
+
+// 10. Équipe amateur : pas de contrat. Un joueur de ranked ou un coach libre la rejoint sans salaire ni durée, rien à
+// renouveler ; un coach sous contrat ailleurs ne peut pas venir. Ni coach ni remplaçant obligatoire : 3 joueurs suffisent.
+career.myTeam = { teamId: org.id, season: 2, formerName: org.name, status: "ranked", cause: "ceoDeath" };
+org.org = false;
+org.coachId = null;
+const world10 = /** @type {any} */ ({ players: state.players, teams: state.teams, prospects: state.career.prospects, coachPool: state.career.coachPool ?? [], retired: {} });
+const market10 = /** @type {any} */ ({ window: "postWorlds", season: 2, userTeamId: org.id, seq: 0, bids: [], candidates: [], offers: [], renewals: [] });
+org.playerIds = [];
+const recruits = world10.prospects.filter((/** @type {any} */ p) => p.region === "EU" && isRankedPlayer(p) && p.age >= 13 && !p.pepite).slice(0, 3);
+for (const r of recruits) assert.equal(/** @type {any} */ (placeBid(world10, market10, r.id, 0, career.budgets)).status, "signed", "il rejoint l'équipe tout de suite");
+const recruit = recruits[2];
+assert.equal(org.playerIds.length, 3);
+assert.ok(org.playerIds.includes(recruit.id) && state.players[recruit.id].contract.amateur && state.players[recruit.id].contract.salary === 0, "sans contrat");
+assert.deepEqual(expiredContracts(world10, org.id), [], "rien à renouveler");
+refreshCandidates(world10, market10, Math.random);
+assert.equal(market10.candidates.length, 0, "3 joueurs sans coach : rien ne bloque");
+assert.ok(!marketIsBlocking({ market: market10 }), "la saison peut continuer");
+const hired = /** @type {any} */ (state.teams.find((t) => t.coachId && t.id !== org.id));
+assert.match(String(/** @type {any} */ (placeBid(world10, market10, hired.coachId, 0, career.budgets)).error), /not pro/, "pas de coach sous contrat");
 
 console.log("myTeam OK");

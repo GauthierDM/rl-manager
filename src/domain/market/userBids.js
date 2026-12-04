@@ -1,7 +1,7 @@
 // @ts-check
 // Offres de l'utilisateur : cibles, prix demandé, négociation, contrats, libérations, postes et coach.
 // Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
-import { isRankedTeam, isRankedPlayer } from "../clubs/myTeam.js";
+import { isRankedTeam, isRankedPlayer, amateurContract } from "../clubs/myTeam.js";
 import { ovrOf, regionLevel, isOrg, proSalaryFor } from "../players/players.js";
 import { isContestedPepite } from "../players/regens.js";
 import { PRO_MIN_AGE, CONTRACT_TALKS, RELEASE, POSITIONS, TRIO_PITCH } from "../rules/playerRules.js";
@@ -198,6 +198,9 @@ export function placeBid(world, market, playerId, fee, budgets) {
     return { error: "Your team is still a ranked team: you can only sign ranked players (never pro). Turn pro first." };
   }
   if (market.window === "worlds" && p.teamId && market.worldsField?.includes(p.teamId)) return { error: "This team is playing the Worlds: wait for the next window." };
+  // Équipe amateur (pas encore pro, Gauthier 04/12/2026) : aucun contrat. Un joueur de ranked ou un coach libre la rejoint
+  // tout de suite, sans salaire ni durée ; un coach sous contrat ailleurs ne peut pas venir.
+  if (isRankedTeam(market.userTeamId)) return joinAmateurTeam(world, market, p, kind, budgets);
   const price = askingPrice(world, p, market, budgets);
   const offered = Math.max(0, Math.round(fee));
   const blocker = bidBlocker(world, market, offered + price.salaryLeft, budgets, kind);
@@ -208,6 +211,31 @@ export function placeBid(world, market, playerId, fee, budgets) {
   else if (offered >= price.fee * USER_BIDS.counterFrom) bid.status = "countered";
   market.bids = market.bids.filter((b) => b.playerId !== playerId || b.status === "signed");
   market.bids.push(bid);
+  return bid;
+}
+
+/**
+ * Un joueur de ranked ou un coach libre rejoint l'équipe amateur de l'utilisateur, sans contrat.
+ * @param {World} world
+ * @param {Market} market
+ * @param {Player} p
+ * @param {"player" | "coach"} kind
+ * @param {Record<string, number>} budgets
+ * @returns {Bid | { error: string }}
+ */
+function joinAmateurTeam(world, market, p, kind, budgets) {
+  if (p.teamId) return { error: "Your team is not pro yet: you cannot sign contracts. Only free players and coaches can join you." };
+  const user = teamOf(world, market.userTeamId);
+  /** @type {Bid} */
+  const bid = { id: `bid-${market.season}-${market.window}-${++market.seq}`, kind, playerId: p.id, fromTeamId: null, fee: 0, asking: 0, status: "signed" };
+  const terms = { seasons: 0, salary: 0, position: positionOf(p), bench: false };
+  if (kind === "coach") {
+    if (user.coachId) return { error: "You already have a coach: release your coach first." };
+    completeCoachTransfer(world, market, p, 0, terms, budgets, Math.random);
+  } else completeTransfer(world, market, p, 0, terms, budgets, Math.random);
+  const joined = world.players[p.id];
+  if (joined) joined.contract = { ...amateurContract(user.id), ...(kind === "player" ? { position: terms.position } : {}) };
+  market.bids = [...(market.bids ?? []).filter((b) => b.playerId !== p.id || b.status === "signed"), bid];
   return bid;
 }
 
@@ -424,6 +452,8 @@ export function hireCoach(/** @type {World} */ world, /** @type {Market} */ mark
   const salary = isOrg(user) ? coach.contract.salary : 0;
   if ((budgets[user.id] ?? 0) < salary) return { error: "Not enough budget." };
   installCoach(world, user, coach);
+  // Équipe amateur : le coach vient sans contrat (domain/clubs/myTeam.js).
+  if (isRankedTeam(user.id)) world.players[coach.id].contract = amateurContract(user.id);
   market.coachCandidates = [];
   // Avec un coach, le roster visé passe à 3 : les recrues encore proposées peuvent ne plus être nécessaires.
   refreshCandidates(world, market, Math.random);

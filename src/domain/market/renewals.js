@@ -14,6 +14,7 @@ import { lastGoalResults } from "../clubs/objectives.js";
 import { state } from "../../app/state.js";
 import { teamDebtLevel, debtRenewalBlocker } from "../economy/debt.js";
 import { isCoach, refreshCandidates, teamOf, wouldStart } from "./marketShared.js";
+import { isRankedTeam } from "../clubs/myTeam.js";
 
 /** @typedef {import("./transfers.js").Market} Market */
 /** @typedef {import("./transfers.js").Player} Player */
@@ -25,6 +26,8 @@ import { isCoach, refreshCandidates, teamOf, wouldStart } from "./marketShared.j
 
 /** Joueurs (et coach) de l'utilisateur dont le contrat est arrivé à terme. */
 export function expiredContracts(/** @type {World} */ world, /** @type {string} */ userTeamId) {
+  // Équipe amateur : personne n'a de contrat, il n'y a rien à renouveler (domain/clubs/myTeam.js).
+  if (isRankedTeam(userTeamId)) return [];
   const team = teamOf(world, userTeamId);
   return [...team.playerIds, ...(team.coachId ? [team.coachId] : [])].filter((id) => (world.players[id]?.contract.seasonsLeft ?? 1) <= 0);
 }

@@ -1,7 +1,7 @@
 // @ts-check
 // Briques communes du mercato : valeur et indemnité d'un joueur, équipe par id, recrues proposées, titulaire ou non.
 // Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
-import { isRankedTeam, isRankedPlayer } from "../clubs/myTeam.js";
+import { isRankedTeam, isRankedPlayer, amateurContract } from "../clubs/myTeam.js";
 import { ovrOf, newContract, regionLevel, isOrg } from "../players/players.js";
 import { PRO_MIN_AGE, PROSPECT_READY_GAP, ROSTER } from "../rules/playerRules.js";
 import { TRANSFER_FEE_TIERS, TRANSFER_FEE_CAP, TRANSFER_YOUTH_AGE, SIGNING_CHOICES } from "../rules/economy.js";
@@ -31,15 +31,16 @@ export const teamOf = (/** @type {World} */ world, /** @type {string} */ id) => 
 };
 
 /**
- * Recrues proposées à l'utilisateur pour compléter son roster :
- * les meilleurs prospects prêts de sa région, complétés par des joueurs semi-pros générés.
+ * Recrues proposées à l'utilisateur pour compléter son roster (3 titulaires : ni coach ni remplaçant obligatoire,
+ * Gauthier 04/12/2026) : les meilleurs prospects prêts de sa région, complétés par des joueurs semi-pros générés.
+ * Équipe amateur (pas encore pro) : ils viennent sans contrat (amateurContract).
  * @param {World} world
  * @param {Market} market
  * @param {Rng} rng
  */
 export function refreshCandidates(world, market, rng) {
   const team = teamOf(world, market.userTeamId);
-  if (team.playerIds.length >= rosterTarget(team)) {
+  if (team.playerIds.length >= ROSTER.starters) {
     market.candidates = [];
     return;
   }
@@ -55,7 +56,8 @@ export function refreshCandidates(world, market, rng) {
   const generated = Array.from({ length: SIGNING_CHOICES - ready.length }, () =>
     createReplacement(rng, `rec-${market.season}-${market.window}-${++market.seq}`, team.region)
   );
-  market.candidates = [...ready, ...generated].map((p) => ({ ...p, stats: { ...p.stats }, contract: newContract(rng, p, team.id, isOrg(team)) }));
+  const contractFor = (/** @type {Player} */ p) => (isRankedTeam(team.id) ? amateurContract(team.id) : newContract(rng, p, team.id, isOrg(team)));
+  market.candidates = [...ready, ...generated].map((p) => ({ ...p, stats: { ...p.stats }, contract: contractFor(p) }));
 }
 
 export const isCoach = (/** @type {Player} */ p) => p.role === "coach";

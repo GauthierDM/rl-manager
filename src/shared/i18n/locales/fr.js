@@ -278,6 +278,8 @@ export const FR = {
   "The club wants {amount}K.": "Le club veut {amount}K.",
   "The club refused and stops talking about this player.": "Le club refuse et ne discutera plus de ce joueur.",
   "Deal agreed with the club. Now offer a contract.": "Accord trouvé avec le club. Proposez maintenant un contrat.",
+  "{name} joins your amateur team, without a contract.": "{name} rejoint votre équipe amateur, sans contrat.",
+  "Your team is not pro yet: you cannot sign contracts. Only free players and coaches can join you.": "Votre équipe n'est pas encore pro : vous ne pouvez pas faire signer de contrat. Seuls des joueurs et des coachs libres peuvent vous rejoindre.",
   "Contract signed. Welcome to the team!": "Contrat signé. Bienvenue dans l'équipe !",
   "Not enough: asks for {amount}K per season.": "Pas assez : il demande {amount}K par saison.",
   "Far from what he expects. Raise your offer (or change the terms).": "Loin de ce qu'il attend. Augmentez votre offre (ou changez les conditions).",

@@ -27,8 +27,11 @@ import { releaseSurplus } from "../market/transferWindow.js";
 
 /** Joueurs de ranked à choisir au départ. */
 export const MY_TEAM_SIZE = 3;
-/** Durée du contrat (saisons) des joueurs de ranked choisis au départ. */
-const START_SEASONS = 2;
+/**
+ * « Contrat » d'un joueur ou d'un coach d'une équipe amateur (Gauthier 04/12/2026 : pas de contrat tant que l'équipe
+ * n'est pas pro) : ni salaire ni durée, donc rien à renouveler ; il signe un vrai contrat au passage pro.
+ */
+export const amateurContract = (/** @type {string} */ teamId) => ({ teamId, salary: 0, seasonsLeft: 0, amateur: true });
 
 /** Vrai si l'équipe de l'utilisateur est une équipe My Team encore en ranked (pas pro). */
 export const isRankedTeam = (/** @type {string | null | undefined} */ teamId = state.career?.userTeamId) =>
@@ -80,7 +83,7 @@ export function startMyTeam(team, { name, playerIds }) {
   team.playerIds = picked.map((p) => {
     const player = /** @type {Player} */ (p);
     player.teamId = team.id;
-    player.contract = { teamId: team.id, salary: 0, seasonsLeft: START_SEASONS };
+    player.contract = amateurContract(team.id);
     state.players[player.id] = player;
     return player.id;
   });
@@ -152,7 +155,8 @@ export function turnPro() {
   for (const id of [...team.playerIds, team.coachId].filter(Boolean)) {
     const p = state.players[id ?? ""];
     if (!p) continue;
-    p.contract = { ...p.contract, teamId: team.id, salary: p.role === "coach" ? coachSalary(coachingOf(p)) : salaryFor(ovrOf(p), p.region), seasonsLeft: Math.max(p.contract?.seasonsLeft ?? 0, 1) };
+    const { amateur, ...contract } = /** @type {any} */ (p.contract ?? {});
+    p.contract = { ...contract, teamId: team.id, salary: p.role === "coach" ? coachSalary(coachingOf(p)) : salaryFor(ovrOf(p), p.region), seasonsLeft: Math.max(contract.seasonsLeft ?? 0, 1) };
   }
   career.budgets[team.id] = (career.budgets[team.id] ?? 0) + clubRevenue(team);
   // Org fondée par l'utilisateur : CEO et GM, org réappliquée au chargement (careerStore.js).
@@ -205,6 +209,11 @@ export function goAmateur(world, team, season) {
     world.prospects.push({ ...asFreeProspect(p), tiedTo: team.id });
   }
   team.playerIds = team.playerIds.filter((id) => starters.has(id));
+  // Plus d'org, plus de contrat : les titulaires et le coach restent sans salaire ni durée.
+  for (const id of [...team.playerIds, team.coachId].filter(Boolean)) {
+    const p = world.players[id ?? ""];
+    if (p) p.contract = { ...amateurContract(team.id), ...(p.contract?.position ? { position: p.contract.position } : {}) };
+  }
   const previous = /** @type {MyTeam | undefined} */ (career.myTeam);
   /** @type {MyTeam} */
   const myTeam = { teamId: team.id, season, formerName: previous?.formerName ?? team.name, status: "ranked", cause: "ceoDeath", wasMyTeam: previous?.teamId === team.id };

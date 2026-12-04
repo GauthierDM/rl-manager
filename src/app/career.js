@@ -28,7 +28,7 @@ import { seasonGoals, evaluateGoals, lastGoalResults, refreshGoals } from "../do
 import { updateMorale, listAiPlayers, answerExitRequest, toggleTransferList } from "../domain/players/morale.js";
 import { clubRevenue, initClubs, expireClubEffects } from "../domain/clubs/clubs.js";
 import { rollClubEvents, resumePausedClubs, rollNewOrgs, returnWithdrawnOrgs, rollCeoDeaths } from "../domain/economy/clubEvents.js";
-import { DEATH } from "../domain/rules/playerRules.js";
+import { DEATH, ROSTER } from "../domain/rules/playerRules.js";
 import { computeRegionReview, isReviewSeason } from "../domain/competition/season/regionReview.js";
 import { REGION_REVIEW } from "../domain/competition/season/config.js";
 import { resolveSlots, resolveWorldsQuota } from "../domain/competition/season/slots.js";
@@ -39,7 +39,6 @@ import {
 } from "../domain/academy/academy.js";
 import { asFreeProspect, freeAcademyCoach } from "../domain/academy/academyShared.js";
 import { detectFeats, expireBonuses, payBonus, declineBonus } from "../domain/economy/bonuses.js";
-import { rosterTarget } from "../domain/clubs/lineup.js";
 import { outbidsFromReactions, recordOutbid } from "../domain/market/outbids.js";
 import { advanceAdaptation } from "../domain/players/adaptation.js";
 import { recordDeal, dealFor, recordTalksFailure } from "../domain/market/deals.js";
@@ -298,6 +297,7 @@ export const bidForPlayer = (playerId, fee) =>
     const res = placeBid(w, m, playerId, fee, budgets());
     if ("error" in res) return res;
     const name = w.players[playerId]?.name ?? w.prospects.find((p) => p.id === playerId)?.name ?? w.coachPool.find((c) => c.id === playerId)?.name;
+    if (res.status === "signed") return { error: `${name} joins your amateur team, without a contract.` };
     if (res.status === "pitch") return { error: `${name} plays in a trio without an org: convince him to leave his teammates first.` };
     if (res.status === "agreed") return { error: `Deal agreed with the club. Now offer ${name} a contract.` };
     if (res.status === "countered") return { error: `The club wants ${res.asking}K.` };
@@ -419,7 +419,7 @@ export function promoteAcademyPlayer(id) {
     const res = promoteFromAcademy(id);
     // Roster complet : plus besoin des recrues proposées par la fenêtre (elles bloqueraient la saison).
     const team = state.teams.find((t) => t.id === state.career.userTeamId);
-    if (!res.error && state.career.market && team.playerIds.length >= rosterTarget(team)) state.career.market.candidates = [];
+    if (!res.error && state.career.market && team.playerIds.length >= ROSTER.starters) state.career.market.candidates = [];
     return res;
   });
 }
