@@ -135,7 +135,7 @@ function swissPanelHTML(lines, upcoming, uid) {
 }
 
 /** Équipes qui sortent d'un groupe par le haut : 2 dans un Open (Top 8), 1 ailleurs (Upper bracket). */
-const groupUp = (/** @type {string} */ kind) => (kind === "open" ? 2 : 1);
+const groupUp = (/** @type {string} */ kind) => (kind === "open" ? 4 : 1);
 
 function groupsPanelHTML(lines, upcoming, uid, kind) {
   const letter = (l) => (l.id?.match(/^([A-D])-/) ?? l.label.match(/^Group ([A-D])/))?.[1] ?? "?";
@@ -147,7 +147,7 @@ function groupsPanelHTML(lines, upcoming, uid, kind) {
     .sort()
     .map((g) => {
       const rows = records(groups[g].done, groups[g].next)
-        .map((r, i, all) => teamRowHTML(r.id, uid, `${r.w}-${r.l}`, i < groupUp(kind) && r.w ? "is-up" : i === all.length - 1 && r.l ? "is-out" : ""))
+        .map((r, i, all) => teamRowHTML(r.id, uid, `${r.w}-${r.l}`, i < groupUp(kind) && r.w ? "is-up" : (kind === "open" ? i >= groupUp(kind) && r.l >= 2 : i === all.length - 1 && r.l) ? "is-out" : ""))
         .join("");
       return `<div class="bd-group"><div class="bk-title">${t("Group {id}", { id: g })}</div><ol>${rows}</ol></div>`;
     })
@@ -164,9 +164,18 @@ function treePanelHTML(kind, lines, upcoming, uid) {
 function stageHTML(stage, lines, kind, uid) {
   if (!lines.length) return `<p class="bd-empty">${t("Not started yet.")}</p>`;
   if (stage === "qualifier") return qualifierBracketHTML(lines, uid);
-  if (stage === "swiss") return swissHTML(lines, uid);
+  if (stage === "swiss") return swissGroupsHTML(lines, uid);
   if (stage === "groups") return groupsHTML(lines, uid, kind);
   return sapinHTML(stage === "playIn" ? "playIn" : kind, Object.fromEntries(lines.map((l) => [l.id, l])), uid, "full");
+}
+
+// Qualifs d'un Open : deux groupes suisses de 16 (ids …-A-swiss-r1-1), un bloc par groupe.
+function swissGroupsHTML(lines, uid) {
+  const groups = {};
+  for (const l of lines) (groups[l.id?.match(/-([AB])-swiss-r/)?.[1] ?? ""] ??= []).push(l);
+  const keys = Object.keys(groups).sort();
+  if (keys.length < 2) return swissHTML(lines, uid);
+  return keys.map((g) => `<div class="bk-title">${t("Swiss group {id}", { id: g })}</div>${swissHTML(groups[g], uid)}`).join("");
 }
 
 // ---------- Phase suisse : une colonne par round, matchs groupés par bilan ----------
@@ -235,7 +244,7 @@ function groupsHTML(lines, uid, kind) {
       }
       const rows = Object.values(rec)
         .sort((a, b) => b.w - a.w || a.l - b.l || b.gd - a.gd)
-        .map((r, i) => teamRowHTML(r.id, uid, `${r.w}-${r.l}`, i < groupUp(kind) ? "is-up" : i === 3 ? "is-out" : ""))
+        .map((r, i) => teamRowHTML(r.id, uid, `${r.w}-${r.l}`, i < groupUp(kind) ? "is-up" : i >= (kind === "open" ? groupUp(kind) : 3) ? "is-out" : ""))
         .join("");
       return `<div class="bd-group"><div class="bk-title">${t("Group {id}", { id: g })}</div><ol>${rows}</ol>${groups[g].map((l) => miniMatchHTML(l, uid)).join("")}</div>`;
     })

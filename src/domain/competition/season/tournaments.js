@@ -19,7 +19,7 @@ function toRounds(matches) {
 // Match compact des qualifs : [équipe A, équipe B, score A, score B] (le vainqueur a le plus grand score).
 const compact = (m) => [m.teamA, m.teamB, m.scoreA, m.scoreB];
 
-// Open régional : 16 équipes. 4 groupes GSL -> top 8 -> playoffs (avant le 04/12/2026 : phase suisse, swissMatches).
+// Open régional : 16 équipes. 2 groupes GSL de 8 -> top 8 -> playoffs (avant le 04/12/2026 : phase suisse, swissMatches).
 // Avec 64 équipes, les qualifs ouvertes désignent d'abord les 16 de l'Open (qualifier, détail des matchs si detail).
 // Les points ne vont qu'aux 16 équipes de l'Open.
 export function simulateOpen(teams, playSeries, name, { detail = true } = {}) {
@@ -35,8 +35,8 @@ export function simulateOpen(teams, playSeries, name, { detail = true } = {}) {
       eliminated: q.eliminated,
       ...(detail && {
         bracket: q.bracket.matches.map((m) => [m.id, ...compact(m)]),
-        swiss: /** @type {any} */ (q.swiss).standings.map((r) => [r.id, r.w, r.l, r.gw - r.gl]),
-        swissMatches: /** @type {any} */ (q.swiss).bracket.matches.map((m) => [m.round, ...compact(m)]),
+        // Phase suisse : [groupe (0 = A, 1 = B), ronde, équipe A, équipe B, score A, score B].
+        swissMatches: q.swiss.flatMap((s, g) => s.bracket.matches.map((m) => [g, m.round, ...compact(m)])),
       }),
     };
   }

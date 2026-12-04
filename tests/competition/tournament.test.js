@@ -86,24 +86,25 @@ for (let k = 0; k < 100; k++) {
   assert.ok(firstRounds.size > 150, `Swiss : ronde 1 tirée au sort (${firstRounds.size} tirages différents sur 200)`);
 }
 {
-  // Open : 4 groupes GSL de 4 ; en quart, un premier de groupe contre un deuxième d'un autre groupe.
+  // Open : 2 groupes GSL de 8 ; en quart, un des 2 premiers d'un groupe contre un 3e ou 4e de l'autre groupe.
   for (let k = 0; k < 200; k++) {
     const o = new OpenStage("Open", t16).play(playSeries);
-    assert.equal(o.groups.length, 4, "Open : 4 groupes");
+    assert.equal(o.groups.length, 2, "Open : 2 groupes");
     for (const g of o.groups) {
-      assert.equal(g.matches.length, 5, "Open : 5 matchs par groupe GSL");
-      assert.equal(new Set(g.ranking()).size, 4, "Open : 4 places distinctes par groupe");
+      assert.equal(g.matches.length, 12, "Open : 12 matchs par groupe GSL de 8");
+      assert.equal(new Set(g.ranking()).size, 4, "Open : 4 qualifiés distincts par groupe");
     }
-    const firsts = new Set(o.groups.map((g) => g.ranking()[0]));
+    const firsts = new Set(o.groups.flatMap((g) => g.ranking().slice(0, 2)));
     const groupOf = Object.fromEntries(o.groups.flatMap((g) => g.teamIds.map((id) => [id, g.id])));
     for (const id of ["qf1", "qf2", "qf3", "qf4"]) {
       const m = o.playoffs.get(id);
-      assert.equal(firsts.has(m.teamA) + firsts.has(m.teamB), 1, "Open : premier contre deuxième en quart");
+      assert.equal(firsts.has(m.teamA) + firsts.has(m.teamB), 1, "Open : un des 2 premiers contre un 3e ou 4e en quart");
       assert.notEqual(groupOf[m.teamA], groupOf[m.teamB], "Open : pas deux équipes du même groupe en quart");
     }
     const r = o.ranking;
-    assert.deepEqual(new Set(r.slice(8, 12)), new Set(o.groups.map((g) => g.ranking()[2])), "Open : 3es de groupe 9e-12e");
-    assert.deepEqual(new Set(r.slice(12)), new Set(o.groups.map((g) => g.ranking()[3])), "Open : 4es de groupe 13e-16e");
+    assert.deepEqual(new Set(r.slice(8, 12)), new Set(o.groups.flatMap((g) => g.eliminated()[0])), "Open : sortis au Lower tour 2, 9e-12e");
+    assert.deepEqual(new Set(r.slice(12)), new Set(o.groups.flatMap((g) => g.eliminated()[1])), "Open : sortis au Lower tour 1, 13e-16e");
+    assert.equal(new Set(o.groups.flatMap((g) => g.matches.map((m) => m.id))).size, 24, "Open : ids de match uniques");
   }
 }
 {

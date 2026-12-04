@@ -33,7 +33,7 @@ const t64 = Array.from({ length: 64 }, (_, i) => `T${i + 1}`);
 for (let k = 0; k < 100; k++) {
   const q = new OpenQualifier("Open", t64).play(playSeries);
   assert.equal(q.bracket.matches.length, 80);
-  assert.equal(q.swiss?.teamIds.length, 32);
+  assert.deepEqual(q.swiss.map((s) => s.teamIds.length), [16, 16], "2 groupes suisses de 16");
   assert.equal(q.qualified.length, 16);
   assert.equal(new Set([...q.qualified, ...q.eliminated]).size, 64, "chaque équipe a une place");
   // Personne n'est éliminé du tableau avant sa 2e défaite.

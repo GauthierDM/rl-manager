@@ -1,11 +1,11 @@
-import { Bracket, BO } from "../core.js";
+import { Bracket, BO, LETTERS } from "../core.js";
 import { SwissStage } from "../swiss.js";
 
 // Qualifs ouvertes d'un Open (Gauthier 04/12/2026, sur le modèle des qualifs RLCS) : 64 équipes, 16 places pour l'Open.
 // 1. Double élimination jusqu'à 32 : 2 victoires avant 2 défaites. Upper tour 1 (32 matchs), Upper tour 2
 //    (16 vainqueurs qualifiés), Lower tour 1 (perdants du tour 1), Lower tour 2 (contre les perdants de l'Upper tour 2,
 //    16 vainqueurs qualifiés).
-// 2. Phase suisse à 32 : 3 victoires pour aller à l'Open, 3 défaites pour sortir.
+// 2. Phase suisse : 2 groupes de 16 (comme les Opens RLCS 2026), 3 victoires pour aller à l'Open, 3 défaites pour sortir.
 // Tableau par seeds (note) : 1 contre 64, et les 2 meilleurs seeds ne se croisent pas avant la phase suisse.
 export const QUALIFIER_SIZE = 64;
 
@@ -27,8 +27,8 @@ export class OpenQualifier {
     this.rng = rng;
     this.teamIds = teamIds;
     this.bracket = new Bracket(`${name}-qualifier`, "double-elimination");
-    /** @type {SwissStage | null} */
-    this.swiss = null;
+    /** @type {SwissStage[]} */
+    this.swiss = [];
   }
 
   play(playSeries, onMatch) {
@@ -48,28 +48,38 @@ export class OpenQualifier {
     const seed = Object.fromEntries(this.teamIds.map((id, i) => [id, i]));
     const bySeed = (/** @type {string} */ x, /** @type {string} */ y) => seed[x] - seed[y];
     const winners = (/** @type {string} */ prefix) => b.matches.filter((m) => m.id.startsWith(prefix)).map((m) => m.winnerId).sort(bySeed);
-    // Phase suisse : qualifiés de l'Upper d'abord, puis ceux du Lower, chacun dans l'ordre des seeds.
+    // Phase suisse : qualifiés de l'Upper d'abord, puis ceux du Lower, chacun dans l'ordre des seeds ;
+    // répartis en serpentin dans les deux groupes de 16.
     const field = [...winners("u2-"), ...winners("l2-")];
-    this.swiss = new SwissStage(`${this.name}-swiss`, field, this.rng, (round) => `Qualifier · Swiss round ${round}`).play(playSeries, onMatch);
+    const halves = [field.filter((_, i) => i % 4 === 0 || i % 4 === 3), field.filter((_, i) => i % 4 === 1 || i % 4 === 2)];
+    this.swiss = halves.map((ids, i) =>
+      new SwissStage(`${this.name}-${LETTERS[i]}-swiss`, ids, this.rng, (round) => `Qualifier · Swiss ${LETTERS[i]}, round ${round}`).play(playSeries, onMatch),
+    );
     return this;
   }
 
   /** Les 16 équipes qualifiées pour l'Open, dans l'ordre de la phase suisse. */
   get qualified() {
-    return this.swiss?.qualified ?? [];
+    return this.swiss.flatMap((s) => s.qualified);
+  }
+
+  /** Bilans des deux groupes suisses mélangés, du meilleur au moins bon. */
+  get swissStandings() {
+    return this.swiss.flatMap((s) => s.standings).sort((x, y) => y.w - x.w || (y.gw - y.gl) - (x.gw - x.gl));
   }
 
   /** Places 17 à 64 : éliminés de la phase suisse, puis du Lower tour 2, puis du Lower tour 1. */
   get eliminated() {
     const losers = (/** @type {string} */ prefix) => this.bracket.matches.filter((m) => m.id.startsWith(prefix)).map((m) => m.loserId);
-    return [...(this.swiss?.eliminated ?? []), ...losers("l2-"), ...losers("l1-")];
+    const out = new Set(this.swiss.flatMap((s) => s.eliminated));
+    return [...this.swissStandings.map((r) => r.id).filter((id) => out.has(id)), ...losers("l2-"), ...losers("l1-")];
   }
 
   toData() {
     return {
       teamIds: this.teamIds,
       bracket: this.bracket.matches,
-      swiss: this.swiss?.toData() ?? null,
+      swiss: this.swiss.map((s) => s.toData()),
       qualified: this.qualified,
       eliminated: this.eliminated,
     };
