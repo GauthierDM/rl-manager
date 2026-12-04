@@ -10,6 +10,7 @@
 // L'équipe de l'utilisateur n'est ni acheteuse ni vendeuse ici : les offres pour ses joueurs passent par
 // sim/transfers.js (generateOffers).
 import { ovrOf, newContract, isOrg, salaryFor, regionLevel } from "../players/players.js";
+import { isContestedPepite } from "../players/regens.js";
 import { AI_MARKET, RECRUIT_TRIGGERS, MERCATO_PHASES, ROSTER_ROTATION, NEW_ORG_TARGET, DEBT } from "../rules/economy.js";
 import { PRO_MIN_AGE, PERSONALITY } from "../rules/playerRules.js";
 import { lineupIds, teamRating, recordSigningFee } from "../clubs/lineup.js";
@@ -139,6 +140,7 @@ function targetOptions(world, buyer, budgets, closed, floor, ctx) {
   if (ctx.small && !ctx.onlySellers) {
     for (const p of world.prospects) {
       if (p.region !== buyer.region || p.age < PRO_MIN_AGE || ovrOf(p) < regionLevel(buyer.region) - AI_MARKET.small.freeAgentGap) continue;
+      if (isContestedPepite(p)) continue; // disputée en fin de fenêtre (academy/pepiteContest.js)
       if (traitOf(p) === "money" && !org) continue; // il attend une org qui le paie
       const value = recruitValue(p, key);
       if (value < floor + gap || !fitsProject(p, key, starters)) continue;

@@ -213,7 +213,9 @@ export function aiAcademiesOffseason(world, academies, budgets, { season, userTe
   for (const teamId of byBudget) {
     const academy = academies[teamId];
     for (let n = 0; n < ACADEMY.ai.signsPerSeason && academy.players.length < ACADEMY.ai.maxPlayers; n++) {
+      // Pépites de ranked : disputées en fin de fenêtre (pepiteContest.js), l'utilisateur a sa chance avant.
       const pick = signableProspects(world.prospects, /** @type {string} */ (academy.region))
+        .filter((p) => !p.pepite)
         .sort((a, b) => b.potential - a.potential || ovrOf(b) - ovrOf(a))[0];
       if (!pick) break;
       aiSignProspect(world, academy, pick, ACADEMY.salary, season);

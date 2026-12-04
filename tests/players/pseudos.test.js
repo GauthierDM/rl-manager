@@ -10,6 +10,7 @@ import { REAL_WORLD_CHAMPIONS } from "../../src/domain/history/worldChampions.js
 import { createNormalRegen, createCrack, createReplacement } from "../../src/domain/players/regens.js";
 import { reservePeople } from "../../src/domain/players/pseudos.js";
 import { pseudoKey } from "../../src/lib/pseudoGenerator/index.js";
+import { STAR_PSEUDOS } from "../../src/domain/rules/playerRules.js";
 
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
 buildBaseData(readJson("teams.json"), readJson("stats.json"));
@@ -20,7 +21,16 @@ const regions = ["EU", "NA", "SAM", "MENA", "OCE", "APAC", "SSA"];
 const makers = [createNormalRegen, createCrack, createReplacement];
 const regens = Array.from({ length: 3000 }, (_, i) => makers[i % 3](Math.random, `pseudo-${i}`, regions[i % regions.length]));
 
-for (const r of regens) {
+// Pseudos réservés aux pépites (STAR_PSEUDOS, Gauthier 04/12/2026) : donnés tels quels aux régens à 95+ de potentiel.
+const starKeys = new Set(STAR_PSEUDOS.names.map((s) => pseudoKey(s.name)));
+const stars = regens.filter((r) => starKeys.has(pseudoKey(r.name)));
+assert.ok(stars.every((r) => r.potential >= STAR_PSEUDOS.minPotential), "pseudo réservé : seulement à 95+ de potentiel");
+for (const r of stars) {
+  const star = STAR_PSEUDOS.names.find((s) => s.name === r.name);
+  assert.ok(star?.region === r.region && star.nationality === r.nationality, `${r.name} : sa région et sa nationalité`);
+}
+assert.ok(stars.length <= STAR_PSEUDOS.names.length, "chaque pseudo réservé ne sert qu'une fois");
+for (const r of regens.filter((x) => !starKeys.has(pseudoKey(x.name)))) {
   assert.ok(r.name.length >= 3 && r.name.length <= 10, `longueur de ${r.name}`);
   assert.ok(!realKeys.has(pseudoKey(r.name)), `${r.name} n'est pas un vrai joueur`);
   assert.ok(!championKeys.has(pseudoKey(r.name)), `${r.name} n'est pas un champion réel`);

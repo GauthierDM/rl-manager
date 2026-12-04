@@ -3,6 +3,7 @@
 // Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
 import { isRankedTeam, isRankedPlayer } from "../clubs/myTeam.js";
 import { ovrOf, regionLevel, isOrg, proSalaryFor } from "../players/players.js";
+import { isContestedPepite } from "../players/regens.js";
 import { PRO_MIN_AGE, CONTRACT_TALKS, RELEASE, POSITIONS, TRIO_PITCH } from "../rules/playerRules.js";
 import { acceptsOffer } from "./lowOffer.js";
 import { USER_BIDS, COACH_HIRING } from "../rules/economy.js";
@@ -109,7 +110,8 @@ export function searchTargets(world, market, { region = "", query = "", kind = "
         : [
           // Un joueur prêté appartient à un autre club : on ne l'achète pas à son hôte.
           ...others.flatMap((t) => t.playerIds.map((id) => world.players[id])).filter((p) => !isOnLoan(p)),
-          ...world.prospects.filter((p) => p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(p.region) - USER_BIDS.freeAgentMinOvrGap),
+          // Pépite de ranked : une équipe pro passe par son académie (academy/pepiteContest.js).
+          ...world.prospects.filter((p) => p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(p.region) - USER_BIDS.freeAgentMinOvrGap && !isContestedPepite(p)),
         ];
   const score = (/** @type {Player} */ p) => (kind === "coach" ? coachingOf(p) : ovrOf(p));
   return pool
@@ -189,6 +191,9 @@ export function placeBid(world, market, playerId, fee, budgets) {
   if (previous?.status === "stays") return { error: `${p.name} stays with his teammates for this window.` };
   if (previous?.status === "pitch") return { error: `Convince ${p.name} to leave his teammates first.` };
   const kind = isCoach(p) ? "coach" : "player";
+  if (kind === "player" && !isRankedTeam(market.userTeamId) && isContestedPepite(p)) {
+    return { error: "Ranked gems only sign for amateur teams or academies: recruit him through your academy." };
+  }
   if (kind === "player" && isRankedTeam(market.userTeamId) && !isRankedPlayer(p)) {
     return { error: "Your team is still a ranked team: you can only sign ranked players (never pro). Turn pro first." };
   }

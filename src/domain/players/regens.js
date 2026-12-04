@@ -2,9 +2,9 @@
 // Génération des nouveaux joueurs (docs/design.md, section 1 « Régens »).
 import { statsForOvr, regionLevel } from "./players.js";
 import { randInt, pickByWeight } from "../../shared/random.js";
-import { REGEN_NORMAL, REGEN_CRACK, REPLACEMENT, RANKED_GAIN, RANKED_POOL } from "../rules/playerRules.js";
+import { REGEN_NORMAL, REGEN_CRACK, REPLACEMENT, RANKED_GAIN, RANKED_POOL, STAR_PSEUDOS } from "../rules/playerRules.js";
 import { drawNationality } from "./nationality.js";
-import { newPseudo } from "./pseudos.js";
+import { newPseudo, newStarPseudo } from "./pseudos.js";
 
 /** @typedef {import("./players.js").Player} Player */
 /** @typedef {import("../../shared/random.js").Rng} Rng */
@@ -23,17 +23,28 @@ export function drawCrackPotential(/** @type {Rng} */ rng) {
 }
 
 /**
+ * Pépite de ranked encore disputée (Gauthier 04/12/2026) : libre, jamais passée pro ni signée en académie. Seules les
+ * équipes amateurs (sans org) et les académies se la disputent (academy/pepiteContest.js) ; les orgs IA ne la signent pas
+ * directement.
+ * @param {Player} p
+ */
+export const isContestedPepite = (p) => Boolean(p?.pepite) && !p.teamId && !(p.proYears > 0) && !p.academyJoin;
+
+/**
  * Crée un joueur sans équipe.
  * @param {Rng} rng
- * @param {{ id: string, region: string, age: number, ovr: number, potential: number }} spec
+ * @param {{ id: string, region: string, age: number, ovr: number, potential: number, star?: boolean }} spec
+ *   star : pépite de ranked, prend un pseudo réservé s'il en reste un de sa région (STAR_PSEUDOS)
  * @returns {Player}
  */
-function makePlayer(rng, { id, region, age, ovr, potential }) {
+function makePlayer(rng, { id, region, age, ovr, potential, star = false }) {
+  // Pépite (ou régen à très gros potentiel) : un pseudo réservé de sa région, avec sa nationalité.
+  const reserved = star || Math.max(potential, ovr) >= STAR_PSEUDOS.minPotential ? newStarPseudo(rng, region) : null;
   // Nationalité d'abord : elle oriente les prénoms du pseudo (sim/pseudos.js, 02/12/2026).
-  const nationality = drawNationality(id, region);
+  const nationality = reserved?.nationality ?? drawNationality(id, region);
   return {
     id,
-    name: newPseudo(rng, nationality),
+    name: reserved?.name ?? newPseudo(rng, nationality),
     region,
     teamId: null,
     teamName: "",
@@ -94,7 +105,7 @@ export function createReplacement(/** @type {Rng} */ rng, /** @type {string} */ 
 export function createRankedPlayer(rng, id, region) {
   const pep = RANKED_POOL.pepite;
   if (rng() < pep.chance) {
-    const p = makePlayer(rng, { id, region, age: randInt(rng, pep.ages[0], pep.ages[1]), ovr: randInt(rng, pep.ovr[0], pep.ovr[1]), potential: randInt(rng, pep.potential[0], pep.potential[1]) });
+    const p = makePlayer(rng, { id, region, age: randInt(rng, pep.ages[0], pep.ages[1]), ovr: randInt(rng, pep.ovr[0], pep.ovr[1]), potential: randInt(rng, pep.potential[0], pep.potential[1]), star: true });
     return { ...p, ranked: true, pepite: true };
   }
   const ovr = regionLevel(region) - randInt(rng, RANKED_POOL.ovrGap[0], RANKED_POOL.ovrGap[1]);

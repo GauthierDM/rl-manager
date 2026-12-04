@@ -6,6 +6,7 @@ import { coachingOf } from "../clubs/coachInfluence.js";
 import { progressPlayer, raiseOvr } from "../players/progression.js";
 import { COACH_GROWTH, ROSTER, PRO_MIN_AGE } from "../rules/playerRules.js";
 import { ovrOf } from "../players/players.js";
+import { isContestedPepite } from "../players/regens.js";
 import { isInjured } from "../players/injuries.js";
 import { teamRating } from "../clubs/lineup.js";
 import { coachSalary } from "../clubs/coaches.js";
@@ -92,8 +93,11 @@ export function addAlumnus(/** @type {Academy} */ academy, /** @type {Player} */
 /** Trop fort pour l'académie (ACADEMY.graduateOvr, 13 ans minimum) : il doit la quitter (promu, prêté ou vendu). */
 export const isGraduate = (/** @type {Player} */ p) => p.age >= PRO_MIN_AGE && ovrOf(p) >= ACADEMY.graduateOvr;
 
-/** Encore assez faible pour entrer à l'académie (sous ACADEMY.graduateOvr). */
-export const fitsAcademy = (/** @type {Player} */ p) => ovrOf(p) < ACADEMY.graduateOvr;
+/**
+ * Peut entrer à l'académie : encore sous ACADEMY.graduateOvr, ou pépite de ranked encore disputée (Gauthier 04/12/2026 :
+ * les académies se battent pour elles avec les amateurs ; signée, elle sort aussitôt de l'académie vers le roster pro).
+ */
+export const fitsAcademy = (/** @type {Player} */ p) => ovrOf(p) < ACADEMY.graduateOvr || isContestedPepite(p);
 
 /** Joueur rendu libre (prospect sans contrat). */
 export const asFreeProspect = (/** @type {Player} */ p) => ({ ...p, teamId: null, teamName: "", contract: { teamId: null, salary: 0, seasonsLeft: 0 } });

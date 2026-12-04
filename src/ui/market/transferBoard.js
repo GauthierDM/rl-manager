@@ -34,6 +34,8 @@ export const MOVE_REASON = {
   loan: "Loan until the end of the season",
   debtSale: "Fire sale: the selling club is in debt",
   amateurLeave: "Leaves your amateur team for a salary",
+  pepiteAcademy: "Ranked gem: joins the academy",
+  pepiteAmateur: "Ranked gem: joins an amateur team",
 };
 
 const FILTER_LABEL = { region: "{region} ({n})", all: "All regions ({n})", abroad: "International ({n})" };

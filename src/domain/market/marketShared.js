@@ -6,7 +6,7 @@ import { ovrOf, newContract, regionLevel, isOrg } from "../players/players.js";
 import { PRO_MIN_AGE, PROSPECT_READY_GAP, ROSTER } from "../rules/playerRules.js";
 import { TRANSFER_FEE_TIERS, TRANSFER_FEE_CAP, TRANSFER_YOUTH_AGE, SIGNING_CHOICES } from "../rules/economy.js";
 import { rosterTarget, squadOf } from "../clubs/lineup.js";
-import { createReplacement } from "../players/regens.js";
+import { createReplacement, isContestedPepite } from "../players/regens.js";
 
 /** @typedef {import("./transfers.js").Market} Market */
 /** @typedef {import("./transfers.js").Player} Player */
@@ -48,6 +48,8 @@ export function refreshCandidates(world, market, rng) {
     .filter((p) => p.region === team.region && p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(team.region) - PROSPECT_READY_GAP)
     // Équipe My Team en ranked : pas d'ancien pro (domain/clubs/myTeam.js).
     .filter((p) => !isRankedTeam(team.id) || isRankedPlayer(p))
+    // Pépite de ranked : seulement pour une équipe amateur (les académies et les amateurs se la disputent).
+    .filter((p) => isRankedTeam(team.id) || !isContestedPepite(p))
     .sort((a, b) => ovrOf(b) - ovrOf(a))
     .slice(0, SIGNING_CHOICES);
   const generated = Array.from({ length: SIGNING_CHOICES - ready.length }, () =>

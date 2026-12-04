@@ -8,7 +8,7 @@ import { progressPlayer, raiseOvr, raisePotential, seasonNote } from "../players
 import { retirementChance } from "../players/retirementChance.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
 import { progressCoach, coachingCareerChance, coachFromRetired, ageCoachPool, coachSalary, coachRetirementChance } from "../clubs/coaches.js";
-import { createNormalRegen, createCrack, crackAppears, createReplacement, createRankedPool } from "../players/regens.js";
+import { createNormalRegen, createCrack, crackAppears, createReplacement, createRankedPool, isContestedPepite } from "../players/regens.js";
 import { RANKED_POOL } from "../rules/playerRules.js";
 import { styleKeyOf, recruitValue } from "./recruiting.js";
 import { markFirstClub } from "../players/personality.js";
@@ -195,8 +195,9 @@ export function fillRoster(world, team, nextId, rng) {
   const newcomers = [];
   const key = styleKeyOf(team);
   while (team.playerIds.length < rosterTarget(team)) {
+    // Pépite de ranked : disputée par les amateurs et les académies (academy/pepiteContest.js), jamais prise ici.
     const ready = world.prospects
-      .filter((p) => p.region === team.region && p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(team.region) - PROSPECT_READY_GAP)
+      .filter((p) => p.region === team.region && p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(team.region) - PROSPECT_READY_GAP && !isContestedPepite(p))
       .sort((a, b) => recruitValue(b, key) - recruitValue(a, key) || ovrOf(b) - ovrOf(a))[0];
     const p = ready ?? createReplacement(rng, nextId(), team.region);
     if (ready) world.prospects = world.prospects.filter((x) => x !== ready);

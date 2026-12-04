@@ -212,6 +212,30 @@ export const RANKED_POOL = {
   potentialGain: [0, 10],
   pepite: { chance: 0.01, ages: [13, 16], ovr: [76, 82], potential: [92, 99] },
 };
+
+/**
+ * Pépites de ranked disputées en fin de fenêtre (academy/pepiteContest.js) : poids d'une académie IA de la région avec de la
+ * place et d'une équipe amateur IA (sans org) où elle serait titulaire ; contrat (sans salaire) chez un amateur.
+ */
+export const PEPITE_CONTEST = { academyWeight: 3, amateurWeight: 1, amateurSeasons: 2 };
+
+/**
+ * Pseudos réservés (Gauthier 04/12/2026) aux pépites de ranked (1 %) et aux régens d'au moins minPotential de potentiel :
+ * jamais donnés à un autre joueur. Chacun ne sert qu'une fois, à un joueur de sa région, qui prend sa nationalité.
+ */
+export const STAR_PSEUDOS = {
+  minPotential: 95,
+  names: [
+    { name: "SamDaSeal", nationality: "us", region: "NA" },
+    { name: "Kyotaro54", nationality: "fr", region: "EU" },
+    { name: "EJ", nationality: "us", region: "NA" },
+    { name: "MistakenJoe", nationality: "us", region: "NA" },
+    { name: "AesAqua", nationality: "us", region: "NA" },
+    { name: "Pat", nationality: "de", region: "EU" },
+    { name: "agent_flemme", nationality: "fr", region: "EU" },
+    { name: "Samousam", nationality: "fr", region: "EU" },
+  ],
+};
 /** Un prospect peut remplacer un retraité s'il est à moins de cet écart du niveau régional. */
 export const PROSPECT_READY_GAP = 18;
 

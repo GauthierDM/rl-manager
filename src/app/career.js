@@ -4,6 +4,7 @@ import { isOrg, ovrOf } from "../domain/players/players.js";
 import { ORG_PRIZE_SHARE, EVENT_PRIZES, OPEN_PRIZE_FACTOR, RESULTS_SPONSORING, MY_TEAM_PRO } from "../domain/rules/economy.js";
 import { isRankedTeam, turnPro, goAmateur, leaveAmateur, amateurDepartures } from "../domain/clubs/myTeam.js";
 import { recordManagedPlayers } from "../domain/clubs/reputation.js";
+import { contestPepites } from "../domain/academy/pepiteContest.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { archiveOldSeasons } from "../infra/persistence/historyArchive.js";
 import { IN_SEASON_GROWTH, MISSED_EVENT_NOTE } from "../domain/rules/playerRules.js";
@@ -140,6 +141,9 @@ export function finishUserWindow() {
   market.academyExits = resolveGraduates();
   market.academyAgedLeft = resolveAgedOut(); // âge limite, ni signé ni laissé partir : il quitte l'académie
   const world = liveWorld();
+  // Pépites de ranked encore libres : une académie IA ou une équipe amateur IA de leur région les signe (Gauthier 04/12/2026).
+  const pepites = contestPepites(world, (career.aiAcademies ??= {}), { season: career.season, userTeamId: career.userTeamId });
+  market.aiTransfers = [...(market.aiTransfers ?? []), ...pepites.map((m) => ({ ...m, phase: /** @type {const} */ (3) }))];
   const reactions = runAiReactions(world, career.budgets, {
     window: market.window,
     season: market.season,
