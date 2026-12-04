@@ -33,6 +33,7 @@ export const MOVE_REASON = {
   reaction: "Replaces a player who left this window",
   loan: "Loan until the end of the season",
   debtSale: "Fire sale: the selling club is in debt",
+  amateurLeave: "Leaves your amateur team for a salary",
 };
 
 const FILTER_LABEL = { region: "{region} ({n})", all: "All regions ({n})", abroad: "International ({n})" };

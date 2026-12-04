@@ -6,7 +6,9 @@ import { t, tr } from "../../shared/i18n/i18n.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { PERFORMANCE_BONUSES, BONUS_LIMITS } from "../../domain/rules/economy.js";
 import { pendingBonuses, allBonuses, bonusMorale } from "../../domain/economy/bonuses.js";
-import { proProgress } from "../../domain/clubs/myTeam.js";
+import { proProgress, lowSalary } from "../../domain/clubs/myTeam.js";
+import { managerReputation } from "../../domain/clubs/reputation.js";
+import { MY_TEAM_PRO } from "../../domain/rules/economy.js";
 
 const FEAT_LABEL = {
   perfectMajor: "Perfect Major",
@@ -66,13 +68,18 @@ function bonusesHTML(team) {
     ${pastRows ? `<details><summary>${t("Past bonuses")}</summary>${table(head, pastRows)}</details>` : ""}`;
 }
 
-/** Équipe My Team en ranked : la route vers le passage pro (Top 8 d'Open, caisse pour les salaires) et le bouton. */
+/** Équipe My Team en ranked ou équipe amateur : la route vers le passage pro (Top 8 d'Open, caisse), la réputation et le bouton. */
 function proPathHTML() {
   const p = proProgress();
   if (!p) return "";
   const mark = (/** @type {boolean} */ ok) => (ok ? "✓" : "○");
+  const team = teamById(state.career.userTeamId);
+  const amateur = Boolean(state.career.myTeam?.cause);
+  const params = { n: p.playoffsNeeded, seasons: MY_TEAM_PRO.salarySeasons, salary: formatMoney(lowSalary(team?.region ?? "EU")) };
+  const rep = managerReputation();
   return `<section class="pro-path"><h3>${t("Turn pro")}</h3>
-    <p class="hint">${t("Your team plays in ranked: no org, no salaries, you keep all your cash prizes and you only sign ranked players. To turn pro, reach the playoffs (Top 8) of {n} Opens and save enough to pay a quarter of a season of pro salaries. Sponsors then add a season of revenue.", { n: p.playoffsNeeded })}</p>
+    <p class="hint">${t(amateur ? "Your org has left esports: your team is amateur again. No salaries, you keep all your cash prizes, and you only sign ranked players or your former players. Your players are listed as free: an org can take them, unless your reputation convinces them to stay. To turn pro again, reach the playoffs (Top 8) of {n} Opens and save enough to pay {seasons} seasons of low salaries ({salary} per player), or win a Major or the Worlds." : "Your team plays in ranked: no org, no salaries, you keep all your cash prizes and you only sign ranked players. To turn pro, reach the playoffs (Top 8) of {n} Opens and save enough to pay {seasons} seasons of low salaries ({salary} per player). Sponsors then add a season of revenue.", params)}</p>
+    <p class="hint">${t("Manager reputation: {rep} / 100 ({titles} from titles, {players} from the players you managed: {developed})", { rep: rep.total, titles: rep.titles, players: rep.players, developed: rep.developed })}</p>
     <ul class="pro-steps">
       <li>${mark(p.playoffs >= p.playoffsNeeded)} ${t("Open playoffs: {done} / {needed}", { done: p.playoffs, needed: p.playoffsNeeded })}</li>
       <li>${mark(p.cash >= p.cashNeeded)} ${t("Cash: {cash} / {needed}", { cash: formatMoney(p.cash), needed: formatMoney(p.cashNeeded) })}</li>

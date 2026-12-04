@@ -9,8 +9,9 @@ import { snapshotWorld, restoreWorld } from "../../src/infra/persistence/careerS
 import { isOrg, ovrOf, regionLevel } from "../../src/domain/players/players.js";
 import { createRankedPool, createRankedPlayer } from "../../src/domain/players/regens.js";
 import { RANKED_POOL } from "../../src/domain/rules/playerRules.js";
-import { startMyTeam, isRankedTeam, isRankedPlayer, proProgress, turnPro, proPayroll } from "../../src/domain/clubs/myTeam.js";
-import { MY_TEAM_PRO } from "../../src/domain/rules/economy.js";
+import { startMyTeam, isRankedTeam, isRankedPlayer, proProgress, turnPro, lowSalaryPayroll, lowSalary, goAmateur, leaveAmateur, stayChance, amateurDepartures } from "../../src/domain/clubs/myTeam.js";
+import { managerReputation, recordManagedPlayers } from "../../src/domain/clubs/reputation.js";
+import { MY_TEAM_PRO, AMATEUR_TEAM, REPUTATION } from "../../src/domain/rules/economy.js";
 import { clubRevenue } from "../../src/domain/clubs/clubs.js";
 import { startCareer } from "../../src/app/career.js";
 import { searchTargets, placeBid } from "../../src/domain/market/userBids.js";
@@ -76,13 +77,15 @@ assert.ok(!isOrg(again), "toujours sans org après rechargement");
 assert.equal(again.logo, `user-org-${team.id}`);
 assert.deepEqual(again.playerIds, eu);
 
-// 5. Passage pro : 3 Top 8 d'Open et un quart de saison de salaires pro en caisse.
+// 5. Passage pro : 3 Top 8 d'Open et 3 saisons de petits salaires en caisse (40K par joueur et par saison en EU).
 const career = /** @type {any} */ (state.career);
 const openWith = (/** @type {number} */ place) => ({ ranking: Array.from({ length: 16 }, (_, i) => (i === place - 1 ? team.id : `x${i}`)) });
 career.history = [{ season: 1, splits: [{ opens: [openWith(3), openWith(12), openWith(8)] }, { opens: [openWith(16)] }] }];
 let progress = /** @type {any} */ (proProgress());
 assert.equal(progress.playoffs, 2, "seuls les Top 8 comptent");
-assert.equal(progress.cashNeeded, Math.ceil(proPayroll(again) * MY_TEAM_PRO.salaryCover));
+assert.equal(lowSalary("EU"), 40);
+assert.equal(progress.cashNeeded, Math.ceil(lowSalaryPayroll(again) * MY_TEAM_PRO.salarySeasons));
+assert.equal(progress.cashNeeded, 3 * 3 * 40, "3 joueurs, 3 saisons à 40K");
 assert.match(String(turnPro().error), /playoffs/);
 career.history[0].splits[1].opens.push(openWith(1));
 career.budgets[team.id] = progress.cashNeeded - 1;
@@ -100,5 +103,63 @@ snapshotWorld(state.career);
 buildBaseData(readJson("teams.json"), readJson("stats.json"));
 restoreWorld(state.career);
 assert.ok(isOrg(/** @type {any} */ (state.teams.find((t) => t.id === team.id))), "toujours pro après rechargement");
+
+// 6. Réputation du manager : palmarès de son équipe et joueurs passés sous ses ordres.
+const world6 = { players: state.players, teams: state.teams, prospects: state.career?.prospects ?? [] };
+career.managed = {};
+career.history = [];
+career.currentRun = null;
+assert.equal(managerReputation().total, 0, "rien gagné, personne formé");
+recordManagedPlayers(career, world6);
+assert.ok(again.playerIds.every((/** @type {string} */ id) => career.managed[id]?.seasons === 1), "une saison sous ses ordres");
+career.managed.star = { seasons: 2, best: 90 };
+career.history = [{ season: 1, splits: [{ opens: [openWith(1)], major: { ranking: [team.id] } }], worlds: { ranking: ["x", team.id] } }];
+const rep = managerReputation();
+assert.equal(rep.titles, REPUTATION.titles.open + REPUTATION.titles.major + REPUTATION.titles.bigTop4);
+assert.ok(rep.players >= 6 && rep.developed >= 1 && rep.total === rep.titles + rep.players);
+career.currentRun = { run: career.history[0] };
+assert.equal(managerReputation().titles, rep.titles, "la saison qui vient d'être archivée ne compte qu'une fois");
+career.currentRun = null;
+const sample = state.players[again.playerIds[0]];
+assert.ok(stayChance(sample, 80) > stayChance(sample, 10), "la réputation retient les joueurs");
+assert.ok(stayChance(sample, 100) <= AMATEUR_TEAM.maxStay && stayChance(sample, 0) >= AMATEUR_TEAM.minStay);
+
+// 7. L'org se retire (décès du dirigeant) : l'équipe repasse amateur, remplaçant et réserve libres mais liés au roster.
+const org = /** @type {any} */ (state.teams.find((t) => t.id !== team.id && t.region === "EU" && isOrg(t) && t.playerIds.length >= 3));
+state.career.userTeamId = org.id;
+delete career.myTeam;
+const extra = [...state.career.prospects].filter((p) => p.region === "EU" && !p.pepite).slice(0, 2);
+for (const p of extra) {
+  state.career.prospects = state.career.prospects.filter((x) => x !== p);
+  p.teamId = org.id;
+  p.contract = { teamId: org.id, salary: 40, seasonsLeft: 1 };
+  state.players[p.id] = p;
+  org.playerIds.push(p.id);
+}
+const before = org.playerIds.length;
+org.org = false;
+const world7 = { players: state.players, teams: state.teams, prospects: state.career.prospects };
+const released = goAmateur(world7, org, 2);
+assert.equal(org.playerIds.length, 3, "les 3 titulaires restent");
+assert.equal(released.length, before - 3, "remplaçant et réserve libérés");
+assert.ok(isRankedTeam(org.id) && career.myTeam.cause === "ceoDeath", "équipe amateur");
+const tied = /** @type {any} */ (world7.prospects.find((p) => p.id === released[0]));
+assert.ok(tied?.tiedTo === org.id && !tied.teamId && isRankedPlayer(tied), "lié au roster : il peut revenir");
+assert.ok(!isRankedPlayer(/** @type {any} */ ({ ...tied, tiedTo: "other" })) || !(tied.proYears > 0), "lié à une autre équipe : non");
+
+// 8. Fenêtre : un joueur qu'une org veut part si sa réputation ne le retient pas (rng haut), reste sinon (rng bas).
+const target = state.players[org.playerIds[0]];
+target.stats = Object.fromEntries(Object.keys(target.stats).map((k) => [k, 99]));
+const budgets = Object.fromEntries(state.teams.map((t) => [t.id, 5000]));
+const kept = amateurDepartures(/** @type {any} */ (world7), budgets, () => 0);
+assert.equal(kept.length, 0, "retenu par la réputation");
+const moves = amateurDepartures(/** @type {any} */ (world7), budgets, () => 0.999);
+assert.ok(moves.some((m) => m.playerId === target.id && m.reason === "amateurLeave"), "parti pour un salaire");
+assert.ok(target.teamId !== org.id && target.contract.salary > 0 && !org.playerIds.includes(target.id));
+
+// 9. L'org revient : l'équipe n'est plus amateur.
+(career.withdrawnOrgs ??= {})[org.id] = { season: 2, name: org.name, cause: "car", user: true };
+leaveAmateur(org);
+assert.ok(isOrg(org) && !career.myTeam && !career.withdrawnOrgs[org.id] && !isRankedTeam(org.id));
 
 console.log("myTeam OK");

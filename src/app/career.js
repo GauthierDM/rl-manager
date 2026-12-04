@@ -2,7 +2,8 @@ import { state } from "./state.js";
 import { simulateSeason } from "../domain/competition/index.js";
 import { isOrg, ovrOf } from "../domain/players/players.js";
 import { ORG_PRIZE_SHARE, EVENT_PRIZES, OPEN_PRIZE_FACTOR, RESULTS_SPONSORING, MY_TEAM_PRO } from "../domain/rules/economy.js";
-import { isRankedTeam, turnPro } from "../domain/clubs/myTeam.js";
+import { isRankedTeam, turnPro, goAmateur, leaveAmateur, amateurDepartures } from "../domain/clubs/myTeam.js";
+import { recordManagedPlayers } from "../domain/clubs/reputation.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { archiveOldSeasons } from "../infra/persistence/historyArchive.js";
 import { IN_SEASON_GROWTH, MISSED_EVENT_NOTE } from "../domain/rules/playerRules.js";
@@ -111,6 +112,8 @@ function openWindow(window, worldsField = []) {
   aiTransfers.unshift(...debtSales.map((m) => ({ ...m, phase: /** @type {const} */ (1) })));
   // Prêts entre orgs IA : leur réserve part jouer dans une équipe plus pauvre (pas les équipes qui jouent les Worlds).
   aiTransfers.push(...runAiLoans(world, career.budgets, { season: career.season, skipTeamIds: [userTeamId, ...worldsField] }).map((m) => ({ ...m, phase: 1 })));
+  // Équipe amateur de l'utilisateur : ses joueurs sans salaire peuvent partir pour un vrai contrat (domain/clubs/myTeam.js).
+  aiTransfers.push(...amateurDepartures(world, career.budgets).map((m) => ({ ...m, phase: /** @type {const} */ (1) })));
   // Phase 2 : la fenêtre de l'utilisateur.
   career.market = openTransferWindow(world, { window, season: career.season, userTeamId, budgets: career.budgets, worldsField });
   career.market.aiTransfers = aiTransfers;
@@ -680,6 +683,8 @@ export function applySeason(result) {
   payResultsSponsoring(result);
   // Org retirée après le décès de son dirigeant : un Major ou les Worlds gagnés sans org la font revenir (cash prizes déjà versés).
   const ceoReturns = returnWithdrawnOrgs(liveWorld(), career.budgets, { result, withdrawn: (career.withdrawnOrgs ??= {}), userTeamId: career.userTeamId });
+  // L'org de l'utilisateur revient : son équipe n'est plus amateur.
+  if (ceoReturns.some((e) => e.teamId === career.userTeamId)) leaveAmateur(state.teams.find((t) => t.id === career.userTeamId));
 
   // Notes : baisse pour les Majors et les Worlds manqués, si elle n'a pas déjà été appliquée pendant la saison.
   penalizeMissedMajors(result.splits);
@@ -692,6 +697,8 @@ export function applySeason(result) {
   // Effectif sacré (avant l'intersaison), pour l'historique des champions du monde affiché en jeu.
   const championRoster = [...(state.teams.find((t) => t.id === result.worlds.ranking[0])?.playerIds ?? [])];
   const championSquad = squadAtWorlds(result.worlds.ranking[0]);
+  // Réputation du manager : une saison de plus pour ses joueurs, meilleur OVR de ceux passés chez lui (domain/clubs/reputation.js).
+  recordManagedPlayers(career, liveWorld());
 
   // Trophées individuels (MVP, meilleur attaquant...) : avant l'intersaison, rosters des Worlds intacts.
   const awards = seasonAwards(result);
@@ -721,7 +728,11 @@ export function applySeason(result) {
   // Drame rare : le dirigeant d'une org décède, l'org se retire (l'utilisateur perd son argent et son académie).
   // Tiré avant les académies : celle d'une org IA retirée ferme dans aiAcademiesOffseason.
   const ceoDeaths = rollCeoDeaths(world, career.budgets, { season: career.season, userTeamId: career.userTeamId, withdrawn: (career.withdrawnOrgs ??= {}) });
-  if (ceoDeaths.some((e) => e.teamId === career.userTeamId)) closeUserAcademy(career, world);
+  if (ceoDeaths.some((e) => e.teamId === career.userTeamId)) {
+    closeUserAcademy(career, world);
+    // Son équipe repasse en amateur : remplaçant et réserve libres, liés au roster (domain/clubs/myTeam.js).
+    goAmateur(world, state.teams.find((t) => t.id === career.userTeamId), career.season + 1);
+  }
   keepLists(world);
   // Début de la saison suivante : les équipes IA sans coach en recrutent un si elles en ont les moyens.
   const skip = { season: career.season + 1, skipTeamIds: [career.userTeamId] };

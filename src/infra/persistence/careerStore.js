@@ -71,8 +71,9 @@ export function restoreWorld(/** @type {any} */ career) {
       applyUserOrgLogo(team, career.userOrg);
     }
     // Équipe My Team (domain/clubs/myTeam.js) : son logo, et sans org tant qu'elle est en ranked.
+    // Équipe redevenue amateur après le retrait de son org : drapeau neutre (retrait ci-dessous), pas de logo.
     if (career.myTeam?.teamId === team.id) {
-      applyMyTeamLogo(team);
+      if (!career.myTeam.cause) applyMyTeamLogo(team);
       team.org = career.myTeam.status === "pro";
     }
     // Org en pause d'un an (événement financier) : l'équipe joue cette saison sans org.

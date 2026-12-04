@@ -3,19 +3,27 @@
 // de la région, sous un nom à lui. L'équipe part sans org et sans argent ; tant qu'elle n'est pas pro, elle ne recrute que
 // des joueurs de ranked (jamais passés pro). Les anciens joueurs et le coach deviennent libres (les IA les recrutent
 // pendant la pré-saison). Enregistré dans career.myTeam, réappliqué au chargement (careerStore.js).
+// Équipe amateur (Gauthier 04/12/2026) : quand l'org de l'utilisateur se retire (décès du dirigeant), son équipe repasse
+// en amateur de la même façon (career.myTeam, cause "ceoDeath") : joueurs sans salaire listés comme libres, retenus par
+// la réputation du manager (reputation.js), remplaçant et réserve libres mais liés au roster.
 import { state } from "../../app/state.js";
 import { renameTeam, clubRevenue } from "./clubs.js";
-import { teamRating } from "./lineup.js";
+import { teamRating, squadOf, lineupIds } from "./lineup.js";
 import { cleanName, orgNameRefusal } from "./userOrg.js";
 import { asFreeProspect } from "../academy/academyShared.js";
 import { freeCoach, coachSalary } from "./coaches.js";
 import { coachingOf } from "./coachInfluence.js";
-import { ovrOf, salaryFor } from "../players/players.js";
-import { MY_TEAM_PRO } from "../rules/economy.js";
+import { ovrOf, salaryFor, isOrg, regionLevel } from "../players/players.js";
+import { MY_TEAM_PRO, AMATEUR_TEAM, SALARY_TIERS } from "../rules/economy.js";
+import { managerReputation, playedRuns } from "./reputation.js";
+import { releaseSurplus } from "../market/transferWindow.js";
 
 /** @typedef {import("../market/offseason.js").Team} Team */
 /** @typedef {import("../players/players.js").Player} Player */
-/** @typedef {{ teamId: string, season: number, formerName: string, status: "ranked" | "pro", proSeason?: number }} MyTeam */
+/**
+ * @typedef {{ teamId: string, season: number, formerName: string, status: "ranked" | "pro", proSeason?: number, cause?: "ceoDeath", wasMyTeam?: boolean }} MyTeam
+ *   cause "ceoDeath" : équipe redevenue amateur après le retrait de son org (wasMyTeam : c'était déjà une équipe My Team)
+ */
 
 /** Joueurs de ranked à choisir au départ. */
 export const MY_TEAM_SIZE = 3;
@@ -26,8 +34,12 @@ const START_SEASONS = 2;
 export const isRankedTeam = (/** @type {string | null | undefined} */ teamId = state.career?.userTeamId) =>
   Boolean(teamId) && state.career?.myTeam?.teamId === teamId && state.career.myTeam.status === "ranked";
 
-/** Vrai si un joueur est un joueur de ranked : libre et jamais passé pro. */
-export const isRankedPlayer = (/** @type {Player} */ p) => !p.teamId && !(p.proYears > 0) && p.role !== "coach";
+/**
+ * Vrai si un joueur peut signer dans une équipe en ranked : libre et jamais passé pro, ou ancien joueur de l'équipe amateur
+ * de l'utilisateur, lié à son roster (p.tiedTo).
+ */
+export const isRankedPlayer = (/** @type {Player} */ p) =>
+  !p.teamId && p.role !== "coach" && (!(p.proYears > 0) || (Boolean(p.tiedTo) && p.tiedTo === state.career?.userTeamId));
 
 /** Logo d'une équipe My Team : initiales générées (le logo du roster remplacé n'est plus le sien). */
 export const applyMyTeamLogo = (/** @type {any} */ team) => {
@@ -95,16 +107,15 @@ const openPlayoffsIn = (/** @type {any} */ run, /** @type {string} */ teamId) =>
 /** Top 8 d'Open de l'équipe My Team depuis sa création (saisons passées et saison en cours). */
 export function openPlayoffsOf(/** @type {string} */ teamId) {
   const career = state.career;
-  const since = career?.myTeam?.season ?? 1;
-  const past = (career?.history ?? []).filter((/** @type {any} */ h) => h.splits && h.season >= since);
-  return [...past, career?.currentRun?.run].reduce((n, run) => n + openPlayoffsIn(run, teamId), 0);
+  return playedRuns(career, career?.myTeam?.season ?? 1).reduce((n, run) => n + openPlayoffsIn(run, teamId), 0);
 }
 
-/** Salaires pro d'une saison du roster (barème de son niveau) et du coach. */
-export function proPayroll(/** @type {Team} */ team) {
-  const players = team.playerIds.map((id) => state.players[id]).filter(Boolean);
-  const coach = team.coachId ? state.players[team.coachId] : null;
-  return players.reduce((sum, p) => sum + salaryFor(ovrOf(p), p.region), 0) + (coach ? coachSalary(coachingOf(coach)) : 0);
+/** Salaire annuel d'un joueur à bas salaire de la région (plus bas palier du barème). */
+export const lowSalary = (/** @type {string} */ region) => salaryFor(SALARY_TIERS.at(-1)?.minOvr ?? 0, region);
+
+/** Une saison de salaires de joueurs à bas salaire pour le roster (au moins MY_TEAM_SIZE joueurs). */
+export function lowSalaryPayroll(/** @type {Team} */ team) {
+  return Math.max(MY_TEAM_SIZE, team.playerIds.length) * lowSalary(team.region);
 }
 
 /**
@@ -119,7 +130,7 @@ export function proProgress() {
   if (!team) return null;
   const playoffs = openPlayoffsOf(team.id);
   const cash = Math.round(career.budgets[team.id] ?? 0);
-  const cashNeeded = Math.ceil(proPayroll(team) * MY_TEAM_PRO.salaryCover);
+  const cashNeeded = Math.ceil(lowSalaryPayroll(team) * MY_TEAM_PRO.salarySeasons);
   return { playoffs, playoffsNeeded: MY_TEAM_PRO.openPlayoffs, cash, cashNeeded, ready: playoffs >= MY_TEAM_PRO.openPlayoffs && cash >= cashNeeded };
 }
 
@@ -137,17 +148,123 @@ export function turnPro() {
   if (progress.cash < progress.cashNeeded) return { error: "Not enough money to pay the salaries yet." };
   const myTeam = /** @type {MyTeam} */ (career.myTeam);
   const team = /** @type {Team} */ (state.teams.find((t) => t.id === myTeam.teamId));
-  team.org = true;
+  leaveAmateur(team);
   for (const id of [...team.playerIds, team.coachId].filter(Boolean)) {
     const p = state.players[id ?? ""];
     if (!p) continue;
     p.contract = { ...p.contract, teamId: team.id, salary: p.role === "coach" ? coachSalary(coachingOf(p)) : salaryFor(ovrOf(p), p.region), seasonsLeft: Math.max(p.contract?.seasonsLeft ?? 0, 1) };
   }
   career.budgets[team.id] = (career.budgets[team.id] ?? 0) + clubRevenue(team);
-  myTeam.status = "pro";
-  myTeam.proSeason = career.season;
   // Org fondée par l'utilisateur : CEO et GM, org réappliquée au chargement (careerStore.js).
   career.userOrg = { teamId: team.id, season: career.season, formerName: myTeam.formerName, renamed: true };
   team.rating = teamRating(team, state.players);
   return {};
+}
+
+/**
+ * Fin de la période amateur : l'équipe redevient une org (passage pro, ou retour de l'org retirée). Une équipe redevenue
+ * amateur après le retrait de son org n'est plus suivie dans career.myTeam (sauf si c'était une équipe My Team).
+ * @param {Team} team
+ */
+export function leaveAmateur(team) {
+  const career = /** @type {any} */ (state.career);
+  const myTeam = /** @type {MyTeam | undefined} */ (career?.myTeam);
+  team.org = true;
+  if (!myTeam || myTeam.teamId !== team.id) return;
+  if (myTeam.cause) {
+    delete career.withdrawnOrgs?.[team.id];
+    delete /** @type {any} */ (team).withdrawn;
+    if (!myTeam.wasMyTeam) {
+      delete career.myTeam;
+      return;
+    }
+    delete myTeam.cause;
+    delete myTeam.wasMyTeam;
+  }
+  myTeam.status = "pro";
+  myTeam.proSeason = career.season;
+}
+
+// ---------- Équipe amateur (org retirée) ----------
+
+/**
+ * L'org de l'utilisateur se retire (décès du dirigeant, clubEvents.js) : l'équipe repasse en amateur. Les titulaires restent
+ * sans salaire ; le remplaçant et la réserve deviennent libres, liés au roster (ils reviennent sans salaire si on les rappelle).
+ * @param {{ players: Record<string, Player>, prospects: Player[], teams: Team[] }} world
+ * @param {Team} team
+ * @param {number} season saison qui commence (première saison amateur)
+ * @returns {string[]} joueurs libérés
+ */
+export function goAmateur(world, team, season) {
+  const career = /** @type {any} */ (state.career);
+  const starters = new Set(lineupIds(team, world.players).filter((id) => world.players[id]?.role !== "coach"));
+  const released = team.playerIds.filter((id) => !starters.has(id) && world.players[id]);
+  for (const id of released) {
+    const p = world.players[id];
+    delete world.players[id];
+    world.prospects.push({ ...asFreeProspect(p), tiedTo: team.id });
+  }
+  team.playerIds = team.playerIds.filter((id) => starters.has(id));
+  const previous = /** @type {MyTeam | undefined} */ (career.myTeam);
+  /** @type {MyTeam} */
+  const myTeam = { teamId: team.id, season, formerName: previous?.formerName ?? team.name, status: "ranked", cause: "ceoDeath", wasMyTeam: previous?.teamId === team.id };
+  career.myTeam = myTeam;
+  team.rating = teamRating(team, world.players);
+  return released;
+}
+
+/**
+ * Chance qu'un joueur de l'équipe amateur reste sans salaire quand une org le veut : réputation du manager, moins
+ * l'attrait d'un joueur bien au-dessus du niveau de sa région.
+ * @param {Player} p
+ * @param {number} reputation 0 à 100
+ */
+export function stayChance(p, reputation) {
+  const A = AMATEUR_TEAM;
+  const star = Math.max(0, ovrOf(p) - regionLevel(p.region)) / A.starPenalty;
+  return Math.min(A.maxStay, Math.max(A.minStay, A.stayBase + (A.stayFromReputation * reputation) / 100 - star));
+}
+
+/**
+ * Fenêtre de transferts : chaque joueur de l'équipe amateur de l'utilisateur (sans salaire, listé comme libre) qu'une org IA
+ * de sa région veut peut partir pour un vrai contrat, s'il n'est pas retenu (stayChance). Seulement une équipe redevenue
+ * amateur après le retrait de son org : les joueurs de ranked d'une équipe My Team l'ont rejointe pour ce projet.
+ * @param {{ players: Record<string, Player>, prospects: Player[], teams: Team[], coachPool?: any[] }} world
+ * @param {Record<string, number>} budgets
+ * @param {() => number} [rng]
+ * @returns {{ kind: "player", playerId: string, fromTeamId: string, toTeamId: string, fee: number, total: number, reason: string }[]}
+ */
+export function amateurDepartures(world, budgets, rng = Math.random) {
+  const career = state.career;
+  const team = world.teams.find((t) => t.id === career?.userTeamId);
+  if (!team || !isRankedTeam(team.id) || !career?.myTeam?.cause) return [];
+  const reputation = managerReputation().total;
+  const moves = [];
+  for (const id of [...team.playerIds]) {
+    const p = world.players[id];
+    if (!p || p.role === "coach" || ovrOf(p) < regionLevel(team.region) - AMATEUR_TEAM.attractiveGap) continue;
+    const buyer = buyerFor(world, budgets, team, p);
+    if (!buyer || rng() < stayChance(p, reputation)) continue;
+    const salary = salaryFor(ovrOf(p), buyer.region);
+    team.playerIds = team.playerIds.filter((x) => x !== id);
+    p.teamId = buyer.id;
+    p.teamName = buyer.name;
+    p.contract = { teamId: buyer.id, salary, seasonsLeft: AMATEUR_TEAM.contractSeasons };
+    buyer.playerIds.push(id);
+    releaseSurplus(/** @type {any} */ (world), buyer);
+    buyer.rating = teamRating(buyer, world.players);
+    moves.push({ kind: /** @type {const} */ ("player"), playerId: id, fromTeamId: team.id, toTeamId: buyer.id, fee: 0, total: 0, reason: "amateurLeave" });
+  }
+  team.rating = teamRating(team, world.players);
+  return moves;
+}
+
+/** Org IA de la région qui veut le joueur : il serait meilleur que son plus faible titulaire, et elle peut payer un an de salaire. */
+function buyerFor(/** @type {any} */ world, /** @type {Record<string, number>} */ budgets, /** @type {Team} */ from, /** @type {Player} */ p) {
+  const salary = salaryFor(ovrOf(p), from.region);
+  return world.teams
+    .filter((/** @type {Team} */ t) => t.id !== from.id && t.region === from.region && isOrg(t) && (budgets[t.id] ?? 0) >= salary)
+    .map((/** @type {Team} */ t) => ({ t, weakest: Math.min(...squadOf(t, world.players).starters.map((id) => ovrOf(world.players[id]))) }))
+    .filter((/** @type {any} */ x) => ovrOf(p) >= x.weakest + AMATEUR_TEAM.upgradeGap)
+    .sort((/** @type {any} */ a, /** @type {any} */ b) => (budgets[b.t.id] ?? 0) - (budgets[a.t.id] ?? 0))[0]?.t ?? null;
 }

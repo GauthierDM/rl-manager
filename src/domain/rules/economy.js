@@ -125,11 +125,35 @@ export const ORG_PRIZE_SHARE = 0.2;
 
 /**
  * Passage pro d'une équipe My Team (Gauthier 04/12/2026) : tant qu'elle est en ranked, elle garde tous ses cash prizes
- * (prizeShare, les joueurs jouent sans salaire). Elle peut passer pro après openPlayoffs Top 8 d'Open, avec de quoi payer
- * salaryCover d'une saison de salaires pro de son roster (barème). En passant pro, les sponsors arrivent : une saison de
- * revenus de structure s'ajoute à sa caisse.
+ * (prizeShare, les joueurs jouent sans salaire). Elle peut passer pro après openPlayoffs Top 8 d'Open, avec de quoi assumer
+ * salarySeasons saisons de salaires de joueurs à bas salaire (Gauthier 04/12/2026 : « 3 ans de salaire de joueur basse
+ * réputation », le plus bas palier du barème de sa région, pour chaque joueur du roster, au moins 3). En passant pro, les
+ * sponsors arrivent : une saison de revenus de structure s'ajoute à sa caisse.
  */
-export const MY_TEAM_PRO = { openPlayoffs: 3, salaryCover: 0.25, prizeShare: 1 };
+export const MY_TEAM_PRO = { openPlayoffs: 3, salarySeasons: 3, prizeShare: 1 };
+
+/**
+ * Équipe amateur de l'utilisateur (Gauthier 04/12/2026) : quand son org se retire (décès du dirigeant), l'équipe repasse
+ * en amateur comme une équipe My Team en ranked. Les titulaires restent sans salaire mais sont listés comme libres : à
+ * chaque fenêtre, un joueur qu'une org IA veut (attractiveGap points sous le niveau de la région ou mieux, et meilleur
+ * d'au moins upgradeGap que le plus faible titulaire de cette org) reste avec la probabilité
+ *   stayBase + stayFromReputation × réputation / 100 − (OVR − niveau de la région) / starPenalty, bornée [minStay, maxStay].
+ * Le remplaçant et la réserve deviennent libres tout de suite, mais restent liés au roster : l'utilisateur peut les faire
+ * revenir sans salaire tant que l'équipe est amateur.
+ */
+export const AMATEUR_TEAM = { stayBase: 0.35, stayFromReputation: 0.6, starPenalty: 40, minStay: 0.1, maxStay: 0.95, attractiveGap: 3, upgradeGap: 2, contractSeasons: 2 };
+
+/**
+ * Réputation du manager (0 à 100, Gauthier 04/12/2026) : son palmarès avec son équipe et les joueurs passés sous ses ordres.
+ * - titres : points par titre (Worlds, Major, Open) et par Top 4 de Major ou des Worlds, au plus titlesMax ;
+ * - joueurs : pour chaque joueur qui a joué au moins une saison chez lui, points selon son meilleur OVR connu, au plus playersMax.
+ */
+export const REPUTATION = {
+  titles: { worlds: 25, major: 10, open: 3, bigTop4: 2 },
+  titlesMax: 60,
+  players: [{ minOvr: 88, points: 6 }, { minOvr: 84, points: 3 }, { minOvr: 80, points: 1 }],
+  playersMax: 40,
+};
 export const PRIZE_SHARES = 5;
 
 /**
