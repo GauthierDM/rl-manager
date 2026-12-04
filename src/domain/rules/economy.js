@@ -146,9 +146,9 @@ export const AMATEUR_TEAM = { stayBase: 0.35, stayFromReputation: 0.6, starPenal
 /**
  * Don à un roster sans org (Gauthier 04/12/2026, economy/donation.js) : une org IA qui recrute un joueur d'un roster non pro
  * lui verse un don avec la chance minChance + (OVR − fromOvr) × chancePerOvr (bornée [minChance, maxChance]) ; montant tiré
- * sans plafond (loi exponentielle) autour de meanSalaryShare × son salaire au barème, au plus la caisse de l'acheteur.
+ * sans plafond (loi exponentielle) autour de meanValueShare × sa valeur marchande (transferFee : indemnité de transfert selon OVR et potentiel), au plus la caisse de l'acheteur.
  */
-export const AMATEUR_DONATION = { minChance: 0.05, maxChance: 0.5, fromOvr: 60, chancePerOvr: 0.012, meanSalaryShare: 0.5 };
+export const AMATEUR_DONATION = { minChance: 0.05, maxChance: 0.5, fromOvr: 60, chancePerOvr: 0.012, meanValueShare: 1 };
 
 /**
  * Réputation du manager (0 à 100, Gauthier 04/12/2026) : son palmarès avec son équipe et les joueurs passés sous ses ordres.

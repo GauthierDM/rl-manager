@@ -1,5 +1,9 @@
 # Journal
 
+## 04/12/2026 17:45 — Don basé sur la valeur du joueur
+
+- Le montant moyen d'un don à un roster sans org suit la valeur marchande du joueur (transferFee, selon OVR et potentiel), plus son salaire : un joueur de roster sans org n'en a pas. AMATEUR_DONATION.meanValueShare = 1.
+
 ## 04/12/2026 21:30 — Don à un roster sans org
 
 - Quand une org IA recrute un joueur d'un roster sans org (non pro), elle peut verser un don au roster : roulette, souvent 0. Chance selon l'OVR du joueur (5 % à 50 %, AMATEUR_DONATION dans rules/economy.js), montant tiré sans plafond fixe (loi exponentielle, moyenne = moitié du salaire), seulement limité par la trésorerie de l'acheteur (src/domain/economy/donation.js).
