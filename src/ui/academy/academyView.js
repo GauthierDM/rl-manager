@@ -27,6 +27,8 @@ import { windowIsOpen } from "../../app/career.js";
 import { openAcademyGuide } from "./academyGuide.js";
 import { playerNameHTML } from "../components/flag.js";
 import { findPerson } from "../players/playerSheet.js";
+import { homegrownDemand } from "../../domain/academy/homegrownPay.js";
+import { TRAIT_LABEL, TRAIT_HELP } from "../market/marketView.js";
 
 /** @typedef {import("../../domain/players/players.js").Player} Player */
 /** @typedef {{ season: number, event: string, title: string, place: number, of: number, potential: number }} CircuitLogEntry */
@@ -133,7 +135,22 @@ function graduateHTML(/** @type {Player} */ p, /** @type {boolean} */ open) {
   return `${why}<br><select data-academy-exit="${esc(p.id)}" aria-label="${esc(t("Sale or loan of {name}", { name: p.name }))}" style="width:auto">${sales.join("")}${loans.join("")}</select> ${button("academyExit", p.id, t("Confirm"), "btn--primary")}`;
 }
 
-function squadHTML(/** @type {any} */ academy, /** @type {boolean} */ open) {
+/** Effet de la mentalité sur les prétentions d'un jeune formé au club (survol). */
+const DEMAND_HELP = {
+  money: "Money-driven: he wants at least the market price of his level, plus a premium, whatever your finances.",
+  loyal: "Loyal to the club that trained him: he accepts to be paid less than what your finances allow.",
+  balanced: "He asks for a salary in line with your club's finances.",
+  trophies: "He asks for a salary in line with your club's finances.",
+};
+
+/** Prétentions salariales d'un jeune s'il est promu maintenant (homegrownPay.js) : salaire, mentalité, prix du marché. */
+function demandCell(/** @type {Player} */ p, /** @type {any} */ team) {
+  const { salary, trait, market } = homegrownDemand(p, team);
+  const help = `${t(TRAIT_HELP[trait])} ${t(DEMAND_HELP[trait])} ${t("Market price of his level: {cost} per season.", { cost: formatMoney(market) })}`;
+  return `<td class="num"><b>${t("{cost} per season", { cost: formatMoney(salary) })}</b><br><span class="dim" title="${esc(help)}">${esc(t(TRAIT_LABEL[trait]))}</span></td>`;
+}
+
+function squadHTML(/** @type {any} */ academy, /** @type {any} */ team, /** @type {boolean} */ open) {
   if (!academy.players.length) return `<p class="hint">${t("No young player yet.")}</p>`;
   const needs = open ? [] : callUpNeeds();
   const roles = academyRoles();
@@ -147,11 +164,11 @@ function squadHTML(/** @type {any} */ academy, /** @type {boolean} */ open) {
       const actions = `${callUp}${button("promote", p.id, t("Promote"), "btn--primary", !open || tooYoung)} ${button("releaseYoung", p.id, t("Release"))}${tag}`;
       const plays = starters.has(p.id);
       const role = `<span class="role${plays ? " role--starter" : ""}">${t(plays ? "Starter" : "On the bench")}</span><br>${circuitRoleSelect(p, roles, startersFull)}`;
-      return `<tr>${baseCells(p)}<td>${role}</td>${journeyCells(p)}<td>${actions}</td></tr>
-        <tr class="academy-journey-row"><td colspan="10"><details><summary>${t("Journey of {name}", { name: esc(p.name) })}</summary>${journeyHTML(p.academyJoin, p.academyLog)}</details></td></tr>`;
+      return `<tr>${baseCells(p)}<td>${role}</td>${journeyCells(p)}${demandCell(p, team)}<td>${actions}</td></tr>
+        <tr class="academy-journey-row"><td colspan="11"><details><summary>${t("Journey of {name}", { name: esc(p.name) })}</summary>${journeyHTML(p.academyJoin, p.academyLog)}</details></td></tr>`;
     })
     .join("");
-  const head = `${baseHead}<th>${t("Circuit role")}</th><th>${t("In the academy since")}</th><th>${t("Progress")}</th><th>${t("Academy circuit")}</th><th></th>`;
+  const head = `${baseHead}<th>${t("Circuit role")}</th><th>${t("In the academy since")}</th><th>${t("Progress")}</th><th>${t("Academy circuit")}</th><th class="num" title="${esc(t("Salary he asks for if you promote him now: in line with your club's finances, higher if he is money-driven, lower if he is loyal."))}">${t("Salary demand")}</th><th></th>`;
   return `${lineupHTML(academy)}${table(head, rows)}`;
 }
 
@@ -349,7 +366,7 @@ function academyHTML(/** @type {any} */ team) {
     ${needs.length ? `<p class="summary-why">${t("A starter is injured: a young player of the academy, whatever his age, can replace him until he is back. The academy coach takes his place in the academy circuit.")}</p>` : ""}
     ${called ? `<ul class="hint">${called}</ul>` : ""}
     <h3>${t("Your young players")}</h3>
-    ${squadHTML(academy, open)}
+    ${squadHTML(academy, team, open)}
     ${prospectsHTML(academy, team, open)}
     <h3>${t("Academy coach")}</h3>
     ${coachHTML(academy, open)}

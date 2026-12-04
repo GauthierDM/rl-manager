@@ -10,7 +10,8 @@ import { PRO_MIN_AGE, PROSPECT_READY_GAP, PERSONALITY, REGEN_NORMAL, REGEN_CRACK
 import { isInjured } from "../players/injuries.js";
 import { ovrOf, isOrg, newContract, regionLevel } from "../players/players.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
-import { markFirstClub } from "../players/personality.js";
+import { markFirstClub, academyLoyalRoll } from "../players/personality.js";
+import { homegrownDemand } from "./homegrownPay.js";
 import { rosterTarget, teamRating } from "../clubs/lineup.js";
 import { styleKeyOf } from "../market/recruiting.js";
 import {
@@ -105,8 +106,9 @@ function promoteKid(/** @type {World} */ world, /** @type {Team} */ team, /** @t
   academy.players = academy.players.filter((p) => p !== kid);
   kid.teamId = team.id;
   kid.teamName = team.name;
-  kid.contract = newContract(rng, kid, team.id, true, team.region); // formé en académie : prix du marché du club
-  markFirstClub(kid, team.id, rng, PERSONALITY.academyLoyalChance, true); // formé au club : souvent fidèle
+  // Formé en académie : prétentions alignées sur les finances du club et sa mentalité (homegrownPay.js).
+  kid.contract = { ...newContract(rng, kid, team.id, true, team.region), salary: homegrownDemand(kid, team).salary };
+  markFirstClub(kid, team.id, () => academyLoyalRoll(kid), PERSONALITY.academyLoyalChance, true); // formé au club : souvent fidèle
   world.players[kid.id] = kid;
   team.playerIds.push(kid.id);
   team.rating = teamRating(team, world.players);

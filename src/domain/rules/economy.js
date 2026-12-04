@@ -15,6 +15,26 @@ export const MINOR_REGIONS = ["OCE", "APAC", "SSA"];
 export const MINOR_SALARY_FACTOR = 0.4;
 
 /**
+ * Salaire demandé par un joueur formé dans l'académie de son club (Gauthier 04/12/2026, academy/homegrownPay.js) :
+ * - prix du marché = barème d'une région majeure (marketRegion) pour son OVR, ce que lui paieraient les gros clubs ;
+ * - il s'aligne sur les finances du club : facteur sur ce prix selon les revenus de structure du club (interpolé entre
+ *   les points de wealthCurve), jamais moins que le barème de sa région ou de celle du club ;
+ * - selon sa mentalité (promotion) : l'ambitieux financier exige au moins le prix du marché, majoré de money ;
+ *   le fidèle accepte d'être payé moins (loyal) ; les autres demandent le salaire aligné sur le club.
+ * Au renouvellement, la même base passe par les facteurs de prolongation (PERSONALITY.talks).
+ */
+export const HOMEGROWN_PAY = {
+  marketRegion: "EU",
+  /** Revenus de structure du club ($K par saison) → facteur sur le prix du marché. */
+  wealthCurve: [
+    { revenue: 75, factor: 0.4 },
+    { revenue: 220, factor: 1 },
+    { revenue: 1200, factor: 1.4 },
+  ],
+  traitFactor: { money: 1.3, loyal: 0.75, balanced: 1, trophies: 1 },
+};
+
+/**
  * Finances propres à chaque organisation, en $K (docs/design.md, section 4) :
  * - revenue : revenus de structure par saison (sponsors, partenaires, réseaux sociaux) ;
  * - treasury : trésorerie au lancement de la carrière.

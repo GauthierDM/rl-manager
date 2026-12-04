@@ -90,8 +90,8 @@ const moodHTML = (p) =>
   (isListed(p) ? `<span class="role" title="${esc(t("His club accepts to sell him: cheaper fee, more offers."))}"> · <b>${t("Transfer-listed")}</b></span>` : "") +
   (p.wantsOut ? `<span class="role" title="${esc(t("Morale {n}/100", { n: moraleOf(p) }))}"> · <b>${t("Wants to leave")}</b></span>` : "");
 // Personnalité du joueur (sim/personality.js), avec son effet au survol.
-const TRAIT_LABEL = { balanced: "Balanced", loyal: "Loyal to his club", money: "Money-driven", trophies: "Trophy hunter" };
-const TRAIT_HELP = {
+export const TRAIT_LABEL = { balanced: "Balanced", loyal: "Loyal to his club", money: "Money-driven", trophies: "Trophy hunter" };
+export const TRAIT_HELP = {
   balanced: "No special demand.",
   loyal: "Hard to take away from his club (even more from the club that trained him), cheaper to keep.",
   money: "Asks for a higher salary and only moves to a richer org.",

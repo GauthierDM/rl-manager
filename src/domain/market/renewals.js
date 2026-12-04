@@ -8,6 +8,7 @@ import { coachCandidates, freeCoach, coachSalary } from "../clubs/coaches.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
 import { positionOf } from "../players/positions.js";
 import { renewalFactor } from "../players/personality.js";
+import { isHomegrownAt, homegrownBaseSalary } from "../academy/homegrownPay.js";
 import { lastGoalResults } from "../clubs/objectives.js";
 import { state } from "../../app/state.js";
 import { teamDebtLevel, debtRenewalBlocker } from "../economy/debt.js";
@@ -35,7 +36,8 @@ export function renewalDemand(/** @type {World} */ world, /** @type {Player} */ 
   if (!isOrg(team)) return 0;
   if (isCoach(p)) return coachSalary(coachingOf(p));
   const T = CONTRACT_TALKS;
-  let demand = proSalaryFor(p, team.region); // jeune formé en académie : prix du marché du club (players.js)
+  // Formé dans l'académie du club : base alignée sur ses finances (homegrownPay.js) ; sinon barème (players.js).
+  let demand = isHomegrownAt(p, team) ? homegrownBaseSalary(p, team) : proSalaryFor(p, team.region);
   if (terms.position && terms.position !== positionOf(p)) demand *= T.wrongPositionFactor;
   if (terms.bench) demand *= T.benchFactor;
   if (p.age >= T.veteranAge && terms.seasons === 1) demand *= T.shortDealFactor;

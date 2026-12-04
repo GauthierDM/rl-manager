@@ -15,6 +15,7 @@ import {
 } from "../../src/domain/academy/academy.js";
 import { isGraduate, markJoined, academyContract } from "../../src/domain/academy/academyShared.js";
 import { signableProspects } from "../../src/domain/academy/aiAcademies.js";
+import { homegrownDemand } from "../../src/domain/academy/homegrownPay.js";
 
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
 buildBaseData(readJson("teams.json"), readJson("stats.json"));
@@ -66,8 +67,9 @@ const plain = { ...pro, academyJoin: undefined };
 assert.equal(proSalaryFor(/** @type {any} */ (plain), "EU"), salaryFor(ovrOf(pro), "SSA"), "pro venu de SSA hors académie : barème SSA");
 assert.equal(proSalaryFor(pro, "EU"), salaryFor(ovrOf(pro), "EU"), "formé en académie : prix du marché européen");
 assert.equal(proSalaryFor(pro, "SSA"), salaryFor(ovrOf(pro), "SSA"), "dans un club de SSA : barème SSA");
+const asked = homegrownDemand(pro, user).salary; // prétentions affichées dans l'onglet Académie (homegrownPay.test.js)
 assert.deepEqual(promoteFromAcademy(pro.id), {});
-assert.equal(state.players[pro.id].contract.salary, salaryFor(ovrOf(pro), "EU"), "promu en Europe : salaire européen");
+assert.equal(state.players[pro.id].contract.salary, asked, "promu : il signe à ses prétentions affichées");
 
 // 3. Sortie à 75 : impossible de signer un jeune déjà à 75, le diplômé est vendu ou promu.
 const strong = createNormalRegen(Math.random, "strong", "SSA");

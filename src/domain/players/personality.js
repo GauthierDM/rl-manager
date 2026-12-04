@@ -35,6 +35,23 @@ export function traitOf(p) {
   return "balanced";
 }
 
+/**
+ * Tirage fixe dans [0, 1) pour la fidélité d'un jeune promu de l'académie : la mentalité affichée avant la promotion
+ * (prétentions salariales, academyView.js) est celle qu'il aura une fois promu.
+ */
+export const academyLoyalRoll = (/** @type {Player} */ p) => hashOf(`${p.id}:academyLoyal`) / 2 ** 32;
+
+/**
+ * Mentalité qu'aura un jeune une fois promu dans le club de son académie : fidèle avec academyLoyalChance
+ * (même tirage que la promotion), sinon son trait habituel. Déjà passé pro : son trait actuel.
+ * @param {Player} p
+ * @returns {Trait}
+ */
+export function homegrownTraitOf(p) {
+  if (/** @type {PersonPlayer} */ (p).homeClubId) return traitOf(p);
+  return academyLoyalRoll(p) < PERSONALITY.academyLoyalChance ? "loyal" : traitOf(p);
+}
+
 /** Le joueur a-t-il été formé dans cette équipe ? */
 export const isHomeClub = (/** @type {Player} */ p, /** @type {string | null | undefined} */ teamId) =>
   Boolean(teamId) && /** @type {PersonPlayer} */ (p).homeClubId === teamId;

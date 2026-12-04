@@ -9,7 +9,8 @@ import { state } from "../../app/state.js";
 import { ACADEMY, LOANS } from "../rules/economy.js";
 import { REGIONS } from "../rules/constants.js";
 import { PRO_MIN_AGE, PERSONALITY } from "../rules/playerRules.js";
-import { markFirstClub } from "../players/personality.js";
+import { markFirstClub, academyLoyalRoll } from "../players/personality.js";
+import { homegrownDemand } from "./homegrownPay.js";
 import { ovrOf, newContract, isOrg, regionLevel, statsForOvr } from "../players/players.js";
 import { randInt } from "../../shared/random.js";
 import { createReplacement, drawNormalPotential } from "../players/regens.js";
@@ -344,7 +345,7 @@ export function releaseFromAcademy(/** @type {string} */ id) {
 }
 
 /**
- * Monte un jeune de l'académie dans le roster principal (contrat pro au barème de son OVR).
+ * Monte un jeune de l'académie dans le roster principal (contrat pro à ses prétentions : finances du club et mentalité).
  * Verrou : 13 ans minimum (limite Psyonix) ; un plus jeune ne joue qu'en promotion d'urgence sur blessure.
  */
 export function promoteFromAcademy(/** @type {string} */ id, rng = Math.random) {
@@ -359,9 +360,11 @@ export function promoteFromAcademy(/** @type {string} */ id, rng = Math.random) 
   recordPromotion(academyRecordsOf(state.career), team.id, p, state.career.season, ovrOf(p)); // bilan de l'académie (fiche équipe)
   p.teamId = team.id;
   p.teamName = team.name;
-  p.contract = newContract(rng, p, team.id, true, team.region); // formé en académie : prix du marché du club
-  // Formé dans ton académie : ton équipe est son club formateur, et il y devient souvent fidèle.
-  markFirstClub(p, team.id, rng, PERSONALITY.academyLoyalChance, true);
+  // Prétentions alignées sur les finances du club et sa mentalité (homegrownPay.js), calculées avant qu'il devienne pro.
+  const { salary } = homegrownDemand(p, team);
+  p.contract = { ...newContract(rng, p, team.id, true, team.region), salary };
+  // Formé dans ton académie : ton équipe est son club formateur, et il y devient souvent fidèle (tirage fixe, affiché avant).
+  markFirstClub(p, team.id, () => academyLoyalRoll(p), PERSONALITY.academyLoyalChance, true);
   state.players[p.id] = p;
   team.playerIds.push(p.id);
   team.rating = teamRating(team, state.players);

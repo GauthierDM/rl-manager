@@ -1054,4 +1054,11 @@ export const FR = {
   "You refused his transfer request: he does not want to stay and leaves as a free agent.": "Vous avez refusé sa demande de départ : il ne veut pas rester et part libre.",
   "Your offer ({offer}) was under {walk} % of what he expected ({demand}): he felt undervalued and left as a free agent.": "Votre offre ({offer}) était sous {walk} % de ce qu'il attendait ({demand}) : il s'est senti sous-estimé et part libre.",
   "Your offer ({offer}) was under {walk} % of what he expected ({demand}): he ended the talks for this transfer window.": "Votre offre ({offer}) était sous {walk} % de ce qu'il attendait ({demand}) : il met fin aux discussions pour ce mercato.",
+  // Prétentions salariales des jeunes formés au club (academyView.js, 04/12/2026)
+  "Salary demand": "Prétentions salariales",
+  "Salary he asks for if you promote him now: in line with your club's finances, higher if he is money-driven, lower if he is loyal.": "Salaire qu'il demande si vous le promouvez maintenant : aligné sur les finances de votre club, plus haut s'il cherche l'argent, plus bas s'il est fidèle.",
+  "Money-driven: he wants at least the market price of his level, plus a premium, whatever your finances.": "Il cherche l'argent : il veut au moins le prix du marché de son niveau, plus une prime, quelles que soient vos finances.",
+  "Loyal to the club that trained him: he accepts to be paid less than what your finances allow.": "Fidèle au club qui l'a formé : il accepte d'être payé moins que ce que vos finances permettent.",
+  "He asks for a salary in line with your club's finances.": "Il demande un salaire aligné sur les finances de votre club.",
+  "Market price of his level: {cost} per season.": "Prix du marché de son niveau : {cost} par saison.",
 };
