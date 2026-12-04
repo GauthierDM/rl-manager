@@ -4,7 +4,7 @@
 // Contenu : photo ou avatar, stats, contrat, moral, historique, et bouton Négocier vers l'onglet Transfer window.
 import { state, teamById } from "../../app/state.js";
 import { esc, formatMoney } from "../../shared/format.js";
-import { t } from "../../shared/i18n/i18n.js";
+import { t, getLang } from "../../shared/i18n/i18n.js";
 import { STATS, REACTIVITY_STAT } from "../../domain/rules/constants.js";
 import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { PLAYER_PHOTOS } from "../components/playerPhotos.js";
@@ -19,6 +19,7 @@ import { positionOf, assignedPosition } from "../../domain/players/positions.js"
 import { isHomeClub } from "../../domain/players/personality.js";
 import { noteOf } from "../../domain/competition/match/stats.js";
 import { clubsOf } from "../../domain/clubs/seasonClubs.js";
+import { realClubHistoryOf } from "../../domain/history/realClubHistory.js";
 import { adaptationMalus, adaptationProgress, isAdapted, sharesLanguage } from "../../domain/players/adaptation.js";
 import { transferFee } from "../../domain/market/transfers.js";
 import { liveRun } from "../../app/liveSeason.js";
@@ -175,6 +176,28 @@ function clubsHTML(clubs, guess) {
   return parts.join(`<span class="dim"> → </span>`) + mark;
 }
 
+/** Mois lisible ("2023-12" → « déc. 2023 »). */
+const monthLabel = (/** @type {string} */ ym) => {
+  const [y, m] = ym.split("-").map(Number);
+  return new Date(y, (m || 1) - 1, 15).toLocaleDateString(getLang(), { month: "short", year: "numeric" }); // le 15 : pas de décalage de fuseau
+};
+
+/** Équipes réelles avant la carrière (data/teamHistory.json, Liquipedia), la plus récente en premier. */
+function realClubsHTML(/** @type {any} */ p) {
+  const spells = realClubHistoryOf(p.id);
+  if (!spells.length) return "";
+  const rows = spells.map((s) => {
+    const team = state.teams.find((x) => x.name.toLowerCase() === s.team.toLowerCase());
+    const name = team ? `<span class="ps-club">${logoHTML(team)}${teamLinkHTML(team)}</span>` : `<span class="ps-club">${esc(s.team)}</span>`;
+    const period = s.to ? `${monthLabel(s.from)} – ${monthLabel(s.to)}` : `${t("since")} ${monthLabel(s.from)}`;
+    const tag = s.sub ? t("Substitute") : s.loan ? t("On loan") : "";
+    return `<li class="ps-spell"><span class="ps-period">${esc(period)}</span>${name}<span class="ps-how">${esc(tag)}</span></li>`;
+  }).join("");
+  return `<h4 class="ps-subhead">${t("Teams before the career")}</h4>
+    <ol class="ps-career">${rows}</ol>
+    <p class="hint ps-source">${t("Source: Liquipedia transfer pages (CC BY-SA), as of 4 December 2026.")}</p>`;
+}
+
 function historyHTML(/** @type {any} */ p) {
   const titles = titlesOf(p.id);
   const worlds = realWorldTitles(p.name) + titles.worlds;
@@ -198,7 +221,8 @@ function historyHTML(/** @type {any} */ p) {
     </dl>
     ${awards ? `<p class="ps-awards"><span class="dim">${t("Awards")}</span> ${awards}</p>` : ""}
     ${moveLines ? `<ul class="ps-moves">${moveLines}</ul>` : ""}
-    ${table}</section>`;
+    ${table}
+    ${realClubsHTML(p)}</section>`;
 }
 
 /** Bouton Négocier / Recruter, ou la raison pour laquelle on ne peut pas. */

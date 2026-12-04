@@ -1120,4 +1120,9 @@ export const FR = {
   "This team already has an org.": "Cette équipe a déjà une org.",
   "Counter-offer: he asks for {amount} per season with these terms.": "Contre-offre : il demande {amount} par saison avec ces conditions.",
   "Accept his counter-offer": "Accepter sa contre-offre",
+  "Teams before the career": "Équipes avant la carrière",
+  "since": "depuis",
+  "On loan": "Prêté",
+  "Substitute": "Remplaçant",
+  "Source: Liquipedia transfer pages (CC BY-SA), as of 4 December 2026.": "Source : pages de transferts de Liquipedia (CC BY-SA), au 4 décembre 2026.",
 };

@@ -68,3 +68,12 @@
 .ps-club { display: inline-flex; align-items: center; gap: var(--space-2xs); white-space: nowrap; }
 .ps-club .logo { width: 18px; height: 18px; font-size: 8px; }
 .ps-guess { color: var(--color-muted); text-decoration: none; cursor: help; }
+
+/* Équipes réelles avant la carrière (Liquipedia) : période, équipe, remplaçant ou prêt. */
+.ps-subhead { margin: var(--space-md) 0 var(--space-2xs); font-size: var(--text-sm); color: var(--color-muted); }
+.ps-career { list-style: none; margin: 0; padding: 0; max-height: 18rem; overflow-y: auto; font-size: var(--text-sm); }
+.ps-spell { display: grid; grid-template-columns: 11rem minmax(0, 1fr) auto; align-items: center; gap: var(--space-sm); padding: var(--space-2xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.ps-period { color: var(--color-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ps-how { color: var(--color-muted); }
+.ps-source { margin: var(--space-2xs) 0 0; font-size: var(--text-xs, 0.75rem); }
+@media (max-width: 560px) { .ps-spell { grid-template-columns: 1fr auto; } .ps-period { grid-column: 1 / -1; } }

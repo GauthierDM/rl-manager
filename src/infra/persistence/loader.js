@@ -1,3 +1,4 @@
+import { setRealClubHistory } from "../../domain/history/realClubHistory.js";
 import { state } from "../../app/state.js";
 import { STATS, TEAM_COLORS } from "../../domain/rules/constants.js";
 import { ovrOf, initialProfile, startingTreasury, regionLevel, shiftOvr, isOrg, setReactivityForAge } from "../../domain/players/players.js";
@@ -63,7 +64,7 @@ function makeCoach(t, overrides, careers) {
   return coach.id;
 }
 
-// Charge teams.json, stats.json et careers.json, remplit state.players et state.teams.
+// Charge teams.json, stats.json et careers.json (et teamHistory.json), remplit state.players et state.teams.
 // stats.json peut surcharger les stats, ainsi que age, potential et salary.
 // Un joueur au-delà du 3e dans teams.json est remplaçant (le meilleur OVR joue).
 export async function loadData() {
@@ -73,6 +74,8 @@ export async function loadData() {
     fetch("data/careers.json").then((r) => r.json()),
   ]);
   buildBaseData(rawTeams, overrides, careers);
+  // Historique réel des équipes (fiche joueur) : pas indispensable pour jouer, chargé sans bloquer.
+  fetch("data/teamHistory.json").then((r) => r.json()).then(setRealClubHistory).catch(() => setRealClubHistory({}));
 }
 
 // Gains réels avant la carrière (careers.json, en $, source Liquipedia) convertis en milliers comme careerEarnings.
