@@ -11,6 +11,7 @@ import { archiveOldSeasons } from "./historyArchive.js";
 import { backfillSeasonClubs } from "../../domain/clubs/seasonClubs.js";
 import { adaptEveryoneInPlace } from "../../domain/players/adaptation.js";
 import { reservePeople } from "../../domain/players/pseudos.js";
+import { applyUserOrgLogo } from "../../domain/clubs/userOrg.js";
 
 /** @typedef {import("../../domain/economy/clubEvents.js").NewOrgEntry} NewOrgEntry */
 
@@ -63,6 +64,11 @@ export function restoreWorld(/** @type {any} */ career) {
     }
     team.playerIds = career.rosters[team.id] ?? team.playerIds;
     if (career.coaches && team.id in career.coaches) team.coachId = career.coaches[team.id];
+    // Roster sans org professionnalisé par l'utilisateur (domain/clubs/userOrg.js) : c'est une org (sauf pause ou retrait ci-dessous).
+    if (career.userOrg?.teamId === team.id) {
+      team.org = true;
+      applyUserOrgLogo(team, career.userOrg);
+    }
     // Org en pause d'un an (événement financier) : l'équipe joue cette saison sans org.
     if (career.clubs?.[team.id]?.pausedSeason === career.season) {
       team.org = false;

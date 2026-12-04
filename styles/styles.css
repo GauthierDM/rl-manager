@@ -736,3 +736,13 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 .all-academies-dialog { width: min(860px, calc(100vw - 32px)); }
 .all-academies-dialog > .actions, .all-academies-dialog > p { margin: var(--space-sm) var(--space-lg); }
 .all-academies-dialog > .scroll { flex: 1; min-height: 0; overflow: auto; margin: 0 var(--space-lg) var(--space-lg); }
+
+/* Nouvelle carrière : pseudo de l'utilisateur et, pour un roster sans org, nom de l'org fondée (Gauthier 04/12/2026). */
+.manager-setup { display: grid; gap: var(--space-sm); max-width: 34rem; margin: var(--space-lg) auto 0; padding: var(--space-md); border: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper-2); }
+.manager-setup label { display: grid; gap: var(--space-2xs); font-size: var(--text-sm); }
+.manager-setup .ms-choice { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); }
+.manager-setup .ms-choice label { display: inline-flex; align-items: center; gap: var(--space-2xs); }
+.manager-setup .ms-choice input { width: auto; margin: 0; }
+.manager-setup .ms-error { margin: 0; color: var(--color-error); font-size: var(--text-sm); }
+.club-manager { margin: var(--space-2xs) 0 0; color: var(--color-muted); font-size: var(--text-sm); }
+.club-manager b { color: var(--color-ink-2); }

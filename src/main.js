@@ -42,6 +42,10 @@ import { showOutbids, initOutbidCounter } from "./ui/market/outbidModal.js";
 import { showDeals } from "./ui/market/dealModal.js";
 import { showTalksFailures } from "./ui/market/talksFailedModal.js";
 import { showAcademyDemands } from "./ui/academy/academyDemandsModal.js";
+import { renderManagerSetup, readManagerSetup } from "./ui/club/managerSetup.js";
+import { foundUserOrg } from "./domain/clubs/userOrg.js";
+import { isOrg } from "./domain/players/players.js";
+import { esc } from "./shared/format.js";
 
 // Sélecteur d'équipe de l'écran "New career", remonté à chaque affichage (les équipes changent après un reset).
 let teamPicker = null;
@@ -57,7 +61,10 @@ function render() {
     show("setup");
     teamPicker?.destroy();
     teamPicker = mountTeamPicker($("team-picker"), {
-      onChange: (team) => ($("new-career").textContent = t("Start with {team}", { team: team.name })),
+      onChange: (team) => {
+        $("new-career").textContent = t("Start with {team}", { team: team.name });
+        renderManagerSetup($("manager-setup"), team); // pseudo, et nom de l'org pour un roster sans org
+      },
     });
     return;
   }
@@ -67,6 +74,11 @@ function render() {
   $("team-crest").innerHTML = logoHTML(team);
   $("team-title").textContent = team.name;
   $("team-season").textContent = String(seasonYear(state.career.season));
+  // Pseudo de l'utilisateur : CEO et GM s'il a professionnalisé un roster sans org, sinon GM.
+  const manager = state.career.manager;
+  $("team-manager").innerHTML = manager
+    ? `${t(state.career.userOrg?.teamId === team.id ? "CEO and GM" : "GM")} : <b>${esc(manager)}</b>`
+    : "";
   const style = styleOf(team);
   // Objectif de saison pour toutes les équipes (sim/objectives.js), mentalité pour les orgs seulement.
   const ambition = { label: style ? tr(style.label) : t("No org"), goal: tr(teamGoal(team, state.teams, state.players)) };
@@ -162,16 +174,28 @@ $("logout").onclick = async () => {
 };
 
 $("new-career").onclick = async () => {
+  const team = teamById(teamPicker.getSelectedId());
+  // Pseudo de l'utilisateur ; roster sans org : il le professionnalise sous son nom ou un nouveau (domain/clubs/userOrg.js).
+  const setup = readManagerSetup(team);
+  if (setup.error) return renderManagerSetup($("manager-setup"), team, setup.error);
   state.career = {
     season: 1,
-    userTeamId: teamPicker.getSelectedId(),
+    userTeamId: team.id,
     budgets: Object.fromEntries(state.teams.map((t) => [t.id, t.budget])),
     worlds: {},
     history: [],
     seenSeason: true,
     prospects: startingProspects(Math.random, state.teams), // régens de 11-12 ans déjà en ranked
     retired: {},
+    ...(setup.manager ? { manager: setup.manager } : {}),
   };
+  if (!isOrg(team)) {
+    const res = foundUserOrg(team, { orgName: setup.orgName });
+    if (res.error) {
+      state.career = null;
+      return renderManagerSetup($("manager-setup"), team, res.error);
+    }
+  }
   snapshotWorld(state.career);
   startCareer(); // coachs des équipes IA + fenêtre de pré-saison
   saveCareer();
