@@ -15,7 +15,7 @@ import { salaryFor, isOrg } from "../../domain/players/players.js";
 import { coachingOf } from "../../domain/clubs/coachInfluence.js";
 import { positionOf, assignedPosition, positionMalus } from "../../domain/players/positions.js";
 import { lineupIds, squadOf } from "../../domain/clubs/lineup.js";
-import { windowIsOpen } from "../../app/career.js";
+import { windowIsOpen, takeLastTalks } from "../../app/career.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
 import { traitOf, isHomeClub } from "../../domain/players/personality.js";
@@ -400,8 +400,18 @@ const contractAction = (id) => async (kind, value) => {
   if (!marketAction) return;
   const short = moneyShortfall(kind, id, value);
   if (short) return showMoneyAlert(short);
+  takeLastTalks();
   notice = (await marketAction(kind, id, value)) ?? "";
   renderMarket();
+  // Contre-offre : la pop-up se rouvre avec son prix et les mêmes conditions, à accepter ou à négocier encore.
+  const talks = takeLastTalks();
+  if (talks?.status !== "countered") return;
+  const extra = { startSalary: talks.demand, counter: talks.demand, terms: value };
+  if (kind === "renew") openContract(state.players[id], "renew", contractAction(id), extra);
+  else if (kind === "contract") {
+    const bid = state.career.market?.bids?.find((b) => b.id === id);
+    if (bid) openContract(findPerson(bid.playerId), "recruit", contractAction(id), { ...extra, fee: bid.fee });
+  }
 };
 
 export function renderMarket() {

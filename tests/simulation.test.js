@@ -609,6 +609,11 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
     assert.ok(marketIsBlocking({ market: m }), "fins de contrat à régler avant de jouer");
     const [zenId, atowId] = ["eu-zen", "eu-atow"];
     const ask = renewalDemand(w, state.players[zenId], team, { seasons: 2, salary: 0, position: "first" });
+    // Zone orange de la jauge (70 à 100 % de sa demande) : contre-offre à son prix, jamais un refus (Gauthier 04/12/2026).
+    for (const share of [0.72, 0.8, 0.95]) {
+      const res = offerRenewal(w, m, zenId, { seasons: 2, salary: Math.floor(ask * share), position: "first" });
+      assert.deepEqual(res, { status: "countered", demand: ask }, `contre-offre à ${share * 100} % de sa demande`);
+    }
     assert.equal("status" in offerRenewal(w, m, zenId, { seasons: 2, salary: ask, position: "first" }) && state.players[zenId].contract.seasonsLeft, 2, "zen prolonge 2 saisons");
     offerRenewal(w, m, atowId, { seasons: 2, salary: 1 });
     assert.ok(!team.playerIds.includes(atowId) && w.prospects.some((p) => p.id === atowId), "Atow sous-estimé part en agent libre");

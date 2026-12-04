@@ -307,7 +307,9 @@ export const acceptCounterOffer = (bidId) => guarded((w, m) => {
 });
 // Négociation ratée : pop-up avec la raison (ui/market/talksFailedModal.js, Gauthier 03/12/2026).
 function noteTalksFailure(p, kind, res, terms) {
-  if (!p) return;
+  lastTalks = { playerId: p?.id ?? null, status: "error" in res ? "error" : res.status, demand: "error" in res ? 0 : res.demand, terms };
+  // Contre-offre : pas un échec, la pop-up de contrat se rouvre avec son prix (ui/market/marketView.js).
+  if (!p || lastTalks.status === "countered") return;
   recordTalksFailure(state.career, {
     kind, playerId: p.id, name: p.name, nationality: p.nationality, region: p.region, isCoach: p.role === "coach",
     status: "error" in res ? "error" : res.status, offer: Math.max(0, Math.round(Number(terms?.salary) || 0)),
@@ -315,6 +317,14 @@ function noteTalksFailure(p, kind, res, terms) {
   });
 }
 const personIn = (w, id) => w.players[id] ?? w.prospects.find((p) => p.id === id) ?? w.coachPool.find((c) => c.id === id) ?? null;
+
+/** Réponse à la dernière offre de contrat (lue par la pop-up : contre-offre), remise à zéro par takeLastTalks. */
+let lastTalks = null;
+export const takeLastTalks = () => {
+  const res = lastTalks;
+  lastTalks = null;
+  return res;
+};
 
 // Contrat proposé au joueur ou au coach (durée, salaire, poste) après l'accord avec le club.
 export const proposeContract = (bidId, terms) =>

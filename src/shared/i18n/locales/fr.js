@@ -1118,4 +1118,6 @@ export const FR = {
   "GM": "GM",
   "No career.": "Pas de carrière.",
   "This team already has an org.": "Cette équipe a déjà une org.",
+  "Counter-offer: he asks for {amount} per season with these terms.": "Contre-offre : il demande {amount} par saison avec ces conditions.",
+  "Accept his counter-offer": "Accepter sa contre-offre",
 };

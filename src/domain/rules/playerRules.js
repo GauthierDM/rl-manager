@@ -268,8 +268,9 @@ export const CONTRACT_TALKS = {
   prospectAge: 20, // un jeune à fort potentiel ne veut pas s'engager trop longtemps : + 15 % pour 3 saisons
   prospectGap: 5,
   longDealFactor: 1.15,
-  counterFrom: 0.85, // offre entre 85 % et 100 % du salaire demandé : il fait une contre-proposition
-  walkAwayBelow: 0.7, // sous 70 % : il met fin aux discussions ; entre 70 et 85 % : « trop bas », on peut retenter
+  // Gauthier 04/12/2026 : dans la zone orange de la jauge (70 à 100 % de sa demande), il fait toujours une contre-offre.
+  counterFrom: 0.7, // offre entre 70 % et 100 % du salaire demandé : il fait une contre-proposition (son prix)
+  walkAwayBelow: 0.7, // sous 70 % : il met fin aux discussions (zone rouge)
   leaveTrioFactor: 1.3, // joueur d'un trio sans org : il abandonne son projet et ses coéquipiers, + 30 %
   trioLeaderFactor: 1.2, // en plus pour le meilleur joueur du trio, souvent celui qui a monté le projet
   // Clause Remplaçant : il ne joue que si un titulaire est blessé, et demande 25 % de moins.

@@ -1,5 +1,10 @@
 # Journal
 
+## 04/12/2026 13:00 — Pop-up de contrat : n'importe quel salaire, et contre-offre dans la zone orange
+- Fichiers créés / modifiés : src/ui/market/contractModal.js, src/ui/market/marketView.js, src/app/career.js, src/domain/rules/playerRules.js, styles/renewal.css, src/shared/i18n/locales/fr.js, tests/simulation.test.js, backup/2026-12-04-contre-offre/ (sauvegarde avant modif)
+- Décisions prises : bug signalé par Gauthier. Le champ salaire avait un pas de 5 dans un formulaire validé : un montant qui n'était pas un multiple de 5 bloquait l'envoi (pas de 1 et formulaire sans validation du navigateur). Dans la zone orange de la jauge, une offre entre 70 et 85 % était « trop basse » et une contre-offre s'affichait dans la pop-up rouge « Pas d'accord » : les deux ressemblaient à un refus. Désormais, de 70 à 100 % de sa demande, il fait toujours une contre-offre (CONTRACT_TALKS.counterFrom 0.85 → 0.7) : la pop-up de contrat se rouvre avec son prix, les mêmes conditions et un bouton « Accepter sa contre-offre ». Sous 70 % (zone rouge), il part comme avant.
+- Reste à faire : rien.
+
 ## 04/12/2026 12:30 — Roster sans org : l'utilisateur en devient CEO et GM et professionnalise le club
 - Fichiers créés / modifiés : src/domain/clubs/userOrg.js (nouveau), src/ui/club/managerSetup.js (nouveau), src/main.js, src/infra/persistence/careerStore.js, index.html, styles/styles.css, src/shared/i18n/locales/fr.js, tests/clubs/userOrg.test.js (nouveau), backup/2026-12-04-roster-sans-org/ (sauvegarde avant modif)
 - Décisions prises : à la création de carrière, un pseudo est demandé (obligatoire pour un roster sans org, facultatif sinon). Pour un roster sans org, choix « Garder le nom » ou « Nouveau nom » (unique, 24 caractères max). Le club devient une org : salaires des joueurs et du coach au barème (au moins une saison de contrat), budget de départ égal à une saison de revenus de structure, logo à initiales si renommé. Enregistré dans career.userOrg et réappliqué au chargement. Le bandeau du club affiche « CEO et GM : pseudo » (ou « GM : pseudo »).

@@ -96,9 +96,17 @@ function contextLine(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {
   return t("Waiting contract {amount}", { amount: formatMoney(p.contract?.salary ?? 0) });
 }
 
+/** Contre-offre du joueur après une offre entre 85 et 100 % de sa demande : son prix, et un bouton pour l'accepter. */
+function counterHTML(/** @type {number | null | undefined} */ counter) {
+  if (!counter) return "";
+  return `<div class="rn-counter" role="status">
+      <p>${t("Counter-offer: he asks for {amount} per season with these terms.", { amount: `<b>${esc(formatMoney(counter))}</b>` })}</p>
+    </div>`;
+}
+
 /** Partie négociation (renouvellement, recrue) : duel, jauge, verdict, offre et conditions. */
-function talksHTML(/** @type {any} */ p, /** @type {Mode} */ mode) {
-  return `<div class="rn-duel">
+function talksHTML(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {number | null | undefined} */ counter) {
+  return `${counterHTML(counter)}<div class="rn-duel">
       <div><span class="rn-label">${t("Your offer")}</span><b class="rn-big" data-rn-out="offer"></b></div>
       <span class="rn-vs">vs</span>
       <div class="rn-right"><span class="rn-label">${t("Salary demand")}</span><b class="rn-big rn-demand" data-rn-out="demand"></b></div>
@@ -107,7 +115,7 @@ function talksHTML(/** @type {any} */ p, /** @type {Mode} */ mode) {
     <p class="rn-verdict" data-rn-out="verdict" role="status"></p>
     <div class="rn-offer">
       <button type="button" class="btn btn--secondary" data-rn-step="-5">− 5K</button>
-      <label>${t("Salary per season ($K)")} <input type="number" min="0" step="5" data-rn="salary"></label>
+      <label>${t("Salary per season ($K)")} <input type="number" min="0" step="1" inputmode="numeric" data-rn="salary"></label>
       <button type="button" class="btn btn--secondary" data-rn-step="5">+ 5K</button>
       <button type="button" class="btn btn--quiet" data-rn-match>${t("Match his demand")}</button>
     </div>
@@ -137,7 +145,7 @@ function promoteHTML(/** @type {any} */ p) {
  * Contenu de la pop-up (exporté pour les tests).
  * @param {any} p
  * @param {Mode} mode
- * @param {{ fee?: number }} [extra]
+ * @param {{ fee?: number, counter?: number | null }} [extra]
  */
 export function contractHTML(p, mode, extra = {}) {
   const team = userTeam();
@@ -147,16 +155,17 @@ export function contractHTML(p, mode, extra = {}) {
     ? `<p class="rn-warning">${t("Your club is in debt: the board only extends players aged {age} or under, and never the coach.", { age: DEBT.youthAge })}</p>`
     : "";
   const second = M.second ? `<button value="${M.second[0]}" class="btn btn--secondary">${t(M.second[1])}</button>` : `<button type="button" class="btn btn--secondary" data-rn-close>${t("Cancel")}</button>`;
-  return `<form method="dialog" class="rn-card"${mode === "promote" ? ' data-verdict="promote"' : ""}>
+  return `<form method="dialog" novalidate class="rn-card"${mode === "promote" ? ' data-verdict="promote"' : ""}>
     <div class="rn-head"><span class="rn-tag${mode === "renew" ? "" : " rn-tag--neutral"}">${t(M.tag)}</span><button type="button" class="btn btn--quiet" data-rn-close aria-label="${esc(t("Close"))}">✕</button></div>
     <div class="rn-body">
       ${cardHTML(p, mode, promoTrait)}
       <div class="rn-talks">
         <p class="rn-now">${contextLine(p, mode, extra)}</p>
-        ${mode === "promote" ? promoteHTML(p) : talksHTML(p, mode)}
+        ${mode === "promote" ? promoteHTML(p) : talksHTML(p, mode, extra.counter)}
         ${debt}
         <div class="rn-actions">
-          <button value="${M.main[0]}" class="btn btn--primary">${t(M.main[1])}</button>
+          ${extra.counter ? `<button value="${M.main[0]}" class="btn btn--primary" data-rn-accept>${t("Accept his counter-offer")}</button>` : ""}
+          <button value="${M.main[0]}" class="btn ${extra.counter ? "btn--secondary" : "btn--primary"}">${t(M.main[1])}</button>
           ${second}
         </div>
       </div>
@@ -198,7 +207,8 @@ function refresh(/** @type {HTMLElement} */ d, /** @type {any} */ p, /** @type {
  * @param {any} p joueur, coach ou jeune de l'académie
  * @param {Mode} mode
  * @param {ContractAction} onAction action choisie (renew, letGo, contract, promote) avec les conditions lues
- * @param {{ fee?: number, startSalary?: number | null }} [extra] indemnité convenue (recrue), offre de départ (sa dernière demande)
+ * @param {{ fee?: number, startSalary?: number | null, counter?: number | null, terms?: Terms | null }} [extra]
+ *   indemnité convenue (recrue), offre de départ (sa dernière demande), contre-offre qu'il vient de faire et conditions de l'offre d'avant
  */
 export function openContract(p, mode, onAction, extra = {}) {
   if (!p || !state.career) return;
@@ -209,6 +219,7 @@ export function openContract(p, mode, onAction, extra = {}) {
   }
   const d = dialog;
   d.innerHTML = contractHTML(p, mode, extra);
+  if (extra.terms) keepTerms(d, extra.terms);
   const salary = /** @type {HTMLInputElement | null} */ (d.querySelector('[data-rn="salary"]'));
   let demand = 0;
   if (salary) {
@@ -224,6 +235,7 @@ export function openContract(p, mode, onAction, extra = {}) {
     if (el.closest("[data-rn-close]")) return d.close();
     if (!salary) return;
     const step = /** @type {HTMLElement | null} */ (el.closest("[data-rn-step]"));
+    if (el.closest("[data-rn-accept]") && extra.counter) return void (salary.value = String(extra.counter)); // puis envoi du formulaire
     if (step) salary.value = String(Math.max(0, Number(salary.value || 0) + Number(step.dataset.rnStep)));
     else if (el.closest("[data-rn-match]")) salary.value = String(demand);
     else return;
@@ -239,4 +251,15 @@ export function openContract(p, mode, onAction, extra = {}) {
     salary.focus();
     salary.select();
   }
+}
+
+/** Remet les conditions de l'offre précédente (contre-offre : son prix vaut pour ces conditions-là). */
+function keepTerms(/** @type {HTMLElement} */ d, /** @type {Terms} */ terms) {
+  const field = (/** @type {string} */ name) => /** @type {HTMLInputElement | HTMLSelectElement | null} */ (d.querySelector(`[data-rn="${name}"]`));
+  const seasons = field("seasons");
+  if (seasons) seasons.value = String(terms.seasons);
+  const position = field("position");
+  if (position && terms.position) position.value = terms.position;
+  const bench = /** @type {HTMLInputElement | null} */ (field("bench"));
+  if (bench) bench.checked = Boolean(terms.bench);
 }
