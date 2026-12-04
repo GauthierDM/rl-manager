@@ -9,6 +9,9 @@ import { teamGoal } from "../../domain/clubs/objectives.js";
 
 // Distance horizontale minimale (px) pour qu'un glissé compte comme un swipe.
 const SWIPE_THRESHOLD = 48;
+// Choix d'équipe (Gauthier 04/12/2026) : les flèches ne font défiler que les meilleures équipes de chaque région ;
+// les autres sont dans un menu déroulant de la région affichée.
+export const TOP_PER_REGION = 4;
 
 const chevron = (points) =>
   `<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><polyline points="${points}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -27,6 +30,21 @@ export function orderedTeams() {
 
 /** Index de la première équipe d'une région dans la liste, -1 si absente. */
 const firstIndexOf = (teams, region) => teams.findIndex((t) => t.region === region);
+
+/** Vrai si l'équipe d'index i fait partie des TOP_PER_REGION meilleures de sa région. */
+const isTop = (teams, i) => i - firstIndexOf(teams, teams[i].region) < TOP_PER_REGION;
+
+/** Menu déroulant des autres équipes de la région (hors top), l'équipe affichée sélectionnée si elle en fait partie. */
+function othersSelectHTML(teams, region, current) {
+  const start = firstIndexOf(teams, region);
+  const others = teams.map((team, i) => ({ team, i })).filter(({ team, i }) => team.region === region && !isTop(teams, i));
+  if (!others.length) return "";
+  const options = others
+    .map(({ team, i }) => `<option value="${i}"${i === current ? " selected" : ""}>${i - start + 1}. ${esc(team.name)} (${Math.round(team.rating)})</option>`)
+    .join("");
+  const placeholder = `<option value=""${isTop(teams, current) ? " selected" : ""}>${t("Other {region} teams ({n})", { region, n: others.length })}</option>`;
+  return `<select class="picker-others" aria-label="${t("Other {region} teams ({n})", { region, n: others.length })}">${placeholder}${options}</select>`;
+}
 
 /** Drapeau et pseudo d'un joueur ou coach (HTML échappé), ou chaîne vide s'il n'existe plus. */
 const nameOf = (id) => playerNameHTML(state.players[id]);
@@ -82,15 +100,18 @@ export function mountTeamPicker(root, { onChange } = {}) {
       <article class="picker-card" aria-live="polite" tabindex="0"></article>
       <button type="button" class="picker-arrow picker-arrow--next" aria-label="${t("Next team")}">${CHEVRON_RIGHT}</button>
     </div>
-    <p class="picker-hint">${t("Use the arrows, the &larr; &rarr; keys or swipe to browse teams.")}</p>`;
+    <div class="picker-more"></div>
+    <p class="picker-hint">${t("Use the arrows, the &larr; &rarr; keys or swipe to browse the top teams of each region. The other teams are in the list of their region.")}</p>`;
 
   const regionsEl = root.querySelector(".picker-regions");
   const cardEl = root.querySelector(".picker-card");
+  const moreEl = root.querySelector(".picker-more");
 
   // direction : -1 (précédente), 1 (suivante) ou 0 (saut direct) ; pilote l'animation d'entrée.
   function render(direction = 0) {
     const team = teams[index];
     regionsEl.innerHTML = regionTabsHTML(teams, team.region);
+    moreEl.innerHTML = othersSelectHTML(teams, team.region, index);
     const start = firstIndexOf(teams, team.region);
     const regionSize = teams.filter((t) => t.region === team.region).length;
     cardEl.innerHTML = teamCardHTML(team, index - start + 1, regionSize);
@@ -102,10 +123,17 @@ export function mountTeamPicker(root, { onChange } = {}) {
     onChange?.(team);
   }
 
-  // Boucle : après la dernière équipe on revient à la première.
+  // Boucle sur les meilleures équipes de chaque région : après la dernière on revient à la première.
   const step = (delta) => {
-    index = (index + delta + teams.length) % teams.length;
+    do index = (index + delta + teams.length) % teams.length;
+    while (!isTop(teams, index));
     render(delta);
+  };
+  moreEl.onchange = (e) => {
+    const value = e.target.closest("select")?.value;
+    if (value === "" || value == null) return;
+    index = Number(value);
+    render(0);
   };
 
   root.querySelector(".picker-arrow--prev").onclick = () => step(-1);

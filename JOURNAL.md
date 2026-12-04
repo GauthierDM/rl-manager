@@ -1,5 +1,10 @@
 # Journal
 
+## 04/12/2026 16:45 — Choix d'équipe : top 4 de chaque région, les autres dans un menu déroulant
+- Fichiers créés / modifiés : src/ui/club/teamPicker.js, styles/styles.css, src/shared/i18n/locales/fr.js, backup/2026-12-04-choix-equipe/ (sauvegarde avant modif)
+- Décisions prises : demande de Gauthier. Les flèches (et le clavier, le swipe) ne font défiler que les 4 meilleures équipes de chaque région (TOP_PER_REGION). Sous la carte, un menu déroulant « Autres équipes {région} » liste les autres équipes de la région affichée, avec leur rang et leur note. Les onglets de région restent.
+- Reste à faire : rien.
+
 ## 04/12/2026 16:30 — Opens au format réel RLCS 2026 : 2 groupes suisses de 16, 2 groupes GSL de 8
 - Fichiers créés / modifiés : src/domain/competition/tournament/groups.js (GslGroup avec préfixe d'ids, ordre des places ; Gsl4Group retiré), src/domain/competition/tournament/formats/{open.js,qualifier.js}, src/domain/competition/season/tournaments.js, src/ui/season/{tournamentView.js,bracketModal.js}, src/shared/i18n/locales/fr.js, tests/competition/{tournament.test.js,qualifier.test.js}, backup/2026-12-04-open-format-reel/ (sauvegarde avant modif)
 - Décisions prises : Gauthier a demandé de regarder les groupes d'Open. D'après le règlement RLCS 2026 (BLAST, Dignitas) : double élimination jusqu'au top 32, phase suisse en 2 groupes de 16, puis 2 groupes GSL de 8 pour le top 16, puis le top 8. Les qualifs gardent la double élimination à 64 puis passent à 2 groupes suisses de 16 (8 qualifiés chacun). L'Open se joue en 2 groupes GSL de 8 (BO3, finale upper en BO5), les 4 premiers de chaque groupe en Top 8 : un des 2 premiers d'un groupe contre un 3e ou 4e de l'autre. Sortis au Lower tour 2 : 9e-12e ; au Lower tour 1 : 13e-16e. Les 4 groupes de 4 du commit d'avant restent lisibles dans les anciennes saisons.

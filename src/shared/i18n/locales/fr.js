@@ -454,7 +454,6 @@ export const FR = {
   "Roster": "Effectif",
   "Previous team": "Équipe précédente",
   "Next team": "Équipe suivante",
-  "Use the arrows, the &larr; &rarr; keys or swipe to browse teams.": "Utilisez les flèches, les touches &larr; &rarr; ou glissez pour parcourir les équipes.",
 
   // Onglets de l'écran du club, accueil et palmarès (ui/tabs.js, ui/overviewView.js, ui/qualificationView.js)
   "Overview": "Accueil",
@@ -1161,4 +1160,6 @@ export const FR = {
   "Qualifier · Swiss {id}, round {n}": "Qualifs · Suisse {id}, tour {n}",
   "Swiss stage, group {id} (BO3)": "Phase suisse, groupe {id} (BO3)",
   "Swiss group {id}": "Groupe suisse {id}",
+  "Other {region} teams ({n})": "Autres équipes {region} ({n})",
+  "Use the arrows, the &larr; &rarr; keys or swipe to browse the top teams of each region. The other teams are in the list of their region.": "Flèches, touches &larr; &rarr; ou swipe : les meilleures équipes de chaque région. Les autres sont dans la liste de leur région.",
 };

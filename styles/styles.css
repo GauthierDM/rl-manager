@@ -532,6 +532,9 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 .picker-roster li { font-weight: 600; }
 .picker-coach { font-size: var(--text-sm); color: var(--color-muted); }
 .picker-coach b { color: var(--color-ink-2); font-weight: 600; }
+/* Autres équipes de la région (hors top) : menu déroulant sous la carte. */
+.picker-more { display: flex; justify-content: center; margin-top: var(--space-md); }
+.picker-others { width: auto; max-width: 100%; }
 .picker-hint { text-align: center; margin-top: var(--space-md); font-size: var(--text-sm); color: var(--color-muted); }
 .setup-actions { display: flex; justify-content: center; margin-top: var(--space-lg); }
 .setup-actions .btn { min-width: 14rem; }
