@@ -17,6 +17,7 @@ import { ovrOf, salaryFor, isOrg, regionLevel } from "../players/players.js";
 import { MY_TEAM_PRO, AMATEUR_TEAM, SALARY_TIERS } from "../rules/economy.js";
 import { managerReputation, playedRuns } from "./reputation.js";
 import { releaseSurplus } from "../market/transferWindow.js";
+import { rollDonation } from "../economy/donation.js";
 
 /** @typedef {import("../market/offseason.js").Team} Team */
 /** @typedef {import("../players/players.js").Player} Player */
@@ -255,6 +256,10 @@ export function amateurDepartures(world, budgets, rng = Math.random) {
     const buyer = buyerFor(world, budgets, team, p);
     if (!buyer || rng() < stayChance(p, reputation)) continue;
     const salary = salaryFor(ovrOf(p), buyer.region);
+    // Don éventuel à l'équipe amateur (roulette, economy/donation.js) : il va dans la caisse de l'utilisateur.
+    const gift = rollDonation(p, (budgets[buyer.id] ?? 0) - salary, rng);
+    budgets[buyer.id] = (budgets[buyer.id] ?? 0) - gift;
+    budgets[team.id] = (budgets[team.id] ?? 0) + gift;
     team.playerIds = team.playerIds.filter((x) => x !== id);
     p.teamId = buyer.id;
     p.teamName = buyer.name;
@@ -262,7 +267,7 @@ export function amateurDepartures(world, budgets, rng = Math.random) {
     buyer.playerIds.push(id);
     releaseSurplus(/** @type {any} */ (world), buyer);
     buyer.rating = teamRating(buyer, world.players);
-    moves.push({ kind: /** @type {const} */ ("player"), playerId: id, fromTeamId: team.id, toTeamId: buyer.id, fee: 0, total: 0, reason: "amateurLeave" });
+    moves.push({ kind: /** @type {const} */ ("player"), playerId: id, fromTeamId: team.id, toTeamId: buyer.id, fee: gift, total: gift, reason: "amateurLeave" });
   }
   team.rating = teamRating(team, world.players);
   return moves;

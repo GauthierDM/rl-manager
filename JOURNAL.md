@@ -1,5 +1,12 @@
 # Journal
 
+## 04/12/2026 21:30 — Don à un roster sans org
+
+- Quand une org IA recrute un joueur d'un roster sans org (non pro), elle peut verser un don au roster : roulette, souvent 0. Chance selon l'OVR du joueur (5 % à 50 %, AMATEUR_DONATION dans rules/economy.js), montant tiré sans plafond fixe (loi exponentielle, moyenne = moitié du salaire), seulement limité par la trésorerie de l'acheteur (src/domain/economy/donation.js).
+- S'applique aussi aux départs de l'équipe amateur de l'utilisateur (amateurDepartures) : le don arrive dans son budget.
+- Côté utilisateur, il peut déjà offrir l'indemnité de son choix pour un joueur d'un roster sans org : elle va au roster.
+- Test : tests/economy/donation.test.js.
+
 ## 04/12/2026 20:50 — Coach facultatif, pas de contrat avant le passage pro
 - Fichiers créés / modifiés : src/domain/market/{marketShared.js,renewals.js,userBids.js}, src/domain/clubs/myTeam.js (amateurContract), src/app/career.js, src/shared/i18n/locales/fr.js, tests/clubs/myTeam.test.js, tests/simulation.test.js, backup/2026-12-04-amateur-contrats/ (sauvegarde avant modif)
 - Décisions prises : demande de Gauthier (« pas obligatoire d'avoir un coach pour continuer la saison et impossible de faire signer des contrats à des joueurs tant que l'équipe est pas pro, pareil pour les coachs »). L'équipe de l'utilisateur continue la saison avec 3 joueurs : plus de recrue imposée quand il n'a ni coach ni remplaçant. Équipe pas encore pro (My Team en ranked, org retirée) : aucun contrat. Un joueur de ranked ou un coach libre la rejoint tout de suite, sans salaire ni durée (contrat « amateur »), sans négociation ; un coach sous contrat ailleurs ne peut pas venir ; rien à renouveler à l'intersaison. Les 3 joueurs de départ de My Team et les titulaires d'une équipe redevenue amateur n'ont plus de contrat non plus. Au passage pro, chacun signe un vrai contrat (au moins une saison, salaire au barème).

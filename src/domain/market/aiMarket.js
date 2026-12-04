@@ -11,6 +11,7 @@
 // sim/transfers.js (generateOffers).
 import { ovrOf, newContract, isOrg, salaryFor, regionLevel } from "../players/players.js";
 import { isContestedPepite } from "../players/regens.js";
+import { rollDonation } from "../economy/donation.js";
 import { AI_MARKET, RECRUIT_TRIGGERS, MERCATO_PHASES, ROSTER_ROTATION, NEW_ORG_TARGET, DEBT } from "../rules/economy.js";
 import { PRO_MIN_AGE, PERSONALITY } from "../rules/playerRules.js";
 import { lineupIds, teamRating, recordSigningFee } from "../clubs/lineup.js";
@@ -216,9 +217,15 @@ function playersWhoStay(world, goalMet, rng) {
  * @returns {AiTransfer}
  */
 function makeMove(world, budgets, buyer, pick, { closed, sales, index, nextId, reason }, rng) {
-  const { p, seller, price } = pick;
+  const { p, seller } = pick;
+  let { price } = pick;
+  // Roster sans org : rien à racheter, mais une org peut lui faire un don (roulette, economy/donation.js).
+  if (seller && !isOrg(seller) && isOrg(buyer)) {
+    const gift = rollDonation(p, (budgets[buyer.id] ?? 0) - price.total, rng);
+    price = { ...price, fee: price.fee + gift, total: price.total + gift };
+  }
   if (price.total) budgets[buyer.id] -= price.total;
-  if (seller && isOrg(seller)) budgets[seller.id] = (budgets[seller.id] ?? 0) + price.total;
+  if (seller) budgets[seller.id] = (budgets[seller.id] ?? 0) + (isOrg(seller) ? price.total : price.fee);
   if (seller) seller.playerIds = seller.playerIds.filter((id) => id !== p.id);
   else world.prospects = world.prospects.filter((x) => x.id !== p.id);
   world.players[p.id] = p;

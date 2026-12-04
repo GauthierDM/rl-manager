@@ -144,6 +144,13 @@ export const MY_TEAM_PRO = { openPlayoffs: 3, salarySeasons: 3, prizeShare: 1 };
 export const AMATEUR_TEAM = { stayBase: 0.35, stayFromReputation: 0.6, starPenalty: 40, minStay: 0.1, maxStay: 0.95, attractiveGap: 3, upgradeGap: 2, contractSeasons: 2 };
 
 /**
+ * Don à un roster sans org (Gauthier 04/12/2026, economy/donation.js) : une org IA qui recrute un joueur d'un roster non pro
+ * lui verse un don avec la chance minChance + (OVR − fromOvr) × chancePerOvr (bornée [minChance, maxChance]) ; montant tiré
+ * sans plafond (loi exponentielle) autour de meanSalaryShare × son salaire au barème, au plus la caisse de l'acheteur.
+ */
+export const AMATEUR_DONATION = { minChance: 0.05, maxChance: 0.5, fromOvr: 60, chancePerOvr: 0.012, meanSalaryShare: 0.5 };
+
+/**
  * Réputation du manager (0 à 100, Gauthier 04/12/2026) : son palmarès avec son équipe et les joueurs passés sous ses ordres.
  * - titres : points par titre (Worlds, Major, Open) et par Top 4 de Major ou des Worlds, au plus titlesMax ;
  * - joueurs : pour chaque joueur qui a joué au moins une saison chez lui, points selon son meilleur OVR connu, au plus playersMax.
