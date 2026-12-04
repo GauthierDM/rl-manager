@@ -30,6 +30,7 @@ import { findPerson } from "../players/playerSheet.js";
 import { selectTab } from "../components/tabs.js";
 import { homegrownDemand } from "../../domain/academy/homegrownPay.js";
 import { openAllAcademies } from "./allAcademiesModal.js";
+import { openContract } from "../market/contractModal.js";
 import { TRAIT_LABEL, TRAIT_HELP } from "../market/marketView.js";
 
 /** @typedef {import("../../domain/players/players.js").Player} Player */
@@ -165,7 +166,7 @@ function squadHTML(/** @type {any} */ academy, /** @type {any} */ team, /** @typ
       const tooYoung = p.age < PRO_MIN_AGE;
       const callUp = needs.length ? `${button("callUp", p.id, t("Replace the injured"), "btn--primary")} ` : "";
       const tag = isGraduate(p) ? graduateHTML(p, open) : p.age === ACADEMY.maxAge ? `<br><span class="dim">${t("Last season in the academy")}</span>` : tooYoung ? `<br><span class="dim">${t("Waiting contract until {age}", { age: PRO_MIN_AGE })}</span>` : "";
-      const actions = `${callUp}${button("promote", p.id, t("Promote"), "btn--primary", !open || tooYoung)} ${button("releaseYoung", p.id, t("Release"))}${tag}`;
+      const actions = `${callUp}${button("promoteOpen", p.id, t("Promote"), "btn--primary", !open || tooYoung)} ${button("releaseYoung", p.id, t("Release"))}${tag}`;
       const plays = starters.has(p.id);
       const role = `<span class="role${plays ? " role--starter" : ""}">${t(plays ? "Starter" : "On the bench")}</span><br>${circuitRoleSelect(p, roles, startersFull)}`;
       return `<tr>${baseCells(p)}<td>${role}</td>${journeyCells(p)}${demandCell(p, team)}<td>${actions}</td></tr>
@@ -452,6 +453,14 @@ export function initAcademy(/** @type {(kind: string, id: string) => Promise<str
       if (!btn || btn.disabled) return;
       if (btn.dataset.club === "guide") return openAcademyGuide(); // le tuto gère lui-même la fondation
       if (btn.dataset.club === "allAcademies") return openAllAcademies();
+      // Promouvoir : pop-up de contrat avec sa prétention salariale (contractModal.js), puis la promotion confirmée.
+      if (btn.dataset.club === "promoteOpen") {
+        const kid = academyOf()?.players.find((/** @type {Player} */ x) => x.id === btn.dataset.id);
+        return openContract(kid, "promote", async () => {
+          notice = (await onAction("promote", kid?.id ?? "")) ?? "";
+          renderBoth();
+        });
+      }
       if (btn.dataset.club === "gotoTransfers") return selectTab("academyTransfers");
       if (btn.dataset.club === "showCircuit") {
         const full = /** @type {HTMLDetailsElement | null} */ (document.getElementById("academy-circuit-full"));

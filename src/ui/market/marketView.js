@@ -21,7 +21,7 @@ import { playerNameHTML } from "../components/flag.js";
 import { traitOf, isHomeClub } from "../../domain/players/personality.js";
 import { showMoneyAlert } from "../components/moneyAlert.js";
 import { openTransferBoard, transferBoardCount } from "./transferBoard.js";
-import { openRenewal } from "./renewalModal.js";
+import { openContract } from "./contractModal.js";
 import { openRetirementBoard, lastRetirementRecap, retirementCount, fateText } from "../players/retirementBoard.js";
 import { userRetirements } from "../../domain/players/retirements.js";
 import { isListed, moraleOf, pendingExitRequests, inContractTalks } from "../../domain/players/morale.js";
@@ -229,7 +229,7 @@ function renewalsHTML(market) {
   const rows = pending
     .map((r) => {
       // Gauthier 04/12/2026 : seulement « Fin de contrat » et un bouton ; les conditions et sa prétention salariale
-      // sont dans la pop-up (renewalModal.js).
+      // sont dans la pop-up (contractModal.js).
       const p = state.players[r.playerId];
       return `<tr><td>${playerLine(p)}</td>
         <td><span class="actions"><span class="contract-end-tag">${t("Contract ending")}</span>
@@ -242,27 +242,6 @@ function renewalsHTML(market) {
   return `<h3>${t("Contracts ending: extend or let go")}</h3>
     <p class="hint">${t("These contracts have ended. Open Renew contract to see his salary demand and offer a new one (he answers like a recruit: signs, names his price, or leaves if he feels undervalued), or let him go for free.")}</p>${debtHint}` +
     table(`<th>${t("Player")}</th><th></th>`, rows);
-}
-
-// Contrat à proposer une fois le club d'accord : durée, salaire annuel, poste (joueurs).
-function contractForm(b, p) {
-  const seasons = CONTRACT_TALKS.seasons.map((n) => `<option value="${n}"${n === 2 ? " selected" : ""}>${t(n > 1 ? "{n} seasons" : "{n} season", { n })}</option>`).join("");
-  // Repère : salaire habituel à son niveau (sa demande réelle dépend du poste, de la durée et de ton équipe).
-  const level = p.role === "coach" ? coachSalary(coachingOf(p)) : salaryFor(overall(p), p.region);
-  const asks = `<span class="role">${b.demand ? t("Asks {amount}K/season", { amount: b.demand }) : t("Usual salary at his level: {amount}K", { amount: level })}</span> `;
-  return `${asks}<span class="actions">
-    <select data-terms="seasons" data-for="${esc(b.id)}" aria-label="${t("Contract length")}" style="width:auto">${seasons}</select>
-    <input type="number" min="0" step="5" value="${b.demand ?? level}" data-terms="salary" data-for="${esc(b.id)}" aria-label="${t("Salary per season ($K)")}" style="width:6rem">
-    ${b.kind === "coach" ? "" : positionSelect('data-terms="position" data-for', b.id, positionOf(p))}
-    ${b.kind === "coach" ? "" : benchCheckbox(b.id)}
-    ${button("contract", b.id, t("Offer contract"), "btn--primary")}</span>`;
-}
-
-// Clause Remplaçant : il ne joue que si un titulaire est blessé, pour un salaire réduit.
-function benchCheckbox(id, checked = false) {
-  const pct = Math.round(100 * (1 - CONTRACT_TALKS.benchFactor));
-  return `<label class="bench-clause" title="${t("He only plays when a starter is injured and asks {pct} % less. A player who would start in your team refuses it.", { pct })}">
-    <input type="checkbox" data-terms="bench" data-for="${esc(id)}"${checked ? " checked" : ""}> ${t("Bench clause (−{pct} %)", { pct })}</label>`;
 }
 
 // Joueur d'un trio sans org : bouton pour le convaincre de quitter son projet, avec la chance de réussite.
@@ -281,13 +260,13 @@ function bidsHTML(market) {
       const action =
         b.status === "countered" ? button("counter", b.id, t("Pay {amount}", { amount: formatMoney(b.asking) }), "btn--primary")
         : b.status === "pitch" ? pitchButton(b, p)
-        : b.status === "agreed" ? contractForm(b, p)
+        : b.status === "agreed" ? `<span class="actions"><span class="contract-end-tag contract-end-tag--ok">${t("Club agreed")}</span>${button("contractOpen", b.id, t("Negotiate contract"), "btn--primary")}</span>`
         : `<span class="role">${t(STATUS_LABEL[b.status] ?? b.status)}</span>`;
       return `<tr><td>${b.status === "signed" ? `<b>${playerNameHTML(p)}</b>` : playerLine(p)}</td><td>${b.fromTeamId ? teamLinkHTML(b.fromTeamId, { fallback: t("Free") }) : esc(t("Free"))}</td><td class="num">${b.fee}</td><td class="num">${b.asking}</td><td>${action}</td></tr>`;
     })
     .join("");
   return `<h3>${t("Your offers")}</h3>
-    <p class="hint">${t("Once the club agrees, offer a contract: length, salary per season and position. Close to what he wants, he names his price; far below, he ends the talks. He asks more to play out of his position or to join a clearly weaker team; a veteran wants a long deal, a young talent a short one.")}</p>` +
+    <p class="hint">${t("Once the club agrees, open Negotiate contract to see his salary demand and offer a contract: length, salary per season and position. Close to what he wants, he names his price; far below, he ends the talks. He asks more to play out of his position or to join a clearly weaker team; a veteran wants a long deal, a young talent a short one.")}</p>` +
     table(`<th>${t("Target")}</th><th>${t("Club")}</th><th class="num">${t("Your fee ($K)")}</th><th class="num">${t("Asking ($K)")}</th><th></th>`, rows);
 }
 
@@ -398,7 +377,7 @@ export function focusMarketOn(person) {
 }
 
 /** Met en vue la prolongation de contrat d'un joueur de l'utilisateur. */
-/** Fiche joueur → « Prolonger » : ouvre la pop-up de renouvellement (renewalModal.js). */
+/** Fiche joueur → « Prolonger » : ouvre la pop-up de renouvellement (contractModal.js). */
 export const focusRenewal = (id) => {
   focusRow(`[data-market="renewOpen"][data-id="${CSS.escape(id)}"]`);
   openRenewalOf(id);
@@ -408,14 +387,22 @@ export const focusRenewal = (id) => {
 let marketAction = null;
 /** Ouvre la pop-up de renouvellement ; Prolonger / Le laisser partir passent par l'action du panneau puis le réaffichent. */
 function openRenewalOf(id) {
-  if (!marketAction) return;
-  openRenewal(id, async (kind, value) => {
-    const short = moneyShortfall(kind, id, value);
-    if (short) return showMoneyAlert(short);
-    notice = (await marketAction(kind, id, value)) ?? "";
-    renderMarket();
-  });
+  const pending = state.career.market?.renewals?.find((r) => r.playerId === id && r.status === "pending");
+  openContract(state.players[id], "renew", contractAction(id), { startSalary: pending?.demand ?? null });
 }
+/** Recrue dont le club est d'accord : même pop-up, contrat proposé au joueur (offerContract). */
+function openRecruitOf(bidId) {
+  const bid = state.career.market?.bids?.find((b) => b.id === bidId);
+  if (bid) openContract(findPerson(bid.playerId), "recruit", contractAction(bidId), { fee: bid.fee, startSalary: bid.demand ?? null });
+}
+/** Action d'un bouton de la pop-up de contrat : manque d'argent, sinon action du panneau puis réaffichage. */
+const contractAction = (id) => async (kind, value) => {
+  if (!marketAction) return;
+  const short = moneyShortfall(kind, id, value);
+  if (short) return showMoneyAlert(short);
+  notice = (await marketAction(kind, id, value)) ?? "";
+  renderMarket();
+};
 
 export function renderMarket() {
   const el = panel();
@@ -489,6 +476,7 @@ export function initMarket(onAction) {
     if (kind === "board") return openTransferBoard();
     if (kind === "retirements") return openRetirementBoard();
     if (kind === "renewOpen") return openRenewalOf(btn.dataset.id);
+    if (kind === "contractOpen") return openRecruitOf(btn.dataset.id);
     btn.disabled = true;
     const id = btn.dataset.id;
     const field = (name) => el.querySelector(`[data-terms="${name}"][data-for="${CSS.escape(id)}"]`)?.value;

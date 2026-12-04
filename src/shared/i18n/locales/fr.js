@@ -173,6 +173,7 @@ export const FR = {
   "Free": "Libre",
   "Your offers": "Vos offres",
   "Once the club agrees, offer a contract: length, salary per season and position. Close to what he wants, he names his price; far below, he ends the talks. He asks more to play out of his position or to join a clearly weaker team; a veteran wants a long deal, a young talent a short one.": "Une fois le club d'accord, proposez un contrat : durée, salaire par saison et poste. Proche de ce qu'il veut, il donne son prix ; très en dessous, il met fin aux discussions. Il demande plus pour jouer hors de son poste ou rejoindre une équipe nettement plus faible ; un vétéran veut un long contrat, un jeune talent un court.",
+  "Once the club agrees, open Negotiate contract to see his salary demand and offer a contract: length, salary per season and position. Close to what he wants, he names his price; far below, he ends the talks. He asks more to play out of his position or to join a clearly weaker team; a veteran wants a long deal, a young talent a short one.": "Une fois le club d'accord, ouvrez « Négocier le contrat » pour voir sa prétention salariale et proposer un contrat : durée, salaire par saison et poste. Proche de ce qu'il veut, il donne son prix ; très en dessous, il met fin aux discussions. Il demande plus pour jouer hors de son poste ou rejoindre une équipe nettement plus faible ; un vétéran veut un long contrat, un jeune talent un court.",
   "Target": "Cible",
   "Your fee ($K)": "Votre offre (K$)",
   "Asking ($K)": "Demandé (K$)",
@@ -1087,7 +1088,7 @@ export const FR = {
   "You lost the sealed bid. Counter-offer: he has just signed, changing his mind would be a surprise. One try only.": "Vous avez perdu l'enchère sous pli. Contre-proposition : il vient de signer, qu'il change d'avis serait une surprise. Une seule tentative.",
   "their offer: {cost} per season": "leur offre : {cost} par saison",
   "He turned down your counter-offer and stays in his academy.": "Il a refusé votre contre-proposition et reste dans son académie.",
-  // Pop-up « Renouveler contrat » (renewalModal.js, 04/12/2026)
+  // Pop-up « Renouveler contrat » (contractModal.js, 04/12/2026)
   "Contract ending": "Fin de contrat",
   "Renew contract": "Renouveler contrat",
   "Coach · {age} y.o.": "Coach · {age} ans",
@@ -1099,4 +1100,9 @@ export const FR = {
   "{pct} % of his demand: he will make a counter-offer.": "{pct} % de sa demande : il va faire une contre-proposition.",
   "{pct} % of his demand: too low, you can try again.": "{pct} % de sa demande : trop bas, vous pourrez retenter.",
   "{pct} % of his demand: he feels undervalued and leaves for free.": "{pct} % de sa demande : il se sent sous-estimé et part libre.",
+  "Club agreed": "Accord avec le club",
+  "Negotiate contract": "Négocier le contrat",
+  "Transfer fee agreed: {amount}": "Indemnité convenue : {amount}",
+  "Waiting contract {amount}": "Contrat d'attente {amount}",
+  "Promoted, he signs a pro contract at {amount} per season.": "Promu, il signe un contrat pro à {amount} par saison.",
 };
