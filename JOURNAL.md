@@ -1,5 +1,10 @@
 # Journal
 
+## 04/12/2026 20:10 — Logos de 19 rosters sans org
+- Fichiers créés / modifiés : src/ui/components/logoManifest.js, assets/logos/ (copies renommées <id>.png, dossier non versionné), backup/2026-12-04-logos/logoManifest.2.js (sauvegarde avant modif)
+- Décisions prises : logos téléchargés par Gauthier pour 3cats, bgns, the-beasts-from-beyond, dynasty, god-speed, gracesblaze, inarizaki, jungle-juicers, la-masia, marine-region, midwest-mafia, nihil, radosin-corp (Kaydop Corp, org non officielle soutenue par Kaydop, d'après Gauthier), synthesis, take-flyte, the-punishers, totem, unity, wassup. Les équipes restent sans org dans le jeu : Liquipedia refuse les accès automatiques, impossible de vérifier lesquelles sont de vraies orgs.
+- Reste à faire : passer en org celles que Gauthier confirme.
+
 ## 04/12/2026 19:30 — Logos de 9 orgs ajoutés
 - Fichiers créés / modifiés : src/ui/components/logoManifest.js, assets/logos/ (copies renommées <id>.png, dossier non versionné), backup/2026-12-04-logos/ (sauvegarde avant modif)
 - Décisions prises : logos téléchargés par Gauthier, renommés à l'id de l'équipe : passion-fc, ldlc-ol, sprout, eintracht-frankfurt, unicorns-of-love, astralis, 100-thieves, pain, team-one (LDLC OL et Team One sont des JPEG gardés sous le nom .png, le navigateur les affiche ; fond blanc). TheFirst et Heartless Esports : les deux fichiers téléchargés sont l'image « ? » de Liquipedia (pas de logo), non ajoutés.
