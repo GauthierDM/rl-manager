@@ -6,6 +6,8 @@ import { logoHTML } from "../components/logo.js";
 import { playerNameHTML, teamFlag } from "../components/flag.js";
 import { styleOf } from "../../domain/market/recruiting.js";
 import { teamGoal } from "../../domain/clubs/objectives.js";
+import { amateurChoices } from "../../domain/clubs/amateurClub.js";
+import { amateurTeam, amateurPlayer } from "../../domain/competition/season/amateurs.js";
 
 // Distance horizontale minimale (px) pour qu'un glissé compte comme un swipe.
 const SWIPE_THRESHOLD = 48;
@@ -20,12 +22,15 @@ const CHEVRON_RIGHT = chevron("9 5 16 12 9 19");
 
 /**
  * Liste ordonnée des équipes : par région (ordre REGIONS), puis par note d'équipe décroissante.
+ * Toutes les équipes sont jouables (Gauthier 04/12/2026) : après les équipes de teams.json, les équipes amateurs
+ * des qualifs de la région (domain/clubs/amateurClub.js), dans le menu déroulant.
  * @returns {Array<object>}
  */
 export function orderedTeams() {
-  return REGIONS.flatMap((region) =>
-    state.teams.filter((t) => t.region === region).sort((a, b) => b.rating - a.rating)
-  );
+  return REGIONS.flatMap((region) => [
+    ...state.teams.filter((t) => t.region === region).sort((a, b) => b.rating - a.rating),
+    ...amateurChoices(region),
+  ]);
 }
 
 /** Index de la première équipe d'une région dans la liste, -1 si absente. */
@@ -39,15 +44,19 @@ function othersSelectHTML(teams, region, current) {
   const start = firstIndexOf(teams, region);
   const others = teams.map((team, i) => ({ team, i })).filter(({ team, i }) => team.region === region && !isTop(teams, i));
   if (!others.length) return "";
-  const options = others
-    .map(({ team, i }) => `<option value="${i}"${i === current ? " selected" : ""}>${i - start + 1}. ${esc(team.name)} (${Math.round(team.rating)})</option>`)
-    .join("");
+  const optionOf = ({ team, i }) => `<option value="${i}"${i === current ? " selected" : ""}>${i - start + 1}. ${esc(team.name)} (${team.amateur ? "~" : ""}${Math.round(team.rating)})</option>`;
+  const pros = others.filter(({ team }) => !team.amateur).map(optionOf).join("");
+  const amateurs = others.filter(({ team }) => team.amateur).map(optionOf).join("");
+  const options = amateurs ? `<optgroup label="${t("Pro circuit")}">${pros}</optgroup><optgroup label="${t("Open qualifier teams")}">${amateurs}</optgroup>` : pros;
   const placeholder = `<option value=""${isTop(teams, current) ? " selected" : ""}>${t("Other {region} teams ({n})", { region, n: others.length })}</option>`;
   return `<select class="picker-others" aria-label="${t("Other {region} teams ({n})", { region, n: others.length })}">${placeholder}${options}</select>`;
 }
 
 /** Drapeau et pseudo d'un joueur ou coach (HTML échappé), ou chaîne vide s'il n'existe plus. */
 const nameOf = (id) => playerNameHTML(state.players[id]);
+
+/** Pseudos des 3 joueurs d'une équipe amateur des qualifs (ils deviennent de vrais joueurs si on la prend). */
+const amateurRosterOf = (team) => (amateurTeam(team.id)?.playerIds ?? []).map((id) => esc(amateurPlayer(id)?.name ?? ""));
 
 // ---------- Vue (HTML pur, sans état) ----------
 
@@ -63,16 +72,18 @@ function regionTabsHTML(teams, activeRegion) {
 
 /** Carte centrale : logo, nom, rang dans la région, note, budget, mentalité et effectif de l'équipe. */
 function teamCardHTML(team, regionRank, regionSize) {
-  const roster = team.playerIds.map((id) => `<li>${nameOf(id)}</li>`).join("");
+  const roster = (team.amateur ? amateurRosterOf(team) : team.playerIds.map(nameOf)).map((n) => `<li>${n}</li>`).join("");
   const coach = team.coachId ? `<p class="picker-coach">Coach <b>${nameOf(team.coachId)}</b></p>` : "";
   const style = styleOf(team);
-  const ambition = `<p class="picker-coach"><b>${esc(style ? tr(style.label) : t("No org"))}</b> · ${esc(tr(teamGoal(team, state.teams, state.players)))}</p>`;
+  const ambition = team.amateur
+    ? `<p class="picker-coach"><b>${t("Open qualifier team")}</b> · ${t("No org, no coach, no money.")}</p>`
+    : `<p class="picker-coach"><b>${esc(style ? tr(style.label) : t("No org"))}</b> · ${esc(tr(teamGoal(team, state.teams, state.players)))}</p>`;
   return `
     <div class="picker-crest">${logoHTML(team)}</div>
     <p class="picker-meta">${esc(team.region)} · ${regionRank} / ${regionSize}</p>
     <h2 class="picker-name">${teamFlag(team)}${esc(team.name)}</h2>
     <dl class="picker-figures">
-      <div><dt>${t("Team rating")}</dt><dd>${Math.round(team.rating)}</dd></div>
+      <div><dt>${t("Team rating")}</dt><dd>${team.amateur ? "~" : ""}${Math.round(team.rating)}</dd></div>
       <div><dt>Budget</dt><dd>${formatMoney(team.budget)}</dd></div>
     </dl>
     ${ambition}
@@ -168,6 +179,7 @@ export function mountTeamPicker(root, { onChange } = {}) {
 
   return {
     getSelectedId: () => teams[index].id,
+    getSelected: () => teams[index],
     destroy: () => document.removeEventListener("keydown", onKey),
   };
 }

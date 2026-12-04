@@ -120,6 +120,25 @@ export function createRankedPlayer(rng, id, region) {
 }
 
 /**
+ * Joueur d'une équipe amateur des qualifs reprise par l'utilisateur (clubs/amateurClub.js) : jamais passé pro, à l'OVR donné.
+ * @param {Rng} rng
+ * @param {string} id
+ * @param {string} region
+ * @param {number} ovr
+ * @returns {Player}
+ */
+export function createAmateurPlayer(rng, id, region, ovr) {
+  const p = makePlayer(rng, {
+    id,
+    region,
+    age: randInt(rng, RANKED_POOL.ages[0], RANKED_POOL.ages[1]),
+    ovr,
+    potential: Math.min(99, ovr + randInt(rng, RANKED_POOL.potentialGain[0], RANKED_POOL.potentialGain[1])),
+  });
+  return { ...p, ranked: true };
+}
+
+/**
  * Joueurs de ranked d'une série de régions.
  * @param {Rng} rng
  * @param {string[]} regions

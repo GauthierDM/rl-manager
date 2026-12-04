@@ -45,6 +45,7 @@ import { showOutbids, initOutbidCounter } from "./ui/market/outbidModal.js";
 import { showDeals } from "./ui/market/dealModal.js";
 import { showTalksFailures } from "./ui/market/talksFailedModal.js";
 import { renderManagerSetup, readManagerSetup } from "./ui/club/managerSetup.js";
+import { adoptAmateurTeam, adoptedRecord, dropAdoptedAmateur } from "./domain/clubs/amateurClub.js";
 import { foundUserOrg } from "./domain/clubs/userOrg.js";
 import { isOrg } from "./domain/players/players.js";
 import { esc } from "./shared/format.js";
@@ -181,11 +182,15 @@ $("logout").onclick = async () => {
 };
 
 $("new-career").onclick = async () => {
-  const team = teamById(teamPicker.getSelectedId());
+  const picked = teamPicker.getSelected();
+  let team = picked.amateur ? picked : teamById(picked.id);
   // Pseudo de l'utilisateur ; roster sans org : il le professionnalise sous son nom ou un nouveau (domain/clubs/userOrg.js).
   const setup = readManagerSetup(team);
   const ranked = { ranked: rankedOf(team.region) };
   if (setup.error) return renderManagerSetup($("manager-setup"), team, setup.error, ranked);
+  // Équipe amateur des qualifs : elle devient une vraie équipe sans org, avec 3 joueurs tirés (domain/clubs/amateurClub.js).
+  const adopted = picked.amateur ? adoptAmateurTeam(picked.id) : null;
+  if (adopted) team = adopted;
   state.career = {
     season: 1,
     userTeamId: team.id,
@@ -196,18 +201,21 @@ $("new-career").onclick = async () => {
     prospects: [...startingProspects(Math.random, state.teams), ...setupRanked], // régens de 11-12 ans et joueurs de ranked
     retired: {},
     ...(setup.manager ? { manager: setup.manager } : {}),
+    ...(adopted ? { adoptedAmateur: adoptedRecord(adopted) } : {}),
   };
   // My Team : le roster est remplacé par 3 joueurs de ranked, sans org ni argent (domain/clubs/myTeam.js).
   if (setup.mode === "myTeam") {
     const res = startMyTeam(team, { name: setup.teamName, playerIds: setup.picked });
     if (res.error) {
       state.career = null; // refusé avant tout changement de roster
+      dropAdoptedAmateur(adopted);
       return renderManagerSetup($("manager-setup"), team, res.error, ranked);
     }
   } else if (!isOrg(team)) {
     const res = foundUserOrg(team, { orgName: setup.orgName });
     if (res.error) {
       state.career = null;
+      dropAdoptedAmateur(adopted);
       return renderManagerSetup($("manager-setup"), team, res.error);
     }
   }

@@ -65,7 +65,9 @@ export function playNextStep(run, teams, { rate, onGame, onSeries } = {}) {
   if (!step) throw new Error("Season is already finished");
   // Qualifs ouvertes : équipes amateurs de la saison (tirées au premier Open, aussi pour une saison commencée avant).
   if (step.kind === "open") run.amateurs ??= drawAmateurRatings(teams, run.regions);
-  const amateurs = run.amateurs ? run.regions.flatMap((r) => amateursOf(r, run.amateurs)) : [];
+  // Équipe amateur reprise par l'utilisateur (clubs/amateurClub.js) : elle joue elle-même, plus son fantôme.
+  const adopted = new Set(teams.map((t) => t.fromAmateur).filter(Boolean));
+  const amateurs = run.amateurs ? run.regions.flatMap((r) => amateursOf(r, run.amateurs)).filter((a) => !adopted.has(a.id)) : [];
   const teamById = Object.fromEntries([...teams, ...amateurs].map((t) => [t.id, t]));
   const rateAny = rate && ((t, pressure) => (t.amateur ? amateurRate(t) : rate(t, pressure)));
   // field : équipes de l'événement, pour tirer leur forme (exploits rares, drawEventForm). Les équipes

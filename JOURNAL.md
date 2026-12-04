@@ -1,5 +1,13 @@
 # Journal
 
+## 04/12/2026 17:55 — Toutes les équipes jouables
+
+- Les 112 équipes de teams.json (pros et rosters sans org) étaient déjà jouables. Les 48 équipes amateurs des qualifs ouvertes de chaque région (336 en tout) ne l'étaient pas : elles n'existaient que comme nom et note.
+- Elles sont maintenant dans le menu « Autres équipes » de leur région, sous « Équipes des qualifs ouvertes » (note estimée avec ~).
+- En la prenant, elle devient une vraie équipe sans org (id amc-…, src/domain/clubs/amateurClub.js) : 3 vrais joueurs, mêmes pseudos que dans les qualifs, au niveau de sa catégorie, sans coach ni budget. Ensuite, même parcours qu'un roster sans org : l'utilisateur la professionnalise ou passe en My Team.
+- Elle joue les qualifs à la place de son fantôme (toujours 64 équipes) et est gardée dans career.adoptedAmateur pour être recréée au chargement.
+- Test : tests/clubs/amateurClub.test.js.
+
 ## 04/12/2026 17:45 — Don basé sur la valeur du joueur
 
 - Le montant moyen d'un don à un roster sans org suit la valeur marchande du joueur (transferFee, selon OVR et potentiel), plus son salaire : un joueur de roster sans org n'en a pas. AMATEUR_DONATION.meanValueShare = 1.
