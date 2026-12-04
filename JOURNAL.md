@@ -1,5 +1,10 @@
 # Journal
 
+## 04/12/2026 14:20 — Équipes réelles des coachs avant la carrière
+- Fichiers créés / modifiés : tools/fetchTeamHistory.py, data/teamHistory.json, src/domain/history/realClubHistory.js, src/ui/players/playerSheet.js, tests/history/realClubHistory.test.js, tests/simulation.test.js
+- Décisions prises : demande de Gauthier, même principe que les joueurs. Les coachs de teams.json sont reliés aux pages de transferts de Liquipedia ; on garde leurs équipes de coach (étiquette « Coach » sur la fiche) et leurs équipes de joueur d'avant (Ferra : PSG eSports… puis Team Vitality, Karmine Corp et Gentle Mates comme coach). Les rôles manager, inactif ou analyste ne comptent pas. 47 coachs sur 112 ont un historique ; les historiques des joueurs n'ont pas changé. Le script accepte TRANSFERS_CACHE pour relancer sans refaire les requêtes. Le test des contrats force un tirage raté pour l'offre un peu basse (la chance cachée du commit précédent le rendait aléatoire).
+- Reste à faire : les coachs des petites équipes sont souvent absents des pages de transferts.
+
 ## 04/12/2026 14:00 — Offre sous la prétention : chance cachée qu'il accepte quand même
 - Fichiers créés / modifiés : src/domain/market/lowOffer.js (nouveau), src/domain/market/renewals.js, src/domain/market/userBids.js, src/domain/rules/playerRules.js (CONTRACT_TALKS.lowOffer), src/ui/market/contractModal.js, src/shared/i18n/locales/fr.js, tests/market/lowOffer.test.js (nouveau), tests/simulation.test.js, backup/2026-12-04-chance-petit-salaire/ (sauvegarde avant modif)
 - Décisions prises : règle précisée par Gauthier. Une offre sous sa demande (renouvellement ou recrue) peut être acceptée directement, au salaire proposé. La chance baisse avec la bassesse de l'offre et n'est jamais affichée : nulle sous 50 % de sa demande, puis 0,5 × (part au-dessus de 50 %)², soit environ 40 % à 95 % de sa demande, 25 % à 85 %, 8 % à 70 %. S'il n'accepte pas : contre-offre en zone orange, départ en zone rouge, comme avant. Le verdict de la jauge dit seulement « il peut accepter, sinon il fera une contre-proposition ».

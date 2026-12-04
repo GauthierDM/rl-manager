@@ -182,7 +182,7 @@ const monthLabel = (/** @type {string} */ ym) => {
   return new Date(y, (m || 1) - 1, 15).toLocaleDateString(getLang(), { month: "short", year: "numeric" }); // le 15 : pas de décalage de fuseau
 };
 
-/** Équipes réelles avant la carrière (data/teamHistory.json, Liquipedia), la plus récente en premier. */
+/** Équipes réelles avant la carrière (data/teamHistory.json, Liquipedia), la plus récente en premier ; coach : aussi ses équipes de joueur. */
 function realClubsHTML(/** @type {any} */ p) {
   const spells = realClubHistoryOf(p.id);
   if (!spells.length) return "";
@@ -190,7 +190,7 @@ function realClubsHTML(/** @type {any} */ p) {
     const team = state.teams.find((x) => x.name.toLowerCase() === s.team.toLowerCase());
     const name = team ? `<span class="ps-club">${logoHTML(team)}${teamLinkHTML(team)}</span>` : `<span class="ps-club">${esc(s.team)}</span>`;
     const period = s.to ? `${monthLabel(s.from)} – ${monthLabel(s.to)}` : `${t("since")} ${monthLabel(s.from)}`;
-    const tag = s.sub ? t("Substitute") : s.loan ? t("On loan") : "";
+    const tag = s.coach ? t("Coach") : s.sub ? t("Substitute") : s.loan ? t("On loan") : "";
     return `<li class="ps-spell"><span class="ps-period">${esc(period)}</span>${name}<span class="ps-how">${esc(tag)}</span></li>`;
   }).join("");
   return `<h4 class="ps-subhead">${t("Teams before the career")}</h4>

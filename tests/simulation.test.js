@@ -507,7 +507,7 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
   const fair = contractDemand(world, zen, user, { seasons: 2, salary: 0, position: "first" });
   assert.ok(fair >= salaryFor(ovrOf(zen), zen.region), "il demande au moins le salaire de son niveau");
   assert.ok(contractDemand(world, zen, user, { seasons: 2, salary: 0, position: "third" }) > fair, "hors de son poste, il demande plus");
-  const talk = offerContract(world, market, bidId, { seasons: 2, salary: Math.round(fair * 0.9), position: "first" }, budgets);
+  const talk = offerContract(world, market, bidId, { seasons: 2, salary: Math.round(fair * 0.9), position: "first" }, budgets, () => 0.99); // tirage caché raté
   assert.equal("status" in talk && talk.status, "countered", "salaire un peu bas : il fait une contre-proposition");
   const signed = offerContract(world, market, bidId, { seasons: 2, salary: fair, position: "first" }, budgets);
   assert.equal("status" in signed && signed.status, "signed", "salaire demandé : il signe");
