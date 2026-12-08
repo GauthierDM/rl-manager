@@ -41,6 +41,8 @@
 .rn-right { text-align: right; }
 .rn-big { font-family: var(--font-outlier); font-size: var(--text-xl); }
 .rn-demand { color: var(--tone); }
+.rn-big.rn-goal { font-size: var(--text-lg); line-height: 1.2; max-width: 14rem; } /* objectif promis (équipe amateur) : texte long */
+.rn-right .rn-goal { justify-self: end; }
 .rn-vs { color: var(--color-muted); font-size: var(--text-sm); }
 /* Jauge : l'offre en % de la demande ; le repère marque 100 % (la jauge va jusqu'à 120 %). */
 .rn-gauge { position: relative; height: 10px; background: var(--color-paper-3); }

@@ -260,6 +260,7 @@ function bidsHTML(market) {
       const action =
         b.status === "countered" ? button("counter", b.id, t("Pay {amount}", { amount: formatMoney(b.asking) }), "btn--primary")
         : b.status === "pitch" ? pitchButton(b, p)
+        : b.status === "agreed" && b.amateur ? `<span class="actions"><span class="contract-end-tag contract-end-tag--ok">${t("Sets his conditions")}</span>${button("contractOpen", b.id, t("Negotiate conditions"), "btn--primary")}</span>`
         : b.status === "agreed" ? `<span class="actions"><span class="contract-end-tag contract-end-tag--ok">${t("Club agreed")}</span>${button("contractOpen", b.id, t("Negotiate contract"), "btn--primary")}</span>`
         : `<span class="role">${t(STATUS_LABEL[b.status] ?? b.status)}</span>`;
       return `<tr><td>${b.status === "signed" ? `<b>${playerNameHTML(p)}</b>` : playerLine(p)}</td><td>${b.fromTeamId ? teamLinkHTML(b.fromTeamId, { fallback: t("Free") }) : esc(t("Free"))}</td><td class="num">${b.fee}</td><td class="num">${b.asking}</td><td>${action}</td></tr>`;
@@ -393,7 +394,10 @@ function openRenewalOf(id) {
 /** Recrue dont le club est d'accord : même pop-up, contrat proposé au joueur (offerContract). */
 function openRecruitOf(bidId) {
   const bid = state.career.market?.bids?.find((b) => b.id === bidId);
-  if (bid) openContract(findPerson(bid.playerId), "recruit", contractAction(bidId), { fee: bid.fee, startSalary: bid.demand ?? null });
+  if (!bid) return;
+  // Équipe amateur : le joueur de ranked pose ses conditions (objectif à atteindre pour rester), pas de salaire.
+  if (bid.amateur) return openContract(findPerson(bid.playerId), "amateur", contractAction(bidId), { counterGoal: bid.demandGoal ?? null });
+  openContract(findPerson(bid.playerId), "recruit", contractAction(bidId), { fee: bid.fee, startSalary: bid.demand ?? null });
 }
 /** Action d'un bouton de la pop-up de contrat : manque d'argent, sinon action du panneau puis réaffichage. */
 const contractAction = (id) => async (kind, value) => {
@@ -410,7 +414,8 @@ const contractAction = (id) => async (kind, value) => {
   if (kind === "renew") openContract(state.players[id], "renew", contractAction(id), extra);
   else if (kind === "contract") {
     const bid = state.career.market?.bids?.find((b) => b.id === id);
-    if (bid) openContract(findPerson(bid.playerId), "recruit", contractAction(id), { ...extra, fee: bid.fee });
+    if (bid?.amateur) openContract(findPerson(bid.playerId), "amateur", contractAction(id), { counterGoal: talks.goal, terms: value });
+    else if (bid) openContract(findPerson(bid.playerId), "recruit", contractAction(id), { ...extra, fee: bid.fee });
   }
 };
 
@@ -505,6 +510,9 @@ export function initMarket(onAction) {
     }
     notice = (await onAction(kind, id, value)) ?? "";
     renderMarket();
+    // Joueur de ranked (équipe amateur) : la négociation de ses conditions s'ouvre tout de suite.
+    const talks = kind === "bid" ? state.career.market?.bids?.find((b) => b.playerId === id && b.status === "agreed" && b.amateur) : null;
+    if (talks) return openRecruitOf(talks.id);
     // Phase 3 jouée : la pop-up « Qui va où ? » montre les réactions des IA.
     if (kind === "finish" && !notice) openTransferBoard();
   });

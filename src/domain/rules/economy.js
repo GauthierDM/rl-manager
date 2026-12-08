@@ -141,6 +141,21 @@ export const MY_TEAM_PRO = { openPlayoffs: 3, salarySeasons: 3, prizeShare: 1 };
  * Le remplaçant et la réserve deviennent libres tout de suite, mais restent liés au roster : l'utilisateur peut les faire
  * revenir sans salaire tant que l'équipe est amateur.
  */
+/**
+ * Négociation d'un joueur de ranked avec l'équipe amateur de l'utilisateur (Gauthier 08/12/2026, domain/clubs/amateurTalks.js).
+ * Pas de salaire : il pose une condition, un objectif de saison (SEASON_GOALS, parmi goals) à atteindre pour rester dans le roster.
+ * Exigence selon son OVR face au niveau de la région (levelSteps : écarts à partir desquels il monte d'un cran), +1 cran s'il
+ * chasse les trophées, −1 s'il est fidèle, s'il revient dans son ancienne équipe (tiedTo) ou s'il ne serait pas titulaire.
+ * Promesse au moins égale : il signe. En dessous, chance cachée selon le nombre de crans manquants (chanceBelow[n]) ;
+ * sinon il redit son exigence à 1 cran (contre-offre), il met fin aux discussions de la fenêtre à 2 crans ou plus.
+ * Objectif raté en fin de saison : il quitte le roster et redevient libre.
+ */
+export const AMATEUR_TALKS = {
+  goals: ["notLast", "openTop8", "major", "regionTop4", "worlds"],
+  levelSteps: [-8, -4, 0, 5],
+  chanceBelow: [1, 0.35, 0.08],
+};
+
 export const AMATEUR_TEAM = { stayBase: 0.35, stayFromReputation: 0.6, starPenalty: 40, minStay: 0.1, maxStay: 0.95, attractiveGap: 3, upgradeGap: 2, contractSeasons: 2 };
 
 /**

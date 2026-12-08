@@ -43,6 +43,7 @@ const LOOK = {
   deathActiveCoach: { tone: "bad", icon: "candle", title: "In memoriam" },
   illness: { tone: "bad", icon: "pulse", title: "Long illness" },
   illnessReturn: { tone: "neutral", icon: "return", title: "Back from illness" },
+  promiseBroken: { tone: "bad", icon: "drain", title: "Promise broken" },
 };
 
 /** Ton d'un événement, selon qu'il touche le club de l'utilisateur ou non. */

@@ -1,9 +1,10 @@
 import { state } from "./state.js";
 import { simulateSeason } from "../domain/competition/index.js";
 import { isOrg, ovrOf } from "../domain/players/players.js";
-import { ORG_PRIZE_SHARE, EVENT_PRIZES, OPEN_PRIZE_FACTOR, RESULTS_SPONSORING, MY_TEAM_PRO } from "../domain/rules/economy.js";
+import { ORG_PRIZE_SHARE, EVENT_PRIZES, OPEN_PRIZE_FACTOR, RESULTS_SPONSORING, MY_TEAM_PRO, SEASON_GOALS } from "../domain/rules/economy.js";
 import { isRankedTeam, turnPro, goAmateur, leaveAmateur, amateurDepartures } from "../domain/clubs/myTeam.js";
 import { recordManagedPlayers } from "../domain/clubs/reputation.js";
+import { checkPromises } from "../domain/clubs/amateurTalks.js";
 import { contestPepites } from "../domain/academy/pepiteContest.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { archiveOldSeasons } from "../infra/persistence/historyArchive.js";
@@ -298,6 +299,8 @@ export const bidForPlayer = (playerId, fee) =>
     if ("error" in res) return res;
     const name = w.players[playerId]?.name ?? w.prospects.find((p) => p.id === playerId)?.name ?? w.coachPool.find((c) => c.id === playerId)?.name;
     if (res.status === "signed") return { error: `${name} joins your amateur team, without a contract.` };
+    // Joueur de ranked : il pose ses conditions (objectif à atteindre pour rester), la pop-up de contrat s'ouvre (marketView.js).
+    if (res.status === "agreed" && res.amateur) return { error: `${name} sets his conditions: promise him an objective for your team.` };
     if (res.status === "pitch") return { error: `${name} plays in a trio without an org: convince him to leave his teammates first.` };
     if (res.status === "agreed") return { error: `Deal agreed with the club. Now offer ${name} a contract.` };
     if (res.status === "countered") return { error: `The club wants ${res.asking}K.` };
@@ -342,6 +345,7 @@ export const proposeContract = (bidId, terms) =>
     const seller = bid?.fromTeamId ? w.teams.find((x) => x.id === bid.fromTeamId) : null;
     const person = bid ? personIn(w, bid.playerId) : null;
     const res = offerContract(w, m, bidId, terms, budgets());
+    if (bid?.amateur && !("error" in res)) return promiseAnswer(person, res, terms);
     if ("error" in res || res.status !== "signed") noteTalksFailure(person, "transfer", res, terms);
     if ("error" in res) return res;
     if (res.status === "signed") {
@@ -354,6 +358,23 @@ export const proposeContract = (bidId, terms) =>
     if (res.status === "tooLow") return { error: "Far from what he expects. Raise your offer (or change the terms)." };
     return { error: "Offer too low: talks are over for this window." };
   });
+/**
+ * Réponse d'un joueur de ranked à l'objectif promis par l'équipe amateur (domain/clubs/amateurTalks.js) : message du panneau,
+ * et pop-up « Pas d'accord » s'il met fin aux discussions (contre-offre : la pop-up de contrat se rouvre avec son exigence).
+ */
+function promiseAnswer(p, res, terms) {
+  lastTalks = { playerId: p?.id ?? null, status: res.status, demand: 0, goal: res.goal, terms };
+  if (res.status === "signed") return { error: "He joins your amateur team. Reach the promised objective this season, or he leaves at the end of it." };
+  if (res.status === "countered") return { error: "He wants a more ambitious objective: promise at least what he asks." };
+  if (p) {
+    recordTalksFailure(state.career, {
+      kind: "transfer", playerId: p.id, name: p.name, nationality: p.nationality, region: p.region, isCoach: false,
+      status: "walkedAway", offer: 0, demand: 0, message: "", season: state.career.season,
+      promise: { offered: terms?.goal ?? "", demand: res.goal },
+    });
+  }
+  return { error: "Your promise is far from what he expects: talks are over for this window." };
+}
 export const releaseFromRoster = (playerId) => guarded((w, m) => releasePlayer(w, m, playerId, budgets()));
 export const releaseTeamCoach = () => guarded((w, m) => releaseCoach(w, m, budgets()));
 export const changePosition = (playerId, position) => guarded((w, m) => setPosition(w, m, playerId, position));
@@ -683,6 +704,12 @@ export function applySeason(result) {
   career.budgets[career.userTeamId] -= academyCost(); // fonctionnement, salaires des jeunes et du coach d'académie
   // Objectifs de saison de toutes les équipes, mesurés avant que les rosters ne bougent (sim/objectives.js).
   const objectives = evaluateGoals(seasonGoals(career, state.teams, state.players), result, state.teams);
+  // Équipe amateur : objectifs promis aux joueurs de ranked (domain/clubs/amateurTalks.js). Raté, le joueur quitte le roster.
+  const userTeam = state.teams.find((t) => t.id === career.userTeamId);
+  const promises = userTeam && isRankedTeam(userTeam.id)
+    ? checkPromises(liveWorld(), userTeam, result, state.teams, career.season)
+    : { kept: [], broken: [] };
+  const promiseEvents = promises.broken.map((b) => ({ teamId: career.userTeamId, kind: "promiseBroken", params: { name: b.name, goal: SEASON_GOALS[b.goal], user: 1 } }));
   payPrizes(result);
   payResultsSponsoring(result);
   // Org retirée après le décès de son dirigeant : un Major ou les Worlds gagnés sans org la font revenir (cash prizes déjà versés).
@@ -743,7 +770,7 @@ export function applySeason(result) {
   const coachesHired = [...upgradeCoaches(world, career.budgets, skip), ...hireMissingCoaches(world, career.budgets, skip)];
   // Événements financiers des clubs (sponsors, slot de ligue, banqueroute...), affichés à la fenêtre d'après-Worlds.
   const clubEvents = [...comebacks, ...rollClubEvents(world, career.budgets, { season: career.season, userTeamId: career.userTeamId })];
-  clubEvents.push(...ceoDeaths, ...deathNews(offseason.deaths));
+  clubEvents.push(...promiseEvents, ...ceoDeaths, ...deathNews(offseason.deaths));
   // Arrivée éventuelle d'une nouvelle structure (Solary, BIG, BLG...), qui reprend une équipe sans org.
   clubEvents.push(...rollNewOrgs(world, career.budgets, { season: career.season, userTeamId: career.userTeamId, arrived: (career.newOrgs ??= {}), formerTeams: (state.formerTeams ??= []) }));
   // Académies (utilisateur et IA) : entraînement, départs à 19 ans, fondations et recrutement des orgs IA.

@@ -7,6 +7,7 @@ import { esc, formatMoney } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { state } from "../../app/state.js";
 import { CONTRACT_TALKS } from "../../domain/rules/playerRules.js";
+import { SEASON_GOALS } from "../../domain/rules/economy.js";
 import { pendingTalksFailures, clearTalksFailures } from "../../domain/market/deals.js";
 import { playerNameHTML } from "../components/flag.js";
 
@@ -19,6 +20,8 @@ const pct = (/** @type {number} */ x) => Math.round(100 * x);
 
 /** Pourquoi la négociation n'a pas abouti, et quoi faire (exporté pour les tests). */
 export function reasonText(/** @type {TalksFailure} */ f) {
+  // Équipe amateur : il exigeait un objectif bien plus ambitieux que celui promis.
+  if (f.promise) return t("Your promise was far from the objective he demanded: he ended the talks for this transfer window.");
   const vars = { offer: formatMoney(f.offer), demand: formatMoney(f.demand), walk: pct(CONTRACT_TALKS.walkAwayBelow), counter: pct(CONTRACT_TALKS.counterFrom) };
   switch (f.status) {
     case "countered":
@@ -44,7 +47,11 @@ export function cardHTML(/** @type {TalksFailure} */ f, /** @type {number} */ in
   const last = index === count - 1;
   const over = f.status === "walkedAway";
   const p = { id: f.playerId, name: f.name, nationality: f.nationality, region: f.region };
-  const figures = f.status === "error" || f.status === "refusesBench" ? "" : `<dl class="dl-terms" aria-label="${esc(t("Contract"))}">
+  const goal = (/** @type {string} */ g) => t(SEASON_GOALS[/** @type {keyof typeof SEASON_GOALS} */ (g)] ?? g);
+  const figures = f.promise ? `<dl class="dl-terms" aria-label="${esc(t("Conditions"))}">
+      <div class="dl-term"><dt>${esc(t("Your promise"))}</dt><dd>${esc(goal(f.promise.offered))}</dd></div>
+      <div class="dl-term is-gold"><dt>${esc(t("His demand"))}</dt><dd>${esc(goal(f.promise.demand))}</dd></div>
+    </dl>` : f.status === "error" || f.status === "refusesBench" ? "" : `<dl class="dl-terms" aria-label="${esc(t("Contract"))}">
       <div class="dl-term"><dt>${esc(t("Your offer"))}</dt><dd>${esc(t("{cost} per season", { cost: formatMoney(f.offer) }))}</dd></div>
       ${f.demand ? `<div class="dl-term is-gold"><dt>${esc(t("His demand"))}</dt><dd>${esc(t("{cost} per season", { cost: formatMoney(f.demand) }))}</dd></div>` : ""}
     </dl>`;

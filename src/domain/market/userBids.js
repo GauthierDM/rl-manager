@@ -2,6 +2,7 @@
 // Offres de l'utilisateur : cibles, prix demandé, négociation, contrats, libérations, postes et coach.
 // Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
 import { isRankedTeam, isRankedPlayer, amateurContract } from "../clubs/myTeam.js";
+import { amateurDemand, judgePromise, cleanGoal, promiseSeason } from "../clubs/amateurTalks.js";
 import { ovrOf, regionLevel, isOrg, proSalaryFor } from "../players/players.js";
 import { isContestedPepite } from "../players/regens.js";
 import { PRO_MIN_AGE, CONTRACT_TALKS, RELEASE, POSITIONS, TRIO_PITCH } from "../rules/playerRules.js";
@@ -187,7 +188,7 @@ export function placeBid(world, market, playerId, fee, budgets) {
   const previous = market.bids.find((b) => b.playerId === playerId && b.status !== "countered");
   if (previous?.status === "refused") return { error: "This club no longer answers your offers for this player." };
   if (previous?.status === "walkedAway") return { error: `${p.name} does not want to talk to you again during this window.` };
-  if (previous?.status === "agreed") return { error: "The club already accepted: agree a contract with the player." };
+  if (previous?.status === "agreed") return { error: previous.amateur ? `Negotiate with ${p.name} first.` : "The club already accepted: agree a contract with the player." };
   if (previous?.status === "stays") return { error: `${p.name} stays with his teammates for this window.` };
   if (previous?.status === "pitch") return { error: `Convince ${p.name} to leave his teammates first.` };
   const kind = isCoach(p) ? "coach" : "player";
@@ -198,9 +199,17 @@ export function placeBid(world, market, playerId, fee, budgets) {
     return { error: "Your team is still a ranked team: you can only sign ranked players (never pro). Turn pro first." };
   }
   if (market.window === "worlds" && p.teamId && market.worldsField?.includes(p.teamId)) return { error: "This team is playing the Worlds: wait for the next window." };
-  // Équipe amateur (pas encore pro, Gauthier 04/12/2026) : aucun contrat. Un joueur de ranked ou un coach libre la rejoint
-  // tout de suite, sans salaire ni durée ; un coach sous contrat ailleurs ne peut pas venir.
-  if (isRankedTeam(market.userTeamId)) return joinAmateurTeam(world, market, p, kind, budgets);
+  // Équipe amateur (pas encore pro, Gauthier 04/12/2026) : aucun contrat. Un coach libre la rejoint tout de suite, sans salaire
+  // ni durée ; un coach sous contrat ailleurs ne peut pas venir. Un joueur de ranked négocie d'abord l'objectif qu'il exige
+  // pour rester dans le roster (Gauthier 08/12/2026, clubs/amateurTalks.js) : place à la pop-up de contrat (offerContract).
+  if (isRankedTeam(market.userTeamId)) {
+    if (kind === "coach" || p.teamId) return joinAmateurTeam(world, market, p, kind, budgets);
+    /** @type {Bid} */
+    const talks = { id: `bid-${market.season}-${market.window}-${++market.seq}`, kind, playerId, fromTeamId: null, fee: 0, asking: 0, status: "agreed", amateur: true };
+    market.bids = market.bids.filter((b) => b.playerId !== playerId || b.status === "signed");
+    market.bids.push(talks);
+    return talks;
+  }
   const price = askingPrice(world, p, market, budgets);
   const offered = Math.max(0, Math.round(fee));
   const blocker = bidBlocker(world, market, offered + price.salaryLeft, budgets, kind);
@@ -282,6 +291,7 @@ export function offerContract(world, market, bidId, terms, budgets, rng = Math.r
   const p = bid && findTarget(world, bid.playerId);
   if (!bid || !p) return { error: "No contract to discuss." };
   const user = teamOf(world, market.userTeamId);
+  if (bid.amateur) return offerPromise(world, market, bid, p, terms, budgets, rng);
   const seasons = CONTRACT_TALKS.seasons.includes(terms.seasons) ? terms.seasons : CONTRACT_TALKS.seasons[0];
   const position = bid.kind === "player" && POSITIONS.list.includes(terms.position ?? "") ? terms.position : positionOf(p);
   const bench = bid.kind === "player" && Boolean(terms.bench);
@@ -306,6 +316,34 @@ export function offerContract(world, market, bidId, terms, budgets, rng = Math.r
   if (clean.salary >= demand * CONTRACT_TALKS.walkAwayBelow) return { status: "tooLow", demand };
   bid.status = "walkedAway";
   return { status: "walkedAway", demand };
+}
+
+/**
+ * Équipe amateur : l'objectif promis au joueur de ranked (terms.goal) face à celui qu'il exige (amateurDemand).
+ * Il signe (sans salaire ni durée, avec la promesse à tenir cette saison), redit son exigence, ou met fin aux discussions.
+ * @param {World} world
+ * @param {Market} market
+ * @param {Bid} bid
+ * @param {Player} p
+ * @param {Terms} terms
+ * @param {Record<string, number>} budgets
+ * @param {Rng} rng
+ * @returns {{ status: "signed" | "countered" | "walkedAway", demand: number, goal: string }}
+ */
+function offerPromise(world, market, bid, p, terms, budgets, rng) {
+  const user = teamOf(world, market.userTeamId);
+  const goal = cleanGoal(terms.goal);
+  const position = POSITIONS.list.includes(terms.position ?? "") ? terms.position : positionOf(p);
+  const demand = amateurDemand(world, p, user);
+  const status = judgePromise(goal, demand, rng);
+  if (status === "signed") {
+    bid.status = "signed";
+    completeTransfer(world, market, p, 0, { seasons: 0, salary: 0, position, bench: false }, budgets, rng);
+    const joined = world.players[p.id];
+    if (joined) joined.contract = { ...amateurContract(user.id), position, promise: { goal, season: promiseSeason(market) } };
+  } else if (status === "countered") bid.demandGoal = demand;
+  else bid.status = "walkedAway";
+  return { status, demand: 0, goal: demand };
 }
 
 /** Fait venir le joueur chez l'utilisateur avec le contrat signé ; le vendeur IA complète son roster. */

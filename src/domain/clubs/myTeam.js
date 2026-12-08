@@ -156,7 +156,8 @@ export function turnPro() {
   for (const id of [...team.playerIds, team.coachId].filter(Boolean)) {
     const p = state.players[id ?? ""];
     if (!p) continue;
-    const { amateur, ...contract } = /** @type {any} */ (p.contract ?? {});
+    // Objectif promis à un joueur de ranked (amateurTalks.js) : remplacé par le vrai contrat.
+    const { amateur, promise, ...contract } = /** @type {any} */ (p.contract ?? {});
     p.contract = { ...contract, teamId: team.id, salary: p.role === "coach" ? coachSalary(coachingOf(p)) : salaryFor(ovrOf(p), p.region), seasonsLeft: Math.max(contract.seasonsLeft ?? 0, 1) };
   }
   career.budgets[team.id] = (career.budgets[team.id] ?? 0) + clubRevenue(team);

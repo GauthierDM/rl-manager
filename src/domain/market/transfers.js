@@ -24,15 +24,19 @@ export * from "./squadRoles.js";
  *   fee: number, salaryLeft: number, total: number,
  *   status: "pending" | "accepted" | "refused"
  * }} Offer
- * @typedef {{ seasons: number, salary: number, position?: string, bench?: boolean }} Terms contrat proposé au joueur ou au coach ;
- *   bench : clause Remplaçant (il ne joue que si un titulaire est blessé, salaire réduit)
+ * @typedef {{ seasons: number, salary: number, position?: string, bench?: boolean, goal?: string }} Terms contrat proposé au joueur ou au coach ;
+ *   bench : clause Remplaçant (il ne joue que si un titulaire est blessé, salaire réduit) ;
+ *   goal : objectif promis à un joueur de ranked qui rejoint l'équipe amateur de l'utilisateur (clubs/amateurTalks.js)
  * @typedef {{
  *   id: string, kind: "player" | "coach", playerId: string, fromTeamId: string | null, fee: number, asking: number,
- *   status: "pitch" | "agreed" | "refused" | "countered" | "signed" | "walkedAway" | "stays", demand?: number
+ *   status: "pitch" | "agreed" | "refused" | "countered" | "signed" | "walkedAway" | "stays", demand?: number,
+ *   amateur?: boolean, demandGoal?: string
  * }} Bid offre de l'utilisateur pour un joueur ou un coach d'une autre équipe (ou libre).
  *   pitch : joueur d'un trio sans org, à convaincre de quitter son projet avant le contrat ; stays : il reste avec son trio.
  *   countered : le club veut le prix demandé ; agreed : le club est d'accord, reste le contrat avec le joueur
  *   (demand = sa contre-proposition de salaire) ; signed : transfert fait ; walkedAway : le joueur a refusé.
+ *   amateur : joueur de ranked qui négocie avec l'équipe amateur de l'utilisateur un objectif promis, pas un salaire
+ *   (demandGoal = l'objectif qu'il a redit après une promesse trop basse).
  * @typedef {{ id: string, playerId: string, hostId: string, status: "pending" | "accepted" | "refused" }} LoanOffer
  *   demande de prêt d'un club pour un joueur que l'utilisateur a mis sur la liste des prêts (p.loanListed)
  * @typedef {{ playerId: string, status: "pending" | "renewed" | "left", demand?: number }} Renewal

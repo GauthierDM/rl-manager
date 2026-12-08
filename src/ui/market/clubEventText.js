@@ -1,6 +1,7 @@
 // @ts-check
 // Textes des événements de club (domain/economy/clubEvents.js) : nouvelles du mercato, fenêtre d'événement, tableau des transferts.
 import { state, teamById } from "../../app/state.js";
+import { t } from "../../shared/i18n/i18n.js";
 
 // Textes des événements financiers (sim/clubEvents.js) ; *User : la version pour le club de l'utilisateur.
 export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
@@ -36,6 +37,8 @@ export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
   deathActiveCoachUser: "Your coach {name} has died at the age of {age}. Hire a new coach in the transfer window.",
   illness: "{name} has a long illness and will miss about {events} events.",
   illnessReturn: "{name} is back after a long illness, but has lost {loss} OVR.",
+  // Équipe amateur (clubs/amateurTalks.js) : objectif promis à un joueur de ranked raté.
+  promiseBroken: "{name} leaves your team: you promised him this objective and missed it ({goal}).",
 };
 
 /**
@@ -61,6 +64,7 @@ export const isArrival = (/** @type {{ kind: string }} */ e) => e.kind.startsWit
 export function clubEventParams(e) {
   const team = teamById(e.teamId)?.name ?? e.teamId;
   const params = { team, ...e.params };
+  if (e.kind === "promiseBroken" && typeof params.goal === "string") params.goal = t(params.goal);
   if (e.kind === "ceoDeath") {
     params.org ??= state.career?.withdrawnOrgs?.[e.teamId]?.name ?? team;
     params.orgless ??= team;

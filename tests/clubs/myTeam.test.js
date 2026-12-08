@@ -14,7 +14,8 @@ import { managerReputation, recordManagedPlayers } from "../../src/domain/clubs/
 import { MY_TEAM_PRO, AMATEUR_TEAM, REPUTATION } from "../../src/domain/rules/economy.js";
 import { clubRevenue } from "../../src/domain/clubs/clubs.js";
 import { startCareer } from "../../src/app/career.js";
-import { searchTargets, placeBid } from "../../src/domain/market/userBids.js";
+import { searchTargets, placeBid, offerContract } from "../../src/domain/market/userBids.js";
+import { amateurDemand } from "../../src/domain/clubs/amateurTalks.js";
 import { expiredContracts, refreshCandidates, marketIsBlocking } from "../../src/domain/market/transfers.js";
 
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
@@ -172,10 +173,18 @@ const world10 = /** @type {any} */ ({ players: state.players, teams: state.teams
 const market10 = /** @type {any} */ ({ window: "postWorlds", season: 2, userTeamId: org.id, seq: 0, bids: [], candidates: [], offers: [], renewals: [] });
 org.playerIds = [];
 const recruits = world10.prospects.filter((/** @type {any} */ p) => p.region === "EU" && isRankedPlayer(p) && p.age >= 13 && !p.pepite).slice(0, 3);
-for (const r of recruits) assert.equal(/** @type {any} */ (placeBid(world10, market10, r.id, 0, career.budgets)).status, "signed", "il rejoint l'équipe tout de suite");
+// Gauthier 08/12/2026 : il pose d'abord ses conditions (objectif promis, clubs/amateurTalks.js), puis signe sans salaire.
+for (const r of recruits) {
+  const talks = /** @type {any} */ (placeBid(world10, market10, r.id, 0, career.budgets));
+  assert.ok(talks.status === "agreed" && talks.amateur, "négociation de ses conditions");
+  const goal = amateurDemand(world10, r, org);
+  const res = /** @type {any} */ (offerContract(world10, market10, talks.id, { seasons: 0, salary: 0, goal }, career.budgets, () => 0.999));
+  assert.equal(res.status, "signed", "promesse à sa hauteur : il signe");
+}
 const recruit = recruits[2];
 assert.equal(org.playerIds.length, 3);
 assert.ok(org.playerIds.includes(recruit.id) && state.players[recruit.id].contract.amateur && state.players[recruit.id].contract.salary === 0, "sans contrat");
+assert.equal(/** @type {any} */ (state.players[recruit.id].contract).promise?.season, 2, "objectif promis pour la saison en cours");
 assert.deepEqual(expiredContracts(world10, org.id), [], "rien à renouveler");
 refreshCandidates(world10, market10, Math.random);
 assert.equal(market10.candidates.length, 0, "3 joueurs sans coach : rien ne bloque");
