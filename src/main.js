@@ -28,7 +28,7 @@ import { confirmRelease } from "./ui/market/releaseDialog.js";
 import { releaseCost } from "./domain/market/transfers.js";
 import { allRostersHTML, initRostersFilter } from "./ui/club/rostersView.js";
 import { rosterHTML, rosterOffersHTML, rosterAlertCount } from "./ui/club/rosterView.js";
-import { renderClubProjects, initClubProjects, pendingBonusCount } from "./ui/club/clubProjectsView.js";
+import { renderClubProjects, initClubProjects } from "./ui/club/clubProjectsView.js";
 import { renderAcademy, renderAcademyTransfers, initAcademy, academyAlertCount } from "./ui/academy/academyView.js";
 import { initAcademyGuide } from "./ui/academy/academyGuide.js";
 import { renderCircuit } from "./ui/academy/circuitView.js";
@@ -107,7 +107,7 @@ function render() {
   $("market-closed").hidden = marketOpen;
   setTabBadge("market", marketOpen);
   // Pastilles des onglets Roster (prime, offre ou demande de prêt en attente) et Academy, calculées sans dessiner les onglets.
-  setTabBadge("roster", pendingBonusCount() > 0 || rosterAlertCount() > 0);
+  setTabBadge("roster", rosterAlertCount() > 0);
   setTabBadge("academy", academyAlertCount() > 0);
   // Seul l'onglet affiché est redessiné ; les autres le seront à leur ouverture.
   stalePanels = new Set(Object.keys(PANELS));
@@ -376,8 +376,6 @@ const CLUB_ACTIONS = {
     return "error" in res ? res.error : res.signed ? null : "He turned down your counter-offer and stays in his academy.";
   },
   academyExit: clubProjects.academyExitAction, // "id|sell|club" ou "id|loan|club" (jeune à 75 d'OVR)
-  payBonus: clubProjects.payPerformanceBonus,
-  declineBonus: clubProjects.declinePerformanceBonus,
 };
 /** Action de club (académie ou primes) : sauvegarde puis réaffichage ; renvoie le message d'erreur éventuel. */
 const runClubAction = async (/** @type {string} */ kind, /** @type {string} */ id) => {

@@ -1213,4 +1213,15 @@ export const FR = {
   "Negotiate conditions": "Négocier ses conditions",
   "Promise broken": "Promesse non tenue",
   "{name} leaves your team: you promised him this objective and missed it ({goal}).": "{name} quitte votre équipe : vous lui aviez promis cet objectif et l'avez raté ({goal}).",
+  // Objectifs d'un joueur de ranked, banc et prime par titre (Gauthier 08/12/2026, amateurTalks.js, contractBonus.js).
+  "Reach the group stage of an Open": "Atteindre la phase de groupes d'un Open",
+  "Reach the playoffs of an Open": "Atteindre les playoffs d'un Open",
+  "Reach the semi-finals of an Open": "Atteindre les demi-finales d'un Open",
+  "Reach the final of an Open": "Atteindre la finale d'un Open",
+  "Win an Open": "Gagner un Open",
+  "He only plays when a starter is injured and aims one step lower. A player who would start in your team refuses it.": "Il ne joue que si un titulaire est blessé et vise un cran plus bas. Un joueur qui serait titulaire chez vous refuse.",
+  "He would be a starter in your team: he refuses the bench. Offer him a place without it.": "Il serait titulaire chez vous : il refuse le banc. Proposez-lui une place sans.",
+  "Title bonus ($K per title)": "Prime par titre ($K)",
+  "Paid from your cash prizes each time your team wins an Open (×{open}), a Major (×{major}) or the Worlds (×{worlds}). Every {step} per title lowers his demand by one step ({max} at most).": "Payée sur vos cash prizes à chaque titre de votre équipe : Open (×{open}), Major (×{major}) ou Worlds (×{worlds}). Chaque tranche de {step} par titre baisse son exigence d'un cran ({max} au plus).",
+  "Paid each time your team wins an Open (×{open}), a Major (×{major}) or the Worlds (×{worlds}). He counts every $K of it as {weight} $K of salary, up to {max} % of his demand.": "Payée à chaque titre de votre équipe : Open (×{open}), Major (×{major}) ou Worlds (×{worlds}). Il compte chaque $K de prime pour {weight} $K de salaire, jusqu'à {max} % de sa demande.",
 };

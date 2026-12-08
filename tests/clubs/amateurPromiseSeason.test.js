@@ -23,7 +23,7 @@ assert.deepEqual(startMyTeam(team, { name: "Gotye Squad", playerIds: pool.filter
 startCareer();
 const [a, b] = team.playerIds.map((/** @type {string} */ id) => state.players[id]);
 /** @type {any} */ (a.contract).promise = { goal: "worlds", season: 1 }; // une équipe de ranked ne va pas aux Worlds
-/** @type {any} */ (b.contract).promise = { goal: "notLast", season: 2 };
+/** @type {any} */ (b.contract).promise = { goal: "openGroups", season: 2 };
 const career = /** @type {any} */ (state.career);
 career.market = null;
 const result = runSeason(1);

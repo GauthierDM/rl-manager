@@ -1,10 +1,11 @@
 import { state } from "./state.js";
 import { simulateSeason } from "../domain/competition/index.js";
 import { isOrg, ovrOf } from "../domain/players/players.js";
-import { ORG_PRIZE_SHARE, EVENT_PRIZES, OPEN_PRIZE_FACTOR, RESULTS_SPONSORING, MY_TEAM_PRO, SEASON_GOALS } from "../domain/rules/economy.js";
+import { ORG_PRIZE_SHARE, EVENT_PRIZES, OPEN_PRIZE_FACTOR, RESULTS_SPONSORING, MY_TEAM_PRO } from "../domain/rules/economy.js";
 import { isRankedTeam, turnPro, goAmateur, leaveAmateur, amateurDepartures } from "../domain/clubs/myTeam.js";
 import { recordManagedPlayers } from "../domain/clubs/reputation.js";
-import { checkPromises } from "../domain/clubs/amateurTalks.js";
+import { checkPromises, amateurGoalText } from "../domain/clubs/amateurTalks.js";
+import { payTitleBonuses } from "../domain/market/contractBonus.js";
 import { contestPepites } from "../domain/academy/pepiteContest.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { archiveOldSeasons } from "../infra/persistence/historyArchive.js";
@@ -39,7 +40,9 @@ import {
   moveAcademy, sellGraduate, loanGraduate, resolveGraduates, resolveAgedOut, signYoungPro, counterOfferYoung,
 } from "../domain/academy/academy.js";
 import { asFreeProspect, freeAcademyCoach } from "../domain/academy/academyShared.js";
-import { detectFeats, expireBonuses, payBonus, declineBonus } from "../domain/economy/bonuses.js";
+// Primes de performance de l'onglet Roster retirées (Gauthier 08/12/2026) : remplacées par la prime par titre des contrats.
+// expireBonuses efface encore le moral et la fidélité des primes versées dans les anciennes sauvegardes.
+import { expireBonuses } from "../domain/economy/bonuses.js";
 import { outbidsFromReactions, recordOutbid } from "../domain/market/outbids.js";
 import { advanceAdaptation } from "../domain/players/adaptation.js";
 import { recordDeal, dealFor, recordTalksFailure } from "../domain/market/deals.js";
@@ -366,6 +369,7 @@ function promiseAnswer(p, res, terms) {
   lastTalks = { playerId: p?.id ?? null, status: res.status, demand: 0, goal: res.goal, terms };
   if (res.status === "signed") return { error: "He joins your amateur team. Reach the promised objective this season, or he leaves at the end of it." };
   if (res.status === "countered") return { error: "He wants a more ambitious objective: promise at least what he asks." };
+  if (res.status === "refusesBench") return { error: "He would be a starter in your team: he refuses the bench. Offer him a place without it." };
   if (p) {
     recordTalksFailure(state.career, {
       kind: "transfer", playerId: p.id, name: p.name, nationality: p.nationality, region: p.region, isCoach: false,
@@ -465,8 +469,6 @@ export function academyExitAction(value) {
   const [id, kind, teamId] = value.split("|");
   return clubAction(() => (kind === "loan" ? loanGraduate(id, teamId) : kind === "sell" ? sellGraduate(id, teamId) : { error: "Unknown action." }));
 }
-export const payPerformanceBonus = (id) => clubAction(() => payBonus(id));
-export const declinePerformanceBonus = (id) => clubAction(() => declineBonus(id));
 
 // ---------- Palmarès : Worlds et Majors gagnés ----------
 
@@ -572,6 +574,8 @@ function payEvent(event, kind) {
     for (const id of members) {
       state.players[id].careerEarnings = (state.players[id].careerEarnings ?? 0) + (prize - orgShare) / members.length;
     }
+    // Titre de l'équipe de l'utilisateur : primes par titre de leurs contrats (domain/market/contractBonus.js).
+    if (place === 0 && team.id === state.career.userTeamId) payTitleBonuses(kind, members, state.players, state.career.budgets, team.id);
   });
   event.prizePaid = true;
 }
@@ -626,7 +630,6 @@ const penalizeMissedMajors = (splits) => (splits ?? []).forEach((s) => penalizeM
 export function progressDuringSeason(stepKind) {
   const run = state.career.currentRun?.run;
   payPrizes(run);
-  detectFeats(run, state.career.season); // exploits de l'équipe de l'utilisateur : primes proposées
   // Stats juste avant les Worlds, pour isoler celles des Worlds (MVP des Worlds, sim/awards.js).
   if (stepKind === "lcq" && state.career.currentRun) state.career.currentRun.preWorldsStats = structuredClone(state.seasonStats ?? {});
   if (stepKind === "worlds") penalizeMissed(run?.worlds, MISSED_EVENT_NOTE.worlds);
@@ -709,7 +712,7 @@ export function applySeason(result) {
   const promises = userTeam && isRankedTeam(userTeam.id)
     ? checkPromises(liveWorld(), userTeam, result, state.teams, career.season)
     : { kept: [], broken: [] };
-  const promiseEvents = promises.broken.map((b) => ({ teamId: career.userTeamId, kind: "promiseBroken", params: { name: b.name, goal: SEASON_GOALS[b.goal], user: 1 } }));
+  const promiseEvents = promises.broken.map((b) => ({ teamId: career.userTeamId, kind: "promiseBroken", params: { name: b.name, goal: amateurGoalText(b.goal), user: 1 } }));
   payPrizes(result);
   payResultsSponsoring(result);
   // Org retirée après le décès de son dirigeant : un Major ou les Worlds gagnés sans org la font revenir (cash prizes déjà versés).
@@ -724,7 +727,6 @@ export function applySeason(result) {
   // Palmarès : Worlds gagnés (vainqueur de la finale) et Majors pas encore crédités pendant la saison.
   creditTitle(result.worlds.ranking[0], "worlds");
   creditMajors(result.splits);
-  detectFeats(result, career.season); // exploits pas encore vus pendant la saison (simulation d'un coup)
   // Effectif sacré (avant l'intersaison), pour l'historique des champions du monde affiché en jeu.
   const championRoster = [...(state.teams.find((t) => t.id === result.worlds.ranking[0])?.playerIds ?? [])];
   const championSquad = squadAtWorlds(result.worlds.ranking[0]);

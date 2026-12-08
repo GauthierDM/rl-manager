@@ -7,7 +7,7 @@ import { esc, formatMoney } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { state } from "../../app/state.js";
 import { CONTRACT_TALKS } from "../../domain/rules/playerRules.js";
-import { SEASON_GOALS } from "../../domain/rules/economy.js";
+import { amateurGoalText } from "../../domain/clubs/amateurTalks.js";
 import { pendingTalksFailures, clearTalksFailures } from "../../domain/market/deals.js";
 import { playerNameHTML } from "../components/flag.js";
 
@@ -47,7 +47,7 @@ export function cardHTML(/** @type {TalksFailure} */ f, /** @type {number} */ in
   const last = index === count - 1;
   const over = f.status === "walkedAway";
   const p = { id: f.playerId, name: f.name, nationality: f.nationality, region: f.region };
-  const goal = (/** @type {string} */ g) => t(SEASON_GOALS[/** @type {keyof typeof SEASON_GOALS} */ (g)] ?? g);
+  const goal = (/** @type {string} */ g) => t(amateurGoalText(g));
   const figures = f.promise ? `<dl class="dl-terms" aria-label="${esc(t("Conditions"))}">
       <div class="dl-term"><dt>${esc(t("Your promise"))}</dt><dd>${esc(goal(f.promise.offered))}</dd></div>
       <div class="dl-term is-gold"><dt>${esc(t("His demand"))}</dt><dd>${esc(goal(f.promise.demand))}</dd></div>

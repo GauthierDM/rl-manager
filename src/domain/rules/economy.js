@@ -143,18 +143,42 @@ export const MY_TEAM_PRO = { openPlayoffs: 3, salarySeasons: 3, prizeShare: 1 };
  */
 /**
  * Négociation d'un joueur de ranked avec l'équipe amateur de l'utilisateur (Gauthier 08/12/2026, domain/clubs/amateurTalks.js).
- * Pas de salaire : il pose une condition, un objectif de saison (SEASON_GOALS, parmi goals) à atteindre pour rester dans le roster.
- * Exigence selon son OVR face au niveau de la région (levelSteps : écarts à partir desquels il monte d'un cran), +1 cran s'il
- * chasse les trophées, −1 s'il est fidèle, s'il revient dans son ancienne équipe (tiedTo) ou s'il ne serait pas titulaire.
+ * Pas de salaire : il pose une condition, un objectif de saison (goals, du plus modeste au plus ambitieux) à atteindre pour
+ * rester dans le roster. Objectif réaliste pour le niveau de l'équipe à son arrivée : note de l'équipe face au niveau de la
+ * région (levelSteps : écarts à partir desquels il monte d'un cran ; ex. en EU, 72, une équipe à 70 vise les playoffs d'un
+ * Open, plus faible la phase de groupes). +1 cran s'il a starGap d'OVR de plus que l'équipe ou chasse les trophées ;
+ * −1 s'il est fidèle, s'il revient dans son ancienne équipe (tiedTo) ou s'il accepte le banc (refusé s'il serait titulaire).
+ * Prime par titre (CONTRACT_BONUS) : chaque bonusStepShare × petit salaire de la région par titre vaut un cran (au plus maxBonusSteps).
  * Promesse au moins égale : il signe. En dessous, chance cachée selon le nombre de crans manquants (chanceBelow[n]) ;
  * sinon il redit son exigence à 1 cran (contre-offre), il met fin aux discussions de la fenêtre à 2 crans ou plus.
  * Objectif raté en fin de saison : il quitte le roster et redevient libre.
  */
 export const AMATEUR_TALKS = {
-  goals: ["notLast", "openTop8", "major", "regionTop4", "worlds"],
-  levelSteps: [-8, -4, 0, 5],
+  goals: ["openGroups", "openTop8", "openTop4", "openTop2", "openWin", "major", "worlds"],
+  goalText: {
+    openGroups: "Reach the group stage of an Open",
+    openTop8: "Reach the playoffs of an Open",
+    openTop4: "Reach the semi-finals of an Open",
+    openTop2: "Reach the final of an Open",
+    openWin: "Win an Open",
+    major: "Qualify for a Major",
+    worlds: "Qualify for the Worlds",
+  },
+  levelSteps: [-3, 0, 3, 6, 9, 12],
+  starGap: 5,
   chanceBelow: [1, 0.35, 0.08],
+  bonusStepShare: 0.25,
+  maxBonusSteps: 2,
 };
+
+/**
+ * Prime par titre dans les contrats de l'utilisateur (Gauthier 08/12/2026, remplace les primes de performance de l'onglet
+ * Roster) : montant fixé à la signature (recrue, prolongation, joueur de ranked), versé automatiquement à chaque titre de son
+ * équipe pendant qu'il en est titulaire ou remplaçant : Open × open, Major × major, Worlds × worlds. Négociation : chaque $K
+ * de prime compte pour salaryWeight $K de salaire face à sa prétention (le curseur de signature bouge), jusqu'à maxShare
+ * de sa prétention au plus.
+ */
+export const CONTRACT_BONUS = { open: 1, major: 2, worlds: 4, salaryWeight: 0.5, maxShare: 0.3 };
 
 export const AMATEUR_TEAM = { stayBase: 0.35, stayFromReputation: 0.6, starPenalty: 40, minStay: 0.1, maxStay: 0.95, attractiveGap: 3, upgradeGap: 2, contractSeasons: 2 };
 

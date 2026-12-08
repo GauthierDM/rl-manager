@@ -2,7 +2,8 @@
 // Offres de l'utilisateur : cibles, prix demandé, négociation, contrats, libérations, postes et coach.
 // Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
 import { isRankedTeam, isRankedPlayer, amateurContract } from "../clubs/myTeam.js";
-import { amateurDemand, judgePromise, cleanGoal, promiseSeason } from "../clubs/amateurTalks.js";
+import { amateurDemand, judgePromise, cleanGoal, promiseSeason, bonusSteps, AMATEUR_GOALS } from "../clubs/amateurTalks.js";
+import { cleanTitleBonus, withTitleBonus, salaryDemandWithBonus } from "./contractBonus.js";
 import { ovrOf, regionLevel, isOrg, proSalaryFor } from "../players/players.js";
 import { isContestedPepite } from "../players/regens.js";
 import { PRO_MIN_AGE, CONTRACT_TALKS, RELEASE, POSITIONS, TRIO_PITCH } from "../rules/playerRules.js";
@@ -295,14 +296,15 @@ export function offerContract(world, market, bidId, terms, budgets, rng = Math.r
   const seasons = CONTRACT_TALKS.seasons.includes(terms.seasons) ? terms.seasons : CONTRACT_TALKS.seasons[0];
   const position = bid.kind === "player" && POSITIONS.list.includes(terms.position ?? "") ? terms.position : positionOf(p);
   const bench = bid.kind === "player" && Boolean(terms.bench);
-  const clean = { seasons, salary: isOrg(user) ? Math.max(0, Math.round(terms.salary)) : 0, position, bench };
+  // Prime par titre (contractBonus.js) : elle fait baisser le salaire qu'il demande.
+  const clean = { seasons, salary: isOrg(user) ? Math.max(0, Math.round(terms.salary)) : 0, position, bench, titleBonus: cleanTitleBonus(terms.titleBonus) };
   if (bench && wouldStart(world, user, p)) return { status: "refusesBench", demand: 0 };
   const total = bid.fee + askingPrice(world, p, market, budgets).salaryLeft;
   const blocker = bidBlocker(world, market, total, budgets, bid.kind);
   if (blocker) return { error: blocker };
   // Marge salariale : après le buyout, le budget doit encore couvrir une saison du salaire proposé.
   if ((budgets[user.id] ?? 0) - total < clean.salary) return { error: "Not enough salary room." };
-  const demand = contractDemand(world, p, user, clean);
+  const demand = salaryDemandWithBonus(contractDemand(world, p, user, clean), clean.titleBonus);
   if (acceptsOffer(clean.salary, demand, rng)) {
     bid.status = "signed";
     if (bid.kind === "coach") completeCoachTransfer(world, market, p, total, clean, budgets, rng);
@@ -328,22 +330,32 @@ export function offerContract(world, market, bidId, terms, budgets, rng = Math.r
  * @param {Terms} terms
  * @param {Record<string, number>} budgets
  * @param {Rng} rng
- * @returns {{ status: "signed" | "countered" | "walkedAway", demand: number, goal: string }}
+ * @returns {{ status: "signed" | "countered" | "walkedAway" | "refusesBench", demand: number, goal: string }}
  */
 function offerPromise(world, market, bid, p, terms, budgets, rng) {
   const user = teamOf(world, market.userTeamId);
   const goal = cleanGoal(terms.goal);
   const position = POSITIONS.list.includes(terms.position ?? "") ? terms.position : positionOf(p);
-  const demand = amateurDemand(world, p, user);
-  const status = judgePromise(goal, demand, rng);
+  const bench = Boolean(terms.bench);
+  // Banc : il le refuse s'il serait titulaire ; accepté, il vise moins haut.
+  if (bench && wouldStart(world, user, p)) return { status: "refusesBench", demand: 0, goal: "" };
+  const titleBonus = cleanTitleBonus(terms.titleBonus);
+  const demand = amateurDemand(world, p, user, { bench });
+  const steps = bonusSteps(titleBonus, user.region);
+  const status = judgePromise(goal, demand, rng, steps);
+  // Ce qu'il redit en cas de refus : son exigence, prime comprise.
+  const asked = AMATEUR_GOALS[Math.max(0, AMATEUR_GOALS.indexOf(demand) - steps)];
   if (status === "signed") {
     bid.status = "signed";
-    completeTransfer(world, market, p, 0, { seasons: 0, salary: 0, position, bench: false }, budgets, rng);
+    completeTransfer(world, market, p, 0, { seasons: 0, salary: 0, position, bench }, budgets, rng);
     const joined = world.players[p.id];
-    if (joined) joined.contract = { ...amateurContract(user.id), position, promise: { goal, season: promiseSeason(market) } };
-  } else if (status === "countered") bid.demandGoal = demand;
+    if (joined) {
+      const role = bench ? { role: "bench", benchClause: true } : {};
+      joined.contract = withTitleBonus({ ...amateurContract(user.id), position, ...role, promise: { goal, season: promiseSeason(market) } }, titleBonus);
+    }
+  } else if (status === "countered") bid.demandGoal = asked;
   else bid.status = "walkedAway";
-  return { status, demand: 0, goal: demand };
+  return { status, demand: 0, goal: asked };
 }
 
 /** Fait venir le joueur chez l'utilisateur avec le contrat signé ; le vendeur IA complète son roster. */
@@ -365,7 +377,7 @@ function completeTransfer(
   }
   world.players[p.id] = {
     ...p, teamId: user.id, teamName: user.name,
-    contract: { teamId: user.id, salary: terms.salary, seasonsLeft: terms.seasons, position: terms.position, ...(terms.bench ? { role: "bench", benchClause: true } : {}) },
+    contract: withTitleBonus({ teamId: user.id, salary: terms.salary, seasonsLeft: terms.seasons, position: terms.position, ...(terms.bench ? { role: "bench", benchClause: true } : {}) }, terms.titleBonus ?? 0),
   };
   clearMood(world.players[p.id]); // nouveau club : plus de liste ni de demande de départ
   recordSigningFee(world.players[p.id], user.id, fee);
@@ -392,6 +404,8 @@ function completeCoachTransfer(
     fillRoster(world, seller, () => `rec-${market.season}-${market.window}-${++market.seq}`, rng);
   }
   installCoach(world, user, coach, terms);
+  const hired = world.players[coach.id];
+  if (hired) hired.contract = /** @type {any} */ (withTitleBonus(hired.contract, terms.titleBonus ?? 0));
   market.coachCandidates = [];
   user.rating = teamRating(user, world.players);
   refreshCandidates(world, market, rng);

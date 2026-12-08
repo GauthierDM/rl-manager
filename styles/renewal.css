@@ -55,6 +55,7 @@
 .rn-terms select { width: auto; }
 .rn-check { white-space: nowrap; }
 .rn-check input { width: auto; margin: 0; }
+.rn-bonus input { width: 6rem; } /* prime par titre (contractBonus.js) */
 .rn-warning { margin: 0; color: var(--color-error); font-size: var(--text-sm); }
 .rn-actions { margin-top: var(--space-xs); }
 

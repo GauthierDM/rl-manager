@@ -24,7 +24,8 @@ export * from "./squadRoles.js";
  *   fee: number, salaryLeft: number, total: number,
  *   status: "pending" | "accepted" | "refused"
  * }} Offer
- * @typedef {{ seasons: number, salary: number, position?: string, bench?: boolean, goal?: string }} Terms contrat proposé au joueur ou au coach ;
+ * @typedef {{ seasons: number, salary: number, position?: string, bench?: boolean, goal?: string, titleBonus?: number }} Terms contrat proposé au joueur ou au coach ;
+ *   titleBonus : prime par titre ($K, market/contractBonus.js), versée à chaque Open, Major ou Worlds gagné ;
  *   bench : clause Remplaçant (il ne joue que si un titulaire est blessé, salaire réduit) ;
  *   goal : objectif promis à un joueur de ranked qui rejoint l'équipe amateur de l'utilisateur (clubs/amateurTalks.js)
  * @typedef {{
