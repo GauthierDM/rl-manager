@@ -1,5 +1,11 @@
 # Journal
 
+## 08/12/2026 16:10 — Ranked : objectifs d'Open uniquement
+
+- Fichiers créés / modifiés : src/domain/rules/economy.js (AMATEUR_TALKS), src/domain/clubs/amateurTalks.js, tests/clubs/{amateurTalks.test.js,amateurPromiseSeason.test.js}, backup/2026-12-08-objectifs-open/ (sauvegarde avant modif)
+- Décisions prises : demande de Gauthier (« ce que je t'ai dit a bien plus de sens avec des objectifs liés aux opens »). Major et Worlds retirés de l'échelle des objectifs d'un joueur de ranked : phase de groupes d'un Open, playoffs, demi-finales, finale, victoire (crans à −3, 0, +3, +6 face au niveau de la région). Une promesse Major ou Worlds d'une ancienne sauvegarde reste vérifiée comme avant. « Discuter » n'existait déjà qu'avec les joueurs de ranked.
+- Reste à faire : rien.
+
 ## 08/12/2026 15:40 — Ranked : banc, objectifs d'Open réalistes, prime par titre dans les contrats
 
 - Fichiers créés / modifiés : src/domain/market/contractBonus.js (nouveau), src/domain/clubs/amateurTalks.js, src/domain/rules/economy.js (AMATEUR_TALKS, CONTRACT_BONUS), src/domain/market/{userBids.js,renewals.js,transfers.js}, src/app/career.js, src/main.js, src/ui/market/{contractModal.js,talksFailedModal.js}, src/ui/club/clubProjectsView.js, styles/renewal.css, src/shared/i18n/locales/fr.js, tests/market/contractBonus.test.js (nouveau), tests/clubs/{amateurTalks.test.js,amateurPromiseSeason.test.js}, backup/2026-12-08-primes-contrat/ (sauvegarde avant modif)

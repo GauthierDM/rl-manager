@@ -26,7 +26,7 @@ const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`.
 buildBaseData(readJson("teams.json"), readJson("stats.json"));
 
 // 1. Règles pures : échelle d'objectifs, chance cachée et réponse selon les crans manquants (prime comprise).
-assert.deepEqual(AMATEUR_GOALS, ["openGroups", "openTop8", "openTop4", "openTop2", "openWin", "major", "worlds"]);
+assert.deepEqual(AMATEUR_GOALS, ["openGroups", "openTop8", "openTop4", "openTop2", "openWin"], "seulement des objectifs d'Open");
 assert.equal(promiseAcceptChance("openTop4", "openTop4"), 1);
 assert.equal(promiseAcceptChance("openWin", "openTop4"), 1, "promettre plus : il signe");
 assert.equal(promiseAcceptChance("openTop8", "openTop4"), AMATEUR_TALKS.chanceBelow[1]);
@@ -77,7 +77,7 @@ const p = /** @type {any} */ (free()[0]);
 p.trait = "balanced";
 p.stats = Object.fromEntries(Object.keys(p.stats).map((k) => [k, 1]));
 assert.ok(ovrOf(p) < teamRating(team, state.players), "joueur plus faible que l'équipe");
-assert.equal(goalRank(amateurDemand(world, p, team)), Math.min(6, levelRank()), "objectif selon le niveau de l'équipe");
+assert.equal(goalRank(amateurDemand(world, p, team)), Math.min(4, levelRank()), "objectif selon le niveau de l'équipe");
 assert.ok(teamRating(team, state.players) < regionLevel("EU") - 3 && amateurDemand(world, p, team) === "openGroups", "équipe de ranked faible : phase de groupes");
 p.trait = "trophies";
 assert.equal(amateurDemand(world, p, team), "openTop8", "chasseur de trophées : un cran plus haut");
@@ -86,7 +86,7 @@ p.trait = "balanced";
 const star = /** @type {any} */ (free()[1]);
 star.trait = "balanced";
 star.stats = Object.fromEntries(Object.keys(star.stats).map((k) => [k, 99]));
-assert.equal(goalRank(amateurDemand(world, star, team)), Math.min(6, levelRank() + 1), "bien meilleur que l'équipe : un cran plus haut");
+assert.equal(goalRank(amateurDemand(world, star, team)), Math.min(4, levelRank() + 1), "bien meilleur que l'équipe : un cran plus haut");
 // Équipe plus forte (ex. en EU, 72 : une équipe à 70 vise les playoffs d'un Open).
 const saved = team.playerIds.map((/** @type {string} */ id) => state.players[id].stats);
 for (const id of team.playerIds) state.players[id].stats = Object.fromEntries(Object.keys(state.players[id].stats).map((k) => [k, 99]));
@@ -104,7 +104,7 @@ const demand = amateurDemand(world, target, team);
 assert.equal(demand, "openTop8", "équipe faible, mais il est bien meilleur qu'elle");
 const html = contractHTML(target, "amateur", { counterGoal: null });
 assert.ok(html.includes('data-rn="goal"') && !html.includes('data-rn="salary"') && !/undefined|NaN/.test(html), "pop-up : objectif, pas de salaire");
-assert.ok(contractHTML(target, "amateur", { counterGoal: "worlds" }).includes("data-rn-accept"), "il insiste : bouton pour lui promettre ce qu'il demande");
+assert.ok(contractHTML(target, "amateur", { counterGoal: "openWin" }).includes("data-rn-accept"), "il insiste : bouton pour lui promettre ce qu'il demande");
 
 // Un cran en dessous, tirage raté : il redit son exigence ; la promesse à sa hauteur le fait signer.
 const counter = /** @type {any} */ (offerContract(world, market, talks.id, { seasons: 0, salary: 0, goal: "openGroups" }, career.budgets, () => 0.99));
@@ -134,7 +134,7 @@ const talks2 = /** @type {any} */ (placeBid(world, market, other.id, 0, career.b
 const walked = /** @type {any} */ (offerContract(world, market, talks2.id, { seasons: 0, salary: 0, goal: "openGroups" }, career.budgets, () => 0.99));
 assert.ok(walked.status === "walkedAway" && talks2.status === "walkedAway" && !team.playerIds.includes(other.id));
 assert.match(String(/** @type {any} */ (placeBid(world, market, other.id, 0, career.budgets)).error), /does not want/);
-assert.match(reasonText(/** @type {any} */ ({ status: "walkedAway", kind: "transfer", offer: 0, demand: 0, promise: { offered: "openTop8", demand: "worlds" } })), /objective he demanded/);
+assert.match(reasonText(/** @type {any} */ ({ status: "walkedAway", kind: "transfer", offer: 0, demand: 0, promise: { offered: "openTop8", demand: "openWin" } })), /objective he demanded/);
 
 // Un coach libre vient toujours sans négociation.
 career.coachPool = world.coachPool = [{ ...state.players[state.teams.find((t) => t.coachId && t.id !== team.id)?.coachId ?? ""], id: "free-coach", teamId: null }];
@@ -144,17 +144,17 @@ assert.equal(/** @type {any} */ (placeBid(world, market, "free-coach", 0, career
 const kept = /** @type {any} */ (state.players[team.playerIds[0]]);
 kept.contract.promise = { goal: "openTop8", season: 2 };
 joined.tiedTo = team.id;
-joined.contract.promise = { goal: "worlds", season: 2 };
+joined.contract.promise = { goal: "openWin", season: 2 };
 const future = /** @type {any} */ (state.players[team.playerIds[1]]);
-future.contract.promise = { goal: "worlds", season: 3 };
+future.contract.promise = { goal: "openWin", season: 3 };
 const result = /** @type {any} */ ({
-  splits: [{ opens: [{ ranking: [team.id] }], major: null }],
+  splits: [{ opens: [{ ranking: ["a", "b", "c", "d", team.id] }], major: null }], // 5e d'un Open
   totals: {}, worlds: { field: [], ranking: [] },
 });
 const { kept: ok, broken } = checkPromises(world, team, result, state.teams, 2);
 assert.deepEqual(ok.map((x) => x.playerId), [kept.id], "Top 8 d'Open atteint");
 assert.ok(!kept.contract.promise && team.playerIds.includes(kept.id), "il reste, sans condition");
-assert.deepEqual(broken.map((x) => x.playerId), [target.id], "Worlds ratés : il part");
+assert.deepEqual(broken.map((x) => x.playerId), [target.id], "Open pas gagné : il part");
 assert.ok(!team.playerIds.includes(target.id) && !state.players[target.id], "plus dans le roster");
 const gone = /** @type {any} */ (world.prospects.find((/** @type {any} */ x) => x.id === target.id));
 assert.ok(gone && !gone.teamId && !gone.tiedTo && !gone.contract.promise, "libre, plus lié au roster");

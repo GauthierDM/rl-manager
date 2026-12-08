@@ -1,8 +1,8 @@
 // @ts-check
 // Négociation avec un joueur de ranked qui rejoint l'équipe amateur de l'utilisateur (Gauthier 08/12/2026 : « le joueur pose
 // des conditions pour rester dans le roster My Team »). Pas de salaire tant que l'équipe n'est pas pro : à la place, le joueur
-// exige un objectif de saison réaliste pour le niveau de l'équipe à son arrivée (phase de groupes d'un Open, playoffs, demies,
-// finale, victoire, Major, Worlds) et l'utilisateur lui en promet un. Il peut aussi lui proposer le banc (il vise moins haut,
+// exige un objectif d'Open réaliste pour le niveau de l'équipe à son arrivée (phase de groupes, playoffs, demies, finale,
+// victoire) et l'utilisateur lui en promet un. Il peut aussi lui proposer le banc (il vise moins haut,
 // refusé s'il serait titulaire) et une prime par titre (contracts.js) qui fait bouger le curseur. Même logique que le contrat
 // d'une recrue (market/userBids.js, offerContract) : promesse à sa hauteur, il signe ; en dessous, chance cachée, puis
 // contre-offre ou fin des discussions. L'objectif promis est vérifié en fin de saison (applySeason) : raté, le joueur part.
@@ -17,7 +17,7 @@ import { lowSalary } from "./myTeam.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
 /** @typedef {import("../market/offseason.js").Team} Team */
-/** @typedef {"openGroups" | "openTop8" | "openTop4" | "openTop2" | "openWin" | "major" | "worlds"} AmateurGoal */
+/** @typedef {"openGroups" | "openTop8" | "openTop4" | "openTop2" | "openWin"} AmateurGoal */
 /** @typedef {{ goal: AmateurGoal, season: number }} AmateurPromise objectif promis au joueur, vérifié à la fin de cette saison */
 /** @typedef {{ bench?: boolean, titleBonus?: number }} AmateurTerms banc, prime par titre ($K) */
 
@@ -128,7 +128,7 @@ export function amateurGoalMet(goal, team, result, teams) {
     case "openTop4": return best <= 4;
     case "openTop2": return best <= 2;
     case "openWin": return best <= 1;
-    default: return goalMet(goal, team, result, teams);
+    default: return goalMet(/** @type {any} */ (goal), team, result, teams); // promesse d'une ancienne version (Major, Worlds)
   }
 }
 

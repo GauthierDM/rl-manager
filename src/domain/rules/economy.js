@@ -144,7 +144,8 @@ export const MY_TEAM_PRO = { openPlayoffs: 3, salarySeasons: 3, prizeShare: 1 };
 /**
  * Négociation d'un joueur de ranked avec l'équipe amateur de l'utilisateur (Gauthier 08/12/2026, domain/clubs/amateurTalks.js).
  * Pas de salaire : il pose une condition, un objectif de saison (goals, du plus modeste au plus ambitieux) à atteindre pour
- * rester dans le roster. Objectif réaliste pour le niveau de l'équipe à son arrivée : note de l'équipe face au niveau de la
+ * rester dans le roster, toujours sur un Open (phase de groupes, playoffs, demies, finale, victoire). Objectif réaliste pour
+ * le niveau de l'équipe à son arrivée : note de l'équipe face au niveau de la
  * région (levelSteps : écarts à partir desquels il monte d'un cran ; ex. en EU, 72, une équipe à 70 vise les playoffs d'un
  * Open, plus faible la phase de groupes). +1 cran s'il a starGap d'OVR de plus que l'équipe ou chasse les trophées ;
  * −1 s'il est fidèle, s'il revient dans son ancienne équipe (tiedTo) ou s'il accepte le banc (refusé s'il serait titulaire).
@@ -154,17 +155,16 @@ export const MY_TEAM_PRO = { openPlayoffs: 3, salarySeasons: 3, prizeShare: 1 };
  * Objectif raté en fin de saison : il quitte le roster et redevient libre.
  */
 export const AMATEUR_TALKS = {
-  goals: ["openGroups", "openTop8", "openTop4", "openTop2", "openWin", "major", "worlds"],
+  // Gauthier 08/12/2026 : seulement des objectifs d'Open (plus de Major ni de Worlds).
+  goals: ["openGroups", "openTop8", "openTop4", "openTop2", "openWin"],
   goalText: {
     openGroups: "Reach the group stage of an Open",
     openTop8: "Reach the playoffs of an Open",
     openTop4: "Reach the semi-finals of an Open",
     openTop2: "Reach the final of an Open",
     openWin: "Win an Open",
-    major: "Qualify for a Major",
-    worlds: "Qualify for the Worlds",
   },
-  levelSteps: [-3, 0, 3, 6, 9, 12],
+  levelSteps: [-3, 0, 3, 6],
   starGap: 5,
   chanceBelow: [1, 0.35, 0.08],
   bonusStepShare: 0.25,
