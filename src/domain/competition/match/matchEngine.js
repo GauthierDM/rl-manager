@@ -7,7 +7,8 @@ import { pickByWeight, randInt } from "../../../shared/random.js";
 /** @typedef {import("../../../shared/random.js").Rng} Rng */
 /**
  * @typedef {{ id: string, name: string, stats: Record<string, number>, r: number }} EnginePlayer
- * @typedef {{ id: string, players: EnginePlayer[] }} EngineTeam
+ * @typedef {"pro" | "academie" | "amateur"} DemoLevel
+ * @typedef {{ id: string, players: EnginePlayer[], level?: DemoLevel }} EngineTeam
  * @typedef {"goal" | "save" | "shot" | "demo" | "overtime" | "end"} GameEventType
  * @typedef {{
  *   t: number, type: GameEventType, side: 0 | 1, playerId?: string, assistId?: string | null,
@@ -61,15 +62,50 @@ function spacedTimes(/** @type {Rng} */ rng, /** @type {number} */ n, /** @type 
 const attackWeight = (/** @type {EnginePlayer} */ p) => Math.pow((p.stats.attack + p.stats.mechanics) / 2 + (p.r - 70) * 0.5, 3);
 const playmakingWeight = (/** @type {EnginePlayer} */ p) => Math.pow((p.stats.gameSpeed + p.stats.mental) / 2, 3);
 const saveWeight = (/** @type {EnginePlayer} */ p) => Math.pow((p.stats.goalkeeping + p.stats.defense) / 2, 3);
-const demoWeight = (/** @type {EnginePlayer} */ p) => Math.pow((p.stats.mechanics + p.stats.gameSpeed) / 2, 2);
+
+/**
+ * Démos par équipe et par manche de 5 minutes, d'après les replays : pros récents 9,2 par manche (4,6 par équipe),
+ * C3 / GC1 7,6 (3,8 par équipe). Amateurs (tier 2/3) : un peu moins que les académies.
+ */
+export const DEMOS_PER_TEAM = { pro: 4.6, academie: 3.8, amateur: 3.4 };
+/** Dispersion des démos d'une manche à l'autre (loi gamma-Poisson : plus large qu'une Poisson). */
+const DEMO_SHAPE = 6;
+
+/** Style personnel du joueur (stable d'une manche à l'autre) : quelques démolisseurs, beaucoup de joueurs discrets. */
+function demoStyle(/** @type {string} */ id) {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  const u = ((h >>> 0) % 10000) / 10000;
+  return Math.exp(1.1 * (u - 0.5) * 2); // de 0,33 à 3
+}
+
+/** Poids d'un joueur pour les démos : joueurs rapides et offensifs plutôt que gardiens, puis style personnel. */
+const demoWeight = (/** @type {EnginePlayer} */ p) =>
+  Math.exp(((p.stats.gameSpeed + p.stats.attack) / 2 - (p.stats.goalkeeping + p.stats.defense) / 2) / 8) * demoStyle(p.id);
+
+/** Nombre de démos d'une équipe : loi gamma-Poisson de moyenne mean. */
+function drawDemos(/** @type {Rng} */ rng, /** @type {number} */ mean) {
+  let gamma = 0;
+  for (let i = 0; i < DEMO_SHAPE; i++) gamma -= Math.log(1 - rng());
+  const lambda = (mean * gamma) / DEMO_SHAPE;
+  let count = 0;
+  let product = rng();
+  const limit = Math.exp(-lambda);
+  while (product > limit && count < 40) {
+    count++;
+    product *= rng();
+  }
+  return count;
+}
 
 /**
  * Simule une manche.
- * @param {{ teams: [EngineTeam, EngineTeam], aWins: boolean, avgA: number, avgB: number, withBall?: boolean }} input
+ * level : niveau par défaut des deux équipes pour les démos (une équipe peut avoir le sien).
+ * @param {{ teams: [EngineTeam, EngineTeam], aWins: boolean, avgA: number, avgB: number, withBall?: boolean, level?: DemoLevel }} input
  * @param {Rng} [rng]
  * @returns {GameReport}
  */
-export function simulateGame({ teams, aWins, avgA, avgB, withBall = false }, rng = Math.random) {
+export function simulateGame({ teams, aWins, avgA, avgB, withBall = false, level = "pro" }, rng = Math.random) {
   const winSide = aWins ? 0 : 1;
   const gap = aWins ? avgA - avgB : avgB - avgA;
   const { winner, loser, overtime } = drawScore(rng, gap);
@@ -144,13 +180,18 @@ export function simulateGame({ teams, aWins, avgA, avgB, withBall = false }, rng
     }
   }
 
-  const demos = randInt(rng, 1, 6);
-  for (let i = 0; i < demos; i++) {
-    const side = /** @type {0 | 1} */ (rng() < 0.5 ? 0 : 1);
-    const attacker = pickByWeight(rng, teams[side].players, demoWeight);
-    const victim = teams[1 - side].players[Math.floor(rng() * teams[1 - side].players.length)];
-    credit(attacker.id, "demo");
-    events.push({ t: freeTime(), type: "demo", side, playerId: attacker.id, victimId: victim.id });
+  // Démos : nombre selon le niveau de l'équipe (prolongation au prorata), réparties selon le profil des joueurs.
+  for (const side of /** @type {(0 | 1)[]} */ ([0, 1])) {
+    const victims = teams[1 - side].players;
+    if (!teams[side].players.length || !victims.length) continue;
+    const mean = DEMOS_PER_TEAM[teams[side].level ?? level] * (duration / REGULATION_SEC);
+    const demos = drawDemos(rng, mean);
+    for (let i = 0; i < demos; i++) {
+      const attacker = pickByWeight(rng, teams[side].players, demoWeight);
+      const victim = victims[Math.floor(rng() * victims.length)];
+      credit(attacker.id, "demo");
+      events.push({ t: freeTime(), type: "demo", side, playerId: attacker.id, victimId: victim.id });
+    }
   }
 
   events.push({ t: duration, type: "end", side: /** @type {0 | 1} */ (winSide), scoreA: score[0], scoreB: score[1] });

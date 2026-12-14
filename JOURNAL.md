@@ -1,5 +1,14 @@
 # Journal
 
+## 14/12/2026 18:40 — Démos alignées sur les vrais matchs
+
+- Le moteur tirait 1 à 6 démos par manche (3,5 en moyenne), réparties presque uniformément. Il les tire maintenant par équipe selon le niveau, d'après les replays : pros 4,6 par équipe (9,2 par manche), académie 3,8 (7,6), amateurs des qualifs 3,4 (6,8). Loi gamma-Poisson (écart type ~4 par manche en pro), prolongation au prorata (src/domain/competition/match/matchEngine.js, DEMOS_PER_TEAM).
+- Répartition par joueur : profil offensif et rapide plutôt que défensif, multiplié par un style personnel stable tiré de l'id du joueur. Sur 6000 manches pro : de 0,2 à 2,95 démos par manche selon le joueur, 1,57 en moyenne.
+- Niveau : simulateGame prend level (défaut « pro »), une équipe peut avoir le sien. La saison (gameRecorder) met « amateur » aux équipes fantômes des qualifs ouvertes (joueurs sans fiche), « pro » aux autres.
+- Effets de bord : les démos ne sont pas dans les stats de saison ni dans les Leaders ; elles comptent 15 points de score de manche chacune (+~15 points par joueur et par manche en pro). La note reste relative aux 6 joueurs de la manche, son échelle ne bouge pas. Rien de nouveau dans les sauvegardes.
+- tools/exportMatch.js (non suivi) ne passe pas encore le niveau : une manche exportée avec --academie a les démos des pros. Il suffit d'ajouter level à son appel de simulateGame.
+- Test : tests/competition/demos.test.js (moyennes par niveau sur 6000 manches, variance, répartition).
+
 ## 04/12/2026 18:05 — Vrais noms pour les équipes amateurs des qualifs
 
 - Les équipes amateurs des qualifs prennent les vrais noms d'équipes tier 2/3 de la liste de Gauthier, par région (src/domain/competition/season/amateurNames.js, REAL_AMATEUR_NAMES).

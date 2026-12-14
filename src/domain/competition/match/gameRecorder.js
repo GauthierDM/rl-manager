@@ -18,10 +18,16 @@ const ASSIST_WEIGHT = 0.6;
  * @typedef {{ a: { id: string, rating?: number }, b: { id: string, rating?: number }, aWins: boolean, ra: TeamRate, rb: TeamRate }} GameInput
  */
 
-const engineTeam = (/** @type {{ id: string }} */ team, /** @type {TeamRate} */ rate) => ({
-  id: team.id,
-  players: (rate.ratings ?? []).map(({ id, r }) => ({ id, name: personOf(id).name, stats: personOf(id).stats, r })),
-});
+/** @returns {import("./matchEngine.js").EngineTeam} */
+const engineTeam = (/** @type {{ id: string }} */ team, /** @type {TeamRate} */ rate) => {
+  const ids = (rate.ratings ?? []).map(({ id }) => id);
+  return {
+    id: team.id,
+    players: (rate.ratings ?? []).map(({ id, r }) => ({ id, name: personOf(id).name, stats: personOf(id).stats, r })),
+    // Équipe amateur des qualifs ouvertes (joueurs sans fiche) : un peu moins de démos que les pros.
+    level: ids.length && ids.every((id) => !state.players[id]) ? "amateur" : "pro",
+  };
+};
 
 /**
  * Fabrique le callback onGame de la saison.
