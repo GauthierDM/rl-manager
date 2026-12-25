@@ -24,7 +24,7 @@ export const realPlayerKey = (/** @type {string} */ id) => (id in PLAYER_LINKS |
  */
 export function personOptions({ id, name = "", nationality, age, kit, background, pose, inventedOnly = INVENTED_FACES_ONLY }) {
   const key = inventedOnly ? null : realPlayerKey(id), traits = key ? REAL_PLAYERS[key] : undefined;
-  return { seed: traits && key ? key : `${id}:${name}`, nationality, age, kit, background, pose, traits };
+  return { seed: key ?? `${id}:${name}`, nationality, age, kit, background, pose, traits };
 }
 
 /** Portrait complet d'un personnage. */
