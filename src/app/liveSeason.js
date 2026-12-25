@@ -7,11 +7,14 @@
 //   series = matchs de l'équipe de l'utilisateur dans l'événement (avec le compte rendu de chaque manche)
 //   log = tous les matchs de cet événement, dans l'ordre où ils se jouent
 import { state, teamById } from "./state.js";
+import { isOrg } from "../domain/players/players.js";
 import { rateTeam } from "../domain/clubs/rating.js";
 import { applySeason, openMidSeasonWindow, openWorldsWindow, mustHandleMarket, mustFinishMarket, updatePreContracts, progressDuringSeason, finishUserWindow } from "./career.js";
 import { coachModifier } from "../domain/clubs/coachInfluence.js";
 import { lineupIds, teamRating, rememberStarters } from "../domain/clubs/lineup.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
+import { officeAfterEvent, trainingEffects, hasStaff } from "../domain/clubs/clubOffice.js";
+import { OFFICE } from "../domain/rules/officeRules.js";
 import { afterEvent, recordForm, restEveryone } from "../domain/clubs/teamLife.js";
 import { advanceInjuries, healAll, isInjured } from "../domain/players/injuries.js";
 import { academyAfterStep, endAcademyCallUps } from "../domain/academy/academy.js";
@@ -19,7 +22,7 @@ import { seasonGoals } from "../domain/clubs/objectives.js";
 import { advanceAdaptation } from "../domain/players/adaptation.js";
 import { ADAPTATION } from "../domain/players/languages.js";
 import { makeGameRecorder, rerecord } from "../domain/competition/match/gameRecorder.js";
-import { gameBonus, opponentStyle, defaultTactics, newPlan, lineupAt, styleAt } from "../domain/competition/match/tactics.js";
+import { styleEdge, gameBonus, opponentStyle, defaultTactics, newPlan, lineupAt, styleAt } from "../domain/competition/match/tactics.js";
 import { amateurPlayer } from "../domain/competition/season/amateurs.js";
 import { TACTICS } from "../domain/rules/matchRules.js";
 import { mixSeed, seededRng, withRandom } from "../shared/random.js";
@@ -153,9 +156,10 @@ function simulateStep() {
         const lineup = lineupAt(plan.lineup, plan, games.length);
         const bonus = gameBonus({ plan: withCoachTimeout(plan, games, side), side, games, mine: lineup.map(personOf), theirs, theirStyle, rng: Math.random });
         const rated = rateTeam(team, s.pressure, lineup);
+        const analyst = hasStaff(state.career, "analyst") && styleEdge(styleAt(plan, games.length), theirStyle) > 0 ? OFFICE.effects.analystEdge : 0;
         const other = s.rate(opponent, s.pressure);
         const ratings = rated.ratings.map((x) => (x.id === bonus.motivated ? { ...x, r: x.r + TACTICS.timeout.motivate } : x));
-        const mine = { ...rated, ratings, avg: rated.avg + bonus.mine + (bonus.motivated ? TACTICS.timeout.motivate / ratings.length : 0) };
+        const mine = { ...rated, ratings, avg: rated.avg + bonus.mine + analyst + (bonus.motivated ? TACTICS.timeout.motivate / ratings.length : 0) };
         const their = { ...other, avg: other.avg + bonus.theirs };
         return { ra: side === 0 ? mine : their, rb: side === 0 ? their : mine, demolisher: plan.tactics.demolisher ?? null };
       },
@@ -188,7 +192,13 @@ function completeStep() {
   if (step.kind !== "window") recordForm(state.players, state.seasonStats, before);
   const games = Object.fromEntries(team.playerIds.map((id) => [id, (state.seasonStats[id]?.games ?? 0) - (before[id]?.games ?? 0)]));
   const field = step.kind === "major" ? live.run.splits[step.split - 1].major?.field ?? null : null;
-  view.life = afterEvent(state.career, { teams: state.teams, players: state.players }, { kind: step.kind, field, games, lineup });
+  view.life = afterEvent(state.career, { teams: state.teams, players: state.players }, { kind: step.kind, field, games, lineup }, trainingEffects(state.career, step.id));
+  // Supporters, conseil et sponsor de l'org de l'utilisateur.
+  if (step.kind !== "window" && isOrg(team)) {
+    const event = eventData(view);
+    const place = step.kind === "lcq" ? null : (event?.ranking?.indexOf(team.id) ?? -1) + 1 || null;
+    officeAfterEvent(state.career, { kind: step.kind, place, played: view.series.length > 0 }, { goal: state.career.goals?.byTeam?.[team.id] ?? null });
+  }
   // Blessures : la fenêtre entre les splits ne fait que reposer les blessés ; après les Worlds, l'intersaison soigne tout.
   const injured = advanceInjuries(state.teams, state.players, { rollNew: step.kind !== "window" && step.kind !== "worlds" });
   view.injuries = injured.filter((id) => team.playerIds.includes(id));

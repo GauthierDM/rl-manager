@@ -50,8 +50,9 @@ const playerPoints = (/** @type {number} */ best) => REPUTATION.players.find((r)
 export function managerReputation() {
   const career = state.career;
   if (!career) return { total: 0, titles: 0, players: 0, developed: 0 };
-  const teamId = career.userTeamId;
-  const titles = Math.min(REPUTATION.titlesMax, playedRuns(career).reduce((sum, run) => sum + seasonTitlePoints(run, teamId), 0));
+  // Le club dirigé cette saison-là : le manager peut en changer (managerJobs.js).
+  const clubOf = (/** @type {any} */ run) => run.userTeamId ?? career.jobs?.[0]?.teamId ?? career.userTeamId;
+  const titles = Math.min(REPUTATION.titlesMax, playedRuns(career).reduce((sum, run) => sum + seasonTitlePoints(run, run === career.currentRun?.run ? career.userTeamId : clubOf(run)), 0));
   const scored = Object.values(/** @type {Record<string, Managed>} */ (career.managed ?? {})).map((m) => playerPoints(m.best));
   const players = Math.min(REPUTATION.playersMax, scored.reduce((a, b) => a + b, 0));
   return { total: Math.round(titles + players), titles, players, developed: scored.filter((x) => x > 0).length };

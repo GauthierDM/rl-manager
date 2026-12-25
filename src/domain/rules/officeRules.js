@@ -1,0 +1,41 @@
+// @ts-check
+// Bureau du club de l'utilisateur (domain/clubs/clubOffice.js, docs/design.md section 16). Montants en milliers de dollars.
+export const OFFICE = {
+  /** Confiance du conseil (0 à 100). En fin de saison, sous fire, il remercie le manager. */
+  board: {
+    start: 60, fire: 15, warn: 30,
+    goalMet: 18, goalFailed: -20,
+    majorWon: 8, worldsWon: 20, majorMissed: -5, debt: -12, popularPressure: 0.1,
+  },
+  /** Supporters (0 à 100) : maillots vendus = part des revenus de structure à 100 de popularité. */
+  fans: { start: 35, merchShare: 0.16, openWon: 3, openTop4: 1, majorWon: 9, majorTop4: 4, majorMissed: -3, worldsWon: 16, worldsTop4: 8, worldsMissed: -5, star: 0.6, decay: 0.04 },
+  /**
+   * Sponsors au choix : part fixe des revenus de structure, primes par résultat (part des revenus), durée en saisons.
+   */
+  sponsors: /** @type {Record<string, { fixed: number, major: number, title: number, seasons: number }>} */ ({
+    safe: { fixed: 0.1, major: 0, title: 0, seasons: 2 },
+    mixed: { fixed: 0.05, major: 0.05, title: 0.12, seasons: 1 },
+    bold: { fixed: 0.01, major: 0.07, title: 0.35, seasons: 1 },
+  }),
+  /** Installations : prix de chaque niveau, entretien par saison et par niveau. */
+  facilities: {
+    costs: [120, 250, 450],
+    upkeep: 20,
+    /** Gaming house : récupération et entente ; salle d'entraînement : progrès ; suivi mental : pression et burn-out. */
+    house: { recovery: 3 },
+    training: { gain: 0.25 },
+    mental: { pressure: 0.25, burnout: 0.25 },
+  },
+  /** Staff : salaire par saison, payé à l'embauche puis chaque saison. */
+  staff: /** @type {Record<string, { salary: number }>} */ ({
+    analyst: { salary: 45 }, // son rapport ajoute de la note quand le style choisi bat celui de l'adversaire
+    psychologist: { salary: 45 }, // moral des joueurs après chaque événement
+    scout: { salary: 35 }, // potentiels plus précis (market/scouting.js)
+    manager: { salary: 50 }, // sponsors et maillots
+  }),
+  effects: { analystEdge: 0.4, psychologistMorale: 2, managerIncome: 1.15 },
+  /** Stage avant un Major ou les Worlds : bonus pendant l'événement, fatigue en plus. */
+  bootcamp: { cost: 60, rating: 0.8, fatigue: 10 },
+  /** Offres d'autres clubs au manager, à l'intersaison : une org par palier de réputation. */
+  jobs: { perSeason: 2, chance: 0.5, ratingPerReputation: 0.22, baseRating: 68 },
+};

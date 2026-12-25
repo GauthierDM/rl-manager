@@ -44,14 +44,14 @@ export function setTraining(/** @type {Player} */ p, /** @type {{ load?: string,
 }
 
 /** Une semaine d'entraînement : fatigue, progrès éventuel, burn-out. Renvoie ce qui s'est passé. */
-function train(/** @type {LifePlayer} */ p, /** @type {number} */ games, /** @type {() => number} */ rng, gainFactor = 1) {
+function train(/** @type {LifePlayer} */ p, /** @type {number} */ games, /** @type {() => number} */ rng, { gainFactor = 1, recovery = 0, burnoutFactor = 1, extraFatigue = 0 } = {}) {
   const F = TEAM_LIFE.fatigue;
   const { load, focus } = trainingOf(p);
   const L = TEAM_LIFE.loads[load] ?? TEAM_LIFE.loads.normal;
-  p.fatigue = Math.round(clamp(fatigueOf(p) + games * F.perGame + L.fatigue, 0, 100));
+  p.fatigue = Math.round(clamp(fatigueOf(p) + games * F.perGame + L.fatigue - recovery + extraFatigue, 0, 100));
   const gained = Boolean(focus) && rng() < L.gain * gainFactor && (focus === "pressure" || ovrOf(p) < p.potential) && p.stats[focus ?? ""] < MAX_RATING;
   if (gained && focus) p.stats[focus] += 1;
-  if (p.fatigue >= F.burnoutFrom && !p.injury && rng() < F.burnoutChance) {
+  if (p.fatigue >= F.burnoutFrom && !p.injury && rng() < F.burnoutChance * burnoutFactor) {
     p.injury = { eventsLeft: F.burnoutEvents, illness: true, burnout: true };
     p.fatigue = 40;
     return { gained: gained ? focus : null, burnout: true };
@@ -208,10 +208,11 @@ export function recordForm(/** @type {Record<string, Player>} */ players, /** @t
  * @param {any} career
  * @param {{ teams: { id: string, playerIds: string[] }[], players: Record<string, Player> }} world
  * @param {{ kind: string, field: string[] | null, games: Record<string, number>, lineup: string[] }} event games : manches jouées par joueur
- * @param {{ rng?: () => number, gainFactor?: number }} [options]
+ * @param {{ rng?: () => number, gainFactor?: number, recovery?: number, burnoutFactor?: number, extraFatigue?: number, moraleGain?: number }} [options]
+ *   effets du bureau du club (clubOffice.js) : installations, stage, préparateur mental
  * @returns {{ gains: { playerId: string, stat: string }[], burnouts: string[], promises: { playerId: string, kind: string, kept: boolean }[] }}
  */
-export function afterEvent(career, { teams, players }, event, { rng = Math.random, gainFactor = 1 } = {}) {
+export function afterEvent(career, { teams, players }, event, { rng = Math.random, moraleGain = 0, ...effects } = {}) {
   const team = teams.find((t) => t.id === career.userTeamId);
   /** @type {{ gains: { playerId: string, stat: string }[], burnouts: string[], promises: any[] }} */
   const report = { gains: [], burnouts: [], promises: [] };
@@ -228,7 +229,8 @@ export function afterEvent(career, { teams, players }, event, { rng = Math.rando
   for (const id of team.playerIds) {
     const p = players[id];
     if (!p) continue;
-    const { gained, burnout } = train(life(p), event.games[id] ?? 0, rng, gainFactor);
+    const { gained, burnout } = train(life(p), event.games[id] ?? 0, rng, effects);
+    if (moraleGain) addMorale(p, moraleGain);
     if (gained) report.gains.push({ playerId: id, stat: gained });
     if (burnout) report.burnouts.push(id);
   }

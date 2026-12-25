@@ -491,3 +491,20 @@ Section « Vie de l'équipe » de l'onglet Effectif, pour l'équipe de l'utilisa
 - **Moral** : ±0,5 de note d'équipe selon le moral moyen du trio.
 - **Discussions** : une par joueur entre deux événements. Rassurer, féliciter, recadrer (résultat selon la personnalité), promettre une place de titulaire (4 événements, un raté toléré) ou le prochain Major. Promesse tenue : +12 de moral ; rompue : −28 pour lui, −5 pour les autres.
 - **Forme du moment** : note des 5 derniers événements, pour tous les joueurs, dans l'onglet Effectif, la fiche joueur et le rapport d'avant-match.
+
+## 16. Bureau du club et carrière du manager (25/12/2026)
+
+Onglet Club, puis Bureau, pour une org. Réglages : domain/rules/officeRules.js ; règles : domain/clubs/clubOffice.js et managerJobs.js. Les prix suivent la taille du club (`officePrice`).
+
+- **Conseil de direction** : confiance de 0 à 100, 60 au départ. Objectif de saison atteint +18, raté −20 ; Major gagné +8, Worlds +20 ; dette −12. Sous 15 en fin de saison, le manager est remercié. Jamais dans un club qu'il a fondé. `career.settings.sacking = false` désactive la règle.
+- **Supporters** : de 0 à 100 selon les résultats et les stars. Ils achètent des maillots (16 % des revenus à 100) et attirent les sponsors. Plus le club est populaire, plus un échec coûte de confiance.
+- **Sponsor principal** : trois offres au choix. Sûr (10 % des revenus, 2 saisons), mixte (5 % plus des primes), aux résultats (1 % et de grosses primes). Noms inventés.
+- **Installations**, 3 niveaux : gaming house (récupération), salle d'entraînement (progrès), suivi mental (note sous pression, moins de burn-out).
+- **Staff** : analyste (style exact de l'adversaire), préparateur mental (moral), recruteur (potentiels plus précis), responsable commercial (+15 % de sponsors et de maillots).
+- **Stage** avant un Major ou les Worlds : +0,8 de note pendant l'événement, +10 de fatigue, perdu sans qualification.
+- **Comptes** : chaque saison est rangée poste par poste, avec la trésorerie en courbe. Les transferts sont le reste, donc départ + lignes = fin.
+- **Changer de club** : après les Worlds, une chance sur deux de recevoir 2 offres d'orgs à la portée de la réputation. Remercié, le manager en reçoit toujours 3 et doit choisir. L'ancien club et son académie passent à l'IA ; la réputation suit le manager (`history[].userTeamId`, `career.jobs`).
+
+## 17. Navigation (25/12/2026)
+
+Les onglets sont regroupés en 5 menus (ui/components/tabs.js) : Club (Accueil, Bureau, Bilan), Effectif (Effectif, Académie), Mercato (Mercato, Transferts académiques), Compétitions (Qualification, Leaders), Monde (Tous les joueurs, Tous les rosters). Sur mobile, le menu est fixé en bas de l'écran.

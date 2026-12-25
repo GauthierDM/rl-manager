@@ -19,7 +19,7 @@ buildBaseData(readJson("teams.json"), readJson("stats.json"), readJson("careers.
 buildBaseData(readJson("teams.json"), readJson("stats.json"), readJson("careers.json"));
 state.career = /** @type {any} */ ({
   season: 1, userTeamId: state.teams[0].id, budgets: Object.fromEntries(state.teams.map((t) => [t.id, t.budget])),
-  worlds: {}, history: [], seenSeason: true, prospects: [], retired: {},
+  worlds: {}, history: [], seenSeason: true, settings: { sacking: false }, prospects: [], retired: {},
 });
 snapshotWorld(state.career);
 startCareer();

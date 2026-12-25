@@ -193,6 +193,7 @@ state.career = {
   worlds: {},
   history: [],
   seenSeason: true,
+  settings: { sacking: false }, // utilisateur joué par le script : il garde son club
   prospects: [],
   retired: {},
 };

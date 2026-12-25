@@ -245,7 +245,7 @@ function renderPreview(view) {
       </div>
       <div class="actions">${button("watch", t("Watch live"))}${button("result", t("Show result"), "btn--secondary")}${button("bracket", "Bracket", "btn--quiet")}${button("skipStep", t("Skip to end of event"), "btn--quiet")}</div>
     </section>
-    <div class="tac-prep">${tacticsHTML(team)}${scoutReportHTML(a.id === team.id ? b : a, team)}</div>
+    <div class="tac-prep">${tacticsHTML(team)}${scoutReportHTML(a.id === team.id ? b : a, team, s.theirStyle)}</div>
     ${meanwhile.length ? `<section class="flow-results"><h3>${t("Meanwhile")}</h3>${resultsHTML(meanwhile)}</section>` : ""}
     ${liveStandingsHTML(view, team.id)}`,
     bracketPanelHTML(view, playedLines(view), upcomingLines(view), team.id), pressure);

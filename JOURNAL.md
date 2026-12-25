@@ -1,5 +1,12 @@
 # Journal
 
+## 25/12/2026 20:30 — Bureau du club, changement de club et navigation
+
+- Conseil de direction avec licenciement possible, supporters, sponsors au choix, installations, staff, stages, comptes en graphique, offres d'autres clubs au manager (docs/design.md, section 16).
+- Dix onglets regroupés en cinq menus, fixés en bas sur mobile (section 17).
+- Sauvegarde : `career.office`, `career.jobs`, `career.jobOffers`, `career.fired`, `history[].userTeamId`. Une ancienne sauvegarde démarre avec un bureau neuf.
+- Test : tests/clubs/clubOffice.test.js.
+
 ## 25/12/2026 19:40 — Vie de l'équipe
 
 - Entraînement par joueur, fatigue et burn-out, entente du trio, capitaine, discussions, promesses suivies, forme du moment, langues sur la fiche joueur (docs/design.md, section 15).

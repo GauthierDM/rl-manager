@@ -31,24 +31,20 @@
   <link rel="stylesheet" href="styles/playerSheet.css">
   <link rel="stylesheet" href="styles/roster.css">
   <link rel="stylesheet" href="styles/teamLife.css">
+  <link rel="stylesheet" href="styles/office.css">
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
       <span class="wordmark"><img class="brand-icon" src="assets/brand/rlm-icon-96.png" alt="" width="36" height="36">RL Manager</span>
-      <!-- Onglets de l'écran du club (ui/tabs.js) : visibles sur tous les écrans du jeu -->
-      <nav id="main-nav" class="main-nav" aria-label="Club sections" data-i18n-attr="aria-label" hidden>
-        <div class="main-nav-list" role="tablist">
-          <button type="button" role="tab" data-tab="overview" data-i18n>Overview</button>
-          <button type="button" role="tab" data-tab="qualification" data-i18n>Qualification</button>
-          <button type="button" role="tab" data-tab="roster" data-i18n>Roster</button>
-          <button type="button" role="tab" data-tab="academy" data-i18n>Academy</button>
-          <button type="button" role="tab" data-tab="academyTransfers" data-i18n>Academy transfers</button>
-          <button type="button" role="tab" data-tab="leaders" data-i18n>Leaders</button>
-          <button type="button" role="tab" data-tab="summary" data-i18n>Season summary</button>
-          <button type="button" role="tab" data-tab="market" data-i18n>Transfer window</button>
-          <button type="button" role="tab" data-tab="players" data-i18n>All players</button>
-          <button type="button" role="tab" data-tab="rosters" data-i18n>All rosters</button>
+      <!-- Groupes d'onglets (ui/components/tabs.js) : visibles sur tous les écrans du jeu, fixés en bas sur mobile -->
+      <nav id="main-nav" class="main-nav" aria-label="Main menu" data-i18n-attr="aria-label" hidden>
+        <div class="main-nav-list">
+          <button type="button" data-group="club" data-i18n>Club</button>
+          <button type="button" data-group="squad" data-i18n>Squad</button>
+          <button type="button" data-group="transfers" data-i18n>Transfers</button>
+          <button type="button" data-group="competitions" data-i18n>Competitions</button>
+          <button type="button" data-group="world" data-i18n>World</button>
         </div>
       </nav>
       <div class="topbar-tools">
@@ -57,6 +53,22 @@
       </div>
     </div>
   </header>
+  <!-- Onglets du groupe ouvert -->
+  <nav id="sub-nav" class="sub-nav" aria-label="Club sections" data-i18n-attr="aria-label" hidden>
+    <div class="container sub-nav-list" role="tablist">
+      <button type="button" role="tab" data-tab="overview" data-i18n>Overview</button>
+      <button type="button" role="tab" data-tab="office" data-i18n>Office</button>
+      <button type="button" role="tab" data-tab="summary" data-i18n>Season summary</button>
+      <button type="button" role="tab" data-tab="roster" data-i18n>Roster</button>
+      <button type="button" role="tab" data-tab="academy" data-i18n>Academy</button>
+      <button type="button" role="tab" data-tab="market" data-i18n>Transfer window</button>
+      <button type="button" role="tab" data-tab="academyTransfers" data-i18n>Academy transfers</button>
+      <button type="button" role="tab" data-tab="qualification" data-i18n>Qualification</button>
+      <button type="button" role="tab" data-tab="leaders" data-i18n>Leaders</button>
+      <button type="button" role="tab" data-tab="players" data-i18n>All players</button>
+      <button type="button" role="tab" data-tab="rosters" data-i18n>All rosters</button>
+    </div>
+  </nav>
 
   <!-- Sauvegarde ratée : rempli par ui/components/saveStatus.js -->
   <div id="save-status" class="save-status container" role="status" hidden></div>
@@ -162,6 +174,12 @@
             </div>
           </details>
         </div>
+
+        <!-- Conseil, sponsor, installations, staff, comptes : rempli par ui/club/officeView.js -->
+        <section class="panel" data-tab-panel="office" hidden>
+          <h2 data-i18n>Office</h2>
+          <div id="office"></div>
+        </section>
 
         <section class="panel" data-tab-panel="qualification" hidden>
           <h2 data-i18n>Qualification</h2>

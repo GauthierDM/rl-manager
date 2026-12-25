@@ -5,7 +5,6 @@ import { newLegends } from "../domain/players/legends.js";
 import { realWorldTitles } from "../domain/history/honours.js";
 import { ORG_PRIZE_SHARE, EVENT_PRIZES, OPEN_PRIZE_FACTOR, RESULTS_SPONSORING, MY_TEAM_PRO } from "../domain/rules/economy.js";
 import { isRankedTeam, turnPro, goAmateur, leaveAmateur, amateurDepartures } from "../domain/clubs/myTeam.js";
-import { recordManagedPlayers } from "../domain/clubs/reputation.js";
 import { contestPepites } from "../domain/academy/pepiteContest.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { archiveOldSeasons } from "../infra/persistence/historyArchive.js";
@@ -29,6 +28,11 @@ import { hireMissingCoaches, upgradeCoaches } from "../domain/clubs/coaches.js";
 import { runAiMarket, runAiReactions, staleRosters, runDebtSales } from "../domain/market/aiMarket.js";
 import { seasonGoals, evaluateGoals, lastGoalResults, refreshGoals } from "../domain/clubs/objectives.js";
 import { updateMorale, listAiPlayers, answerExitRequest, toggleTransferList } from "../domain/players/morale.js";
+import {
+  officeOf, upgradeFacility, toggleStaff, bookBootcamp, signSponsor, drawSponsorOffers, closeOfficeSeason, closeAccounts, boardFires,
+} from "../domain/clubs/clubOffice.js";
+import { drawJobOffers, takeJob } from "../domain/clubs/managerJobs.js";
+import { managerReputation, recordManagedPlayers } from "../domain/clubs/reputation.js";
 import { setTraining, teamLifeOf, talkTo } from "../domain/clubs/teamLife.js";
 import { clubRevenue, initClubs, expireClubEffects } from "../domain/clubs/clubs.js";
 import { reinvested, wearChampions } from "../domain/clubs/dynasty.js";
@@ -140,7 +144,7 @@ function openWindow(window, worldsField = []) {
 export function finishUserWindow() {
   const career = state.career;
   const market = career?.market;
-  if (!market || market.phase === 3 || marketIsBlocking(career)) return false;
+  if (!market || market.phase === 3 || mustHandleMarket()) return false;
   // Jeunes à 75 d'OVR encore à l'académie : vendus au club le plus intéressé, sinon promus (Gauthier 03/12/2026).
   market.academyExits = resolveGraduates();
   market.academyAgedLeft = resolveAgedOut(); // âge limite, ni signé ni laissé partir : il quitte l'académie
@@ -232,6 +236,11 @@ export function startCareer() {
   const world = liveWorld();
   hireMissingCoaches(world, state.career.budgets, { season: state.career.season, skipTeamIds: [state.career.userTeamId] });
   keepLists(world);
+  const user = state.teams.find((t) => t.id === state.career.userTeamId);
+  if (isOrg(user)) {
+    officeOf(state.career).seasonStart = Math.round(state.career.budgets[user.id] ?? 0);
+    drawSponsorOffers(state.career, user);
+  }
   openWindow("preseason");
   snapshotWorld(state.career);
 }
@@ -248,7 +257,7 @@ export function windowIsOpen() {
 }
 
 // Vrai tant que l'utilisateur doit répondre à une offre ou compléter son roster.
-export const mustHandleMarket = () => marketIsBlocking(state.career);
+export const mustHandleMarket = () => Boolean(state.career?.fired) || marketIsBlocking(state.career);
 
 /**
  * Vrai tant que l'utilisateur n'a pas validé la fin de son mercato (phase 2 encore ouverte).
@@ -581,6 +590,12 @@ export function eventPrize(kind, place, region) {
   return kind === "open" ? base * (OPEN_PRIZE_FACTOR[region] ?? 0) : base;
 }
 
+// Recette de l'utilisateur déjà versée au budget : notée dans les comptes de la saison (clubs/clubOffice.js).
+const noteLedger = (line, amount) => {
+  const { ledger } = officeOf(state.career);
+  ledger[line] = (ledger[line] ?? 0) + amount;
+};
+
 // Verse les cash prizes d'un événement terminé (une fois, marqué prizePaid).
 // Org : elle garde ORG_PRIZE_SHARE, le reste est partagé entre les membres récompensés (3 titulaires, remplaçant, coach ;
 // ni réserve ni joueur prêté). Sans org : tout pour eux.
@@ -593,6 +608,7 @@ function payEvent(event, kind) {
     // Équipe My Team en ranked : elle garde ses cash prizes pour passer pro (domain/clubs/myTeam.js).
     const orgShare = isRankedTeam(team.id) ? prize * MY_TEAM_PRO.prizeShare : isOrg(team) ? prize * ORG_PRIZE_SHARE : 0;
     state.career.budgets[team.id] = (state.career.budgets[team.id] ?? 0) + orgShare;
+    if (team.id === state.career.userTeamId) noteLedger("prizes", orgShare);
     const members = rewardedIds(team, state.players);
     for (const id of members) {
       state.players[id].careerEarnings = (state.players[id].careerEarnings ?? 0) + (prize - orgShare) / members.length;
@@ -620,7 +636,9 @@ function payResultsSponsoring(result) {
     if (major.ranking?.[0]) add(major.ranking[0], RESULTS_SPONSORING.majorWon);
   }
   for (const [id, amount] of Object.entries(bonus)) {
-    if (isOrg(state.teams.find((t) => t.id === id))) state.career.budgets[id] += amount;
+    if (!isOrg(state.teams.find((t) => t.id === id))) continue;
+    state.career.budgets[id] += amount;
+    if (id === state.career.userTeamId) noteLedger("results", amount);
   }
 }
 
@@ -700,11 +718,55 @@ function closeUserAcademy(career, world) {
   career.academy = null;
 }
 
+/** Intersaison du bureau : offres de sponsor, licenciement éventuel, offres d'autres clubs au manager. */
+function renewOfficeOffers(career) {
+  const team = state.teams.find((t) => t.id === career.userTeamId);
+  delete career.fired;
+  if (!isOrg(team)) {
+    career.jobOffers = [];
+    return;
+  }
+  if (!officeOf(career).sponsor) drawSponsorOffers(career, team);
+  const fired = boardFires(career, team);
+  if (fired) career.fired = { teamId: team.id, season: career.season - 1 };
+  career.jobOffers = drawJobOffers(career, liveWorld(), managerReputation().total, { fired });
+}
+
+/** Accepte le poste d'un autre club : la fenêtre d'après-Worlds se rouvre pour lui. */
+export function acceptJob(teamId) {
+  if (!windowIsOpen() || state.career.market.window !== "postWorlds") return "You can only change clubs during the post-Worlds window.";
+  const career = state.career;
+  const world = liveWorld();
+  const error = takeJob(career, world, teamId)?.error ?? null;
+  if (error) return error;
+  const { aiTransfers, losses } = career.market;
+  career.market = openTransferWindow(world, { window: "postWorlds", season: career.season, userTeamId: teamId, budgets: career.budgets, worldsField: [] });
+  Object.assign(career.market, { aiTransfers, losses, phase: 2 });
+  keepLists(world);
+  const team = state.teams.find((t) => t.id === teamId);
+  officeOf(career).seasonStart = Math.round(career.budgets[teamId] ?? 0);
+  drawSponsorOffers(career, team);
+  snapshotWorld(career);
+  return null;
+}
+export const declineJobs = () => {
+  if (state.career.fired) return "You no longer have a club: choose a new one.";
+  state.career.jobOffers = [];
+  return null;
+};
+/** Actions du bureau : installations, staff, sponsor, stage. */
+const OFFICE_ACTIONS = { facility: upgradeFacility, staff: toggleStaff, sponsor: signSponsor, bootcamp: bookBootcamp };
+export const officeAction = (kind, id) => (isOrg(state.teams.find((t) => t.id === state.career.userTeamId))
+  ? OFFICE_ACTIONS[kind]?.(state.career, id)?.error ?? null
+  : "A team without an org has no office.");
+
 export function applySeason(result) {
   const career = state.career;
   // Circuit académique : les jeunes appelés rentrent, les événements pas encore joués (saison simulée d'un coup) se jouent.
   const academyCircuit = finishAcademySeason();
 
+  const userTeam = state.teams.find((t) => t.id === career.userTeamId);
+  const userMoney = { structure: clubRevenue(userTeam), salaries: -salaryCost(userTeam), academy: -academyCost() }; // comptes de la saison
   // Budgets : revenus de structure (événements financiers compris) moins salaires, cash prizes pas encore versés,
   // prime des sponsors. Une org en pause revient ensuite, en petit poucet.
   for (const t of state.teams) {
@@ -715,6 +777,7 @@ export function applySeason(result) {
   const objectives = evaluateGoals(seasonGoals(career, state.teams, state.players), result, state.teams);
   payPrizes(result);
   payResultsSponsoring(result);
+  closeOfficeSeason(career, userTeam, state.players, { goalMet: objectives.met[career.userTeamId] });
   // Un club trop riche remet l'excédent en jeu (clubs/dynasty.js) ; celui de l'utilisateur est affiché dans le bilan de saison.
   let userReinvested = 0;
   for (const t of state.teams.filter(isOrg)) {
@@ -722,6 +785,7 @@ export function applySeason(result) {
     career.budgets[t.id] -= amount;
     if (t.id === career.userTeamId) userReinvested = amount;
   }
+  closeAccounts(career, { ...userMoney, reinvested: -userReinvested });
   // Org vendue et retirée de l'esport : un Major ou les Worlds gagnés sans org la font revenir (cash prizes déjà versés).
   const ceoReturns = returnWithdrawnOrgs(liveWorld(), career.budgets, { result, withdrawn: (career.withdrawnOrgs ??= {}), userTeamId: career.userTeamId });
   // L'org de l'utilisateur revient : son équipe n'est plus amateur.
@@ -796,6 +860,7 @@ export function applySeason(result) {
 
   career.history.push({
     season: career.season,
+    userTeamId: career.userTeamId, // club dirigé cette saison (réputation du manager)
     champion: result.worlds.ranking[0],
     championRoster,
     championSquad,
@@ -824,6 +889,7 @@ export function applySeason(result) {
   expireBonuses(career.season);
   // Fenêtre d'après-Worlds : offres pour les joueurs de l'utilisateur, recrues s'il manque du monde.
   openWindow("postWorlds");
+  renewOfficeOffers(career);
   career.market.aiTransfers.unshift(...preMoves.map((m) => ({ ...m, phase: 1 })));
   snapshotWorld(career);
   // Une nouvelle saison ne se simule qu'après avoir été regardée.

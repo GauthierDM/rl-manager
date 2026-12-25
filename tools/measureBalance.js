@@ -30,7 +30,7 @@ async function measureOne() {
   let seq = 0;
   state.career = {
     season: 1, userTeamId: "frites-esports-club", budgets: Object.fromEntries(state.teams.map((t) => [t.id, /** @type {any} */ (t).budget])),
-    worlds: {}, history: [], seenSeason: true, retired: {},
+    worlds: {}, history: [], seenSeason: true, settings: { sacking: false }, retired: {},
     prospects: [...startingProspects(Math.random, state.teams), ...createRankedPool(Math.random, REGIONS, RANKED_POOL.startPerRegion, () => `ranked-start-${++seq}`)],
   };
   snapshotWorld(state.career);

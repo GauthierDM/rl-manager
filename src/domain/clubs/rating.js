@@ -6,6 +6,7 @@ import { missingPositionsMalus, outOfPositionMalus } from "../players/positions.
 import { moraleMalus } from "./clubs.js";
 import { injuryMalus } from "../players/injuries.js";
 import { unhappyMalus } from "../players/morale.js";
+import { officeBonus } from "./clubOffice.js";
 import { fatigueMalus, teamLifeBonus } from "./teamLife.js";
 import { adaptationMalus } from "../players/adaptation.js";
 
@@ -39,6 +40,7 @@ export function rateTeam(team, pressure, lineup = lineupIds(team, state.players)
   // Retards de salaires ou bootcamp annulé (événements financiers) : l'équipe joue un peu moins bien.
   // Joueurs dont la demande de départ a été refusée (sim/morale.js) : ils traînent des pieds.
   const avg = ratings.reduce((s, x) => s + x.r, 0) / ratings.length + coach - balance - moraleMalus(team) - unhappyMalus(team, state.players)
-    + teamLifeBonus(state.career, team.id, lineup.map((id) => state.players[id]), pressure); // entente, capitaine, moral (équipe de l'utilisateur)
+    + teamLifeBonus(state.career, team.id, lineup.map((id) => state.players[id]), pressure) // entente, capitaine, moral (équipe de l'utilisateur)
+    + officeBonus(state.career, team.id, pressure); // stage, suivi mental
   return { avg, ratings, coach };
 }

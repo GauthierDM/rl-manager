@@ -575,11 +575,11 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
   transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
 }
 .main-nav button:hover { color: var(--color-ink); }
-.main-nav button[aria-selected="true"] { color: var(--color-ink); border-bottom-color: var(--color-accent); }
+.main-nav button[aria-current="true"] { color: var(--color-ink); border-bottom-color: var(--color-accent); }
 .main-nav button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 /* Hors de l'écran du club (saison en direct, visionneuse) : aucun onglet surligné */
-.main-nav.is-away button[aria-selected="true"] { color: var(--color-muted); border-bottom-color: transparent; }
-.main-nav.is-away button[aria-selected="true"]:hover { color: var(--color-ink); }
+.main-nav.is-away button[aria-current="true"] { color: var(--color-muted); border-bottom-color: transparent; }
+.main-nav.is-away button[aria-current="true"]:hover { color: var(--color-ink); }
 /* Pastille : la fenêtre de transferts est ouverte */
 .main-nav button.has-badge::after {
   content: "";

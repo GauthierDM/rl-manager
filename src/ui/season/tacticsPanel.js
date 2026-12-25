@@ -8,6 +8,7 @@ import { amateurPlayer } from "../../domain/competition/season/amateurs.js";
 import { STYLE_KEYS, PLAY_STYLES, TACTICS } from "../../domain/rules/matchRules.js";
 import { favouriteStyle, styleFit, styleEdge } from "../../domain/competition/match/tactics.js";
 import { seriesStats } from "../../domain/competition/match/seriesStats.js";
+import { hasStaff } from "../../domain/clubs/clubOffice.js";
 import { lineupIds } from "../../domain/clubs/lineup.js";
 import { userTactics, lineupNow, styleNow, allInNow, availableSubs, timeoutUsed, canGoAllIn } from "../../app/liveSeason.js";
 import { playerNameHTML, playerNameByIdHTML } from "../components/flag.js";
@@ -26,17 +27,18 @@ const signed = (v) => (Math.abs(v) < 0.05 ? "0" : `${v > 0 ? "+" : "−"}${Math.
 const statMean = (players, k) => players.reduce((s, p) => s + (p.stats[k] ?? 0), 0) / Math.max(1, players.length);
 
 /** Rapport sur l'adversaire : style favori, points forts et faibles face à ton trio, joueur en forme. */
-export function scoutReportHTML(opponent, team) {
+export function scoutReportHTML(opponent, team, exactStyle = null) {
   const theirs = trioOf(opponent);
   const mine = trioOf(team);
   if (!theirs.length) return "";
   const gaps = Object.keys(STAT_LABEL).map((k) => ({ k, gap: statMean(theirs, k) - statMean(mine, k) })).sort((a, b) => b.gap - a.gap);
-  const favourite = favouriteStyle(theirs);
+  const known = hasStaff(state.career, "analyst") && exactStyle;
+  const favourite = known || favouriteStyle(theirs);
   const answer = STYLE_KEYS.find((k) => PLAY_STYLES[k].beats === favourite);
   const inForm = theirs.filter((p) => p.recent?.length).sort((a, b) => b.recent.at(-1) - a.recent.at(-1))[0];
   const line = (label, html) => `<li><span>${t(label)}</span> <b>${html}</b></li>`;
   return `<section class="tac-report"><h3>${t("Opponent report")}</h3><ul>
-      ${line("Favourite style", esc(t(STYLE_LABEL[favourite])))}
+      ${line(known ? "Style for this match (analyst)" : "Favourite style", esc(t(STYLE_LABEL[favourite])))}
       ${line("Style that beats it", esc(t(STYLE_LABEL[answer])))}
       ${line("Their strong point", `${esc(t(STAT_LABEL[gaps[0].k]))} (${signed(gaps[0].gap)})`)}
       ${line("Their weak point", `${esc(t(STAT_LABEL[gaps.at(-1).k]))} (${signed(gaps.at(-1).gap)})`)}

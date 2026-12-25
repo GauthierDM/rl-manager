@@ -8,7 +8,7 @@ import { loadData } from "./infra/persistence/loader.js";
 import { snapshotWorld, restoreWorld } from "./infra/persistence/careerStore.js";
 import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
-  acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
+  officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
   proposeContract, proposePreContract, releaseTeamCoach, changePosition, renewContract, letGo, changeSquadRole, loanPlayer,
   changeTraining, chooseCaptain, talkToPlayer, toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./app/career.js";
@@ -32,6 +32,7 @@ import { confirmRelease } from "./ui/market/releaseDialog.js";
 import { releaseCost } from "./domain/market/transfers.js";
 import { allRostersHTML, initRostersFilter } from "./ui/club/rostersView.js";
 import { rosterHTML, rosterOffersHTML, rosterAlertCount } from "./ui/club/rosterView.js";
+import { renderOffice, initOffice, officeAlert, openJobs } from "./ui/club/officeView.js";
 import { renderTeamLife, initTeamLife } from "./ui/club/teamLifeView.js";
 import { renderClubProjects, initClubProjects, pendingBonusCount } from "./ui/club/clubProjectsView.js";
 import { renderAcademy, renderAcademyTransfers, initAcademy, academyAlertCount } from "./ui/academy/academyView.js";
@@ -117,6 +118,8 @@ function render() {
   // Pastilles des onglets Roster (prime, offre ou demande de prêt en attente) et Academy, calculées sans dessiner les onglets.
   setTabBadge("roster", pendingBonusCount() > 0 || rosterAlertCount() > 0);
   setTabBadge("academy", academyAlertCount() > 0);
+  setTabBadge("office", officeAlert());
+  if (state.career.fired) openJobs(chooseJob); // remercié : il faut un nouveau club avant toute chose
   // Seul l'onglet affiché est redessiné ; les autres le seront à leur ouverture.
   stalePanels = new Set(Object.keys(PANELS));
   renderPanel(currentTab());
@@ -141,6 +144,7 @@ const PANELS = {
     renderClubProjects();
   },
   // Académie (circuit complet en bas de l'onglet) ; recrutement dans l'onglet Transferts académiques (04/12/2026).
+  office: () => renderOffice(),
   academy: () => {
     renderAcademy();
     renderCircuit();
@@ -277,6 +281,24 @@ const MARKET_ACTIONS = {
 };
 initMarket(async (kind, id, value) => {
   const error = MARKET_ACTIONS[kind]?.(id, value) ?? null;
+  saveCareer();
+  render();
+  return error;
+});
+
+// Onglet Bureau : actions du club, et postes proposés par d'autres clubs.
+function chooseJob(value) {
+  const error = value === "stay" ? declineJobs() : acceptJob(value);
+  saveCareer();
+  render();
+  if (error) alert(tr(error));
+}
+initOffice((kind, id) => {
+  if (kind === "jobs") {
+    openJobs(chooseJob);
+    return null;
+  }
+  const error = officeAction(kind, id);
   saveCareer();
   render();
   return error;
@@ -456,7 +478,7 @@ window.addEventListener("beforeunload", (e) => {
 // Arrivée sur l'onglet Transfer window : pop-up « Qui va où ? » si elle n'a pas encore été vue pour cette fenêtre.
 onTabSelect((id) => id === "market" && showTransferBoard());
 // Onglets du bandeau : depuis la saison en direct ou la visionneuse, un clic ramène au club.
-initTabs($("main-nav"), $("home"), {
+initTabs($("main-nav"), $("sub-nav"), $("home"), {
   onLeave: () => {
     if (location.hash) location.hash = "";
     render();
