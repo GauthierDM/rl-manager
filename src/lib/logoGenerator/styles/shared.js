@@ -17,6 +17,14 @@ import { cutMask, fill, placed, stroke, textLayout } from "../svg.js";
  * @property {string} letters  lettres du monogramme (1 ou 2)
  * @property {string} word     mot court du logotype (2 à 8 caractères)
  * @property {string} tag      petit mot sous le logotype (ESPORTS, GAMING, CLUB…)
+ * @property {string} mascot      mascotte détaillée
+ * @property {string} tagLetters  2 à 5 lettres des lettrages
+ * @property {string} comboWord   mot sous la mascotte (2 à 6 caractères)
+ * @property {string} fullName    nom complet du ruban
+ * @property {string} arcTop      haut de l'écusson
+ * @property {string} arcBottom   bas de l'écusson
+ * @property {string} lettering   lettrage du style combo (graffiti, metal, ribbon)
+ * @property {boolean} symbolCentre écusson : un symbole au centre plutôt que la mascotte
  * @property {string} seed     graine des paramètres des marques
  * @property {Rng} rng         tirages propres au style (proportions, variantes)
  */

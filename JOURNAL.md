@@ -1,5 +1,11 @@
 # Journal
 
+## 25/12/2026 — Logos détaillés
+
+- LogoGenerator dessine cinq styles de plus (mascotte, mascotte et nom, écusson, graffiti, métal) avec 24 mascottes. Un nom de bête ou de guerrier montre toujours sa mascotte. Copie à jour dans src/lib/logoGenerator.
+- À 40 px et moins, l'image montre seulement la tête, le symbole ou le sigle (option `responsive`), sans changement dans les écrans.
+- Quatre logos choisis par Gauthier : `LOGO_CHOICES` dans src/ui/components/logo.js. Rien n'est écrit dans les sauvegardes.
+
 ## 25/12/2026 — Nouveaux logos générés
 
 - src/lib/logoGenerator est recopié depuis LogoGenerator/src (version du 22/12, en aplats) : le jeu gardait la première version, avec ses écussons brillants. Pour une mise à jour, recopier tout le dossier.

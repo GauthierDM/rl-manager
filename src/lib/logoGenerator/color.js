@@ -32,6 +32,10 @@ export function hslToHex(/** @type {Hsl} */ { h, s, l }) {
   return `#${f(0)}${f(8)}${f(4)}`;
 }
 
+/** Mélange deux couleurs hex : `share` de la seconde. */
+export const mixHex = (/** @type {string} */ a, /** @type {string} */ b, /** @type {number} */ share) =>
+  `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - share) + parseInt(b.slice(i, i + 2), 16) * share).toString(16).padStart(2, "0")).join("")}`;
+
 /**
  * @typedef {object} Palette
  * @property {string} main   couleur de la forme principale
@@ -74,6 +78,12 @@ const hueGap = (/** @type {string} */ a, /** @type {string} */ b) => {
   const d = Math.abs(hexToHsl(a).h - hexToHsl(b).h) % 360;
   return Math.min(d, 360 - d);
 };
+
+/** Couleurs d'équipe pour une mascotte : une couleur franche et un accent bien distinct. */
+export function teamCoat(/** @type {import("./random.js").Rng} */ rng) {
+  const main = pick(rng, COLORED);
+  return [main, pick(rng, COLORED.filter((c) => hueGap(c, main) >= 70))];
+}
 
 /**
  * Palette d'un logo. Sans couleur imposée : souvent blanc + un accent, sinon une couleur franche.

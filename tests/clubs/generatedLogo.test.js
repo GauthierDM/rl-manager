@@ -22,6 +22,12 @@ assert.equal(logoHTML(plain), html, "même logo à chaque affichage");
 // 2. Toutes les équipes : un logo, sans erreur ; les logos générés sont tous différents.
 const sources = new Set(teams.filter((t) => !hasLogoImage(t.logo ?? t.id)).map((t) => generatedLogoSrc(t)));
 assert.equal(sources.size, teams.filter((t) => !hasLogoImage(t.logo ?? t.id)).length, "un logo différent par équipe");
+// Sans le titre du SVG ni les id tirés de la graine : deux équipes ne montrent jamais le même dessin.
+const drawing = (/** @type {any} */ t) => decodeURIComponent(generatedLogoSrc(t)).replace(/<title>.*?<\/title>/, "").replace(/lg[a-z0-9]+-/g, "");
+const generated = teams.filter((t) => !hasLogoImage(t.logo ?? t.id));
+assert.equal(new Set(generated.map(drawing)).size, generated.length, "un dessin différent par équipe");
+// Logos choisis par Gauthier (LOGO_CHOICES dans logo.js) : leurs équipes doivent garder la même graine.
+assert.ok(["sigmawolfgang", "nagatomo-ninjas", "bigger-dawgs", "pirate-token"].every((id) => generated.some((t) => generatedLogoSeed(t) === id)), "les quatre équipes choisies existent");
 for (const t of teams) assert.ok(logoHTML(t).startsWith('<span class="logo'), `logo de ${t.name}`);
 
 // 3. Vrai logo : l'image logos/<id>.png reste, le logo généré sert de secours si le fichier manque (dépôt sans logos/).

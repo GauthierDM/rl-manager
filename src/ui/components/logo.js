@@ -26,6 +26,14 @@ export const hasLogoImage = (teamId) => LOGO_IDS.has(teamId);
  */
 export const generatedLogoSeed = (team) => (team.withdrawn || state.career?.invented ? `${team.id}:${team.name}` : (team.logo ?? team.id));
 
+/** Logos choisis par Gauthier sur la planche du 25/12/2026 ; les autres équipes gardent le tirage de leur graine. */
+const LOGO_CHOICES = {
+  sigmawolfgang: { style: "beast", mascot: "wolf", coat: 0 },
+  "nagatomo-ninjas": { style: "beast", mascot: "oni", coat: 0 },
+  "bigger-dawgs": { style: "combo", mascot: "dog", coat: 0, lettering: "ribbon" },
+  "pirate-token": { style: "combo", mascot: "pirate", coat: 0, lettering: "metal" },
+};
+
 // Un logo par graine et par couleur, généré une seule fois. Dans le navigateur, une URL blob garde le DOM léger.
 const generatedSources = new Map();
 const canUseBlob = typeof document !== "undefined" && typeof Blob !== "undefined" && typeof URL.createObjectURL === "function";
@@ -36,7 +44,7 @@ export function generatedLogoSrc(team) {
   const key = `${seed}|${team.color ?? ""}|${team.name}`;
   let src = generatedSources.get(key);
   if (!src) {
-    const { svg } = generateLogo({ seed, name: team.name, colors: { primary: team.color } });
+    const { svg } = generateLogo({ seed, name: team.name, colors: { primary: team.color }, responsive: true, ...LOGO_CHOICES[seed] });
     src = canUseBlob ? URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })) : toDataUri(svg);
     generatedSources.set(key, src);
   }
