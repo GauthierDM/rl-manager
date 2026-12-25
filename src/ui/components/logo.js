@@ -38,18 +38,25 @@ const LOGO_CHOICES = {
 const generatedSources = new Map();
 const canUseBlob = typeof document !== "undefined" && typeof Blob !== "undefined" && typeof URL.createObjectURL === "function";
 
-/** Source (<img src>) du logo généré pour une équipe sans vrai logo. */
-export function generatedLogoSrc(team) {
+/** Logo généré d'une équipe : son image et ses deux couleurs. */
+function generatedLogo(team) {
   const seed = generatedLogoSeed(team);
   const key = `${seed}|${team.color ?? ""}|${team.name}`;
-  let src = generatedSources.get(key);
-  if (!src) {
-    const { svg } = generateLogo({ seed, name: team.name, colors: { primary: team.color }, responsive: true, ...LOGO_CHOICES[seed] });
-    src = canUseBlob ? URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })) : toDataUri(svg);
-    generatedSources.set(key, src);
+  let logo = generatedSources.get(key);
+  if (!logo) {
+    const { svg, palette } = generateLogo({ seed, name: team.name, colors: { primary: team.color }, responsive: true, ...LOGO_CHOICES[seed] });
+    const src = canUseBlob ? URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })) : toDataUri(svg);
+    logo = { src, colors: [palette.main, palette.accent] };
+    generatedSources.set(key, logo);
   }
-  return src;
+  return logo;
 }
+
+/** Source (<img src>) du logo généré pour une équipe sans vrai logo. */
+export const generatedLogoSrc = (team) => generatedLogo(team).src;
+
+/** Couleurs du logo généré, principale puis accent : maillot des portraits (teamKit.js). */
+export const generatedLogoColors = (team) => generatedLogo(team).colors;
 
 // Logo réel (logos/<id>.png) si disponible, sinon logo généré (lib/logoGenerator), stable pour l'équipe.
 // Les initiales restent dans le DOM, cachées : elles réapparaissent seulement si aucune image ne charge.

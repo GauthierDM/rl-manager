@@ -6,13 +6,15 @@ import { state, teamById } from "../../app/state.js";
 import { esc } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { nationalityOf } from "../../domain/players/nationality.js";
+import { kitOf } from "./teamKit.js";
 import { personFace } from "../../lib/faceGenerator/index.js";
 
 /** Équipe dont la personne porte le maillot : son club, l'équipe qu'elle coache, ou celle de l'utilisateur pour son académie. */
 function shirtTeam(/** @type {any} */ p) {
   const academy = /** @type {any} */ (state.career)?.academy;
   if (academy?.players?.some((/** @type {any} */ x) => x.id === p.id) || academy?.coach?.id === p.id) return teamById(state.career.userTeamId);
-  return teamById(p.teamId) ?? state.teams.find((x) => x.coachId === p.id || x.playerIds.includes(p.id)) ?? null;
+  // Effectif actuel d'abord : le maillot change dès que le transfert est fait. Un retraité garde celui de son dernier club.
+  return state.teams.find((x) => x.coachId === p.id || x.playerIds.includes(p.id)) ?? teamById(p.teamId) ?? null;
 }
 
 /**
@@ -22,11 +24,11 @@ function shirtTeam(/** @type {any} */ p) {
  */
 export function faceHTML(p, size = "s") {
   if (!p?.id) return "";
-  const color = /** @type {{ color?: string | null } | null} */ (shirtTeam(p))?.color ?? "";
+  const team = shirtTeam(p), kit = team ? kitOf(team) : null;
   const age = p.age ?? state.players[p.id]?.age ?? 20;
   // À côté d'un pseudo, le portrait est décoratif : le nom est déjà lu.
   const label = size === "l" ? ` role="img" aria-label="${esc(t("Drawn portrait of {name}", { name: p.name ?? "" }))}"` : ` aria-hidden="true"`;
-  return `<player-face class="face face--${size}" data-id="${esc(p.id)}" data-name="${esc(p.name ?? "")}" data-nat="${esc(nationalityOf(p))}" data-age="${Math.round(age)}" data-color="${esc(color)}"${state.career?.invented ? " data-invented" : ""}${size === "xl" ? " data-bare" : ""}${label}></player-face>`;
+  return `<player-face class="face face--${size}" data-id="${esc(p.id)}" data-name="${esc(p.name ?? "")}" data-nat="${esc(nationalityOf(p))}" data-age="${Math.round(age)}" data-kit="${kit ? esc(`${kit.primary} ${kit.secondary}`) : ""}"${state.career?.invented ? " data-invented" : ""}${size === "xl" ? " data-bare" : ""}${label}></player-face>`;
 }
 
 /** Portrait puis contenu (pseudo, rôle…), alignés : pour les lignes de tableau. */
@@ -38,10 +40,11 @@ const KEPT = 400;
 const drawn = new Map();
 
 function sourceOf(/** @type {DOMStringMap} */ d) {
-  const key = [d.id, d.name, d.nat, d.age, d.color, d.invented, d.bare].join("|");
+  const [primary, secondary] = (d.kit ?? "").split(" ");
+  const key = [d.id, d.name, d.nat, d.age, d.kit, d.invented, d.bare].join("|");
   let src = drawn.get(key);
   if (!src) {
-    const { svg } = personFace({ id: d.id ?? "", name: d.name, nationality: d.nat, age: Number(d.age), kit: d.color ? { primary: d.color } : undefined, ...(d.invented != null ? { inventedOnly: true } : {}), ...(d.bare != null ? { background: "none" } : {}) });
+    const { svg } = personFace({ id: d.id ?? "", name: d.name, nationality: d.nat, age: Number(d.age), kit: primary ? { primary, secondary } : undefined, ...(d.invented != null ? { inventedOnly: true } : {}), ...(d.bare != null ? { background: "none" } : {}) });
     src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
     if (drawn.size >= KEPT) {
       const [oldest, url] = /** @type {[string, string]} */ (drawn.entries().next().value);

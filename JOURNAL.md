@@ -1,5 +1,11 @@
 # Journal
 
+## 25/12/2026 — Maillot aux couleurs du club
+
+- Chaque portrait porte le maillot de son club actuel et en change dès le transfert (ui/components/teamKit.js). Avant, 107 clubs sur 112 avaient un maillot gris, faute de couleur.
+- Couleurs relevées sur les vrais logos, sinon celles du logo généré. Joueur libre : maillot neutre. Retraité : dernier club. Rien n'est ajouté aux sauvegardes.
+- Test : tests/clubs/teamKit.test.js.
+
 ## 25/12/2026 — Refonte graphique « Le vestiaire »
 
 - Gauthier a choisi la maquette A parmi trois : les personnages dessinés portent l'interface. Mêmes couleurs, sans 3D. Titres en Bricolage Grotesque, coins arrondis, plus de capitales.
