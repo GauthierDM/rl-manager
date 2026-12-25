@@ -8,6 +8,7 @@ export * from "./transferWindow.js";
 export * from "./userBids.js";
 export * from "./renewals.js";
 export * from "./squadRoles.js";
+export * from "./preContracts.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
 /** @typedef {import("./offseason.js").World} World */

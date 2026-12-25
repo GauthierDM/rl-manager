@@ -224,6 +224,11 @@ Exemple : Zen quitte Team Vitality pour Karmine Corp. Karmine Corp paie le salai
 - Un joueur dans la **dernière saison** de son contrat peut négocier librement **dès que son équipe ne peut plus se qualifier aux Worlds**.
 - Il ne négocie qu'avec les équipes non engagées aux Worlds.
 - **Indemnité nulle.** La signature prend effet à la fenêtre d'après-Worlds.
+- Ouverture en jeu : à la fin du Major 2, pour les équipes ni qualifiées aux points ni au LCQ ; puis à la fin du LCQ pour ses perdants. Coachs : prolongation anticipée seulement.
+- **Prolongation anticipée** : dès la fin du Major 2, l'utilisateur peut prolonger ses propres joueurs en dernière saison, même s'il est encore en course.
+- **Orgs IA** : à la fin du LCQ puis des Worlds, chaque org éliminée a 30 % de chances de chercher un joueur (`PRE_CONTRACTS`), au plus 2 signatures par région et un départ par équipe. Les joueurs de l'utilisateur sont visés comme les autres. Un fidèle refuse comme au mercato.
+- Le joueur porte l'accord (`p.preContract`). Il ne peut plus être acheté. S'il prend sa retraite, ou si l'org signataire disparaît, l'accord tombe.
+- Code : domain/market/preContracts.js, ui/market/preContractView.js (onglet Mercato).
 
 ### Risque de la structure
 - Une équipe peut acheter une star à forte indemnité, puis compléter son roster avec des joueurs à coût nul (régens ou jeunes non utilisés).

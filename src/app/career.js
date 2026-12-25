@@ -22,6 +22,7 @@ import {
   openTransferWindow, acceptOffer, refuseOffer, signCandidate, marketIsBlocking,
   placeBid, acceptCounter, offerContract, pitchProject, releasePlayer, releaseCoach, setPosition, hireCoach,
   offerRenewal, letContractExpire, setSquadRole, loanOut,
+  openPreContracts, runAiPreContracts, applyPreContracts, offerPreContract,
   scoutListedPlayer, toggleLoanList, setLinePosition, acceptLoanOffer, refuseLoanOffer,
 } from "../domain/market/transfers.js";
 import { hireMissingCoaches, upgradeCoaches } from "../domain/clubs/coaches.js";
@@ -391,6 +392,26 @@ export const renewContract = (playerId, terms) =>
     if (res.status === "tooLow") return { error: "Far from what he expects. Raise your offer (or change the terms)." };
     return { error: "He felt undervalued and left as a free agent." };
   });
+// Pré-contrats (domain/market/preContracts.js) : ouverts dès que des équipes sont éliminées de la course aux Worlds.
+export function updatePreContracts(outIds, round) {
+  if (!outIds) return;
+  openPreContracts(state.career, outIds);
+  if (round === "lcq" || round === "worlds") runAiPreContracts(liveWorld(), state.career, round);
+}
+/** Pré-contrat ou prolongation anticipée : message à afficher ; la réponse détaillée se lit avec takeLastTalks. */
+export function proposePreContract(playerId, terms) {
+  const p = state.players[playerId];
+  const own = p?.teamId === state.career.userTeamId;
+  const res = offerPreContract(liveWorld(), state.career, playerId, terms);
+  if ("error" in res || res.status !== "signed") noteTalksFailure(p, own ? "renewal" : "transfer", res, terms);
+  snapshotWorld(state.career);
+  if ("error" in res) return res.error;
+  if (res.status === "signed") return own ? "Contract extended." : "Pre-contract signed: he joins you after the Worlds.";
+  if (res.status === "refusesBench") return "He would be a starter in your team: he refuses the bench clause. Offer a contract without it.";
+  if (res.status === "countered") return `Not enough: asks for ${res.demand}K per season.`;
+  if (res.status === "tooLow") return "Far from what he expects. Raise your offer (or change the terms).";
+  return "Offer too low: he will not talk again before the next transfer window.";
+}
 export const letGo = (playerId) => guarded((w, m) => letContractExpire(w, m, playerId));
 
 // ---------- Académie et primes de performance (sim/academy.js, sim/bonuses.js) ----------
@@ -732,6 +753,8 @@ export function applySeason(result) {
     budgets: career.budgets,
   });
   career.seasonGrowth = 0;
+  // Pré-contrats signés pendant la saison : les joueurs changent de club maintenant, sans indemnité.
+  const preMoves = applyPreContracts(world, career);
   // Rare : une org est vendue et ses nouveaux propriétaires quittent l'esport (l'utilisateur perd son argent et son académie).
   // Tiré avant les académies : celle d'une org IA retirée ferme dans aiAcademiesOffseason.
   const orgSales = rollOrgSales(world, career.budgets, { season: career.season, userTeamId: career.userTeamId, withdrawn: (career.withdrawnOrgs ??= {}) });
@@ -784,6 +807,7 @@ export function applySeason(result) {
   expireBonuses(career.season);
   // Fenêtre d'après-Worlds : offres pour les joueurs de l'utilisateur, recrues s'il manque du monde.
   openWindow("postWorlds");
+  career.market.aiTransfers.unshift(...preMoves.map((m) => ({ ...m, phase: 1 })));
   snapshotWorld(career);
   // Une nouvelle saison ne se simule qu'après avoir été regardée.
   career.seenSeason = false;

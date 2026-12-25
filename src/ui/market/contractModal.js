@@ -23,7 +23,7 @@ import { homegrownDemand } from "../../domain/academy/homegrownPay.js";
 import { playerNameHTML } from "../components/flag.js";
 import { TRAIT_LABEL, TRAIT_HELP } from "./marketView.js";
 
-/** @typedef {"renew" | "recruit" | "promote"} Mode */
+/** @typedef {"renew" | "recruit" | "promote" | "extend" | "preContract"} Mode extend, preContract : pour la saison suivante (preContractView.js) */
 /** @typedef {{ seasons: number, salary: number, position?: string, bench: boolean }} Terms */
 /** @typedef {(action: string, terms: Terms | null) => Promise<void> | void} ContractAction */
 
@@ -47,10 +47,15 @@ export function offerVerdict(offer, demand) {
   return { key: "walk", ratio, text: "{pct} % of his demand: he will most likely feel undervalued and leave." };
 }
 
+/** Prolongation d'un joueur du club, en fin de contrat ou en avance. */
+const isRenewal = (/** @type {Mode} */ mode) => mode === "renew" || mode === "extend";
+
 /** Textes propres à chaque usage : étiquette, boutons, réponse quand il part. */
 const MODES = {
   renew: { tag: "Contract ending", main: ["renew", "Extend"], second: ["letGo", "Let him go"] },
   recruit: { tag: "Club agreed", main: ["contract", "Offer contract"], second: null },
+  extend: { tag: "Last season of contract", main: ["pre", "Extend"], second: null },
+  preContract: { tag: "Pre-contract", main: ["pre", "Offer a pre-contract"], second: null },
   promote: { tag: "Academy", main: ["promote", "Promote"], second: null },
 };
 
@@ -75,12 +80,12 @@ function cardHTML(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {str
 /** Conditions du contrat : durée, poste, clause Remplaçant (pas pour le coach). */
 function termsHTML(/** @type {any} */ p, /** @type {Mode} */ mode) {
   const seasons = CONTRACT_TALKS.seasons.map((n) => `<option value="${n}"${n === 2 ? " selected" : ""}>${t(n > 1 ? "{n} seasons" : "{n} season", { n })}</option>`).join("");
-  const current = mode === "renew" ? assignedPosition(p) : positionOf(p);
+  const current = isRenewal(mode) ? assignedPosition(p) : positionOf(p);
   const position = isCoachP(p)
     ? ""
     : `<label>${t("Position")} <select data-rn="position">${POSITIONS.list.map((pos) => `<option value="${pos}"${pos === current ? " selected" : ""}>${t(/** @type {Record<string, string>} */ (POSITIONS.label)[pos])}</option>`).join("")}</select></label>`;
   const pct = Math.round(100 * (1 - CONTRACT_TALKS.benchFactor));
-  const checked = mode === "renew" && p.contract?.benchClause;
+  const checked = isRenewal(mode) && p.contract?.benchClause;
   const bench = isCoachP(p)
     ? ""
     : `<label class="rn-check bench-clause" title="${esc(t("He only plays when a starter is injured and asks {pct} % less. A player who would start in your team refuses it.", { pct }))}"><input type="checkbox" data-rn="bench"${checked ? " checked" : ""}> ${t("Bench clause (−{pct} %)", { pct })}</label>`;
@@ -91,7 +96,7 @@ function termsHTML(/** @type {any} */ p, /** @type {Mode} */ mode) {
 function contextLine(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {{ fee?: number }} */ extra) {
   const level = isCoachP(p) ? coachSalary(coachingOf(p)) : salaryFor(overall(p), p.region);
   const usual = t("Usual salary at his level: {amount}", { amount: formatMoney(level) });
-  if (mode === "renew") return `${t("Current salary {amount}", { amount: formatMoney(p.contract.salary) })} · ${usual}`;
+  if (isRenewal(mode) || mode === "preContract") return `${t("Current salary {amount}", { amount: formatMoney(p.contract.salary) })} · ${usual}`;
   if (mode === "recruit") return `${t("Transfer fee agreed: {amount}", { amount: formatMoney(extra.fee ?? 0) })} · ${usual}`;
   return t("Waiting contract {amount}", { amount: formatMoney(p.contract?.salary ?? 0) });
 }
@@ -151,7 +156,7 @@ export function contractHTML(p, mode, extra = {}) {
   const team = userTeam();
   const M = MODES[mode];
   const promoTrait = mode === "promote" ? homegrownDemand(p, team).trait : null;
-  const debt = mode === "renew" && teamDebtLevel(state.career.budgets, team.id) !== "none" && isOrg(team)
+  const debt = isRenewal(mode) && teamDebtLevel(state.career.budgets, team.id) !== "none" && isOrg(team)
     ? `<p class="rn-warning">${t("Your club is in debt: the board only extends players aged {age} or under, and never the coach.", { age: DEBT.youthAge })}</p>`
     : "";
   const second = M.second ? `<button value="${M.second[0]}" class="btn btn--secondary">${t(M.second[1])}</button>` : `<button type="button" class="btn btn--secondary" data-rn-close>${t("Cancel")}</button>`;
@@ -182,7 +187,7 @@ function readTerms(/** @type {HTMLElement} */ d) {
 
 /** Prétention pour ces conditions : renouvellement ou recrue. */
 const demandFor = (/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {Terms} */ terms) =>
-  mode === "renew" ? renewalDemand(/** @type {any} */ (world()), p, userTeam(), terms) : contractDemand(/** @type {any} */ (world()), p, userTeam(), terms);
+  isRenewal(mode) ? renewalDemand(/** @type {any} */ (world()), p, userTeam(), terms) : contractDemand(/** @type {any} */ (world()), p, userTeam(), terms);
 
 /** Met à jour la prétention, la jauge et le verdict après chaque changement. */
 function refresh(/** @type {HTMLElement} */ d, /** @type {any} */ p, /** @type {Mode} */ mode) {

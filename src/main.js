@@ -9,10 +9,11 @@ import { snapshotWorld, restoreWorld } from "./infra/persistence/careerStore.js"
 import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
   acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
-  proposeContract, releaseTeamCoach, changePosition, renewContract, letGo, changeSquadRole, loanPlayer,
+  proposeContract, proposePreContract, releaseTeamCoach, changePosition, renewContract, letGo, changeSquadRole, loanPlayer,
   toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./app/career.js";
 import { renderMarket, initMarket } from "./ui/market/marketView.js";
+import { renderPreContracts, initPreContracts, preContractAlertCount } from "./ui/market/preContractView.js";
 import { enterViewer, exitViewer, goPage, closeViewer, initViewer } from "./ui/season/viewer.js";
 import { initSeasonFlow, enterSeasonFlow, closeSeasonFlow } from "./ui/season/seasonFlow.js";
 import { liveRun } from "./app/liveSeason.js";
@@ -100,6 +101,7 @@ function render() {
   $("sim").disabled = mustWatchFirst() || mustHandleMarket();
   $("sim").textContent = t(liveRun() ? "Continue season" : "Play season");
   renderMarket();
+  renderPreContracts();
   showClubEvents(); // fenêtre des événements de club de l'intersaison, une fois
   showLegends(); // 2e ou 3e titre mondial d'un joueur du club, une fois par intersaison (avant les adieux)
   showRetirements(); // adieux des joueurs et du coach du club partis à la retraite, une fois (après les événements)
@@ -110,7 +112,7 @@ function render() {
   // Onglet Transfer window : panneau du marché si la fenêtre est ouverte, sinon message "fermée".
   const marketOpen = $("market").style.display !== "none" && $("market").innerHTML !== "";
   $("market-closed").hidden = marketOpen;
-  setTabBadge("market", marketOpen);
+  setTabBadge("market", marketOpen || preContractAlertCount() > 0);
   // Pastilles des onglets Roster (prime, offre ou demande de prêt en attente) et Academy, calculées sans dessiner les onglets.
   setTabBadge("roster", pendingBonusCount() > 0 || rosterAlertCount() > 0);
   setTabBadge("academy", academyAlertCount() > 0);
@@ -276,6 +278,13 @@ initMarket(async (kind, id, value) => {
   saveCareer();
   render();
   return error;
+});
+
+initPreContracts(async (id, terms) => {
+  const message = proposePreContract(id, terms);
+  saveCareer();
+  render();
+  return message;
 });
 
 // Onglet Roster : rôle dans l'effectif (automatique, titulaire, remplaçant, réserve) et poste tenu, à tout moment.

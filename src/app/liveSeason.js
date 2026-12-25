@@ -7,7 +7,7 @@
 //   log = tous les matchs de cet événement, dans l'ordre où ils se jouent
 import { state, teamById } from "./state.js";
 import { rateTeam } from "../domain/clubs/rating.js";
-import { applySeason, openMidSeasonWindow, openWorldsWindow, mustHandleMarket, mustFinishMarket, progressDuringSeason, finishUserWindow } from "./career.js";
+import { applySeason, openMidSeasonWindow, openWorldsWindow, mustHandleMarket, mustFinishMarket, updatePreContracts, progressDuringSeason, finishUserWindow } from "./career.js";
 import { coachModifier } from "../domain/clubs/coachInfluence.js";
 import { lineupIds, teamRating, rememberStarters } from "../domain/clubs/lineup.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
@@ -20,7 +20,7 @@ import { makeGameRecorder } from "../domain/competition/match/gameRecorder.js";
 import { seriesTimeouts } from "../domain/competition/match/matchEngine.js";
 import {
   SEASON_STEPS, createSeasonRun, currentStep, isRunFinished, playNextStep, seasonResult,
-  openName, majorName, lcqName, WORLDS_NAME,
+  outOfWorlds, openName, majorName, lcqName, WORLDS_NAME,
 } from "../domain/competition/season/seasonRunner.js";
 
 const userTeam = () => teamById(state.career.userTeamId);
@@ -105,6 +105,7 @@ export function playNext() {
   academyAfterStep(step);
   rememberStarters(state.teams, state.players); // titulaires de l'événement suivant (après blessures et mercato)
   for (const t of state.teams) t.rating = teamRating(t, state.players);
+  updatePreContracts(outOfWorlds(live.run, state.teams), step.kind);
   snapshotWorld(state.career);
   if (step.kind === "worlds") openWorldsWindow(live.run.worlds.field); // équipe non qualifiée : mercato pendant les Worlds
   live.view = view;

@@ -120,8 +120,8 @@ function playMajor({ run, byRegion, resolver }, step) {
   split.major = { name, field: qualified.map((t) => t.id), ...major };
 }
 
-// Qualifiés Worlds (quota + slot bonus), puis LCQ régionaux des 8 meilleurs non-qualifiés.
-function playLcq({ run, byRegion, resolver }) {
+/** Qualifiés aux points (quota + slot bonus) et participants de chaque LCQ, une fois les deux Majors joués. */
+function worldsEntry(run, byRegion) {
   const byTotals = (a, b) => run.totals[b.id] - run.totals[a.id] || b.rating - a.rating;
   const quota = { ...(run.worldsQuota ?? resolveWorldsQuota(run.regions)) };
   const bonusRegion = bestRegionAtMajors(run.majorPoints, byRegion);
@@ -129,13 +129,37 @@ function playLcq({ run, byRegion, resolver }) {
 
   const qualifiers = [...regionalWorldsQualifiers(byRegion, quota, run.totals)].sort(byTotals);
   const qualifiedIds = new Set(qualifiers.map((t) => t.id));
+  // Règle officielle : un LCQ dans chacune des 4 régions les plus performantes de la saison.
+  const poolOf = (region) => (byRegion[region] ?? []).filter((t) => !qualifiedIds.has(t.id)).sort(byTotals).slice(0, LCQ_ENTRANTS);
+  const pools = lcqRegions(run.majorPoints, byRegion, (r) => poolOf(r).length >= LCQ_ENTRANTS).map((region) => ({ region, pool: poolOf(region) }));
+  return { quota, bonusRegion, qualifiers, qualifiedIds, pools };
+}
+
+/**
+ * Équipes qui ne peuvent plus aller aux Worlds : null avant la fin du Major 2 (tout reste ouvert), puis celles qui ne sont
+ * ni qualifiées ni au LCQ, puis toutes les absentes des Worlds.
+ * @returns {string[] | null}
+ */
+export function outOfWorlds(run, teams) {
+  if (!run?.splits?.every((s) => s.major)) return null;
+  let alive;
+  if (run.worlds) alive = run.worlds.field;
+  else if (run.worldsPrep) alive = [...run.worldsPrep.qualifiedIds, ...run.worldsPrep.lcqWinners];
+  else {
+    const entry = worldsEntry(run, groupByRegion(teams));
+    alive = [...entry.qualifiedIds, ...entry.pools.flatMap((x) => x.pool.map((t) => t.id))];
+  }
+  const still = new Set(alive);
+  return teams.filter((t) => !still.has(t.id)).map((t) => t.id);
+}
+
+// LCQ régionaux des 8 meilleurs non-qualifiés.
+function playLcq({ run, byRegion, resolver }) {
+  const { quota, bonusRegion, qualifiers, qualifiedIds, pools } = worldsEntry(run, byRegion);
   const lcqEntrants = [];
   const lcqWinners = [];
   const lcq = [];
-  // Règle officielle : un LCQ dans chacune des 4 régions les plus performantes de la saison.
-  const poolOf = (region) => (byRegion[region] ?? []).filter((t) => !qualifiedIds.has(t.id)).sort(byTotals).slice(0, LCQ_ENTRANTS);
-  for (const region of lcqRegions(run.majorPoints, byRegion, (r) => poolOf(r).length >= LCQ_ENTRANTS)) {
-    const pool = poolOf(region);
+  for (const { region, pool } of pools) {
     const data = new LcqRegional(region, pool.map((t) => t.id)).play(resolver(PRESSURE.lcq, lcqName(region), pool)).toData();
     lcq.push(data);
     lcqWinners.push(data.winnerId);

@@ -1,5 +1,12 @@
 # Journal
 
+## 25/12/2026 18:10 — Pré-contrats
+
+- Règle de docs/design.md, section 3, enfin dans le jeu (domain/market/preContracts.js, ui/market/preContractView.js) : après le Major 2, les joueurs en dernière saison d'une équipe éliminée de la course aux Worlds signent ailleurs sans indemnité et partent après les Worlds. L'utilisateur peut aussi prolonger ses joueurs en avance.
+- Les orgs IA éliminées signent aussi, y compris les joueurs de l'utilisateur, à la fin du LCQ puis des Worlds.
+- Sauvegarde : champs `preContract` (joueur) et `preContracts` (carrière), absents des anciennes sauvegardes, qui restent lisibles.
+- Test : tests/market/preContracts.test.js.
+
 ## 25/12/2026 17:30 — Fiabilité, équilibrage et animation de légende
 
 - Sauvegarde : une panne au démarrage affiche « Chargement impossible » au lieu de « Nouvelle carrière » et ne peut plus écraser une carrière. Un envoi raté est retenté, affiché « Non sauvegardé », et une copie reste dans le navigateur (infra/persistence/localCopy.js, infra/supabase/careerSync.js). Deux onglets ou appareils ne s'écrasent plus sans demander. Les vieilles saisons sont compressées (historyPack.js).

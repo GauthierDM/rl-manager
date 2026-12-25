@@ -124,7 +124,7 @@ function targetOptions(world, buyer, budgets, closed, floor, ctx) {
     for (const id of seller.playerIds) {
       const p = world.players[id];
       // Un joueur prêté appartient à un autre club : il n'est pas à vendre chez son hôte.
-      if (p.role === "coach" || /** @type {any} */ (p).loan || p.contract.seasonsLeft <= 0 || ctx.stays.has(p.id) || (richer && !isListed(p))) continue;
+      if (p.role === "coach" || /** @type {any} */ (p).loan || /** @type {any} */ (p).preContract || p.contract.seasonsLeft <= 0 || ctx.stays.has(p.id) || (richer && !isListed(p))) continue;
       // Champion qui veut un nouveau défi (clubs/dynasty.js) : il accepte une équipe plus faible ou moins riche.
       const challenge = Boolean(/** @type {any} */ (p).newChallenge);
       if (refusesWeaker && !challenge) continue;
@@ -483,7 +483,7 @@ export function runDebtSales(world, budgets, { window, season, skipTeamIds = [],
   for (const seller of debtors) {
     for (let n = 0; n < DEBT.aiMaxSales && isInDebt(budgets, seller.id); n++) {
       const forSale = seller.playerIds.map((id) => world.players[id])
-        .filter((p) => p && p.role !== "coach" && !(/** @type {any} */ (p).loan) && p.contract.seasonsLeft > 0)
+        .filter((p) => p && p.role !== "coach" && !(/** @type {any} */ (p).loan) && !(/** @type {any} */ (p).preContract) && p.contract.seasonsLeft > 0)
         .map((p) => ({ p, price: askingPrice(world, p, null, budgets) }))
         .sort((a, b) => b.price.total - a.price.total);
       /** @type {{ buyer: Team, pick: TargetOption } | null} */

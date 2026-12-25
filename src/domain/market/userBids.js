@@ -109,7 +109,7 @@ export function searchTargets(world, market, { region = "", query = "", kind = "
         ? world.prospects.filter((p) => p.age >= PRO_MIN_AGE && isRankedPlayer(p))
         : [
           // Un joueur prêté appartient à un autre club : on ne l'achète pas à son hôte.
-          ...others.flatMap((t) => t.playerIds.map((id) => world.players[id])).filter((p) => !isOnLoan(p)),
+          ...others.flatMap((t) => t.playerIds.map((id) => world.players[id])).filter((p) => !isOnLoan(p) && !(/** @type {any} */ (p).preContract)),
           // Pépite de ranked : une équipe pro passe par son académie (academy/pepiteContest.js).
           ...world.prospects.filter((p) => p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(p.region) - USER_BIDS.freeAgentMinOvrGap && !isContestedPepite(p)),
         ];
@@ -190,6 +190,7 @@ export function placeBid(world, market, playerId, fee, budgets) {
   if (previous?.status === "agreed") return { error: "The club already accepted: agree a contract with the player." };
   if (previous?.status === "stays") return { error: `${p.name} stays with his teammates for this window.` };
   if (previous?.status === "pitch") return { error: `Convince ${p.name} to leave his teammates first.` };
+  if (/** @type {any} */ (p).preContract) return { error: "He has already signed a pre-contract for next season." };
   const kind = isCoach(p) ? "coach" : "player";
   if (kind === "player" && !isRankedTeam(market.userTeamId) && isContestedPepite(p)) {
     return { error: "Ranked gems only sign for amateur teams or academies: recruit him through your academy." };
@@ -380,6 +381,7 @@ export function releasePlayer(/** @type {World} */ world, /** @type {Market} */ 
   const user = teamOf(world, market.userTeamId);
   if (!user.playerIds.includes(playerId)) return { error: "This player is not in your team." };
   const p = world.players[playerId];
+  delete /** @type {any} */ (p).preContract;
   const cost = releaseCost(p, market.window);
   if ((budgets[user.id] ?? 0) < cost.total) return { error: `Releasing ${p.name} costs ${cost.total}K: not enough budget.` };
   budgets[user.id] -= cost.total;
@@ -401,6 +403,7 @@ export function releaseCoach(/** @type {World} */ world, /** @type {Market} */ m
   const cost = releaseCost(coach, market.window);
   if ((budgets[user.id] ?? 0) < cost.total) return { error: `Releasing ${coach.name} costs ${cost.total}K: not enough budget.` };
   budgets[user.id] -= cost.total;
+  delete /** @type {any} */ (coach).preContract;
   freeCoach(world, user);
   closePlayerTalks(market, coach.id);
   market.coachCandidates = coachCandidates(rng, user, budgets[user.id] ?? 0, () => `staff-${market.season}-${market.window}-${++market.seq}`, world);

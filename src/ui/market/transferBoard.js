@@ -31,6 +31,7 @@ export const MOVE_REASON = {
   stale: "Roster unchanged for too long",
   newOrgTop3: "New org signs a top-3 player",
   reaction: "Replaces a player who left this window",
+  preContract: "Pre-contract signed last season",
   loan: "Loan until the end of the season",
   debtSale: "Fire sale: the selling club is in debt",
   amateurLeave: "Leaves your amateur team for a salary",

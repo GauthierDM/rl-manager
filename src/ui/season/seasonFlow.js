@@ -22,6 +22,7 @@ import { injuryEventsLeft, isIll } from "../../domain/players/injuries.js";
 import { showClubEvents } from "../club/clubEventModal.js";
 import { confirmFinishMarket } from "../market/finishMarketDialog.js";
 import { openTransferBoard } from "../market/transferBoard.js";
+import { preContractAlertCount } from "../market/preContractView.js";
 import { selectTab } from "../components/tabs.js";
 import { assignedPosition } from "../../domain/players/positions.js";
 import { POSITIONS } from "../../domain/rules/playerRules.js";
@@ -145,6 +146,10 @@ const ACTIONS = {
     leaveFlow();
   },
   club() {
+    leaveFlow();
+  },
+  preContracts() {
+    selectTab("market");
     leaveFlow();
   },
   bracket() {
@@ -342,7 +347,9 @@ function renderEventEnd(view) {
     const intro = absent ? `<p class="flow-note">${t("Your team is not in this event. Here are the results.")}</p>` : "";
     // Équipe non qualifiée : le mercato est ouvert pendant les Worlds (sim/career.js, openWorldsWindow).
     const worldsWindow = absent && view.kind === "worlds" ? `<p class="flow-note">${t("Transfer window open during the Worlds: go back to the club page to buy, sell or release.")}</p>` : "";
-    body = `${lastSeenHTML()}${intro}${worldsWindow}
+    const atRisk = finished ? 0 : preContractAlertCount();
+    const preContracts = atRisk ? `<div class="callout"><p>${t("{n} of your players can sign elsewhere for next season.", { n: atRisk })}</p>${button("preContracts", t("Open pre-contracts"), "btn--secondary")}</div>` : "";
+    body = `${lastSeenHTML()}${intro}${worldsWindow}${preContracts}
       ${meanwhile.length ? `<section class="flow-results"><h3>${t("Other results")}</h3>${resultsHTML(meanwhile)}</section>` : ""}
       <section class="flow-event"><div class="flow-event-head"><h3>${t("Final ranking")}</h3>${button("bracket", t("Full bracket"), "btn--secondary")}</div>${rankingHTML(view, data, uid)}</section>`;
   }

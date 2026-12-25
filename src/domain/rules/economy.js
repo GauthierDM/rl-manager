@@ -457,6 +457,12 @@ export const CLUB_EVENTS = {
 export const DYNASTY = { seasons: 5, raisePerTitle: 0.2, maxRaise: 0.6, challengePerTitle: 0.3, maxChallenge: 0.75 };
 
 /**
+ * Pré-contrats des orgs IA éliminées des Worlds (market/preContracts.js), deux passes par saison (LCQ, Worlds) :
+ * aiChance : chance qu'une org en cherche un à chaque passe ; maxPerRegion : signatures au plus par région acheteuse et par passe.
+ */
+export const PRE_CONTRACTS = { aiChance: 0.3, maxPerRegion: 2 };
+
+/**
  * Réserves (23/12/2026) : en fin de saison, une org dépense share de sa trésorerie au-dessus de above ($K), utilisateur compris.
  * Sans cette règle, l'argent des clubs triplait en 15 saisons et les deux plus riches gagnaient tout.
  */
