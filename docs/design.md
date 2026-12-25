@@ -555,4 +555,5 @@ Onglet Compétitions, puis Hors circuit, à l'intersaison (domain/competition/of
 - **Contrôles automatiques** : à chaque envoi sur GitHub, types, tests et parcours dans un navigateur. Aucun export inutilisé (tests/unusedExports.test.js), aucun texte sans traduction, un joueur dans une seule équipe après chaque action (domain/career/worldCheck.js).
 - **Sécurité** : politique de contenu (CSP) dans index.html. Une nouvelle adresse externe doit y être ajoutée.
 - **Format des matchs** partagé avec le projet 3D : docs/match-format.md, version 1 inchangée.
-- Pas fait : polices encore chargées chez Google, découpage de academy.js et career.js.
+- Pas fait : polices encore chargées chez Google.
+- `app/career.js` et `domain/academy/academy.js` sont des façades : le code est réparti par sujet dans les fichiers voisins.

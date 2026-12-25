@@ -1,5 +1,9 @@
 # Journal
 
+## 25/12/2026 — Découpage de career.js et academy.js
+
+- career.js (960 lignes) réparti en 7 fichiers dans src/app, academy.js (850 lignes) en 4 dans src/domain/academy. Aucune ligne de code changée, seulement les imports et exports ; les deux anciens fichiers restent des façades.
+
 ## 25/12/2026 23:50 — Hors connexion, GitHub et contrôles automatiques
 
 - Jeu installable et jouable hors connexion, tests à chaque envoi sur GitHub, parcours dans un navigateur sans fenêtre (`npm run test:browser`), contrôle des exports inutilisés et de la cohérence des équipes, CSP, format des matchs décrit (docs/design.md, section 22 ; docs/match-format.md).

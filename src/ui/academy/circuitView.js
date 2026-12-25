@@ -11,8 +11,8 @@ import { ACADEMY } from "../../domain/rules/economy.js";
 import { circuitOverview } from "../../domain/academy/academy.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 
-/** @typedef {import("../../domain/academy/academy.js").CircuitOverview} CircuitOverview */
-/** @typedef {import("../../domain/academy/academy.js").CircuitResult} CircuitResult */
+/** @typedef {import("../../domain/academy/academySeason.js").CircuitOverview} CircuitOverview */
+/** @typedef {import("../../domain/academy/academySeason.js").CircuitResult} CircuitResult */
 
 /** Places montrées pour chaque événement (vainqueur, 2e, 3e). */
 const PODIUM = 3;

@@ -1,0 +1,255 @@
+// Fin de saison : comptes, intersaison, historique, bureau du club et changement de club.
+import { state } from "./state.js";
+import { isOrg, ovrOf } from "../domain/players/players.js";
+import { newLegends } from "../domain/players/legends.js";
+import { realWorldTitles } from "../domain/history/honours.js";
+import { goAmateur, leaveAmateur } from "../domain/clubs/myTeam.js";
+import { snapshotWorld } from "../infra/persistence/careerStore.js";
+import { archiveOldSeasons } from "../infra/persistence/historyArchive.js";
+import { MISSED_EVENT_NOTE } from "../domain/rules/playerRules.js";
+import { runOffseason } from "../domain/market/offseason.js";
+import { teamRating } from "../domain/clubs/lineup.js";
+import { returnAllLoans } from "../domain/market/loans.js";
+import { applyPreContracts, openTransferWindow, settleDues } from "../domain/market/transfers.js";
+import { hireMissingCoaches, upgradeCoaches } from "../domain/clubs/coaches.js";
+import { evaluateGoals, seasonGoals } from "../domain/clubs/objectives.js";
+import {
+  boardFires, bookBootcamp, closeAccounts, closeOfficeSeason, drawSponsorOffers, officeOf, signSponsor, toggleStaff, upgradeFacility,
+} from "../domain/clubs/clubOffice.js";
+import { drawJobOffers, takeJob } from "../domain/clubs/managerJobs.js";
+import { managerReputation, recordManagedPlayers } from "../domain/clubs/reputation.js";
+import { openOffCircuit } from "../domain/competition/offCircuit.js";
+import { seasonNews } from "../domain/career/inbox.js";
+import { checkSeasonEnd } from "../domain/career/challenges.js";
+import { retireShirts } from "../domain/history/clubRecords.js";
+import { clubRevenue, expireClubEffects } from "../domain/clubs/clubs.js";
+import { reinvested, wearChampions } from "../domain/clubs/dynasty.js";
+import { resumePausedClubs, returnWithdrawnOrgs, rollClubEvents, rollNewOrgs, rollOrgSales } from "../domain/economy/clubEvents.js";
+import { computeRegionReview, isReviewSeason } from "../domain/competition/season/regionReview.js";
+import { REGION_REVIEW } from "../domain/competition/season/config.js";
+import { resolveSlots, resolveWorldsQuota } from "../domain/competition/season/slots.js";
+import { academyCost, academyOffseason, finishAcademySeason } from "../domain/academy/academy.js";
+import { asFreeProspect, freeAcademyCoach } from "../domain/academy/academyShared.js";
+import { detectFeats, expireBonuses } from "../domain/economy/bonuses.js";
+import { advanceAdaptation } from "../domain/players/adaptation.js";
+import { ADAPTATION } from "../domain/players/languages.js";
+import { keepLists, liveWorld, salaryCost } from "./world.js";
+import { openWindow, windowIsOpen } from "./marketWindow.js";
+import {
+  creditAwards, creditMajors, creditTitle, payPrizes, payResultsSponsoring, penalizeMissed, penalizeMissedMajors, seasonAwards, squadAtWorlds, titlesOf,
+} from "./seasonRewards.js";
+
+// Applique au career les effets d'une saison : budgets, prix, apparitions, MVP, historique, intersaison.
+/**
+ * Bilan des régions (season/regionReview.js) sur les dernières saisons jouées : enregistre la nouvelle répartition
+ * dans career.regionSlots (lue par la saison suivante) et renvoie le bilan, gardé dans l'historique.
+ */
+function runRegionReview(career) {
+  const regions = [...new Set(state.teams.map((t) => t.region))];
+  const current = career.regionSlots ?? { major: resolveSlots(regions), worlds: resolveWorldsQuota(regions) };
+  const review = computeRegionReview({
+    teams: state.teams.map((t) => ({ ...t, rating: teamRating(t, state.players) })),
+    history: career.history.filter((h) => h.splits).slice(-REGION_REVIEW.every),
+    revenueOf: clubRevenue,
+    current,
+  });
+  career.regionSlots = review.after;
+  return review;
+}
+
+/** L'org de l'utilisateur se retire : l'académie ferme, ses jeunes redeviennent des prospects libres, son coach un coach libre. */
+function closeUserAcademy(career, world) {
+  if (!career.academy) return;
+  world.prospects.push(...career.academy.players.map(asFreeProspect));
+  freeAcademyCoach(world, career.academy);
+  career.academy = null;
+}
+
+/** Intersaison du bureau : offres de sponsor, licenciement éventuel, offres d'autres clubs au manager. */
+function renewOfficeOffers(career) {
+  const team = state.teams.find((t) => t.id === career.userTeamId);
+  delete career.fired;
+  if (!isOrg(team)) {
+    career.jobOffers = [];
+    return;
+  }
+  if (!officeOf(career).sponsor) drawSponsorOffers(career, team);
+  const fired = boardFires(career, team);
+  if (fired) career.fired = { teamId: team.id, season: career.season - 1 };
+  career.jobOffers = drawJobOffers(career, liveWorld(), managerReputation().total, { fired });
+}
+
+/** Accepte le poste d'un autre club : la fenêtre d'après-Worlds se rouvre pour lui. */
+export function acceptJob(teamId) {
+  if (!windowIsOpen() || state.career.market.window !== "postWorlds") return "You can only change clubs during the post-Worlds window.";
+  const career = state.career;
+  const world = liveWorld();
+  if (career.jobOffers?.includes(teamId)) settleDues(career, false); // l'ancien club solde ses transferts
+  const error = takeJob(career, world, teamId)?.error ?? null;
+  if (error) return error;
+  const { aiTransfers, losses } = career.market;
+  career.market = openTransferWindow(world, { window: "postWorlds", season: career.season, userTeamId: teamId, budgets: career.budgets, worldsField: [] });
+  Object.assign(career.market, { aiTransfers, losses, phase: 2 });
+  keepLists(world);
+  const team = state.teams.find((t) => t.id === teamId);
+  officeOf(career).seasonStart = Math.round(career.budgets[teamId] ?? 0);
+  drawSponsorOffers(career, team);
+  snapshotWorld(career);
+  return null;
+}
+
+export const declineJobs = () => {
+  if (state.career.fired) return "You no longer have a club: choose a new one.";
+  state.career.jobOffers = [];
+  return null;
+};
+
+/** Actions du bureau : installations, staff, sponsor, stage. */
+const OFFICE_ACTIONS = { facility: upgradeFacility, staff: toggleStaff, sponsor: signSponsor, bootcamp: bookBootcamp };
+
+export const officeAction = (kind, id) => (isOrg(state.teams.find((t) => t.id === state.career.userTeamId))
+  ? OFFICE_ACTIONS[kind]?.(state.career, id)?.error ?? null
+  : "A team without an org has no office.");
+
+export function applySeason(result) {
+  const career = state.career;
+  // Circuit académique : les jeunes appelés rentrent, les événements pas encore joués (saison simulée d'un coup) se jouent.
+  const academyCircuit = finishAcademySeason();
+
+  const userTeam = state.teams.find((t) => t.id === career.userTeamId);
+  const userMoney = { structure: clubRevenue(userTeam), salaries: -salaryCost(userTeam), academy: -academyCost() }; // comptes de la saison
+  // Budgets : revenus de structure (événements financiers compris) moins salaires, cash prizes pas encore versés,
+  // prime des sponsors. Une org en pause revient ensuite, en petit poucet.
+  for (const t of state.teams) {
+    career.budgets[t.id] += clubRevenue(t) - salaryCost(t);
+  }
+  career.budgets[career.userTeamId] -= academyCost(); // fonctionnement, salaires des jeunes et du coach d'académie
+  // Objectifs de saison de toutes les équipes, mesurés avant que les rosters ne bougent (sim/objectives.js).
+  const objectives = evaluateGoals(seasonGoals(career, state.teams, state.players), result, state.teams);
+  payPrizes(result);
+  payResultsSponsoring(result);
+  closeOfficeSeason(career, userTeam, state.players, { goalMet: objectives.met[career.userTeamId] });
+  // Un club trop riche remet l'excédent en jeu (clubs/dynasty.js) ; celui de l'utilisateur est affiché dans le bilan de saison.
+  let userReinvested = 0;
+  for (const t of state.teams.filter(isOrg)) {
+    const amount = reinvested(career.budgets[t.id]);
+    career.budgets[t.id] -= amount;
+    if (t.id === career.userTeamId) userReinvested = amount;
+  }
+  settleDues(career, Boolean(result.worlds?.field?.includes(career.userTeamId))); // transferts payés en deux fois, primes promises
+  closeAccounts(career, { ...userMoney, reinvested: -userReinvested });
+  // Org vendue et retirée de l'esport : un Major ou les Worlds gagnés sans org la font revenir (cash prizes déjà versés).
+  const ceoReturns = returnWithdrawnOrgs(liveWorld(), career.budgets, { result, withdrawn: (career.withdrawnOrgs ??= {}), userTeamId: career.userTeamId });
+  // L'org de l'utilisateur revient : son équipe n'est plus amateur.
+  if (ceoReturns.some((e) => e.teamId === career.userTeamId)) leaveAmateur(state.teams.find((t) => t.id === career.userTeamId));
+
+  // Notes : baisse pour les Majors et les Worlds manqués, si elle n'a pas déjà été appliquée pendant la saison.
+  penalizeMissedMajors(result.splits);
+  penalizeMissed(result.worlds, MISSED_EVENT_NOTE.worlds);
+
+  // Palmarès : Worlds gagnés (vainqueur de la finale) et Majors pas encore crédités pendant la saison.
+  creditTitle(result.worlds.ranking[0], "worlds");
+  const champions = state.teams.find((t) => t.id === result.worlds.ranking[0]);
+  const legends = champions?.id === career.userTeamId
+    ? newLegends(champions, state.players, { worldTitles: (p) => realWorldTitles(p.name) + titlesOf(p.id).worlds, ovr: ovrOf })
+    : [];
+  creditMajors(result.splits);
+  detectFeats(result, career.season); // exploits pas encore vus pendant la saison (simulation d'un coup)
+  // Effectif sacré (avant l'intersaison), pour l'historique des champions du monde affiché en jeu.
+  const championRoster = [...(state.teams.find((t) => t.id === result.worlds.ranking[0])?.playerIds ?? [])];
+  const championSquad = squadAtWorlds(result.worlds.ranking[0]);
+  // Réputation du manager : une saison de plus pour ses joueurs, meilleur OVR de ceux passés chez lui (domain/clubs/reputation.js).
+  recordManagedPlayers(career, liveWorld());
+
+  // Trophées individuels (MVP, meilleur attaquant...) : avant l'intersaison, rosters des Worlds intacts.
+  const awards = seasonAwards(result);
+  creditAwards(awards);
+  // Retour des orgs en pause, une fois la saison sans org soldée (cash prizes, titres, trophées) :
+  // elles rachètent leur trio ou un autre roster sans org (sim/clubEvents.js).
+  const comebacks = [...ceoReturns, ...resumePausedClubs(liveWorld(), career.budgets, career.season, career.userTeamId)];
+
+  // Intersaison : progression, potentiel, retraites, régens. Les rosters peuvent changer.
+  // Les prêts se terminent d'abord : chaque joueur rentre dans la réserve de son club (contrat, retraite gérés chez lui).
+  const world = liveWorld();
+  // Adaptation : événements pas encore comptés (saison simulée d'un coup), plus le pas de l'intersaison.
+  // Avant la fin des prêts : un prêté s'est adapté à la région de son club d'accueil.
+  const missedEvents = Math.max(0, ADAPTATION.eventsPerSeason - (career.adaptationEvents ?? 0));
+  advanceAdaptation(state.teams, state.players, missedEvents * ADAPTATION.gainPerEvent + ADAPTATION.gainPerOffseason);
+  career.adaptationEvents = 0;
+  const loansEnded = returnAllLoans(world);
+  const offseason = runOffseason(world, {
+    season: career.season,
+    seasonStats: state.seasonStats,
+    worldsRanking: result.worlds.ranking,
+    protectedTeamIds: [career.userTeamId],
+    inSeasonShare: career.seasonGrowth ?? 0,
+    budgets: career.budgets,
+  });
+  career.seasonGrowth = 0;
+  // Pré-contrats signés pendant la saison : les joueurs changent de club maintenant, sans indemnité.
+  const preMoves = applyPreContracts(world, career);
+  // Rare : une org est vendue et ses nouveaux propriétaires quittent l'esport (l'utilisateur perd son argent et son académie).
+  // Tiré avant les académies : celle d'une org IA retirée ferme dans aiAcademiesOffseason.
+  const orgSales = rollOrgSales(world, career.budgets, { season: career.season, userTeamId: career.userTeamId, withdrawn: (career.withdrawnOrgs ??= {}) });
+  if (orgSales.some((e) => e.teamId === career.userTeamId)) {
+    closeUserAcademy(career, world);
+    // Son équipe repasse en amateur : remplaçant et réserve libres, liés au roster (domain/clubs/myTeam.js).
+    goAmateur(world, state.teams.find((t) => t.id === career.userTeamId), career.season + 1);
+  }
+  keepLists(world);
+  // Début de la saison suivante : les équipes IA sans coach en recrutent un si elles en ont les moyens.
+  const skip = { season: career.season + 1, skipTeamIds: [career.userTeamId] };
+  const coachesHired = [...upgradeCoaches(world, career.budgets, skip), ...hireMissingCoaches(world, career.budgets, skip)];
+  // Événements financiers des clubs (sponsors, slot de ligue, banqueroute...), affichés à la fenêtre d'après-Worlds.
+  const clubEvents = [...comebacks, ...rollClubEvents(world, career.budgets, { season: career.season, userTeamId: career.userTeamId })];
+  clubEvents.push(...orgSales);
+  // Arrivée éventuelle d'une nouvelle structure (Solary, BIG, BLG...), qui reprend une équipe sans org.
+  clubEvents.push(...rollNewOrgs(world, career.budgets, { season: career.season, userTeamId: career.userTeamId, arrived: (career.newOrgs ??= {}), formerTeams: (state.formerTeams ??= []) }));
+  // Académies (utilisateur et IA) : entraînement, départs à 19 ans, fondations et recrutement des orgs IA.
+  // Après les événements des clubs : une org qui se retire ou fait faillite ferme son académie dès cette intersaison.
+  const { left: academyLeft, ai: aiAcademies } = academyOffseason(world, clubRevenue);
+  keepLists(world);
+
+  career.history.push({
+    season: career.season,
+    userTeamId: career.userTeamId, // club dirigé cette saison (réputation du manager)
+    champion: result.worlds.ranking[0],
+    championRoster,
+    championSquad,
+    slots: result.slots,
+    splits: result.splits,
+    totals: result.totals,
+    majorPoints: result.majorPoints,
+    worlds: result.worlds,
+    players: state.seasonStats,
+    mvp: awards.find((a) => a.kind === "seasonMvp")?.playerId ?? null,
+    awards,
+    offseason: { ...offseason, coachesHired, academyLeft, aiAcademies, loansEnded },
+    academyCircuit,
+    clubEvents,
+    objectives,
+    reinvested: userReinvested,
+    legends,
+  });
+  wearChampions(world, career.history, career.userTeamId);
+  retireShirts(career, offseason.retired);
+  checkSeasonEnd(career, { team: userTeam, legends: legends.length });
+  // Bilan des régions toutes les 5 saisons : slots de Major et quota Worlds redistribués dès la saison suivante.
+  if (isReviewSeason(career.season)) career.history.at(-1).regionReview = runRegionReview(career);
+  // Sauvegarde légère : seule la saison qui vient de se jouer garde le détail des matchs (data/historyArchive.js).
+  archiveOldSeasons(career.history);
+  // Niveau de chaque joueur à la fin de la saison : courbe d'évolution de sa fiche.
+  for (const p of Object.values(state.players)) if (p.role !== "coach") p.track = [...(p.track ?? []), [career.season, Math.round(ovrOf(p))]].slice(-15);
+  career.season++;
+  expireClubEffects(career.season);
+  expireBonuses(career.season);
+  // Fenêtre d'après-Worlds : offres pour les joueurs de l'utilisateur, recrues s'il manque du monde.
+  openWindow("postWorlds");
+  renewOfficeOffers(career);
+  openOffCircuit(career, result.worlds.ranking);
+  seasonNews(career, { team: state.teams.find((t) => t.id === career.userTeamId), goalMet: objectives.met[career.userTeamId] });
+  career.market.aiTransfers.unshift(...preMoves.map((m) => ({ ...m, phase: 1 })));
+  snapshotWorld(career);
+  // Une nouvelle saison ne se simule qu'après avoir été regardée.
+  career.seenSeason = false;
+}

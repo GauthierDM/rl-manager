@@ -1,0 +1,89 @@
+// Actions de l'académie et primes de performance.
+import { state } from "./state.js";
+import { turnPro } from "../domain/clubs/myTeam.js";
+import { snapshotWorld } from "../infra/persistence/careerStore.js";
+import { ROSTER } from "../domain/rules/playerRules.js";
+import {
+  bidForYoung, callUpFromAcademy, counterOfferYoung, foundAcademy, hireAcademyCoach, loanGraduate, moveAcademy, promoteFromAcademy, releaseAcademyCoach, releaseFromAcademy, resetAcademyRoles, sellGraduate, sendBackToAcademy, setAcademyRole, signYoungPro,
+} from "../domain/academy/academy.js";
+import { declineBonus, payBonus } from "../domain/economy/bonuses.js";
+import { windowIsOpen } from "./marketWindow.js";
+
+// ---------- Académie et primes de performance (sim/academy.js, sim/bonuses.js) ----------
+
+// Une action qui renvoie { error } ; les rosters sont resauvegardés ensuite. Renvoie le message d'erreur, ou null.
+const clubAction = (action) => {
+  const res = action();
+  snapshotWorld(state.career);
+  return res?.error ?? null;
+};
+
+// region : région où l'académie recrute (absente : celle de l'équipe).
+export const createAcademy = (region) => clubAction(() => foundAcademy(region));
+
+// Passage pro de l'équipe My Team (domain/clubs/myTeam.js).
+export const turnProAction = () => clubAction(() => turnPro());
+
+// Recruter ou promouvoir change l'effectif : seulement pendant une fenêtre de transferts. Libérer un jeune, tout le temps.
+// Offre pour un jeune (prospect de moins de 13 ans ou jeune de 13 ans et plus) : contrat d'attente de `salary` par saison.
+export const bidAcademyPlayer = (id, salary) => (windowIsOpen() ? clubAction(() => bidForYoung(id, salary)) : "The transfer window is closed.");
+
+export const releaseAcademyPlayer = (id) => clubAction(() => releaseFromAcademy(id));
+
+export const hireAcademyCoachAction = (id) => (windowIsOpen() ? clubAction(() => hireAcademyCoach(id)) : "The transfer window is closed.");
+
+export const releaseAcademyCoachAction = () => clubAction(() => releaseAcademyCoach());
+
+// Promotion d'urgence : seulement pendant la saison (hors fenêtre), pour un titulaire blessé (verrou dans sim/academyShared.js).
+export const callUpAcademyPlayer = (id) =>
+  windowIsOpen() ? "During a transfer window, promote or sign a player instead." : clubAction(() => callUpFromAcademy(id));
+
+export const sendBackAcademyPlayer = (id) => clubAction(() => sendBackToAcademy(id));
+
+// Titulaires / banc au circuit académique, à tout moment : value = "id|rôle" (rôle vide = automatique).
+export const setAcademyRoleAction = (value) => {
+  const [id, role] = value.split("|");
+  return clubAction(() => setAcademyRole(id, role ?? ""));
+};
+
+export const resetAcademyRolesAction = () => clubAction(() => resetAcademyRoles());
+
+export function promoteAcademyPlayer(id) {
+  if (!windowIsOpen()) return "The transfer window is closed.";
+  return clubAction(() => {
+    const res = promoteFromAcademy(id);
+    // Roster complet : plus besoin des recrues proposées par la fenêtre (elles bloqueraient la saison).
+    const team = state.teams.find((t) => t.id === state.career.userTeamId);
+    if (!res.error && state.career.market && team.playerIds.length >= ROSTER.starters) state.career.market.candidates = [];
+    return res;
+  });
+}
+
+// Jeune pro d'un autre club envoyé dans l'académie (une tentative par fenêtre, il peut refuser).
+export const signYoungProAction = (id) => (windowIsOpen() ? clubAction(() => signYoungPro(id)) : "The transfer window is closed.");
+
+/**
+ * Contre-proposition à un jeune qui vient de signer dans une académie IA (Gauthier 04/12/2026) : value = "id|montant".
+ * Renvoie { signed } (true : il rejoint votre académie) ou { error }.
+ */
+export function counterYoungAction(/** @type {string} */ value) {
+  if (!windowIsOpen()) return { error: "The transfer window is closed." };
+  const [id, amount] = value.split("|");
+  const res = counterOfferYoung(id, Number(amount));
+  snapshotWorld(state.career);
+  return res;
+}
+
+// Déménager l'académie (une fois par saison, pendant une fenêtre) : région d'arrivée.
+export const moveAcademyAction = (region) => (windowIsOpen() ? clubAction(() => moveAcademy(region)) : "The transfer window is closed.");
+
+// Jeune à 75 d'OVR : value = "id|sell|club" (vente) ou "id|loan|club" (prêt), pendant une fenêtre.
+export function academyExitAction(value) {
+  if (!windowIsOpen()) return "The transfer window is closed.";
+  const [id, kind, teamId] = value.split("|");
+  return clubAction(() => (kind === "loan" ? loanGraduate(id, teamId) : kind === "sell" ? sellGraduate(id, teamId) : { error: "Unknown action." }));
+}
+
+export const payPerformanceBonus = (id) => clubAction(() => payBonus(id));
+
+export const declinePerformanceBonus = (id) => clubAction(() => declineBonus(id));
