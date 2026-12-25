@@ -66,8 +66,10 @@ export function clearDeals(/** @type {{ deals?: Deal[] }} */ career) {
  * @typedef {"countered" | "tooLow" | "walkedAway" | "refusesBench" | "error"} TalksStatus
  * @typedef {{
  *   id: string, kind: "transfer" | "renewal", playerId: string, name: string, nationality?: string, region?: string,
- *   isCoach: boolean, status: TalksStatus, offer: number, demand: number, message: string, season: number
- * }} TalksFailure message : texte du domaine (refus du conseil en dette, marge salariale…) quand status = "error"
+ *   isCoach: boolean, status: TalksStatus, offer: number, demand: number, message: string, season: number,
+ *   promise?: { offered: string, demand: string }
+ * }} TalksFailure message : texte du domaine (refus du conseil en dette, marge salariale…) quand status = "error" ;
+ *   promise : équipe amateur, objectif promis et objectif exigé par le joueur de ranked (clubs/amateurTalks.js), à la place du salaire
  */
 
 /**

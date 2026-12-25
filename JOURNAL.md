@@ -1,5 +1,10 @@
 # Journal
 
+## 25/12/2026 — Fusion avec les commits du 08/12 restés sur GitHub
+
+- Trois commits du 08/12 n'étaient pas dans ce dossier : négociation des joueurs de ranked (objectif promis), prime par titre dans les contrats, objectifs d'Open uniquement. Ils sont réunis avec le travail des 14 et 25/12.
+- Les primes de performance de l'onglet Roster sont retirées, comme décidé le 08/12. La prime par titre marche aussi avec la clause de départ et les pré-contrats.
+
 ## 25/12/2026 — Logos détaillés
 
 - LogoGenerator dessine cinq styles de plus (mascotte, mascotte et nom, écusson, graffiti, métal) avec 24 mascottes. Un nom de bête ou de guerrier montre toujours sa mascotte. Copie à jour dans src/lib/logoGenerator.
@@ -110,6 +115,24 @@
 - Effets de bord : les démos ne sont pas dans les stats de saison ni dans les Leaders ; elles comptent 15 points de score de manche chacune (+~15 points par joueur et par manche en pro). La note reste relative aux 6 joueurs de la manche, son échelle ne bouge pas. Rien de nouveau dans les sauvegardes.
 - tools/exportMatch.js (non suivi) ne passe pas encore le niveau : une manche exportée avec --academie a les démos des pros. Il suffit d'ajouter level à son appel de simulateGame.
 - Test : tests/competition/demos.test.js (moyennes par niveau sur 6000 manches, variance, répartition).
+
+## 08/12/2026 16:10 — Ranked : objectifs d'Open uniquement
+
+- Fichiers créés / modifiés : src/domain/rules/economy.js (AMATEUR_TALKS), src/domain/clubs/amateurTalks.js, tests/clubs/{amateurTalks.test.js,amateurPromiseSeason.test.js}, backup/2026-12-08-objectifs-open/ (sauvegarde avant modif)
+- Décisions prises : demande de Gauthier (« ce que je t'ai dit a bien plus de sens avec des objectifs liés aux opens »). Major et Worlds retirés de l'échelle des objectifs d'un joueur de ranked : phase de groupes d'un Open, playoffs, demi-finales, finale, victoire (crans à −3, 0, +3, +6 face au niveau de la région). Une promesse Major ou Worlds d'une ancienne sauvegarde reste vérifiée comme avant. « Discuter » n'existait déjà qu'avec les joueurs de ranked.
+- Reste à faire : rien.
+
+## 08/12/2026 15:40 — Ranked : banc, objectifs d'Open réalistes, prime par titre dans les contrats
+
+- Fichiers créés / modifiés : src/domain/market/contractBonus.js (nouveau), src/domain/clubs/amateurTalks.js, src/domain/rules/economy.js (AMATEUR_TALKS, CONTRACT_BONUS), src/domain/market/{userBids.js,renewals.js,transfers.js}, src/app/career.js, src/main.js, src/ui/market/{contractModal.js,talksFailedModal.js}, src/ui/club/clubProjectsView.js, styles/renewal.css, src/shared/i18n/locales/fr.js, tests/market/contractBonus.test.js (nouveau), tests/clubs/{amateurTalks.test.js,amateurPromiseSeason.test.js}, backup/2026-12-08-primes-contrat/ (sauvegarde avant modif)
+- Décisions prises : demande de Gauthier (« proposer le bench, objectifs réalistes : une équipe à 70 de général cherche les playoffs d'Open, moins la phase de groupes, puis les demis, la finale, la victoire ; des primes dans les contrats qui font bouger le curseur de signature, et enlever celles de l'onglet Roster »). Objectifs d'un joueur de ranked : phase de groupes d'un Open (16 équipes après les qualifs), playoffs (top 8), demi-finales, finale, victoire, Major, Worlds. Exigence selon la note de l'équipe à son arrivée face au niveau de la région (crans à −3, 0, +3, +6, +9, +12 : en EU, 72, une équipe à 70 vise les playoffs, plus faible la phase de groupes), +1 cran s'il a 5 d'OVR de plus que l'équipe ou chasse les trophées, −1 s'il est fidèle, revient dans son ancienne équipe ou accepte le banc. Banc : case « Remplaçant » dans la pop-up, refusé s'il serait titulaire. Prime par titre ($K) dans toutes les pop-ups de contrat (recrue, prolongation, joueur de ranked ; pas la promotion d'un jeune) : inscrite au contrat, versée automatiquement à chaque titre de l'équipe aux titulaires et au remplaçant qui en ont une (Open ×1, Major ×2, Worlds ×4), prise sur la caisse. Effet sur la signature : pour un salaire, chaque $K de prime compte pour 0,5 $K, jusqu'à 30 % de sa demande ; pour un joueur de ranked, chaque quart de petit salaire de la région par titre (10K en EU) baisse son exigence d'un cran, 2 au plus. Primes de performance (exploits) retirées de l'onglet Roster et plus proposées ; le moral et la fidélité déjà versés dans une ancienne sauvegarde expirent normalement.
+- Reste à faire : rien.
+
+## 08/12/2026 14:45 — Négociation des joueurs de ranked en My Team
+
+- Fichiers créés / modifiés : src/domain/clubs/amateurTalks.js (nouveau), src/domain/rules/economy.js (AMATEUR_TALKS), src/domain/market/{userBids.js,transfers.js,deals.js}, src/domain/clubs/myTeam.js (turnPro), src/app/career.js, src/ui/market/{contractModal.js,marketView.js,talksFailedModal.js,clubEventText.js}, src/ui/club/clubEventModal.js, styles/renewal.css, src/shared/i18n/locales/fr.js, tests/clubs/{amateurTalks.test.js,amateurPromiseSeason.test.js} (nouveaux), tests/clubs/myTeam.test.js, backup/2026-12-08-negociation-amateur/ (sauvegarde avant modif)
+- Décisions prises : demande de Gauthier (les joueurs sans org rejoignaient My Team sans aucune négociation). Un joueur de ranked ne rejoint plus l'équipe amateur tout de suite : « Discuter » ouvre la pop-up de contrat en mode « Joueur de ranked », sans salaire. Il exige un objectif de saison (ne pas finir dernier, Top 8 d'un Open, Major, top 4 de la région, Worlds) selon son OVR face au niveau de la région (crans à −8, −4, 0, +5), +1 cran s'il chasse les trophées, −1 s'il est fidèle, s'il revient dans son ancienne équipe ou s'il ne serait pas titulaire. L'utilisateur choisit l'objectif qu'il promet (et le poste). Promesse à sa hauteur ou au-dessus : il signe. En dessous, chance cachée (1 cran : 35 %, 2 crans : 8 %, plus : 0) ; sinon il redit son exigence à 1 cran (bouton « Promettre ce qu'il demande »), il met fin aux discussions de la fenêtre à 2 crans ou plus (pop-up « Pas d'accord » avec les deux objectifs). La promesse vaut pour la saison en cours (la suivante si on le recrute pendant les Worlds). En fin de saison (applySeason) : atteinte, la condition tombe ; ratée, il quitte le roster, redevient libre (plus lié au roster) et une nouvelle « Promesse non tenue » s'affiche à l'intersaison. Au passage pro, le vrai contrat remplace la promesse. Les coachs libres et les recrues proposées quand il manque des joueurs viennent toujours sans négociation. Choix faits sans réponse de Gauthier (à confirmer) : objectif valable une saison, joueur qui part en fin de saison si raté.
+- Reste à faire : rien, sauf retour de Gauthier sur les deux choix ci-dessus.
 
 ## 04/12/2026 18:05 — Vrais noms pour les équipes amateurs des qualifs
 

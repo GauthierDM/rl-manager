@@ -34,6 +34,7 @@ const LOOK = {
   newOrgGiant: { tone: "new", icon: "crown", title: "A giant lands!" },
   orgSold: { tone: "bad", icon: "drain", title: "The org is sold!" },
   ceoReturn: { tone: "good", icon: "crown", title: "The org is back!" },
+  promiseBroken: { tone: "bad", icon: "drain", title: "Promise broken" },
 };
 
 /** Ton d'un événement. */

@@ -6,10 +6,9 @@ import { ROSTER } from "../domain/rules/playerRules.js";
 import {
   bidForYoung, callUpFromAcademy, counterOfferYoung, foundAcademy, hireAcademyCoach, loanGraduate, moveAcademy, promoteFromAcademy, releaseAcademyCoach, releaseFromAcademy, resetAcademyRoles, sellGraduate, sendBackToAcademy, setAcademyRole, signYoungPro,
 } from "../domain/academy/academy.js";
-import { declineBonus, payBonus } from "../domain/economy/bonuses.js";
 import { windowIsOpen } from "./marketWindow.js";
 
-// ---------- Académie et primes de performance (sim/academy.js, sim/bonuses.js) ----------
+// ---------- Académie (sim/academy.js) ----------
 
 // Une action qui renvoie { error } ; les rosters sont resauvegardés ensuite. Renvoie le message d'erreur, ou null.
 const clubAction = (action) => {
@@ -83,7 +82,3 @@ export function academyExitAction(value) {
   const [id, kind, teamId] = value.split("|");
   return clubAction(() => (kind === "loan" ? loanGraduate(id, teamId) : kind === "sell" ? sellGraduate(id, teamId) : { error: "Unknown action." }));
 }
-
-export const payPerformanceBonus = (id) => clubAction(() => payBonus(id));
-
-export const declinePerformanceBonus = (id) => clubAction(() => declineBonus(id));

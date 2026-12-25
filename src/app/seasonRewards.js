@@ -10,7 +10,7 @@ import { computeAwards, worldsStats } from "../domain/players/awards.js";
 import { coachingOf } from "../domain/clubs/coachInfluence.js";
 import { lineupIds, rewardedIds, squadOf, teamRating } from "../domain/clubs/lineup.js";
 import { officeOf } from "../domain/clubs/clubOffice.js";
-import { detectFeats } from "../domain/economy/bonuses.js";
+import { payTitleBonuses } from "../domain/market/contractBonus.js";
 
 // ---------- Palmarès : Worlds et Majors gagnés ----------
 
@@ -123,6 +123,8 @@ function payEvent(event, kind) {
     for (const id of members) {
       state.players[id].careerEarnings = (state.players[id].careerEarnings ?? 0) + (prize - orgShare) / members.length;
     }
+    // Titre de l'équipe de l'utilisateur : primes par titre de leurs contrats (domain/market/contractBonus.js).
+    if (place === 0 && team.id === state.career.userTeamId) noteLedger("prizes", -payTitleBonuses(kind, members, state.players, state.career.budgets, team.id));
   });
   event.prizePaid = true;
 }
@@ -180,7 +182,6 @@ export const penalizeMissedMajors = (splits) => (splits ?? []).forEach((s) => pe
 export function progressDuringSeason(stepKind) {
   const run = state.career.currentRun?.run;
   payPrizes(run);
-  detectFeats(run, state.career.season); // exploits de l'équipe de l'utilisateur : primes proposées
   // Stats juste avant les Worlds, pour isoler celles des Worlds (MVP des Worlds, sim/awards.js).
   if (stepKind === "lcq" && state.career.currentRun) state.career.currentRun.preWorldsStats = structuredClone(state.seasonStats ?? {});
   if (stepKind === "worlds") penalizeMissed(run?.worlds, MISSED_EVENT_NOTE.worlds);
