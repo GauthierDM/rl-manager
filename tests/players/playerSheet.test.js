@@ -57,7 +57,7 @@ assert.doesNotMatch(playerSheetHTML(user.playerIds[0]), /data-ps-action="negotia
 // Photo libre : Vatira a sa photo et son crédit ; un autre joueur a l'avatar.
 assert.ok(PLAYER_PHOTOS["eu-vatira"], "photo de Vatira listée");
 assert.match(playerSheetHTML("eu-vatira"), /photos\/eu-vatira\.jpg/);
-assert.match(playerSheetHTML("eu-atow"), /class="ps-avatar"/);
+assert.match(playerSheetHTML("eu-atow"), /class="ps-avatar"><player-face[^>]*data-id="eu-atow"/);
 for (const [id, photo] of Object.entries(PLAYER_PHOTOS)) {
   assert.ok(state.players[id], `photo pour un joueur inconnu : ${id}`);
   assert.ok(photo.author && photo.license && photo.source.startsWith("https://"), `crédit incomplet : ${id}`);

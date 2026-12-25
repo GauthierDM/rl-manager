@@ -13,6 +13,7 @@ import { positionOf } from "../../domain/players/positions.js";
 import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { DIFFICULTY, SCENARIOS } from "../../domain/rules/careerRules.js";
 import { playerNameHTML } from "../components/flag.js";
+import { faceHTML } from "../components/face.js";
 
 /** Saisies gardées quand l'utilisateur change d'équipe dans le sélecteur. */
 const typed = { manager: "", orgName: "", keep: true, mode: "classic", teamName: "", /** @type {Set<string>} */ picked: new Set(), difficulty: "normal", scenario: "", sacking: true, invented: false };
@@ -24,7 +25,7 @@ function rankedRowHTML(/** @type {any} */ p) {
   const gem = p.pepite ? ` <span class="ms-gem">${t("Gem")}</span>` : "";
   const info = t("{age} y.o. · {pos} man · OVR {ovr} · Pot. {pot}", { age: p.age, pos: t(POSITIONS.short[positionOf(p)]), ovr: Math.round(ovrOf(p)), pot: p.potential });
   return `<label class="ms-ranked"><input type="checkbox" data-ms-pick="${esc(p.id)}"${checked ? " checked" : ""}${full ? " disabled" : ""}>
-    <span>${playerNameHTML(p, { link: false })}${gem}<small>${info}</small></span></label>`;
+    ${faceHTML(p)}<span>${playerNameHTML(p, { link: false })}${gem}<small>${info}</small></span></label>`;
 }
 
 /**

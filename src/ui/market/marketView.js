@@ -18,6 +18,7 @@ import { lineupIds, squadOf } from "../../domain/clubs/lineup.js";
 import { windowIsOpen, takeLastTalks } from "../../app/career.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
+import { withFace } from "../components/face.js";
 import { traitOf, isHomeClub } from "../../domain/players/personality.js";
 import { showMoneyAlert } from "../components/moneyAlert.js";
 import { openTransferBoard, transferBoardCount } from "./transferBoard.js";
@@ -85,10 +86,10 @@ function panel() {
   return el;
 }
 
-const playerLine = (p) =>
+const playerLine = (p) => withFace(p,
   p.role === "coach"
     ? `<b>${playerNameHTML(p)}</b> <span class="role">${t("Coach · {age} y.o. · Coaching {coaching} · Pot. {pot}", { age: p.age, coaching: Math.round(coachingOf(p)), pot: p.coachPotential ?? "-" })}</span>`
-    : `<b>${playerNameHTML(p)}</b> <span class="role">${t("{age} y.o. · {pos} man · OVR {ovr} · Pot. {pot}", { age: p.age, pos: t(POSITIONS.short[positionOf(p)]), ovr: Math.round(overall(p)), pot: potText(p) })} · ${traitHTML(p)}</span>${moodHTML(p)}`;
+    : `<b>${playerNameHTML(p)}</b> <span class="role">${t("{age} y.o. · {pos} man · OVR {ovr} · Pot. {pot}", { age: p.age, pos: t(POSITIONS.short[positionOf(p)]), ovr: Math.round(overall(p)), pot: potText(p) })} · ${traitHTML(p)}</span>${moodHTML(p)}`);
 // Liste des transferts et demande de départ (sim/morale.js).
 const moodHTML = (p) =>
   (isListed(p) ? `<span class="role" title="${esc(t("His club accepts to sell him: cheaper fee, more offers."))}"> · <b>${t("Transfer-listed")}</b></span>` : "") +
@@ -134,7 +135,7 @@ function offersHTML(market) {
         o.status === "pending"
           ? `${button("accept", o.id, t("Accept"), "btn--primary")} ${o.clause ? `<span class="role">${t("Release clause paid: cannot refuse")}</span>` : forced ? `<span class="role">${t("In debt: cannot refuse")}</span>` : button("refuse", o.id, t("Refuse"))}`
           : `<span class="role">${t(STATUS_LABEL[o.status])}</span>`;
-      return `<tr><td>${o.status === "accepted" ? `<b>${playerNameHTML(p)}</b>` : playerLine(p)}</td><td>${teamLinkHTML(o.toTeamId, { region: true })}</td>
+      return `<tr><td>${o.status === "accepted" ? withFace(p, `<b>${playerNameHTML(p)}</b>`) : playerLine(p)}</td><td>${teamLinkHTML(o.toTeamId, { region: true })}</td>
         <td class="num">${o.fee}</td><td class="num">${o.salaryLeft}</td><td class="num"><b>${o.total}</b></td><td>${actions}</td></tr>`;
     })
     .join("");
@@ -155,7 +156,7 @@ function candidatesHTML(market) {
 function coachesHTML(market) {
   if (!market.coachCandidates?.length || teamById(market.userTeamId)?.coachId) return "";
   const rows = market.coachCandidates
-    .map((c) => `<tr><td><b>${playerNameHTML(c)}</b> <span class="role">${t("{age} y.o.", { age: c.age })}${state.career.retired?.[c.id] ? ` · ${t("former pro")}` : ""}</span></td><td class="num">${Math.round(coachingOf(c))}</td>
+    .map((c) => `<tr><td>${withFace(c, `<b>${playerNameHTML(c)}</b> <span class="role">${t("{age} y.o.", { age: c.age })}${state.career.retired?.[c.id] ? ` · ${t("former pro")}` : ""}</span>`)}</td><td class="num">${Math.round(coachingOf(c))}</td>
       <td class="num">${c.coachPotential ?? "-"}</td><td class="num">${c.contract.salary}</td><td>${button("hire", c.id, t("Hire"))}</td></tr>`)
     .join("");
   return `<h3>${t("Your team has no coach")}</h3><p class="hint">${t("A coach adds to your team strength in every match, more in Majors and at Worlds. Coaching grows with age up to the coach's potential. You can also poach the coach of another org below.")}</p>` +
@@ -265,7 +266,7 @@ function bidsHTML(market) {
         : b.status === "pitch" ? pitchButton(b, p)
         : b.status === "agreed" ? `<span class="actions"><span class="contract-end-tag contract-end-tag--ok">${t("Club agreed")}</span>${button("contractOpen", b.id, t("Negotiate contract"), "btn--primary")}</span>`
         : `<span class="role">${t(STATUS_LABEL[b.status] ?? b.status)}</span>`;
-      return `<tr><td>${b.status === "signed" ? `<b>${playerNameHTML(p)}</b>` : playerLine(p)}</td><td>${b.fromTeamId ? teamLinkHTML(b.fromTeamId, { fallback: t("Free") }) : esc(t("Free"))}</td><td class="num">${b.fee}${b.deal ? `<br><small class="dim">${esc(dealText(b.deal))}</small>` : ""}</td><td class="num">${b.asking}</td><td>${action}</td></tr>`;
+      return `<tr><td>${b.status === "signed" ? withFace(p, `<b>${playerNameHTML(p)}</b>`) : playerLine(p)}</td><td>${b.fromTeamId ? teamLinkHTML(b.fromTeamId, { fallback: t("Free") }) : esc(t("Free"))}</td><td class="num">${b.fee}${b.deal ? `<br><small class="dim">${esc(dealText(b.deal))}</small>` : ""}</td><td class="num">${b.asking}</td><td>${action}</td></tr>`;
     })
     .join("");
   return `<h3>${t("Your offers")}</h3>

@@ -9,6 +9,7 @@ import { TEAM_LIFE, TRAINING_STATS } from "../../domain/rules/teamLifeRules.js";
 import { teamLifeOf, fatigueOf, fatigueMalus, trainingOf, chemistryBonus, captainBonus, pairsOf, sharedLanguages } from "../../domain/clubs/teamLife.js";
 import { moraleOf } from "../../domain/players/morale.js";
 import { playerNameHTML } from "../components/flag.js";
+import { withFace } from "../components/face.js";
 
 const LOAD_LABEL = { rest: "Rest", normal: "Normal", hard: "Intense" };
 export const TRAINING_LABEL = { mechanics: "Mechanics", gameSpeed: "Game speed", attack: "Attack", defense: "Defense", goalkeeping: "Goalkeeping", mental: "Mental", pressure: "Pressure" };
@@ -42,7 +43,7 @@ function playerRow(p, talked) {
   const loads = Object.keys(TEAM_LIFE.loads).map((k) => `<option value="${k}"${k === load ? " selected" : ""}>${t(LOAD_LABEL[k])}</option>`).join("");
   const stats = TRAINING_STATS.map((k) => `<option value="${k}"${k === focus ? " selected" : ""}>${t(TRAINING_LABEL[k])} · ${Math.round(p.stats[k])}</option>`).join("");
   const talks = Object.entries(TALKS).map(([k, label]) => `<option value="${k}">${t(label)}</option>`).join("");
-  return `<tr><td><b>${playerNameHTML(p)}</b></td><td>${formHTML(p)}</td><td>${gauge(moraleOf(p), moraleOf(p) < 35)}</td>
+  return `<tr><td>${withFace(p, `<b>${playerNameHTML(p)}</b>`)}</td><td>${formHTML(p)}</td><td>${gauge(moraleOf(p), moraleOf(p) < 35)}</td>
     <td>${gauge(fatigueOf(p), malus > 0)}${malus ? `<small class="life-malus">${t("{value} rating", { value: `−${malus.toFixed(1)}` })}</small>` : ""}</td>
     <td><span class="life-pair"><select data-life="load" data-id="${id}" aria-label="${t("Training load of {name}", { name: esc(p.name) })}">${loads}</select>
       <select data-life="focus" data-id="${id}" aria-label="${t("Stat worked on by {name}", { name: esc(p.name) })}"><option value="">${t("No focus")}</option>${stats}</select></span></td>

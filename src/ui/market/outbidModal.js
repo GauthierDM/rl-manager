@@ -14,6 +14,7 @@ import { counterTargets } from "../../domain/academy/academy.js";
 import { windowIsOpen } from "../../app/career.js";
 import { playerNameHTML } from "../components/flag.js";
 import { logoHTML } from "../components/logo.js";
+import { faceHTML } from "../components/face.js";
 
 /** @typedef {import("../../domain/market/outbids.js").Outbid} Outbid */
 
@@ -99,6 +100,7 @@ export function cardHTML(/** @type {Outbid} */ o, /** @type {number} */ index, /
     <p class="event-tag ob-tag"><span>${t("Outbid")}</span>${count > 1 ? `<span class="event-count">${index + 1} / ${count}</span>` : ""}</p>
     <p class="event-kicker">${o.kind === "academy" ? t("Academy") : t("Transfer window")}</p>
     <h2 class="ob-stamp" aria-label="${esc(t("Outbid!"))}"><span>${esc(t("Outbid!"))}</span></h2>
+    <div class="face-center">${faceHTML({ ...p, age: o.age }, "m")}</div>
     <p class="ob-name">${playerNameHTML(p, { link: false })}</p>
     <dl class="ob-figures">${figures}</dl>
     ${duelHTML(o)}

@@ -19,6 +19,7 @@ import { ROLE_LABEL } from "./teamSheet.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
 import { ratingHTML, injuryBadge, worldTitlesOf, majorTitlesOf } from "./homeView.js";
+import { withFace } from "../components/face.js";
 
 /** Bouton d'action du Roster ; app.js lit data-roster et data-id. */
 const actionButton = (action, id, label, cls = "btn--quiet") =>
@@ -80,7 +81,7 @@ function actionsCell(p, coach) {
 // Joueurs de l'utilisateur prêtés ailleurs : où ils jouent, part du salaire payée par son club.
 function loanedOutRows(team) {
   return loanedOut(state.players, team.id)
-    .map((p) => `<tr class="dim"><td><b>${playerNameHTML(p)}</b></td><td><span class="role">${t("On loan at {team}", { team: esc(teamById(p.loan.toTeamId)?.name ?? p.loan.toTeamId) })}</span></td><td class="num">${p.age}</td><td class="num">${ratingHTML(overall(p))}</td><td class="num">${ratingHTML(p.potential)}</td><td class="num">${Math.round(p.stats.pressure)}</td><td class="num">${Math.round(p.stats.reactivity ?? 0)}</td><td class="num" title="${t("Your club pays {pct} % of his salary during the loan.", { pct: Math.round(100 * LOANS.ownerShare) })}">${Math.round(p.contract.salary * LOANS.ownerShare)}</td><td class="num">${p.contract.seasonsLeft}</td><td class="num">${worldTitlesOf(p)}</td><td class="num">${majorTitlesOf(p)}</td><td colspan="5" class="dim">${t("Back at the end of the season")}</td></tr>`)
+    .map((p) => `<tr class="dim"><td>${withFace(p, `<b>${playerNameHTML(p)}</b>`)}</td><td><span class="role">${t("On loan at {team}", { team: esc(teamById(p.loan.toTeamId)?.name ?? p.loan.toTeamId) })}</span></td><td class="num">${p.age}</td><td class="num">${ratingHTML(overall(p))}</td><td class="num">${ratingHTML(p.potential)}</td><td class="num">${Math.round(p.stats.pressure)}</td><td class="num">${Math.round(p.stats.reactivity ?? 0)}</td><td class="num" title="${t("Your club pays {pct} % of his salary during the loan.", { pct: Math.round(100 * LOANS.ownerShare) })}">${Math.round(p.contract.salary * LOANS.ownerShare)}</td><td class="num">${p.contract.seasonsLeft}</td><td class="num">${worldTitlesOf(p)}</td><td class="num">${majorTitlesOf(p)}</td><td colspan="5" class="dim">${t("Back at the end of the season")}</td></tr>`)
     .join("");
 }
 
@@ -104,7 +105,7 @@ export function rosterHTML(team, sp) {
       const role = coach
         ? `<span class="role${roleCls}">${coachLabel(id)}</span>`
         : `<span class="role${roleCls}">${t(ROLE_LABEL[planned(id)])}</span><span class="roster-pickers">${squadRoleSelect(p)}${positionSelect(p)}</span>`;
-      return `<tr><td><b>${playerNameHTML(p)}</b>${injuryBadge(p)}${coach ? "" : statusTags(p, market)}</td><td>${role}</td><td class="num">${p.age}</td><td class="num">${coach ? `<span class="dim">–</span>` : ratingHTML(overall(p))}</td><td class="num">${ratingHTML(coach ? p.coachPotential : p.potential)}</td><td class="num">${Math.round(p.stats.pressure)}</td><td class="num">${Math.round(p.stats.reactivity ?? 0)}</td><td class="num">${p.contract.salary}</td><td class="num">${p.contract.seasonsLeft}</td><td class="num">${worldTitlesOf(p)}</td><td class="num">${majorTitlesOf(p)}</td><td class="num">${s?.goals ?? 0}</td><td class="num">${s?.saves ?? 0}</td><td class="num">${s?.points ?? 0}</td><td class="num">${noteOf(s)}</td>${actionsCell(p, coach)}</tr>`;
+      return `<tr><td>${withFace(p, `<b>${playerNameHTML(p)}</b>${injuryBadge(p)}${coach ? "" : statusTags(p, market)}`)}</td><td>${role}</td><td class="num">${p.age}</td><td class="num">${coach ? `<span class="dim">–</span>` : ratingHTML(overall(p))}</td><td class="num">${ratingHTML(coach ? p.coachPotential : p.potential)}</td><td class="num">${Math.round(p.stats.pressure)}</td><td class="num">${Math.round(p.stats.reactivity ?? 0)}</td><td class="num">${p.contract.salary}</td><td class="num">${p.contract.seasonsLeft}</td><td class="num">${worldTitlesOf(p)}</td><td class="num">${majorTitlesOf(p)}</td><td class="num">${s?.goals ?? 0}</td><td class="num">${s?.saves ?? 0}</td><td class="num">${s?.points ?? 0}</td><td class="num">${noteOf(s)}</td>${actionsCell(p, coach)}</tr>`;
     })
     .join("");
   return `${head}<tbody>${rows}${loanedOutRows(team)}</tbody>`;

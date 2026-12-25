@@ -20,6 +20,7 @@ import { injuryEventsLeft, absenceLabel } from "../../domain/players/injuries.js
 import { ratingPill } from "../components/teamLink.js";
 import { playerNameHTML, teamFlag, orgFlagByName } from "../components/flag.js";
 import { academyInfoButtonHTML, openAcademyRecap } from "../academy/academyRecapModal.js";
+import { withFace } from "../components/face.js";
 
 /** Stats affichées : saison en cours dès qu'elle a commencé, sinon la dernière jouée (comme app.js). */
 const shownStats = () => liveRun()?.seasonStats ?? lastSeason()?.players ?? {};
@@ -67,7 +68,7 @@ function injuryTag(/** @type {any} */ p) {
 }
 
 function memberRow(/** @type {any} */ p, /** @type {string} */ role, /** @type {any} */ sp, coach = false) {
-  return `<tr><td><b>${playerNameHTML(p)}</b>${injuryTag(p)}</td><td><span class="role${role === "starter" ? " role--starter" : ""}">${
+  return `<tr><td>${withFace(p, `<b>${playerNameHTML(p)}</b>${injuryTag(p)}`)}</td><td><span class="role${role === "starter" ? " role--starter" : ""}">${
     coach ? t("Coach · {value} coaching", { value: Math.round(coachingOf(p)) }) : `${t(/** @type {Record<string, string>} */ (ROLE_LABEL)[role] ?? "Bench")} · ${posShort(p)}${loanTag(p)}`
   }</span></td><td class="num">${p.age ?? "-"}</td><td class="num">${coach ? `<span class="dim">–</span>` : ratingPill(overall(p))}</td><td class="num">${coach ? ratingPill(p.coachPotential) : potPill(p)}</td><td class="num">${p.contract?.seasonsLeft ?? "-"}</td><td class="num">${realMajorTitles(p.name) + titlesOf(p.id).majors || `<span class="dim">0</span>`}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`;
 }

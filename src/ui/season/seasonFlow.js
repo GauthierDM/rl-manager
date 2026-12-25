@@ -36,6 +36,7 @@ import {
   startSeries, markSeriesSeen, skipStep, resultsSince, eventData, liveTotals, finishSeason,
   transferWindowBlocking, transferWindowUnfinished, finishTransferWindow, coachImpact,
 } from "../../app/liveSeason.js";
+import { withFace } from "../components/face.js";
 
 let live = null; // LiveSeriesView en cours
 let lastSeen = null; // dernière série terminée, rappelée en haut de l'écran suivant
@@ -288,7 +289,7 @@ function rosterPanelHTML(pressure) {
     const s = stats[id];
     const ovr = `<span class="ovr">${Math.round(overall(p))}</span>`;
     const pos = role === "coach" ? t("Coach") : t(POSITIONS.short[assignedPosition(p)]);
-    return `<tr class="fr-row--${role}"><td><b>${playerNameHTML(p)}</b>${injury(p)}</td><td class="dim">${esc(pos)}</td><td class="num">${ovr}</td><td class="num">${s?.games ?? 0}</td><td class="num">${noteOf(s)}</td></tr>`;
+    return `<tr class="fr-row--${role}"><td>${withFace(p, `<b>${playerNameHTML(p)}</b>${injury(p)}`)}</td><td class="dim">${esc(pos)}</td><td class="num">${ovr}</td><td class="num">${s?.games ?? 0}</td><td class="num">${noteOf(s)}</td></tr>`;
   };
   const group = (label, rows) => (rows ? `<tr class="fr-group"><th colspan="5">${esc(label)}</th></tr>${rows}` : "");
 

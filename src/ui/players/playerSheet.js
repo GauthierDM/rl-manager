@@ -35,6 +35,7 @@ import { hasStaff } from "../../domain/clubs/clubOffice.js";
 import { clauseAmount } from "../../domain/market/transfers.js";
 import { TRIAL } from "../../domain/rules/dealRules.js";
 import { traitHTML, canTarget, focusMarketOn, focusRenewal } from "../market/marketView.js";
+import { faceHTML } from "../components/face.js";
 
 /** Libellés des stats (mêmes clés que data/constants.js). */
 const STAT_LABEL = {
@@ -64,19 +65,19 @@ const inAcademy = (/** @type {string} */ id) =>
 
 // ---------- Photo ----------
 
-/** Silhouette générique (joueurs sans photo libre de droits, régens) ; logo de l'équipe en pastille. */
-function avatarHTML(/** @type {any} */ team) {
+/** Portrait dessiné (tous, sauf un joueur qui a une photo libre de droits) ; logo de l'équipe en pastille. */
+function avatarHTML(/** @type {any} */ p, /** @type {any} */ team) {
   const badge = team ? `<span class="ps-badge">${logoHTML(team)}</span>` : "";
-  return `<svg class="ps-avatar" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="36" r="17"/><path d="M14 92c2-20 16-32 34-32s32 12 34 32z"/></svg>${badge}`;
+  return `<span class="ps-avatar">${faceHTML(p, "l")}</span>${badge}`;
 }
 
 /** Photo libre de droits (data/playerPhotos.js) si elle a été téléchargée, sinon l'avatar. */
 function photoHTML(/** @type {any} */ p, /** @type {any} */ team) {
   const photo = /** @type {Record<string, any>} */ (PLAYER_PHOTOS)[p.id];
-  if (!photo || state.career?.invented) return `<figure class="ps-photo"><div class="ps-frame">${avatarHTML(team)}</div></figure>`;
+  if (!photo || state.career?.invented) return `<figure class="ps-photo"><div class="ps-frame">${avatarHTML(p, team)}</div></figure>`;
   const credit = t("Photo: {author}, {license}", { author: photo.author, license: photo.license });
   // Fichier absent (script tools/fetchPhotos.ps1 pas encore lancé) : l'image disparaît, l'avatar et le logo restent.
-  return `<figure class="ps-photo ps-photo--image"><div class="ps-frame">${avatarHTML(team)}<img src="${esc(photo.file)}" alt="${esc(p.name)}" loading="lazy" onerror="this.closest('.ps-photo').classList.add('ps-photo--broken');this.remove()"></div>
+  return `<figure class="ps-photo ps-photo--image"><div class="ps-frame">${avatarHTML(p, team)}<img src="${esc(photo.file)}" alt="${esc(p.name)}" loading="lazy" onerror="this.closest('.ps-photo').classList.add('ps-photo--broken');this.remove()"></div>
     <figcaption><a href="${esc(photo.source)}" target="_blank" rel="noopener">${esc(credit)}</a></figcaption></figure>`;
 }
 

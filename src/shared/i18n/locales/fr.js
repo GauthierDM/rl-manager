@@ -762,6 +762,7 @@ export const FR = {
   "Happy": "Épanoui",
   "Settled": "Serein",
   "Unhappy": "Mécontent",
+  "Drawn portrait of {name}": "Portrait dessiné de {name}",
   "Photo: {author}, {license}": "Photo : {author}, {license}",
   "Attributes": "Attributs",
   "Your academy": "Votre académie",

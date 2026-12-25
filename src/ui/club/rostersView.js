@@ -15,6 +15,7 @@ import { injuryEventsLeft, absenceLabel } from "../../domain/players/injuries.js
 import { rosterGroups, loanTag } from "./teamSheet.js";
 import { teamLinkHTML, ratingPill } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
+import { faceHTML } from "../components/face.js";
 
 const STORAGE_KEY = "rlManager.rostersRegion";
 const MODE_KEY = "rlManager.rostersMode";
@@ -42,7 +43,7 @@ function memberLine(/** @type {any} */ p, /** @type {"starter" | "bench" | "rese
   const pos = t(POSITIONS.short[assignedPosition(p)]);
   const meta = kind === "coach" ? t("Coaching {value}", { value: Math.round(coachingOf(p)) }) : coachPlays ? `${t("Coach (plays)")} · ${pos}` : pos;
   const note = kind === "coach" ? "" : ratingPill(overall(p));
-  return `<li class="rc-member rc-${kind}"><span class="rc-name">${playerNameHTML(p)}${hurt}${loanTag(p)}</span><span class="rc-meta">${meta}</span>${note}</li>`;
+  return `<li class="rc-member rc-${kind}">${faceHTML(p)}<span class="rc-name">${playerNameHTML(p)}${hurt}${loanTag(p)}</span><span class="rc-meta">${meta}</span>${note}</li>`;
 }
 
 function teamCard(/** @type {any} */ team, /** @type {string | undefined} */ uid) {

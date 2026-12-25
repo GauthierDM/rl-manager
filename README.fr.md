@@ -82,6 +82,7 @@ src/
   main.js              point d'entrée : onglets, actions de l'utilisateur
   shared/              aléatoire, formatage, DOM, traductions (i18n/, locales/fr.js)
   lib/pseudoGenerator/ générateur de pseudos (copie du projet pseudo-generator)
+  lib/faceGenerator/ générateur de portraits (copie de src/ du projet GenerateurdeVisages)
   infra/supabase/      config.js, connexion, file de sauvegarde
   infra/persistence/   chargement des données, sauvegarde de la carrière, archivage des saisons
   app/                 state.js, career.js (carrière), liveSeason.js (saison match par match)

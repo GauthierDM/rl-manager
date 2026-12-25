@@ -8,6 +8,7 @@ import { state } from "../../app/state.js";
 import { playerNameHTML } from "../components/flag.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { jerseyHTML, spotlightHTML } from "./retirementModal.js";
+import { faceHTML } from "../components/face.js";
 
 /** @typedef {import("../../domain/players/legends.js").Legend} Legend */
 
@@ -43,6 +44,7 @@ export function legendCardHTML(/** @type {Legend} */ l, index = 0, count = 1) {
     ${starsHTML(l.titles)}
     ${jerseyHTML(l)}
     <h2 class="rm-title">${t(l.titles >= 3 ? "Three times world champion" : "Two times world champion")}</h2>
+    <div class="face-center">${faceHTML(l, "m")}</div>
     <p class="rm-name">${playerNameHTML(l)}</p>
     <p class="event-text">${storyHTML(l)}</p>
     <p class="rm-next"><b>${esc(farewell(l))}</b></p>

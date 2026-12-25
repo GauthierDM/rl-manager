@@ -1,5 +1,11 @@
 # Journal
 
+## 25/12/2026 — Portraits dessinés
+
+- Joueurs, régens et coachs ont un portrait dessiné par lib/faceGenerator (copie de src/ du projet GenerateurdeVisages), affiché par ui/components/face.js : fiche, rosters, académie, contrats, retraites, comparateur, recherche.
+- Rien n'est ajouté aux sauvegardes : le visage vient de l'identifiant, du pseudo, du pays et de l'âge.
+- Les 118 joueurs photographiés dans RL-TCG sont dessinés d'après leur photo, 95 sont reliés au jeu web ; les autres ont un visage inventé. Réglage unique pour tout inventer : lib/faceGenerator/settings.js.
+
 ## 25/12/2026 — Découpage de career.js et academy.js
 
 - career.js (960 lignes) réparti en 7 fichiers dans src/app, academy.js (850 lignes) en 4 dans src/domain/academy. Aucune ligne de code changée, seulement les imports et exports ; les deux anciens fichiers restent des façades.

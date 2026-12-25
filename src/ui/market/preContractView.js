@@ -14,6 +14,7 @@ import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
 import { potText } from "../components/potential.js";
 import { openContract } from "./contractModal.js";
+import { withFace } from "../components/face.js";
 
 const SHOWN = 30;
 const filter = { region: "" };
@@ -47,7 +48,7 @@ function signedHTML() {
   const rows = deals.sort((a, b) => Number(mine(b)) - Number(mine(a)) || overall(b) - overall(a)).map((p) => {
     const deal = preContractOf(p);
     const to = deal.teamId === p.teamId ? `<span class="role">${t("Extended")}</span>` : teamLinkHTML(deal.teamId, { region: true });
-    return `<tr${mine(p) ? ` class="mine"` : ""}><td><b>${playerNameHTML(p)}</b></td><td>${teamLinkHTML(p.teamId, { region: true })}</td><td>${to}</td><td class="num">${esc(formatMoney(deal.salary))}</td><td class="num">${deal.seasons}</td></tr>`;
+    return `<tr${mine(p) ? ` class="mine"` : ""}><td>${withFace(p, `<b>${playerNameHTML(p)}</b>`)}</td><td>${teamLinkHTML(p.teamId, { region: true })}</td><td>${to}</td><td class="num">${esc(formatMoney(deal.salary))}</td><td class="num">${deal.seasons}</td></tr>`;
   }).join("");
   return `<h3>${t("Deals signed for next season")}</h3>${table(`<thead><tr><th>${t("Player")}</th><th>${t("Club")}</th><th>${t("Next season")}</th><th class="num">${t("Salary")}</th><th class="num">${t("Seasons")}</th></tr></thead>`, rows)}`;
 }
@@ -67,14 +68,14 @@ export function renderPreContracts() {
   const ownHTML = own.length
     ? `<h3>${t("Your players in their last season")}</h3>
       <p class="hint">${t(out ? "Your team can no longer reach the Worlds: these players are free to sign elsewhere. Extend them now, or risk losing them for nothing." : "You are still in the race for the Worlds: nobody can approach them yet, but you can already extend them.")}</p>
-      ${table(head(`<th></th>`), own.map((p) => `<tr><td><b>${playerNameHTML(p)}</b></td>${cells(p)}<td>${talkButton(p, period, "Extend")}</td></tr>`).join(""))}`
+      ${table(head(`<th></th>`), own.map((p) => `<tr><td>${withFace(p, `<b>${playerNameHTML(p)}</b>`)}</td>${cells(p)}<td>${talkButton(p, period, "Extend")}</td></tr>`).join(""))}`
     : "";
   const targetsHTML = !out
     ? `<p class="hint">${t("You can sign players from other clubs once your team is out of the race for the Worlds.")}</p>`
     : `<h3>${t("Players free to sign")}</h3>
       <div class="actions"><select data-pre-region aria-label="${t("Region")}" style="width:auto"><option value="">${t("All regions")}</option>${regions.map((r) => `<option value="${r}"${r === filter.region ? " selected" : ""}>${r}</option>`).join("")}</select></div>
       ${shown.length
-        ? table(head(`<th>${t("Club")}</th><th></th>`), shown.map(({ player: p, team }) => `<tr><td><b>${playerNameHTML(p)}</b></td>${cells(p)}<td>${teamLinkHTML(team, { region: true })}</td><td>${talkButton(p, period, "Offer a pre-contract")}</td></tr>`).join(""))
+        ? table(head(`<th>${t("Club")}</th><th></th>`), shown.map(({ player: p, team }) => `<tr><td>${withFace(p, `<b>${playerNameHTML(p)}</b>`)}</td>${cells(p)}<td>${teamLinkHTML(team, { region: true })}</td><td>${talkButton(p, period, "Offer a pre-contract")}</td></tr>`).join(""))
         : `<p class="hint">${t("Nobody is available here.")}</p>`}`;
   el.innerHTML = `<h2>${t("Pre-contracts")}</h2>
     <p class="hint">${t("Once a team is out of the race for the Worlds, its players in the last season of their contract can sign elsewhere for next season. No transfer fee: they move after the Worlds.")}</p>

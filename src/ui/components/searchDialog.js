@@ -5,6 +5,7 @@ import { state } from "../../app/state.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { openPlayerSheet } from "../players/playerSheet.js";
 import { openTeamSheet } from "../club/teamSheet.js";
+import { faceHTML } from "./face.js";
 
 const MAX = 12;
 let dialog = null;
@@ -15,7 +16,7 @@ export function search(query) {
   const q = plain(query.trim());
   if (!q) return [];
   const people = [...Object.values(state.players), ...(state.career?.prospects ?? []), ...(state.career?.academy?.players ?? [])]
-    .map((p) => ({ kind: "player", id: p.id, name: p.name, detail: p.role === "coach" ? t("Coach") : `OVR ${Math.round(overall(p))}`, extra: p.teamName || t("Free agent"), rank: overall(p) }));
+    .map((p) => ({ kind: "player", person: p, id: p.id, name: p.name, detail: p.role === "coach" ? t("Coach") : `OVR ${Math.round(overall(p))}`, extra: p.teamName || t("Free agent"), rank: overall(p) }));
   const teams = state.teams.map((x) => ({ kind: "team", id: x.id, name: x.name, detail: x.region, extra: t("Team"), rank: 100 + x.rating }));
   return [...teams, ...people].filter((x) => plain(x.name).includes(q))
     .sort((a, b) => Number(plain(b.name).startsWith(q)) - Number(plain(a.name).startsWith(q)) || b.rank - a.rank).slice(0, MAX);
@@ -35,7 +36,7 @@ export function openSearch() {
     dialog.className = "search-dialog";
     dialog.addEventListener("input", (e) => {
       const list = search(e.target.value);
-      dialog.querySelector("ul").innerHTML = list.map((x) => `<li><button type="button" data-kind="${x.kind}" data-id="${esc(x.id)}"><b>${esc(x.name)}</b><small>${esc(x.extra)} · ${esc(x.detail)}</small></button></li>`).join("") || (e.target.value.trim() ? `<li class="hint">${t("Nothing found.")}</li>` : "");
+      dialog.querySelector("ul").innerHTML = list.map((x) => `<li><button type="button" data-kind="${x.kind}" data-id="${esc(x.id)}">${x.person ? faceHTML(x.person) : ""}<b>${esc(x.name)}</b><small>${esc(x.extra)} · ${esc(x.detail)}</small></button></li>`).join("") || (e.target.value.trim() ? `<li class="hint">${t("Nothing found.")}</li>` : "");
     });
     dialog.addEventListener("click", (e) => (e.target === dialog ? dialog.close() : open(e.target.closest("button[data-kind]"))));
     dialog.addEventListener("keydown", (e) => {

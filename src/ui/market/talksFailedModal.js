@@ -9,6 +9,7 @@ import { state } from "../../app/state.js";
 import { CONTRACT_TALKS } from "../../domain/rules/playerRules.js";
 import { pendingTalksFailures, clearTalksFailures } from "../../domain/market/deals.js";
 import { playerNameHTML } from "../components/flag.js";
+import { faceHTML } from "../components/face.js";
 
 /** @typedef {import("../../domain/market/deals.js").TalksFailure} TalksFailure */
 
@@ -52,6 +53,7 @@ export function cardHTML(/** @type {TalksFailure} */ f, /** @type {number} */ in
     <p class="event-tag dl-tag"><span>${esc(t(over ? "Talks over" : "No agreement"))}</span>${count > 1 ? `<span class="event-count">${index + 1} / ${count}</span>` : ""}</p>
     <p class="event-kicker">${esc(t(f.kind === "renewal" ? "Contract extension" : "Transfer window"))}</p>
     <h2 class="talks-title">${esc(t(over ? "Talks failed" : "No deal yet"))}</h2>
+    <div class="face-center">${faceHTML(p, "m")}</div>
     <p class="dl-name">${playerNameHTML(p, { link: false })}</p>
     ${figures}
     <p class="event-text">${esc(reasonText(f))}</p>

@@ -69,6 +69,7 @@ src/
   main.js              entry point: tabs, user actions
   shared/              randomness, formatting, DOM, translations (i18n/, locales/fr.js)
   lib/pseudoGenerator/ nickname generator (copy of the pseudo-generator project)
+  lib/faceGenerator/ portrait generator (copy of src/ from the GenerateurdeVisages project)
   infra/supabase/      config.js, sign-in, save queue
   infra/persistence/   data loading, career save, season archiving
   app/                 state.js, career.js (career), liveSeason.js (season match by match)

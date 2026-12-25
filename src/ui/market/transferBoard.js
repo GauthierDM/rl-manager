@@ -16,6 +16,7 @@ import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
 import { currentTab } from "../components/tabs.js";
 import { CLUB_EVENT_TEXT } from "./clubEventText.js";
+import { faceHTML } from "../components/face.js";
 
 /** @typedef {import("../../domain/market/aiMarket.js").AiTransfer} AiTransfer */
 /** @typedef {"region" | "all" | "abroad"} BoardFilter */
@@ -101,7 +102,7 @@ function moveHTML(/** @type {AiTransfer} */ m) {
   ].join("");
   const from = coach ? `<span class="tb-club is-none"><span class="tb-dot" aria-hidden="true"></span><span>${esc(t("Coaching staff"))}</span></span>` : clubSide(m.fromTeamId, t("Free agent"));
   return `<li class="tb-move${m.international ? " is-abroad" : ""}${mine ? " is-mine" : ""}">
-    <div class="tb-player"><b>${name}</b><span>${esc(meta)}</span></div>
+    <div class="with-face">${p ? faceHTML(p) : ""}<div class="tb-player"><b>${name}</b><span>${esc(meta)}</span></div></div>
     <div class="tb-route">${from}<span class="tb-arrow" aria-label="${t("moves to")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>${fee ? `<em>${esc(fee)}</em>` : ""}</span>${clubSide(m.toTeamId, "")}</div>
     ${badges ? `<div class="tb-badges">${badges}</div>` : ""}
   </li>`;

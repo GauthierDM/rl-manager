@@ -34,6 +34,7 @@ import { homegrownDemand } from "../../domain/academy/homegrownPay.js";
 import { openAllAcademies } from "./allAcademiesModal.js";
 import { openContract } from "../market/contractModal.js";
 import { TRAIT_LABEL, TRAIT_HELP } from "../market/marketView.js";
+import { faceHTML, withFace } from "../components/face.js";
 
 /** @typedef {import("../../domain/players/players.js").Player} Player */
 /** @typedef {{ season: number, event: string, title: string, place: number, of: number, potential: number }} CircuitLogEntry */
@@ -60,7 +61,7 @@ const table = (/** @type {string} */ head, /** @type {string} */ rows) =>
 const ovr = (/** @type {Player} */ p) => Math.round(overall(p));
 const signed = (/** @type {number} */ n) => (n > 0 ? `+${n}` : String(n));
 const baseCells = (/** @type {Player} */ p) =>
-  `<td><b>${playerNameHTML(p)}</b></td><td class="num">${p.age}</td><td>${t(POSITIONS.short[positionOf(p)])}</td><td class="num">${ovr(p)}</td><td class="num">${p.potential}</td>`;
+  `<td>${withFace(p, `<b>${playerNameHTML(p)}</b>`)}</td><td class="num">${p.age}</td><td>${t(POSITIONS.short[positionOf(p)])}</td><td class="num">${ovr(p)}</td><td class="num">${p.potential}</td>`;
 const baseHead = `<th>${t("Player")}</th><th class="num">${t("Age")}</th><th>${t("Position")}</th><th class="num">OVR</th><th class="num">${t("Pot.")}</th>`;
 
 /** Bilan du circuit académique d'un jeune : événements joués, victoires, meilleure place, potentiel gagné. */
@@ -187,11 +188,11 @@ function squadHTML(/** @type {any} */ academy, /** @type {any} */ team, /** @typ
 function coachHTML(/** @type {any} */ academy, /** @type {boolean} */ open) {
   if (academy.coach) {
     const c = academy.coach;
-    return `<p>${t("Academy coach:")} <b>${playerNameHTML(c)}</b> <span class="dim">· ${t("coaching {n}", { n: Math.round(coachingOf(c)) })} · ${t("{cost} per season", { cost: formatMoney(c.contract.salary) })}</span> ${button("releaseAcademyCoach", c.id, t("Release"))}</p>`;
+    return `<p>${faceHTML(c)} ${t("Academy coach:")} <b>${playerNameHTML(c)}</b> <span class="dim">· ${t("coaching {n}", { n: Math.round(coachingOf(c)) })} · ${t("{cost} per season", { cost: formatMoney(c.contract.salary) })}</span> ${button("releaseAcademyCoach", c.id, t("Release"))}</p>`;
   }
   if (!open) return `<p class="hint">${t("No academy coach: your first-team coach trains the young players. Hire one during a transfer window.")}</p>`;
   const choices = academyCoachCandidates()
-    .map((c) => `<tr><td><b>${playerNameHTML(c)}</b></td><td class="num">${c.age}</td><td class="num">${Math.round(coachingOf(c))}</td><td class="num">${formatMoney(coachSalary(coachingOf(c)))}</td><td>${button("hireAcademyCoach", c.id, t("Hire"), "btn--primary")}</td></tr>`)
+    .map((c) => `<tr><td>${withFace(c, `<b>${playerNameHTML(c)}</b>`)}</td><td class="num">${c.age}</td><td class="num">${Math.round(coachingOf(c))}</td><td class="num">${formatMoney(coachSalary(coachingOf(c)))}</td><td>${button("hireAcademyCoach", c.id, t("Hire"), "btn--primary")}</td></tr>`)
     .join("");
   return `<p class="hint">${t("Hire an academy coach (your second coach): he trains the young players and plays in the academy circuit when a spot is empty.")}</p>
     ${choices ? table(`<th>${t("Coach")}</th><th class="num">${t("Age")}</th><th class="num">${t("Coaching")}</th><th class="num">${t("Salary")}</th><th></th>`, choices) : `<p class="hint">${t("No free coach right now.")}</p>`}`;
@@ -211,7 +212,7 @@ const rankedSince = (/** @type {Player} */ p) =>
 // Tableaux de recrutement côte à côte (Gauthier 03/12/2026) : colonnes resserrées, détails sous le pseudo.
 const recruitHead = `<th>${t("Player")}</th><th class="num">${t("Age")}</th><th>${t("Pos.")}</th><th class="num">OVR</th><th class="num">${t("Pot.")}</th>`;
 const recruitCells = (/** @type {Player} */ p, /** @type {string} */ detail) =>
-  `<td><b>${playerNameHTML(p)}</b><br><small class="dim">${detail}</small></td><td class="num">${p.age}</td><td>${t(POSITIONS.short[positionOf(p)])}</td><td class="num">${ovr(p)}</td><td class="num">${potText(p)}</td>`;
+  `<td>${withFace(p, `<b>${playerNameHTML(p)}</b><br><small class="dim">${detail}</small>`)}</td><td class="num">${p.age}</td><td>${t(POSITIONS.short[positionOf(p)])}</td><td class="num">${ovr(p)}</td><td class="num">${potText(p)}</td>`;
 const scoutTable = (/** @type {Player[]} */ list, /** @type {boolean} */ canBid) =>
   table(
     `${recruitHead}<th>${t("Offer")}</th>`,

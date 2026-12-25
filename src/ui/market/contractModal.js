@@ -26,6 +26,7 @@ import { budgetForecast } from "./marketExtras.js";
 import { potText } from "../components/potential.js";
 import { playerNameHTML } from "../components/flag.js";
 import { TRAIT_LABEL, TRAIT_HELP } from "./marketView.js";
+import { faceHTML } from "../components/face.js";
 
 /** @typedef {"renew" | "recruit" | "promote" | "extend" | "preContract"} Mode extend, preContract : pour la saison suivante (preContractView.js) */
 /** @typedef {{ seasons: number, salary: number, position?: string, bench: boolean, clause?: boolean }} Terms */
@@ -83,6 +84,7 @@ function cardHTML(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {str
     : t("{age} y.o. · Pot. {pot} · {pos}", { age: p.age, pot: potText(p), pos: t(POSITIONS.short[positionOf(p)]) });
   return `<div class="rn-player">
     ${main}
+    ${faceHTML(p, "m")}
     <p class="rn-name">${playerNameHTML(p, { link: false })}</p>
     <p class="rn-line">${esc(line)}</p>
     ${isCoachP(p) ? "" : `<p class="rn-line" title="${esc(t(AGENT_HELP[agentOf(p)]))}">${t("Agent: {kind}", { kind: t(AGENT_LABEL[agentOf(p)]) })}</p>`}

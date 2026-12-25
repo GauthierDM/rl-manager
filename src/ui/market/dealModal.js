@@ -11,6 +11,7 @@ import { POSITIONS, PRO_MIN_AGE } from "../../domain/rules/playerRules.js";
 import { pendingDeals, clearDeals } from "../../domain/market/deals.js";
 import { playerNameHTML } from "../components/flag.js";
 import { logoHTML } from "../components/logo.js";
+import { faceHTML } from "../components/face.js";
 
 /** @typedef {import("../../domain/market/deals.js").Deal} Deal */
 
@@ -83,6 +84,7 @@ export function cardHTML(/** @type {Deal} */ d, /** @type {number} */ index, /**
     <p class="event-kicker">${esc(kickerText(d))}</p>
     <h2 class="dl-stamp" aria-label="${esc(t("Deal agreed!"))}"><span>${esc(t("Deal agreed!"))}</span></h2>
     <span class="dl-rule" aria-hidden="true"></span>
+    <div class="face-center">${faceHTML(p, "m")}</div>
     <p class="dl-name">${playerNameHTML(p, { link: false })}</p>
     <dl class="dl-figures">${figures}</dl>
     ${clubsHTML(d)}

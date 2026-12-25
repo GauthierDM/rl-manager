@@ -8,6 +8,7 @@ import { logoHTML } from "../components/logo.js";
 import { playerNameByIdHTML } from "../components/flag.js";
 import { spotlightHTML } from "../players/retirementModal.js";
 import { playSound } from "../components/sound.js";
+import { faceHTML } from "../components/face.js";
 
 let dialog = null;
 const CUP = '<svg viewBox="0 0 96 96" aria-hidden="true"><path d="M28 12h40v22c0 14-8 24-20 24S28 48 28 34z"/><path d="M28 18H14c0 16 6 24 16 25M68 18h14c0 16-6 24-16 25M48 58v14M32 84h32M38 72h20v12H38z" fill="none"/></svg>';
@@ -23,7 +24,7 @@ export function showTitle(view, winnerId) {
   dialog.className = "retirement-dialog legend-dialog title-dialog";
   dialog.innerHTML = `${spotlightHTML()}<form method="dialog" class="rm-card is-legend"><p class="event-tag rm-tag"><span>${esc(tr(view.title))} ${seasonYear(career.season)}</span></p>
     <div class="title-cup rm-jersey">${CUP}</div><h2 class="rm-title">${t(view.kind === "worlds" ? "World champions!" : "Major champions!")}</h2>
-    <p class="rm-name">${logoHTML(team)} ${esc(team.name)}</p><p class="event-text">${lineupIds(team, state.players).map((id) => playerNameByIdHTML(id)).join(" · ")}</p>
+    <p class="rm-name">${logoHTML(team)} ${esc(team.name)}</p><div class="face-center">${lineupIds(team, state.players).map((id) => faceHTML(state.players[id], "m")).join("")}</div><p class="event-text">${lineupIds(team, state.players).map((id) => playerNameByIdHTML(id)).join(" · ")}</p>
     <div class="event-actions"><button class="btn btn--primary" autofocus>${t("Continue")}</button></div></form>`;
   dialog.showModal();
   playSound("title");

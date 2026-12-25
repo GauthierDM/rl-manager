@@ -12,6 +12,7 @@ import { userRetirements } from "../../domain/players/retirements.js";
 import { playerNameHTML } from "../components/flag.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { lastRetirementRecap, fateText, openRetirementBoard } from "./retirementBoard.js";
+import { faceHTML } from "../components/face.js";
 
 /** @typedef {import("../../domain/players/retirements.js").Retiree} Retiree */
 
@@ -89,6 +90,7 @@ export function cardHTML(/** @type {Retiree} */ r, /** @type {number} */ index, 
     ${jerseyHTML(r)}
     <p class="event-kicker">${t("Your club")}${r.kind === "coach" ? ` · ${t("Coach")}` : ""}</p>
     <h2 class="rm-title">${esc(titleOf(r))}</h2>
+    <div class="face-center">${faceHTML({ ...p, age: r.age }, "m")}</div>
     <p class="rm-name">${playerNameHTML(p)}</p>
     ${figuresHTML(r)}
     <p class="event-text">${storyHTML(r)}</p>
