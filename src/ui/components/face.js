@@ -16,9 +16,9 @@ function shirtTeam(/** @type {any} */ p) {
 }
 
 /**
- * Portrait d'une personne. size : "s" à côté d'un pseudo, "m" dans une fenêtre, "l" sur la fiche.
+ * Portrait d'une personne. size : "s" à côté d'un pseudo, "m" dans une fenêtre, "l" sur la fiche, "xl" en grand et sans fond (vestiaire, cartes).
  * @param {any} p
- * @param {"s" | "m" | "l"} [size]
+ * @param {"s" | "m" | "l" | "xl"} [size]
  */
 export function faceHTML(p, size = "s") {
   if (!p?.id) return "";
@@ -26,7 +26,7 @@ export function faceHTML(p, size = "s") {
   const age = p.age ?? state.players[p.id]?.age ?? 20;
   // À côté d'un pseudo, le portrait est décoratif : le nom est déjà lu.
   const label = size === "l" ? ` role="img" aria-label="${esc(t("Drawn portrait of {name}", { name: p.name ?? "" }))}"` : ` aria-hidden="true"`;
-  return `<player-face class="face face--${size}" data-id="${esc(p.id)}" data-name="${esc(p.name ?? "")}" data-nat="${esc(nationalityOf(p))}" data-age="${Math.round(age)}" data-color="${esc(color)}"${state.career?.invented ? " data-invented" : ""}${label}></player-face>`;
+  return `<player-face class="face face--${size}" data-id="${esc(p.id)}" data-name="${esc(p.name ?? "")}" data-nat="${esc(nationalityOf(p))}" data-age="${Math.round(age)}" data-color="${esc(color)}"${state.career?.invented ? " data-invented" : ""}${size === "xl" ? " data-bare" : ""}${label}></player-face>`;
 }
 
 /** Portrait puis contenu (pseudo, rôle…), alignés : pour les lignes de tableau. */
@@ -38,10 +38,10 @@ const KEPT = 400;
 const drawn = new Map();
 
 function sourceOf(/** @type {DOMStringMap} */ d) {
-  const key = [d.id, d.name, d.nat, d.age, d.color, d.invented].join("|");
+  const key = [d.id, d.name, d.nat, d.age, d.color, d.invented, d.bare].join("|");
   let src = drawn.get(key);
   if (!src) {
-    const { svg } = personFace({ id: d.id ?? "", name: d.name, nationality: d.nat, age: Number(d.age), kit: d.color ? { primary: d.color } : undefined, ...(d.invented != null ? { inventedOnly: true } : {}) });
+    const { svg } = personFace({ id: d.id ?? "", name: d.name, nationality: d.nat, age: Number(d.age), kit: d.color ? { primary: d.color } : undefined, ...(d.invented != null ? { inventedOnly: true } : {}), ...(d.bare != null ? { background: "none" } : {}) });
     src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
     if (drawn.size >= KEPT) {
       const [oldest, url] = /** @type {[string, string]} */ (drawn.entries().next().value);

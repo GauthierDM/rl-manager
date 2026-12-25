@@ -11,7 +11,7 @@
 .tb-card { padding: var(--space-lg); }
 
 .tb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); margin-bottom: var(--space-md); }
-.tb-head h2 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-display); line-height: 1; text-transform: uppercase; letter-spacing: var(--tracking-display); }
+.tb-head h2 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-display); line-height: 1; letter-spacing: var(--tracking-display); }
 .tb-kicker { margin: 0 0 var(--space-2xs); color: var(--color-muted); font-size: var(--text-sm); }
 .tb-close { flex: none; min-width: 40px; }
 
@@ -35,7 +35,7 @@
 .tb-move.is-mine { border-color: var(--color-accent-deep); background: var(--color-accent-wash); }
 
 .tb-player { display: grid; min-width: 0; }
-.tb-player b { font-family: var(--font-display); font-size: var(--text-lg); text-transform: uppercase; line-height: 1.1; overflow-wrap: anywhere; }
+.tb-player b { font-family: var(--font-display); font-size: var(--text-lg); line-height: 1.1; overflow-wrap: anywhere; }
 .tb-player > span { color: var(--color-muted); font-size: var(--text-xs); } /* > : pas le pseudo cliquable (span.player-link dans le <b>) */
 
 .tb-route { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--space-sm); min-width: 0; }

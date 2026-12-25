@@ -21,12 +21,12 @@
 .ob-stamp span {
   display: inline-block; padding: var(--space-2xs) var(--space-md);
   border: 3px solid var(--tone); border-radius: var(--radius-card); color: var(--tone);
-  font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-display); text-transform: uppercase; letter-spacing: var(--tracking-display); white-space: nowrap;
+  font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-display); letter-spacing: var(--tracking-display); white-space: nowrap;
   transform: rotate(-6deg);
   animation: ob-stamp 520ms 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 
-.ob-name { margin: 0 0 var(--space-sm); font-family: var(--font-display); font-size: var(--text-xl); text-transform: uppercase; animation: ob-fade 400ms 700ms var(--ease-out) both; }
+.ob-name { margin: 0 0 var(--space-sm); font-family: var(--font-display); font-size: var(--text-xl); animation: ob-fade 400ms 700ms var(--ease-out) both; }
 
 .ob-figures { display: flex; justify-content: center; gap: var(--space-xs); margin: 0 0 var(--space-md); animation: ob-fade 400ms 800ms var(--ease-out) both; }
 .ob-figures div { min-width: 4rem; padding: var(--space-2xs) var(--space-xs); border: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper-2); }

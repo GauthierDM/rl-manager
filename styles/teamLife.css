@@ -1,7 +1,5 @@
 /* Vie de l'équipe (ui/club/teamLifeView.js) : forme, moral, fatigue, entraînement, entente. */
 #team-life { margin-top: var(--space-xl); }
-.life-table select { width: auto; min-height: 36px; font-size: var(--text-sm); }
-.life-pair { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
 .life-gauge { display: inline-block; width: 5rem; height: 6px; margin-right: var(--space-xs); background: var(--color-rule-2); border-radius: 3px; overflow: hidden; vertical-align: middle; }
 .life-gauge i { display: block; height: 100%; background: var(--color-accent); }
 .life-gauge.is-bad i { background: var(--color-error); }

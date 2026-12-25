@@ -1,0 +1,247 @@
+/* Le vestiaire (choix de Gauthier, 25/12/2026) : les personnages dessinés portent l'interface.
+   Barre du haut, accueil, cartes de l'effectif et du mercato. Mêmes couleurs que tokens.css. */
+
+/* ---------- Barre du haut ---------- */
+.topbar-inner { min-height: 76px; gap: var(--space-lg); }
+.topbar-club { display: none; align-items: center; gap: var(--space-sm); min-width: 0; }
+.in-game .topbar-club { display: flex; }
+.in-game .wordmark { display: none; }
+.club-crest .logo { width: 44px; height: 44px; font-size: var(--text-md); border-radius: var(--radius-s); }
+.club-id { min-width: 0; }
+.club-id h1 { max-width: 15rem; font-size: var(--text-lg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.club-id p { max-width: 15rem; font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.club-id b { font-weight: 500; color: inherit; }
+.topbar-tools { margin-left: auto; }
+.topbar-cash { display: none; text-align: right; font-size: var(--text-xs); line-height: 1.25; color: var(--color-muted); white-space: nowrap; }
+.in-game .topbar-cash { display: grid; }
+.topbar-cash b { font: 800 var(--text-lg)/1 var(--font-display); }
+#sim { display: none; white-space: nowrap; }
+.in-game:not(.is-away) #sim { display: inline-flex; }
+.btn--icon { width: 44px; min-height: 44px; padding: 0; background: var(--color-paper-3); }
+.btn--icon:hover { background: var(--color-slot); }
+.btn--icon svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.more { position: relative; }
+.more summary { list-style: none; }
+.more summary::-webkit-details-marker { display: none; }
+.more-list { position: absolute; right: 0; top: calc(100% + 8px); z-index: var(--z-dropdown); display: grid; width: 15rem; padding: var(--space-xs); background: var(--color-paper-3); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); box-shadow: 0 12px 28px oklch(8% 0.03 260 / 0.6); }
+.more-list button { min-height: 44px; padding: 0 var(--space-sm); background: none; border: 0; border-radius: var(--radius-s); color: var(--color-ink); font: 600 var(--text-sm)/1.2 var(--font-body); text-align: left; cursor: pointer; }
+.more-list button:hover { background: var(--color-slot); }
+.more-list .lang-select { width: 100%; margin-block: var(--space-2xs); }
+.more-list .is-danger { color: var(--color-error); }
+.topbar:not(.in-game) :is(#view-season, #reset, #search) { display: none !important; }
+
+.main-nav { justify-content: center; }
+.main-nav-list { align-items: center; gap: var(--space-2xs); }
+.main-nav button { min-height: 44px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-pill); color: var(--color-ink-2); font: 600 var(--text-sm)/1 var(--font-body); }
+.main-nav button:hover { background: var(--color-paper-3); }
+.main-nav button[aria-current="true"] { background: var(--color-ink); color: var(--color-paper); }
+.main-nav.is-away button[aria-current="true"] { background: none; color: var(--color-ink-2); }
+.main-nav button.has-badge::after { top: 8px; right: 6px; }
+.sub-nav { background: none; border: 0; }
+.sub-nav-list { justify-content: center; gap: var(--space-lg); }
+
+.main-nav button[aria-current="true"].has-badge::after { box-shadow: 0 0 0 2px var(--color-paper); }
+
+/* ---------- Pages ---------- */
+.tab-panels [data-tab-panel]:not(.inbox) { grid-template-columns: minmax(0, 1fr); }
+:is(.locker, .card, .card-coach, .deal-card) h3 .flag { width: 0.95em; }
+#market, #market-closed, .panel[data-tab-panel="office"], .panel[data-tab-panel="qualification"] { padding: 0; background: none; }
+:is(#market, .panel[data-tab-panel="office"], .panel[data-tab-panel="qualification"]) > h2 { font-size: var(--text-display); }
+.market-now { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-sm); margin-block: var(--space-sm); }
+.market-now > :is(.deadline, .summary-why) { grid-column: 1 / -1; margin: 0; }
+.market-now .callout { align-content: space-between; margin: 0; }
+.market-now .callout p { flex: 1 1 14rem; }
+
+/* Étape en cours et messages non lus : la couleur suffit, sans trait sur le côté. */
+.mail.is-new { padding: var(--space-md); border-radius: var(--radius-card); box-shadow: none; }
+.mail.is-new + .mail.is-new { margin-top: var(--space-xs); }
+.office-card { background: var(--color-paper-2); }
+.office-offer { background: var(--color-paper-3); border: 0; }
+.region { background: var(--color-paper-2); }
+
+/* ---------- Visages sans fond ---------- */
+.face--xl { display: block; width: 100%; height: auto; aspect-ratio: 1; background: none; border-radius: 0; overflow: visible; }
+
+/* ---------- Accueil : le trio devant ses casiers ---------- */
+.room { display: grid; grid-template-columns: minmax(0, 18rem) repeat(3, minmax(0, 1fr)); gap: var(--space-sm); border-bottom: 18px solid var(--color-rule-2); border-radius: 0 0 var(--radius-s) var(--radius-s); }
+.room-coach { display: flex; flex-direction: column; min-width: 0; }
+.say { position: relative; padding: var(--space-md) 20px; background: var(--color-accent); color: var(--color-accent-ink); border-radius: var(--radius-l); }
+.say::after { content: ""; position: absolute; left: 52px; bottom: -15px; border: solid transparent; border-width: 16px 16px 0 0; border-top-color: var(--color-accent); }
+.say h2 { margin-bottom: var(--space-xs); font-size: var(--text-xl); }
+.say ul { list-style: none; margin: 0; padding: 0; }
+.say li { border-top: var(--rule-hair) solid color-mix(in oklab, var(--color-accent-ink) 25%, transparent); }
+.say button { width: 100%; min-height: 44px; padding: var(--space-xs) 0; background: none; border: 0; color: inherit; font: 600 var(--text-sm)/1.3 var(--font-body); text-align: left; cursor: pointer; }
+.say button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.say button:focus-visible { outline-color: var(--color-accent-ink); }
+.say .is-urgent { font-weight: 700; }
+.say .is-urgent::before { content: "!"; display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: var(--space-xs); border-radius: 50%; background: var(--color-accent-ink); color: var(--color-accent); font-size: var(--text-xs); }
+.room-coach .face { width: 78%; margin: auto auto 0 -8px; padding-top: var(--space-sm); }
+.room-who { display: grid; padding: var(--space-sm) var(--space-md); background: var(--color-paper-3); font-size: var(--text-sm); }
+.room-who > span { color: var(--color-muted); }
+.room-coach > .say + .room-who { margin-top: auto; }
+
+.locker { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; min-height: 20rem; overflow: hidden; background: var(--color-locker); border-radius: var(--radius-l) var(--radius-l) 0 0; transition: background-color var(--dur-micro) var(--ease-out); }
+.locker:hover { background: var(--color-slot); }
+.locker::before { content: ""; position: absolute; inset: 16px 38% auto; height: 14px; border-block: 3px solid var(--color-paper-2); }
+.locker .face { width: 124%; margin: 28px -12% 0; }
+.locker-tag { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-sm); align-items: center; padding: var(--space-sm) var(--space-md) var(--space-md); background: var(--color-ink); color: var(--color-paper); }
+.locker-tag h3 { margin: 0; color: inherit; font-size: clamp(1.15rem, 1.9vw, 1.7rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.locker-tag p { font-size: var(--text-sm); color: var(--color-paper-muted); }
+.locker-tag .injury { color: var(--color-error-deep); }
+.locker-ovr { grid-row: span 2; font: 800 2.5rem/1 var(--font-display); color: inherit; }
+/* Tout le casier ouvre la fiche du joueur */
+.locker .player-link::after { content: ""; position: absolute; inset: -60rem 0 0; }
+.locker .player-link:hover { color: inherit; }
+.locker.is-empty .btn { border-color: var(--color-paper); color: var(--color-paper); }
+.locker.is-empty .btn:hover { background: var(--color-paper); color: var(--color-ink); }
+
+.room-below { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-2xl); margin-top: var(--space-lg); }
+.room-below > section { min-width: 0; }
+.road { display: flex; list-style: none; margin: var(--space-md) 0 0; padding: 0 0 var(--space-xs); overflow-x: auto; }
+.road li { position: relative; flex: 1 0 3.9rem; padding-top: 38px; font-size: var(--text-xs); color: var(--color-muted); }
+.road li::before { content: ""; position: absolute; inset: 13px 0 auto; height: 4px; background: var(--color-rule); }
+.road li:last-child::before { right: 60%; }
+.road i { position: absolute; left: 0; top: 0; display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 var(--space-2xs); border-radius: 15px; background: var(--color-paper-3); color: var(--color-ink); font: 700 var(--text-xs)/1 var(--font-body); }
+.road span { display: block; padding-right: var(--space-2xs); }
+.road .is-now { color: var(--color-ink); font-weight: 700; }
+.road .is-now i { background: var(--color-accent); }
+.near { list-style: none; margin: var(--space-xs) 0 0; padding: 0; }
+.near li { display: flex; align-items: center; gap: var(--space-sm); min-height: 40px; padding: 0 var(--space-sm); border-radius: var(--radius-s); }
+.near li > span:first-child { width: 1.6em; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.near .logo { width: 26px; height: 26px; }
+.near b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.near .is-mine { background: var(--color-accent-wash); font-weight: 700; }
+.club-figures { display: flex; flex-wrap: wrap; gap: var(--space-md) var(--space-2xl); margin: var(--space-lg) 0 var(--space-xl); padding-top: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
+.club-figures dt { font-size: var(--text-xs); color: var(--color-muted); }
+.club-figures dd { margin: 2px 0 0; font: 800 var(--text-xl)/1.1 var(--font-display); }
+.club-figures small { margin-left: var(--space-xs); font: 500 var(--text-sm)/1.2 var(--font-body); color: var(--color-muted); }
+
+/* ---------- Cartes de joueurs (effectif) ---------- */
+.page-head { margin-bottom: var(--space-md); }
+.page-head h2 { font-size: var(--text-display); }
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 20px; align-items: start; }
+.card { min-width: 0; overflow: hidden; background: var(--color-paper-2); border-radius: var(--radius-l); }
+.card-top { position: relative; height: 220px; overflow: hidden; background: var(--color-paper-3); }
+.is-starter .card-top { background: var(--color-locker); }
+.card-top .face { position: absolute; top: 4px; right: -6px; width: 268px; }
+.card-top > div { position: absolute; left: 18px; bottom: 14px; right: 18px; }
+.card-top h3 { margin: 0; color: var(--color-ink); font-size: 1.6rem; overflow-wrap: anywhere; text-shadow: 0 1px 6px var(--color-paper); }
+.card-ovr { display: block; font: 800 4.4rem/0.9 var(--font-display); color: var(--color-ink); }
+.is-elite { color: var(--color-accent); }
+.is-gold { color: var(--color-gold); }
+.is-blue { color: var(--color-blue); }
+.card-body { display: grid; gap: var(--space-md); padding: var(--space-md) 18px 18px; }
+.card-role { color: var(--color-ink-2); }
+.bars { display: grid; gap: 7px; }
+.bars div { display: grid; grid-template-columns: 6.6rem minmax(0, 1fr) 1.8rem; gap: var(--space-xs); align-items: center; font-size: var(--text-sm); }
+.bars i { height: 8px; overflow: hidden; border-radius: 4px; background: var(--color-rule); }
+.bars i b { display: block; height: 100%; border-radius: 4px; background: var(--color-ink-2); }
+.bars .is-strong b { background: var(--color-accent); }
+.bars .is-weak b { background: var(--color-error); }
+.bars strong { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.facts { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-lg); margin: 0; }
+.facts dt, .card-life dt { font-size: var(--text-xs); color: var(--color-muted); }
+.facts dd { margin: 0; font: 700 1.1rem/1.25 var(--font-display); font-variant-numeric: tabular-nums; }
+.facts--small dd { font: 600 var(--text-sm)/1.3 var(--font-body); }
+.card-life { display: grid; gap: var(--space-2xs); margin: 0; }
+.card-life div { display: grid; grid-template-columns: 6.6rem minmax(0, 1fr); gap: var(--space-xs); align-items: center; min-height: 24px; }
+.card-life dd { margin: 0; }
+.card-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-xs); }
+.card-set label { display: grid; gap: 2px; min-width: 0; font-size: var(--text-xs); color: var(--color-muted); }
+.card-set select { font-size: var(--text-sm); }
+.card-set .is-wide { grid-column: 1 / -1; }
+.card-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.card-actions .btn { flex: 1 1 auto; min-height: 40px; padding: 0 var(--space-sm); font-size: var(--text-sm); }
+.card-coach { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md) var(--space-lg); margin-top: 20px; padding-right: 18px; overflow: hidden; background: var(--color-paper-2); border-radius: var(--radius-l); }
+.card-coach .face { width: 130px; margin: 6px 0 -18px 8px; }
+.card-coach h3 { margin: 0; color: var(--color-ink); font-size: 1.5rem; }
+.card-coach .facts { margin-left: auto; }
+.card-coach .card-actions .btn { flex: none; }
+.loaned { list-style: none; margin: 0; padding: 0; }
+.loaned li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-lg); padding: var(--space-xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+
+/* ---------- Mercato : les cibles et l'offre ---------- */
+.filters { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-block: var(--space-md); }
+.shop { display: grid; grid-template-columns: minmax(0, 1fr) 24rem; gap: var(--space-lg); align-items: start; margin-top: var(--space-md); }
+.targets { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--space-sm); }
+.target { display: grid; min-width: 0; padding: 0; overflow: hidden; border: 0; border-radius: var(--radius-card); background: var(--color-paper-3); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.target:hover .target-face { background: var(--color-slot); }
+.target[aria-pressed="true"] { outline: 3px solid var(--color-accent); }
+.target:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
+.target-face { position: relative; display: block; height: 124px; overflow: hidden; background: var(--color-locker); }
+.target-face .face { width: 150px; margin: 4px auto 0; }
+.target-face .card-ovr { position: absolute; left: 10px; top: 9px; font-size: 1.75rem; line-height: 1; }
+.target-info { display: grid; padding: var(--space-xs) var(--space-sm) var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
+.target-info > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.target-info > b { font: 700 1.1rem/1.3 var(--font-display); }
+.target-info strong { color: var(--color-ink); }
+.target-info em { font-style: normal; color: var(--color-accent); }
+.deal-card { position: sticky; top: var(--space-md); overflow: hidden; background: var(--color-ink); color: var(--color-paper); border-radius: var(--radius-l); scroll-margin-top: var(--space-md); }
+.deal-face { height: 180px; overflow: hidden; background: var(--color-locker); }
+.deal-face .face { width: 236px; margin: 6px auto 0; }
+.deal-body { display: grid; gap: var(--space-sm); padding: 18px 20px 20px; font-size: var(--text-sm); }
+.deal-body h3 { margin: 0; color: inherit; font-size: 1.9rem; }
+.deal-body b { color: inherit; }
+.deal-body .role, .deal-who, .deal-body dt, .deal-offer span { color: var(--color-paper-muted); }
+.deal-body :is(.player-link, .team-link):hover { color: inherit; }
+.deal-body .facts { gap: var(--space-xs) var(--space-md); }
+.deal-vs th, .deal-vs td { padding: 3px 0; border: 0; background: none; color: inherit; font-size: var(--text-sm); font-weight: 500; }
+.deal-vs :is(th, td):nth-child(n + 2) { padding-left: var(--space-sm); text-align: right; font-variant-numeric: tabular-nums; }
+.deal-vs thead th { color: var(--color-paper-muted); }
+.deal-vs td { font-weight: 700; }
+.deal-vs .is-up { color: var(--color-success-deep); }
+.deal-vs tbody tr:hover td { background: none; }
+.deal-price { display: flex; gap: var(--space-lg); margin: 0; padding-top: var(--space-sm); border-top: var(--rule-hair) solid color-mix(in oklab, var(--color-paper) 20%, transparent); }
+.deal-price dd { margin: 0; font: 800 var(--text-lg)/1.2 var(--font-display); }
+.deal-offer { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--space-xs); align-items: end; }
+.deal-offer label { display: grid; gap: 2px; }
+.deal-offer .btn { min-height: 44px; }
+
+/* ---------- Écrans étroits ---------- */
+@media (max-width: 84rem) {
+  .main-nav button { padding: 0 var(--space-sm); }
+  .topbar-inner { gap: var(--space-md); }
+}
+@media (max-width: 68rem) {
+  .topbar-inner { flex-wrap: wrap; padding-block: var(--space-xs); }
+  .main-nav { order: 3; flex-basis: 100%; }
+  .shop { grid-template-columns: minmax(0, 1fr); }
+  .deal-card { position: static; order: -1; }
+  .room-below { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); }
+}
+@media (max-width: 52rem) {
+  .room { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; border-bottom-width: 10px; }
+  .room-coach { grid-column: 1 / -1; display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; margin-bottom: 10px; }
+  .room-coach .say { grid-column: 2; grid-row: 1; }
+  .room-coach .face { grid-column: 1; grid-row: 1; width: 104px; margin: var(--space-md) 0 0 -14px; padding: 0; }
+  .room-coach .room-who { display: none; }
+  .say::after { left: -13px; top: 42px; bottom: auto; border-width: 0 14px 14px 0; border-color: transparent var(--color-accent) transparent transparent; }
+  .locker { min-height: 0; }
+  .locker::before { display: none; }
+  .locker .face { margin-top: var(--space-xs); }
+  .locker-tag { grid-template-columns: minmax(0, 1fr); padding: var(--space-xs); }
+  .locker-tag h3 { font-size: 0.82rem; }
+  .locker-tag h3 .flag { display: none; }
+  .locker-tag p { font-size: var(--text-xs); line-height: 1.3; }
+  .locker-ovr { grid-row: auto; order: -1; font-size: 1.75rem; }
+  .card-coach { padding-bottom: var(--space-md); }
+  .card-coach .facts { margin-left: 18px; }
+  .card-coach .card-actions { padding-left: 18px; }
+}
+@media (max-width: 700px) {
+  .topbar-inner { flex-wrap: nowrap; min-height: 60px; gap: var(--space-xs); }
+  .topbar-tools { flex-wrap: nowrap; gap: var(--space-xs); }
+  .topbar-tools .btn { font-size: var(--text-sm); }
+  .in-game .club-id, .topbar-cash span { display: none; }
+  .club-crest .logo { width: 36px; height: 36px; }
+  .topbar-tools .btn--icon { width: 40px; min-height: 40px; }
+  .topbar-tools .btn--primary { padding: 0 14px; font-size: 0.8rem; }
+  .main-nav { align-items: center; padding-inline: 4px; }
+  .main-nav button, .main-nav button:first-child { min-height: 46px; margin-block: 5px; padding: 0 2px; font: 600 0.78rem/1 var(--font-body); }
+  .main-nav button[aria-current="true"] { box-shadow: none; }
+  .sub-nav-list { justify-content: flex-start; }
+  .more-list { position: fixed; right: var(--space-md); top: 58px; }
+  .page-head h2, :is(#market, .panel[data-tab-panel="office"], .panel[data-tab-panel="qualification"]) > h2 { font-size: var(--text-2xl); }
+  .targets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters select, .filters input { flex: 1 1 9rem; min-width: 0; }
+}

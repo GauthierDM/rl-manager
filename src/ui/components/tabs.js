@@ -124,6 +124,9 @@ export function initTabs(navEl, subEl, homeEl, { onLeave } = {}) {
     navEl.hidden = game?.style.display === "none";
     subEl.hidden = navEl.hidden || away;
     navEl.classList.toggle("is-away", away);
+    const bar = navEl.closest(".topbar");
+    bar?.classList.toggle("in-game", !navEl.hidden);
+    bar?.classList.toggle("is-away", away);
   };
   const observer = new MutationObserver(sync);
   observer.observe(homeEl, { attributes: true, attributeFilter: ["style"] });

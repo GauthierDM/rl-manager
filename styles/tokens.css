@@ -15,9 +15,12 @@
   --color-accent-wash: oklch(30% 0.075 130);
   --color-focus: oklch(88% 0.200 120); --color-slot: oklch(40% 0.07 258);
   --color-error: oklch(68% 0.170 27); --color-error-wash: oklch(25% 0.060 27); --color-success: oklch(76% 0.140 150);
-  --font-display: "Saira Condensed", sans-serif; --font-body: "Albert Sans", ui-sans-serif, sans-serif;
-  --font-outlier: "JetBrains Mono", ui-monospace, monospace;
-  --radius-card: 4px; --radius-pill: 4px; --rule-hair: 1px; --rule-bar: 2px;
+  /* Casier derrière un visage ; or et bleu des notes ; textes sur carte claire. */
+  --color-locker: oklch(33% 0.065 258); --color-gold: oklch(82% 0.150 85); --color-blue: oklch(70% 0.120 240);
+  --color-paper-muted: oklch(42% 0.035 258); --color-success-deep: oklch(45% 0.130 145); --color-error-deep: oklch(48% 0.180 27);
+  --font-display: "Bricolage Grotesque", sans-serif; --font-body: "Albert Sans", ui-sans-serif, sans-serif;
+  --font-outlier: var(--font-body);
+  --radius-s: 8px; --radius-card: 12px; --radius-l: 18px; --radius-pill: 22px; --rule-hair: 1px; --rule-bar: 2px;
   --shadow-card: none;
-  --tracking-display: -0.015em; --display-weight: 800;
+  --tracking-display: -0.02em; --display-weight: 800;
 }

@@ -9,7 +9,6 @@ import { TEAM_LIFE, TRAINING_STATS } from "../../domain/rules/teamLifeRules.js";
 import { teamLifeOf, fatigueOf, fatigueMalus, trainingOf, chemistryBonus, captainBonus, pairsOf, sharedLanguages } from "../../domain/clubs/teamLife.js";
 import { moraleOf } from "../../domain/players/morale.js";
 import { playerNameHTML } from "../components/flag.js";
-import { withFace } from "../components/face.js";
 
 const LOAD_LABEL = { rest: "Rest", normal: "Normal", hard: "Intense" };
 export const TRAINING_LABEL = { mechanics: "Mechanics", gameSpeed: "Game speed", attack: "Attack", defense: "Defense", goalkeeping: "Goalkeeping", mental: "Mental", pressure: "Pressure" };
@@ -17,6 +16,7 @@ const TALKS = { reassure: "Reassure him", praise: "Praise him", scold: "Tell him
 const signed = (v) => `${v < -0.04 ? "−" : v > 0.04 ? "+" : ""}${Math.abs(v).toFixed(1)}`;
 let notice = "";
 let act = null;
+let redraw = () => {};
 
 /** Forme du moment : les dernières notes d'événement, la plus récente à droite. */
 export function formHTML(p) {
@@ -36,18 +36,23 @@ export const languageName = (code) => {
   }
 };
 
-function playerRow(p, talked) {
+/** Forme, moral, fatigue, entraînement et discussion d'un joueur, dans sa carte (rosterView.js). */
+export function playerLifeHTML(p) {
   const { load, focus } = trainingOf(p);
   const malus = fatigueMalus(p);
   const id = esc(p.id);
+  const talked = teamLifeOf(state.career).talked.includes(p.id);
   const loads = Object.keys(TEAM_LIFE.loads).map((k) => `<option value="${k}"${k === load ? " selected" : ""}>${t(LOAD_LABEL[k])}</option>`).join("");
   const stats = TRAINING_STATS.map((k) => `<option value="${k}"${k === focus ? " selected" : ""}>${t(TRAINING_LABEL[k])} · ${Math.round(p.stats[k])}</option>`).join("");
   const talks = Object.entries(TALKS).map(([k, label]) => `<option value="${k}">${t(label)}</option>`).join("");
-  return `<tr><td>${withFace(p, `<b>${playerNameHTML(p)}</b>`)}</td><td>${formHTML(p)}</td><td>${gauge(moraleOf(p), moraleOf(p) < 35)}</td>
-    <td>${gauge(fatigueOf(p), malus > 0)}${malus ? `<small class="life-malus">${t("{value} rating", { value: `−${malus.toFixed(1)}` })}</small>` : ""}</td>
-    <td><span class="life-pair"><select data-life="load" data-id="${id}" aria-label="${t("Training load of {name}", { name: esc(p.name) })}">${loads}</select>
-      <select data-life="focus" data-id="${id}" aria-label="${t("Stat worked on by {name}", { name: esc(p.name) })}"><option value="">${t("No focus")}</option>${stats}</select></span></td>
-    <td>${talked ? `<span class="role">${t("Already talked")}</span>` : `<select data-life="talk" data-id="${id}" aria-label="${t("Talk to {name}", { name: esc(p.name) })}"><option value="">${t("Talk to him…")}</option>${talks}</select>`}</td></tr>`;
+  return {
+    state: `<dl class="card-life"><div><dt>${t("Form")}</dt><dd>${formHTML(p)}</dd></div>
+      <div><dt>${t("Morale")}</dt><dd>${gauge(moraleOf(p), moraleOf(p) < 35)}</dd></div>
+      <div><dt>${t("Fatigue")}</dt><dd>${gauge(fatigueOf(p), malus > 0)}${malus ? `<small class="life-malus">${t("{value} rating", { value: `−${malus.toFixed(1)}` })}</small>` : ""}</dd></div></dl>`,
+    controls: `<label><span>${t("Training")}</span><select data-life="load" data-id="${id}" aria-label="${t("Training load of {name}", { name: esc(p.name) })}">${loads}</select></label>
+      <label><span>${t("Stat to work on")}</span><select data-life="focus" data-id="${id}" aria-label="${t("Stat worked on by {name}", { name: esc(p.name) })}"><option value="">${t("No focus")}</option>${stats}</select></label>
+      <label class="is-wide"><span>${t("Talk")}</span>${talked ? `<select disabled><option>${t("Already talked")}</option></select>` : `<select data-life="talk" data-id="${id}" aria-label="${t("Talk to {name}", { name: esc(p.name) })}"><option value="">${t("Talk to him…")}</option>${talks}</select>`}</label>`,
+  };
 }
 
 function teamHTML(team, players) {
@@ -71,12 +76,9 @@ export function renderTeamLife() {
   const el = $("team-life");
   const team = teamById(state.career.userTeamId);
   const players = team.playerIds.map((id) => state.players[id]).filter(Boolean);
-  const { talked } = teamLifeOf(state.career);
   el.innerHTML = `<h3>${t("Team life")}</h3>
     <p class="hint">${t("Training happens after each event. Intense work makes a stat grow faster but tires the player: above {n} fatigue he plays worse, and close to 100 he risks a burn-out.", { n: TEAM_LIFE.fatigue.from })}</p>
     ${notice ? `<p class="summary-why" role="status">${esc(notice)}</p>` : ""}
-    <div class="scroll"><table class="sheet life-table"><thead><tr><th>${t("Player")}</th><th>${t("Form")}</th><th>${t("Morale")}</th><th>${t("Fatigue")}</th><th>${t("Training")}</th><th>${t("Talk")}</th></tr></thead>
-    <tbody>${players.map((p) => playerRow(p, talked.includes(p.id))).join("")}</tbody></table></div>
     ${teamHTML(team, players)}`;
 }
 
@@ -92,17 +94,19 @@ export function lifeReportHTML(report) {
   return lines.length ? `<section class="flow-results"><h3>${t("Your team this week")}</h3><ul class="life-list">${lines.map((l) => `<li><span>${l}</span></li>`).join("")}</ul></section>` : "";
 }
 
-/** onChange(kind, id, value) : applique le réglage, sauvegarde, renvoie { error } ou { result }. */
-export function initTeamLife(onChange) {
+/** onChange(kind, id, value) : applique le réglage, sauvegarde, renvoie { error } ou { result }. onRedraw : cartes et vie de l'équipe. */
+export function initTeamLife(onChange, onRedraw) {
   act = onChange;
-  $("team-life").addEventListener("change", (e) => {
+  redraw = onRedraw;
+  const root = /** @type {HTMLElement} */ (document.querySelector('[data-tab-panel="roster"]'));
+  root.addEventListener("change", (e) => {
     const el = e.target.closest("[data-life]");
     if (!el || (el.dataset.life === "talk" && !el.value)) return;
     const res = act(el.dataset.life, el.dataset.id ?? null, el.value);
     const name = state.players[el.dataset.id]?.name ?? "";
     notice = res?.error ? tr(res.error) : res?.result ? `${name} : ${t(res.result, { n: TEAM_LIFE.promises.starterEvents })} (${t("morale")} ${res.delta >= 0 ? "+" : "−"}${Math.abs(res.delta)})` : "";
     const focus = `[data-life="${el.dataset.life}"]${el.dataset.id ? `[data-id="${CSS.escape(el.dataset.id)}"]` : ""}`;
-    renderTeamLife();
-    $("team-life").querySelector(focus)?.focus();
+    redraw();
+    root.querySelector(focus)?.focus();
   });
 }

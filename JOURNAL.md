@@ -1,5 +1,12 @@
 # Journal
 
+## 25/12/2026 — Refonte graphique « Le vestiaire »
+
+- Gauthier a choisi la maquette A parmi trois : les personnages dessinés portent l'interface. Mêmes couleurs, sans 3D. Titres en Bricolage Grotesque, coins arrondis, plus de capitales.
+- Barre du haut sur une ligne (club, onglets, caisse, recherche, menu, bouton principal). « Recommencer la carrière » passe dans le menu. Avec une décision en attente, le bouton principal mène au mercato au lieu d'être éteint.
+- Accueil : coach et choses à faire, trio devant ses casiers, saison étape par étape, place dans la région (src/ui/club/lockerRoom.js). Effectif : une carte par joueur avec stats, forme, entraînement et réglages. Mercato : cartes des cibles et face-à-face avec le titulaire remplacé.
+- Styles : styles/vestiaire.css et tokens.css.
+
 ## 25/12/2026 — Logos détaillés
 
 - LogoGenerator dessine cinq styles de plus (mascotte, mascotte et nom, écusson, graffiti, métal) avec 24 mascottes. Un nom de bête ou de guerrier montre toujours sa mascotte. Copie à jour dans src/lib/logoGenerator.

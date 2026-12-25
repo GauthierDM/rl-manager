@@ -1,12 +1,12 @@
 /* Compléments du mercato (ui/market/marketExtras.js), comparateur et courbe d'évolution. */
 .pot-range { white-space: nowrap; font-size: 0.85em; color: var(--color-muted); background: var(--color-rule); }
 .deal-builder { margin: var(--space-sm) 0; padding: var(--space-sm) var(--space-md); background: var(--color-paper-3); border-radius: var(--radius-card); }
-.deal-builder summary, .rumours summary { min-height: 32px; cursor: pointer; font-weight: 600; }
+.deal-builder summary, .rumours summary { line-height: 32px; cursor: pointer; font-weight: 600; }
 .deal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-sm) var(--space-lg); margin-top: var(--space-sm); font-size: var(--text-sm); }
 .deal-grid label { display: grid; gap: var(--space-2xs); }
 .deal-grid .deal-check { display: flex; align-items: flex-start; gap: var(--space-xs); }
 .deal-check input[type="checkbox"], .rn-check input[type="checkbox"] { flex: none; width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; padding: 0; accent-color: var(--color-accent); }
-.deadline { margin: var(--space-md) 0; padding: var(--space-md); background: var(--color-paper-3); border-left: 4px solid var(--color-accent); }
+.deadline { margin: var(--space-md) 0; padding: var(--space-md); background: var(--color-paper-3); border-radius: var(--radius-card); }
 .deadline-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 .deadline-head h3 { margin: 0; }
 .tag--new { background: var(--color-accent); color: var(--color-accent-ink); }

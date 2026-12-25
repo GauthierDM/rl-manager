@@ -26,7 +26,7 @@ import { mountTeamPicker } from "./ui/club/teamPicker.js";
 import { t, tr, translatePage, mountLanguageSelect } from "./shared/i18n/i18n.js";
 import { styleOf } from "./domain/market/recruiting.js";
 import { teamGoal } from "./domain/clubs/objectives.js";
-import { initTabs, setTabBadge, onTabSelect, currentTab } from "./ui/components/tabs.js";
+import { initTabs, selectTab, setTabBadge, onTabSelect, currentTab } from "./ui/components/tabs.js";
 import { showTransferBoard } from "./ui/market/transferBoard.js";
 import { overviewHTML } from "./ui/club/overviewView.js";
 import { seasonYear } from "./domain/history/honours.js";
@@ -72,7 +72,7 @@ import { renderManagerSetup, readManagerSetup, readCareerOptions } from "./ui/cl
 import { adoptAmateurTeam, adoptedRecord, dropAdoptedAmateur } from "./domain/clubs/amateurClub.js";
 import { foundUserOrg } from "./domain/clubs/userOrg.js";
 import { isOrg } from "./domain/players/players.js";
-import { esc } from "./shared/format.js";
+import { esc, formatMoney } from "./shared/format.js";
 
 // Sélecteur d'équipe de l'écran "New career", remonté à chaque affichage (les équipes changent après un reset).
 let teamPicker = null;
@@ -114,15 +114,13 @@ function render() {
   // Pseudo de l'utilisateur : CEO et GM s'il a professionnalisé un roster sans org, sinon GM.
   const manager = state.career.manager;
   $("team-manager").innerHTML = manager
-    ? `${t(state.career.userOrg?.teamId === team.id || state.career.myTeam?.teamId === team.id ? "CEO and GM" : "GM")} : <b>${esc(manager)}</b>`
+    ? `, ${t(state.career.userOrg?.teamId === team.id || state.career.myTeam?.teamId === team.id ? "CEO and GM" : "GM")} : <b>${esc(manager)}</b>`
     : "";
-  const style = styleOf(team);
-  // Objectif de saison pour toutes les équipes (sim/objectives.js), mentalité pour les orgs seulement.
-  const ambition = { label: style ? tr(style.label) : t("No org"), goal: tr(teamGoal(team, state.teams, state.players)) };
-  $("team-info").innerHTML = clubFiguresHTML(Math.round(state.career.budgets[team.id]), salaryCost(team), ambition);
+  $("team-cash").textContent = formatMoney(Math.round(state.career.budgets[team.id]));
   $("view-season").style.display = last ? "inline-block" : "none";
-  $("sim").disabled = mustWatchFirst() || mustHandleMarket();
-  $("sim").textContent = t(liveRun() ? "Continue season" : "Play season");
+  // Décision en attente au mercato : le bouton y mène au lieu d'être éteint sans explication.
+  $("sim").disabled = mustWatchFirst();
+  $("sim").textContent = mustHandleMarket() ? t("Settle the transfers") : t(liveRun() ? "Continue season" : "Play season");
   renderMarket();
   renderPreContracts();
   renderWatchlist();
@@ -154,7 +152,12 @@ function render() {
  * @type {Record<string, (team: any) => void>}
  */
 const PANELS = {
-  overview: (team) => ($("overview").innerHTML = overviewHTML(team)),
+  overview: (team) => {
+    // Objectif de saison pour toutes les équipes (sim/objectives.js), mentalité pour les orgs seulement.
+    const style = styleOf(team);
+    const ambition = { label: style ? tr(style.label) : t("No org"), goal: tr(teamGoal(team, state.teams, state.players)) };
+    $("overview").innerHTML = overviewHTML(team, shownStats(), clubFiguresHTML(Math.round(state.career.budgets[team.id]), salaryCost(team), ambition));
+  },
   qualification: (team) => ($("qualification").innerHTML = qualificationHTML(team, lastSeason())),
   summary: (team) => {
     const last = lastSeason();
@@ -163,8 +166,7 @@ const PANELS = {
   // Roster et primes de performance en dessous.
   roster: (team) => {
     $("roster-offers").innerHTML = rosterOffersHTML();
-    $("roster").innerHTML = rosterHTML(team, shownStats());
-    renderTeamLife();
+    drawSquad(team);
     renderClubProjects();
   },
   // Académie (circuit complet en bas de l'onglet) ; recrutement dans l'onglet Transferts académiques (04/12/2026).
@@ -186,6 +188,11 @@ const PANELS = {
   players: (team) => ($("all-players").innerHTML = allPlayersHTML(shownStats(), team)),
   rosters: (team) => ($("all-rosters").innerHTML = allRostersHTML(team)),
 };
+/** Cartes des joueurs et vie de l'équipe, redessinées ensemble : un réglage de l'un se voit dans l'autre. */
+function drawSquad(team = teamById(state.career.userTeamId)) {
+  $("roster").innerHTML = rosterHTML(team, shownStats());
+  renderTeamLife();
+}
 /** Onglets à redessiner avant leur prochain affichage. */
 let stalePanels = new Set(Object.keys(PANELS));
 
@@ -472,7 +479,7 @@ initTeamLife((kind, id, value) => {
   const res = kind === "talk" ? talkToPlayer(id, value) : { error };
   saveCareer();
   return res;
-});
+}, drawSquad);
 
 // Onglet Roster : listes des transferts et des prêts, offres et demandes de prêt reçues (accepter / refuser).
 const ROSTER_ACTIONS = {
@@ -511,9 +518,22 @@ $("roster").addEventListener("click", async (e) => {
   if (error) alert(tr(error));
 });
 
+// Menu de la barre du haut : se ferme après un choix, un clic ailleurs ou Échap.
+const moreMenu = /** @type {HTMLDetailsElement} */ ($("more-menu"));
+document.addEventListener("click", (e) => {
+  const inside = moreMenu.contains(/** @type {Node} */ (e.target));
+  if (!inside || /** @type {HTMLElement} */ (e.target).closest("button")) moreMenu.open = false;
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !moreMenu.open) return;
+  moreMenu.open = false;
+  moreMenu.querySelector("summary")?.focus();
+});
+
 // La saison se joue match par match dans l'écran de saison (ui/seasonFlow.js).
 $("sim").onclick = () => {
-  if (mustWatchFirst() || mustHandleMarket()) return;
+  if (mustWatchFirst()) return;
+  if (mustHandleMarket()) return selectTab("market");
   if (location.hash) location.hash = "";
   enterSeasonFlow();
 };

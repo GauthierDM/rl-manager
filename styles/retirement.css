@@ -20,16 +20,16 @@
 .rm-jersey { width: 128px; height: 128px; margin: var(--space-2xs) 0 var(--space-sm); color: var(--tone); animation: rm-raise 1100ms 150ms var(--ease-out) both, rm-sway 5s 1.3s ease-in-out infinite; transform-origin: 50% 0; }
 .rm-jersey svg { width: 100%; height: 100%; overflow: visible; }
 .rm-shirt { fill: var(--color-paper-2); stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; }
-.rm-shirt-name { fill: var(--color-ink); font-family: var(--font-display); font-weight: 800; font-size: 12px; letter-spacing: 0.04em; }
+.rm-shirt-name { fill: var(--color-ink); font-family: var(--font-display); font-weight: 800; font-size: 12px; }
 .rm-shirt-num { fill: currentColor; font-family: var(--font-display); font-weight: 800; font-size: 30px; }
 .retirement-dialog[data-legend="true"] .rm-shirt { fill: color-mix(in oklch, var(--tone) 22%, var(--color-paper-2)); }
 
 .rm-title {
   margin: var(--space-2xs) 0 var(--space-2xs); color: var(--tone);
-  font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-display); line-height: 1; text-transform: uppercase; letter-spacing: var(--tracking-display);
+  font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-display); line-height: 1; letter-spacing: var(--tracking-display);
   animation: event-title 600ms 450ms var(--ease-out) both;
 }
-.rm-name { margin: 0 0 var(--space-sm); font-family: var(--font-display); font-size: var(--text-xl, 1.5rem); text-transform: uppercase; animation: rm-fade 500ms 650ms var(--ease-out) both; }
+.rm-name { margin: 0 0 var(--space-sm); font-family: var(--font-display); font-size: var(--text-xl, 1.5rem); animation: rm-fade 500ms 650ms var(--ease-out) both; }
 
 .rm-figures { display: flex; justify-content: center; gap: var(--space-xs); margin: 0 0 var(--space-sm); animation: rm-fade 500ms 800ms var(--ease-out) both; }
 .rm-figures div { min-width: 4.5rem; padding: var(--space-2xs) var(--space-xs); border: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper-2); }
@@ -38,7 +38,7 @@
 
 .rm-next { display: grid; gap: 2px; width: 100%; margin: var(--space-md) 0 0; padding: var(--space-sm); border: var(--rule-hair) dashed var(--color-rule-2); animation: rm-fade 500ms 950ms var(--ease-out) both; }
 .rm-next span { color: var(--color-muted); font-size: var(--text-xs); }
-.rm-next b { font-family: var(--font-display); font-size: var(--text-lg); text-transform: uppercase; }
+.rm-next b { font-family: var(--font-display); font-size: var(--text-lg); }
 .rm-next small { color: var(--color-ink-2); font-size: var(--text-sm); }
 .rm-next.is-coachHired b, .rm-next.is-coachFree b, .rm-next.is-coach b { color: var(--color-accent); }
 

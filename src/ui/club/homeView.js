@@ -28,6 +28,9 @@ const OVR_LOW = 75;
 
 const tierClass = (v) => RATING_TIERS.find(([min]) => v >= min)?.[1] ?? (v < OVR_LOW ? "ovr--low" : "");
 
+/** Classe de couleur d'une grande note, sans pastille (cartes, casiers). */
+export const ovrTone = (v) => (v >= 90 ? " is-elite" : v >= 85 ? " is-gold" : v >= 81 ? " is-blue" : "");
+
 // Note (OVR ou potentiel) dans une pastille colorée selon son palier.
 export function ratingHTML(value) {
   if (value == null || Number.isNaN(+value)) return `<span class="dim">-</span>`;

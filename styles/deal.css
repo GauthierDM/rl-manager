@@ -23,14 +23,14 @@
 .dl-stamp span {
   display: inline-block; padding: var(--space-2xs) var(--space-md);
   border: 3px solid var(--tone); border-radius: var(--radius-card); color: var(--tone);
-  font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-display); text-transform: uppercase; letter-spacing: var(--tracking-display); white-space: nowrap;
+  font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-display); letter-spacing: var(--tracking-display); white-space: nowrap;
   transform: rotate(-3deg);
   animation: dl-stamp 560ms 220ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
 }
 /* Filet doré tracé de gauche à droite sous le tampon, comme une signature. */
 .dl-rule { display: block; width: 62%; height: 3px; margin: var(--space-sm) 0 var(--space-sm); background: var(--gold); transform-origin: 0 50%; animation: dl-draw 560ms 760ms var(--ease-out) both; }
 
-.dl-name { margin: 0 0 var(--space-sm); font-family: var(--font-display); font-size: var(--text-xl); text-transform: uppercase; animation: dl-fade 400ms 820ms var(--ease-out) both; }
+.dl-name { margin: 0 0 var(--space-sm); font-family: var(--font-display); font-size: var(--text-xl); animation: dl-fade 400ms 820ms var(--ease-out) both; }
 
 .dl-figures { display: flex; justify-content: center; gap: var(--space-xs); margin: 0 0 var(--space-md); animation: dl-fade 400ms 900ms var(--ease-out) both; }
 .dl-figures div { min-width: 4rem; padding: var(--space-2xs) var(--space-xs); border: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper-2); }
@@ -75,6 +75,6 @@
 .talks-dialog { --tone: var(--color-error); --tone-wash: var(--color-error-wash); }
 .talks-dialog::backdrop { background: radial-gradient(ellipse at 50% 30%, rgb(40 10 12 / 0.65), rgb(5 9 18 / 0.92) 70%); }
 .talks-card { animation: dl-in 400ms var(--ease-out) both; }
-.talks-title { margin: var(--space-xs) 0 var(--space-sm); color: var(--tone); font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-xl); text-transform: uppercase; letter-spacing: var(--tracking-display); }
+.talks-title { margin: var(--space-xs) 0 var(--space-sm); color: var(--tone); font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-xl); letter-spacing: var(--tracking-display); }
 .talks-card .dl-name, .talks-card .dl-terms, .talks-card .dl-term { animation: none; }
 .talks-card .dl-term.is-gold dd { animation: none; color: var(--tone); }

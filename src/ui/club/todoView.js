@@ -35,11 +35,6 @@ export function todos(team) {
   return list;
 }
 
-export function todoHTML(team) {
-  const rows = todos(team).map((x) => `<li class="${x.urgent ? "is-urgent" : ""}"><span>${x.text}</span>${x.tab ? `<button type="button" class="btn btn--secondary" data-goto-tab="${x.tab}">${t("Go there")}</button>` : `<button type="button" class="btn btn--primary" data-play>${t("Play")}</button>`}</li>`).join("");
-  return `<section class="panel todo"><h2>${t("What to do now")}</h2><ul class="todo-list">${rows}</ul></section>`;
-}
-
 /** Étapes de la première saison : faites ou non selon l'état de la carrière. */
 const STEPS = [
   { text: "Pick your captain and set the training of your players.", tab: "roster", done: (c) => Boolean(c.teamLife?.captainId) },

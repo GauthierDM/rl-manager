@@ -18,7 +18,9 @@ import { lineupIds, squadOf } from "../../domain/clubs/lineup.js";
 import { windowIsOpen, takeLastTalks } from "../../app/career.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
-import { withFace } from "../components/face.js";
+import { withFace, faceHTML } from "../components/face.js";
+import { STAT_LABEL } from "../components/statBars.js";
+import { ovrTone } from "../club/homeView.js";
 import { traitOf, isHomeClub } from "../../domain/players/personality.js";
 import { showMoneyAlert } from "../components/moneyAlert.js";
 import { openTransferBoard, transferBoardCount } from "./transferBoard.js";
@@ -44,6 +46,8 @@ const STATUS_LABEL = {
 
 // Filtres de recherche et dernier message, gardés entre deux rendus.
 const search = { region: "", query: "", kind: "player", position: "", sort: "ovr", listed: false };
+/** Joueur ou coach choisi dans les cartes : son offre s'affiche à côté. */
+let targetId = "";
 
 // OVR de match d'un joueur placé à ce poste : malus hors de son poste préféré (sim/positions.js).
 const ovrAt = (p, pos) => overall(p) - positionMalus(p, pos);
@@ -64,14 +68,6 @@ const SORTS = {
   fee: ["Cheapest", (a, b) => a.price.total - b.price.total],
 };
 
-// Cellules OVR aux 3 postes : poste préféré en gras, postes libres de son équipe surlignés.
-const positionCells = (p, open) =>
-  POSITIONS.list
-    .map((pos) => {
-      const v = Math.round(ovrAt(p, pos));
-      return `<td class="num${open.includes(pos) ? " pos-open" : ""}">${pos === positionOf(p) ? `<b>${v}</b>` : `<span class="dim">${v}</span>`}</td>`;
-    })
-    .join("");
 let notice = "";
 
 // Crée (une fois) la section en tête de la colonne principale, sans toucher à index.html.
@@ -274,6 +270,43 @@ function bidsHTML(market) {
     table(`<th>${t("Target")}</th><th>${t("Club")}</th><th class="num">${t("Your fee ($K)")}</th><th class="num">${t("Asking ($K)")}</th><th></th>`, rows);
 }
 
+// Titulaire que la cible remplacerait : celui qui tient son poste, sinon le moins fort.
+function rivalOf(p) {
+  const trio = lineupIds(teamById(state.career.userTeamId), state.players).map((id) => state.players[id]).filter((x) => x && x.role !== "coach");
+  return trio.find((x) => assignedPosition(x) === positionOf(p)) ?? trio.sort((a, b) => overall(a) - overall(b))[0] ?? null;
+}
+
+function compareHTML(p) {
+  const mine = rivalOf(p);
+  if (!mine) return "";
+  const row = (label, a, b) => `<tr><th scope="row">${label}</th><td>${Math.round(a)}</td><td${Math.round(b) > Math.round(a) ? ` class="is-up"` : ""}>${Math.round(b)}</td></tr>`;
+  return `<table class="deal-vs"><thead><tr><th scope="col">${t("Instead of")}</th><th scope="col">${esc(mine.name)}</th><th scope="col">${esc(p.name)}</th></tr></thead><tbody>${row("OVR", overall(mine), overall(p))}${Object.keys(STAT_LABEL).filter((k) => p.stats?.[k] != null).map((k) => row(t(STAT_LABEL[k]), mine.stats[k], p.stats[k])).join("")}</tbody></table>`;
+}
+
+const clubHTML = (team) => (team ? `${teamLinkHTML(team)}${team.org === false ? ` ${t("(no org)")}` : ""}` : t("Free"));
+
+/** Carte de la cible choisie : face-à-face avec ton titulaire, prix et offre. */
+function dealCardHTML({ player: p, team, price }, coach) {
+  const facts = coach
+    ? `<div><dt>${t("Coaching")}</dt><dd>${Math.round(coachingOf(p))}</dd></div><div><dt>${t("Potential")}</dt><dd>${p.coachPotential ?? "-"}</dd></div>`
+    : `${POSITIONS.list.map((pos) => `<div title="${t("OVR at this position")}"><dt>${t(POSITIONS.short[pos])}</dt><dd>${Math.round(ovrAt(p, pos))}</dd></div>`).join("")}<div><dt>${t("Potential")}</dt><dd>${potText(p)}</dd></div>`;
+  return `<aside class="deal-card" data-target-card>
+    <div class="deal-face">${faceHTML(p, "xl")}</div>
+    <div class="deal-body"><h3>${playerNameHTML(p)}</h3>
+      <p class="deal-who">${t("{age} y.o.", { age: p.age })}, ${coach ? t("Coach") : t(POSITIONS.label[positionOf(p)])}, ${clubHTML(team)}${coach ? "" : `<br>${traitHTML(p)}${moodHTML(p)}`}</p>
+      <dl class="facts">${facts}</dl>
+      <dl class="deal-price"><div><dt>${t("Asking fee")}</dt><dd>${price.fee ? formatMoney(price.fee) : t("Free of charge")}</dd></div>${price.salaryLeft ? `<div><dt>${t("Salary left to pay")}</dt><dd>${formatMoney(price.salaryLeft)}</dd></div>` : ""}</dl>
+      <div class="deal-offer"><label><span>${t("Your fee ($K)")}</span><input type="number" min="0" step="5" value="${price.fee}" data-fee-for="${esc(p.id)}" aria-label="${t("Your fee for {name}", { name: esc(p.name) })}"></label>
+      ${button("bid", p.id, t(price.total ? "Make offer" : "Talk (free)"), "btn--primary")}</div>
+      ${coach ? "" : compareHTML(p)}</div></aside>`;
+}
+
+function targetCardHTML({ player: p, team, price }, coach, chosen) {
+  const v = Math.round(coach ? coachingOf(p) : overall(p));
+  return `<button type="button" class="target" data-target="${esc(p.id)}" aria-pressed="${chosen}"><span class="target-face">${faceHTML(p, "xl")}<b class="card-ovr${ovrTone(v)}">${v}</b></span>
+    <span class="target-info"><b>${esc(p.name)}</b><span>${t("{age} y.o.", { age: p.age })}, ${coach ? t("Coach") : t(POSITIONS.short[positionOf(p)])}</span><span>${esc(team?.name ?? t("Free"))}</span><strong>${price.total ? formatMoney(price.total) : t("Free of charge")}${isListed(p) ? ` <em>${t("Listed")}</em>` : ""}</strong></span></button>`;
+}
+
 function targetsHTML(market) {
   const regionOptions = [`<option value="">${t("All regions")}</option>`, ...REGIONS.map((r) => `<option value="${r}"${r === search.region ? " selected" : ""}>${r}</option>`)].join("");
   const kindOptions = [["player", "Players"], ["coach", "Coaches"]].map(([v, l]) => `<option value="${v}"${v === search.kind ? " selected" : ""}>${t(l)}</option>`).join("");
@@ -281,23 +314,14 @@ function targetsHTML(market) {
   const positionOptions = [`<option value="">${t("All positions")}</option>`, ...POSITIONS.list.map((pos) => `<option value="${pos}"${pos === search.position ? " selected" : ""}>${t(POSITIONS.label[pos])}</option>`)].join("");
   const sortOptions = Object.entries(SORTS).map(([v, [l]]) => `<option value="${v}"${v === search.sort ? " selected" : ""}>${t(l)}</option>`).join("");
   const open = openPositions(teamById(market.userTeamId));
-  const openHint = coaches ? "" : `<p class="hint">${open.length
-    ? t("Positions your starters leave open: {list}. The highlighted columns show the OVR each player would have there: preferred position in bold, elsewhere {min} to {max} OVR lower depending on his stats.", { list: open.map((pos) => t(POSITIONS.label[pos])).join(", "), ...POSITIONS.outOfPosition })
-    : t("Your starters cover the 3 positions. The columns show the OVR each player would have at each position: preferred position in bold, elsewhere {min} to {max} OVR lower depending on his stats.", POSITIONS.outOfPosition)}</p>`;
+  const openHint = coaches || !open.length ? "" : `<p class="hint">${t("Positions your starters leave open: {list}. A player out of his preferred position plays {min} to {max} OVR lower depending on his stats.", { list: open.map((pos) => t(POSITIONS.label[pos])).join(", "), ...POSITIONS.outOfPosition })}</p>`;
   const world = { players: state.players, teams: state.teams, prospects: state.career.prospects ?? [], retired: {}, coachPool: state.career.coachPool ?? [] };
   const found = searchTargets(world, market, search);
   if (!coaches) found.sort(SORTS[search.sort]?.[1] ?? SORTS.ovr[1]);
-  const rows = found
-    .map(({ player: p, team, price }) => {
-      const club = team ? `${teamLinkHTML(team)}${team.org === false ? ` <span class="role">${t("(no org)")}</span>` : ""}` : `<span class="role">${t("Free")}</span>`;
-      return `<tr><td>${playerLine(p)}</td>${coaches ? "" : positionCells(p, open)}<td>${club}</td><td class="num">${price.fee}</td><td class="num">${price.salaryLeft}</td>
-        <td><input type="number" min="0" step="5" value="${price.fee}" data-fee-for="${esc(p.id)}" aria-label="${t("Your fee for {name}", { name: esc(p.name) })}" style="width:6.5rem"></td>
-        <td>${button("bid", p.id, t(price.total ? "Make offer" : "Talk (free)"), "btn--primary")}</td></tr>`;
-    })
-    .join("");
+  const chosen = found.find((r) => r.player.id === targetId) ?? found[0];
   return `<h3>${t("Buy a player or a coach")}</h3>
     <p class="hint">${t("The club accepts at its asking price, makes a counter-offer from 75 %, and stops talking below. The buyout also covers the salary left on the contract. Players without an org, free agents and free coaches (often former pros) cost nothing.")}</p>
-    <div class="actions" style="margin-bottom:var(--space-sm)">
+    <div class="filters">
       <select data-search="kind" aria-label="${t("Players or coaches")}" style="width:auto">${kindOptions}</select>
       <select data-search="region" aria-label="${t("Region")}" style="width:auto">${regionOptions}</select>
       ${coaches ? "" : `<select data-search="position" aria-label="${t("Preferred position")}" style="width:auto">${positionOptions}</select>
@@ -306,7 +330,9 @@ function targetsHTML(market) {
       <input type="search" data-search="query" value="${esc(search.query)}" placeholder="${t("Name or team")}" style="width:auto">
       ${button("search", "", t("Search"))}
     </div>${dealHTML(teamById(market.userTeamId))}${openHint}` +
-    table(`<th>${t(coaches ? "Coach" : "Player")}</th>${coaches ? "" : POSITIONS.list.map((pos) => `<th class="num${open.includes(pos) ? " pos-open" : ""}" title="${t(POSITIONS.label[pos])}">${t(POSITIONS.short[pos])}</th>`).join("")}<th>${t("Club")}</th><th class="num">${t("Asking fee ($K)")}</th><th class="num">${t("Salary left ($K)")}</th><th>${t("Your fee ($K)")}</th><th></th>`, rows || `<tr><td colspan="${coaches ? 6 : 9}" class="dim">${t("Nothing found.")}</td></tr>`);
+    (chosen
+      ? `<div class="shop"><div class="targets">${found.map((r) => targetCardHTML(r, coaches, r === chosen)).join("")}</div>${dealCardHTML(chosen, coaches)}</div>`
+      : `<p class="hint">${t("Nothing found.")}</p>`);
 }
 
 // Retraites de la dernière intersaison : celles du club de l'utilisateur en clair, et un bouton qui ouvre
@@ -365,7 +391,7 @@ export function canTarget(person) {
 // Met une ligne du panneau en vue, la surligne un instant et place le curseur dans son champ.
 function focusRow(selector) {
   const input = panel().querySelector(selector);
-  const row = input?.closest("tr");
+  const row = input?.closest("tr, [data-target-card]");
   if (!row) return;
   row.scrollIntoView({ block: "center" });
   row.classList.add("row-flash");
@@ -376,6 +402,7 @@ function focusRow(selector) {
 export function focusMarketOn(person) {
   Object.assign(search, { kind: person.role === "coach" ? "coach" : "player", query: person.name ?? "", region: "", position: "" });
   notice = "";
+  targetId = person.id;
   renderMarket();
   focusRow(`[data-fee-for="${CSS.escape(person.id)}"]`);
 }
@@ -432,8 +459,7 @@ export function renderMarket() {
   el.innerHTML = `<h2>${t(WINDOW_LABEL[market.window])}</h2>${debtBannerHTML(market)}${worldsHint}
     ${todo ? `<p class="hint">${t("Answer every offer, settle ending contracts and complete your roster before the next matches.")}</p>` : ""}
     ${notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : ""}
-    ${phasesHTML(market, todo)}${forecastHTML(team)}${deadlineHTML(market)}${rumoursHTML(market)}
-    ${retiredHTML(market)}${clubNewsHTML(market)}${aiTransfersHTML(market)}${exitRequestsHTML(market)}${renewalsHTML(market)}${offersHTML(market)}${candidatesHTML(market)}${coachesHTML(market)}${bidsHTML(market)}${targetsHTML(market)}${releaseHTML(team, market)}`;
+    <div class="market-now">${phasesHTML(market, todo)}${deadlineHTML(market)}${retiredHTML(market)}${aiTransfersHTML(market)}</div>${forecastHTML(team)}${rumoursHTML(market)}${clubNewsHTML(market)}${exitRequestsHTML(market)}${renewalsHTML(market)}${offersHTML(market)}${candidatesHTML(market)}${coachesHTML(market)}${bidsHTML(market)}${targetsHTML(market)}${releaseHTML(team, market)}`;
 }
 
 /**
@@ -486,6 +512,15 @@ export function initMarket(onAction) {
     if (e.target.closest("[data-deadline]")) {
       notice = (await onAction("deadline")) ?? "";
       return renderMarket();
+    }
+    const card = e.target.closest("[data-target]");
+    if (card) {
+      targetId = card.dataset.target;
+      renderMarket();
+      el.querySelector(`[data-target="${CSS.escape(targetId)}"]`)?.focus({ preventScroll: true });
+      // Écran étroit : l'offre est au-dessus des cartes, on y remonte.
+      if (matchMedia("(max-width: 68rem)").matches) el.querySelector("[data-target-card]")?.scrollIntoView({ block: "start" });
+      return;
     }
     const btn = e.target.closest("button[data-market]");
     if (!btn) return;

@@ -1,6 +1,6 @@
 /* Onglet Bureau (ui/club/officeView.js) et fenêtre des postes proposés. */
-.office-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: var(--space-lg); }
-.office-card { min-width: 0; padding: var(--space-md); background: var(--color-paper-3); border-top: var(--rule-bar) solid var(--color-rule-2); }
+.office-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(19rem, 30%)), 1fr)); gap: var(--space-lg); }
+.office-card { min-width: 0; padding: var(--space-md); background: var(--color-paper-3); border-radius: var(--radius-l); }
 .office-card--wide { grid-column: 1 / -1; }
 .office-card h3 { margin: 0 0 var(--space-sm); }
 .office-card p { margin: var(--space-xs) 0; }

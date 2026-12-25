@@ -2,12 +2,12 @@
 // offres reçues (transferts et demandes de prêt) à accepter ou refuser sur place.
 // Affichage seulement : les règles sont dans sim/transfers.js, les actions dans sim/career.js (branchées par app.js).
 import { state, teamById } from "../../app/state.js";
-import { esc } from "../../shared/format.js";
+import { esc, formatMoney } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { LOANS } from "../../domain/rules/economy.js";
-import { lineupIds, squadOf } from "../../domain/clubs/lineup.js";
+import { lineupIds, squadOf, teamRating } from "../../domain/clubs/lineup.js";
 import { loanedOut } from "../../domain/market/loans.js";
 import { noteOf } from "../../domain/competition/match/stats.js";
 import { coachingOf } from "../../domain/clubs/coachInfluence.js";
@@ -18,8 +18,10 @@ import { pendingOffers, pendingLoanOffers, isLoanListed, mustAcceptOffers } from
 import { ROLE_LABEL } from "./teamSheet.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
-import { ratingHTML, injuryBadge, worldTitlesOf, majorTitlesOf } from "./homeView.js";
-import { withFace } from "../components/face.js";
+import { ratingHTML, ovrTone, injuryBadge, worldTitlesOf, majorTitlesOf } from "./homeView.js";
+import { faceHTML } from "../components/face.js";
+import { statBarsHTML } from "../components/statBars.js";
+import { playerLifeHTML } from "./teamLifeView.js";
 
 /** Bouton d'action du Roster ; app.js lit data-roster et data-id. */
 const actionButton = (action, id, label, cls = "btn--quiet") =>
@@ -68,47 +70,69 @@ function statusTags(p, market) {
 
 // Actions d'un joueur : listes des transferts et des prêts (à tout moment), libération (pendant une fenêtre).
 function actionsCell(p, coach) {
-  if (coach) return `<td><span class="actions roster-actions">${releaseButton(p.id, true)}</span></td>`;
+  if (coach) return `<div class="card-actions">${releaseButton(p.id, true)}</div>`;
   // Pas de liste des transferts pendant la négociation de son contrat (Gauthier 03/12/2026).
   const talks = !isListed(p) && windowIsOpen() && inContractTalks(state.career?.market, p.id);
   const list = talks
     ? `<button type="button" class="btn btn--quiet" disabled title="${esc(t("You are negotiating his contract"))}">${t("Transfer-list")}</button>`
     : actionButton("list", p.id, t(isListed(p) ? "Unlist (transfer)" : "Transfer-list"));
   const loan = actionButton("loanList", p.id, t(isLoanListed(p) ? "Unlist (loan)" : "Loan-list"));
-  return `<td><span class="actions roster-actions">${list}${loan}${releaseButton(p.id, false)}</span></td>`;
+  return `<div class="card-actions">${list}${loan}${releaseButton(p.id, false)}</div>`;
 }
+
+const fact = (label, value, title = "") => `<div${title ? ` title="${esc(title)}"` : ""}><dt>${label}</dt><dd>${value}</dd></div>`;
+const seasons = (n) => t(n > 1 ? "{n} seasons" : "{n} season", { n });
 
 // Joueurs de l'utilisateur prêtés ailleurs : où ils jouent, part du salaire payée par son club.
-function loanedOutRows(team) {
-  return loanedOut(state.players, team.id)
-    .map((p) => `<tr class="dim"><td>${withFace(p, `<b>${playerNameHTML(p)}</b>`)}</td><td><span class="role">${t("On loan at {team}", { team: esc(teamById(p.loan.toTeamId)?.name ?? p.loan.toTeamId) })}</span></td><td class="num">${p.age}</td><td class="num">${ratingHTML(overall(p))}</td><td class="num">${ratingHTML(p.potential)}</td><td class="num">${Math.round(p.stats.pressure)}</td><td class="num">${Math.round(p.stats.reactivity ?? 0)}</td><td class="num" title="${t("Your club pays {pct} % of his salary during the loan.", { pct: Math.round(100 * LOANS.ownerShare) })}">${Math.round(p.contract.salary * LOANS.ownerShare)}</td><td class="num">${p.contract.seasonsLeft}</td><td class="num">${worldTitlesOf(p)}</td><td class="num">${majorTitlesOf(p)}</td><td colspan="5" class="dim">${t("Back at the end of the season")}</td></tr>`)
-    .join("");
+function loanedOutHTML(team) {
+  const away = loanedOut(state.players, team.id);
+  if (!away.length) return "";
+  const rows = away.map((p) => `<li>${faceHTML(p)}<b>${playerNameHTML(p)}</b><span>${t("On loan at {team}", { team: teamLinkHTML(p.loan.toTeamId) })}</span>
+    <span>OVR ${ratingHTML(overall(p))}</span><span>${t("Pot.")} ${ratingHTML(p.potential)}</span>
+    <span title="${t("Your club pays {pct} % of his salary during the loan.", { pct: Math.round(100 * LOANS.ownerShare) })}">${formatMoney(Math.round(p.contract.salary * LOANS.ownerShare))}</span><span>${t("Back at the end of the season")}</span></li>`).join("");
+  return `<h3>${t("On loan")}</h3><ul class="loaned">${rows}</ul>`;
 }
 
-/** Tableau de l'effectif (thead + tbody de #roster). */
+// Carte d'un joueur : portrait, note, stats, contrat, saison, puis tous ses réglages.
+function playerCardHTML(p, { role, starter, stats, market }) {
+  const life = playerLifeHTML(p);
+  return `<article class="card${starter ? " is-starter" : ""}">
+    <header class="card-top">${faceHTML(p, "xl")}<div><b class="card-ovr${ovrTone(overall(p))}">${Math.round(overall(p))}</b><h3>${playerNameHTML(p)}</h3></div></header>
+    <div class="card-body">
+      <p class="card-role">${t(ROLE_LABEL[role])}, ${t("{age} y.o.", { age: p.age })}${injuryBadge(p)}${statusTags(p, market)}</p>
+      ${statBarsHTML(p)}
+      <dl class="facts">${fact(t("Potential"), Math.round(p.potential))}${fact(t("Note"), noteOf(stats))}${fact(t("Salary"), formatMoney(p.contract.salary))}${fact(t("Contract"), seasons(p.contract.seasonsLeft))}</dl>
+      <dl class="facts facts--small">${fact(t("Goals"), stats?.goals ?? 0)}${fact(t("Saves"), stats?.saves ?? 0)}${fact(t("Points"), stats?.points ?? 0)}${fact("Worlds", worldTitlesOf(p), t("Worlds won"))}${fact("Majors", majorTitlesOf(p), t("Majors won"))}</dl>
+      ${life.state}
+      <div class="card-set">
+        <label><span>${t("Role")}</span>${squadRoleSelect(p)}</label>
+        <label><span>${t("Position")}</span>${positionSelect(p)}</label>
+        ${life.controls}
+      </div>
+      ${actionsCell(p, false)}
+    </div></article>`;
+}
+
+// Le coach affiche sa note de coaching (impact sur la force de l'équipe, voir sim/coach.js).
+function coachCardHTML(p, plays) {
+  return `<article class="card-coach">${faceHTML(p, "xl")}<div><h3>${playerNameHTML(p)}</h3><p class="card-role">${t(plays ? "Coach (plays)" : "Coach")}, ${t("{age} y.o.", { age: p.age })}</p></div>
+    <dl class="facts">${fact(t("Coaching"), Math.round(coachingOf(p)))}${fact(t("Potential"), p.coachPotential ?? "-")}${fact(t("Pressure"), Math.round(p.stats.pressure))}${fact(t("Salary"), formatMoney(p.contract.salary))}${fact(t("Contract"), seasons(p.contract.seasonsLeft))}</dl>${actionsCell(p, true)}</article>`;
+}
+
+/** Contenu de #roster : une carte par joueur (titulaires d'abord, dans l'ordre des postes), le coach, les joueurs prêtés. */
 export function rosterHTML(team, sp) {
   const market = openMarket();
   const starters = new Set(lineupIds(team, state.players));
   // Rôle prévu dans l'effectif (3 titulaires, 1 remplaçant, le reste en réserve) ; un blessé reste titulaire « prévu ».
   const squad = squadOf(team, state.players);
   const planned = (id) => (squad.starters.includes(id) ? "starter" : squad.bench.includes(id) ? "bench" : "reserve");
-  const head = `<thead><tr><th>${t("Player")}</th><th>${t("Role and position")}</th><th class="num">${t("Age")}</th><th class="num">OVR</th><th class="num">${t("Pot.")}</th><th class="num">${t("Pressure")}</th><th class="num" title="${t("Reactivity: very high when young, drops from 23 and weighs 25% of OVR")}">${t("React.")}</th><th class="num">${t("Salary ($K)")}</th><th class="num">${t("Contract")}</th><th class="num" title="${t("Worlds won")}">Worlds</th><th class="num" title="${t("Majors won")}">Majors</th><th class="num">${t("Goals")}</th><th class="num">${t("Saves")}</th><th class="num">${t("Points")}</th><th class="num">${t("Note")}</th><th></th></tr></thead>`;
-  const ids = [...team.playerIds, ...(team.coachId ? [team.coachId] : [])];
-  // Le coach affiche sa note de coaching (impact sur la force de l'équipe, voir sim/coach.js).
-  const coachLabel = (id) => (starters.has(id) ? t("Coach (plays)") : t("Coach · {value} coaching", { value: Math.round(coachingOf(state.players[id])) }));
-  const rows = ids
-    .map((id) => {
-      const p = state.players[id];
-      const s = sp[id];
-      const coach = id === team.coachId;
-      const roleCls = starters.has(id) ? " role--starter" : "";
-      const role = coach
-        ? `<span class="role${roleCls}">${coachLabel(id)}</span>`
-        : `<span class="role${roleCls}">${t(ROLE_LABEL[planned(id)])}</span><span class="roster-pickers">${squadRoleSelect(p)}${positionSelect(p)}</span>`;
-      return `<tr><td>${withFace(p, `<b>${playerNameHTML(p)}</b>${injuryBadge(p)}${coach ? "" : statusTags(p, market)}`)}</td><td>${role}</td><td class="num">${p.age}</td><td class="num">${coach ? `<span class="dim">–</span>` : ratingHTML(overall(p))}</td><td class="num">${ratingHTML(coach ? p.coachPotential : p.potential)}</td><td class="num">${Math.round(p.stats.pressure)}</td><td class="num">${Math.round(p.stats.reactivity ?? 0)}</td><td class="num">${p.contract.salary}</td><td class="num">${p.contract.seasonsLeft}</td><td class="num">${worldTitlesOf(p)}</td><td class="num">${majorTitlesOf(p)}</td><td class="num">${s?.goals ?? 0}</td><td class="num">${s?.saves ?? 0}</td><td class="num">${s?.points ?? 0}</td><td class="num">${noteOf(s)}</td>${actionsCell(p, coach)}</tr>`;
-    })
-    .join("");
-  return `${head}<tbody>${rows}${loanedOutRows(team)}</tbody>`;
+  const rank = { starter: 0, bench: 1, reserve: 2 };
+  const order = (id) => 10 * rank[planned(id)] + POSITIONS.list.indexOf(assignedPosition(state.players[id]));
+  const cards = [...team.playerIds].sort((a, b) => order(a) - order(b))
+    .map((id) => playerCardHTML(state.players[id], { role: planned(id), starter: starters.has(id), stats: sp[id], market })).join("");
+  const coach = team.coachId ? state.players[team.coachId] : null;
+  return `<header class="page-head"><h2>${t("Your trio is worth {n}", { n: Math.round(teamRating(team, state.players)) })}</h2></header>
+    <div class="cards-grid">${cards}</div>${coach ? coachCardHTML(coach, starters.has(coach.id)) : ""}${loanedOutHTML(team)}`;
 }
 
 /**
