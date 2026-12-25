@@ -57,10 +57,10 @@ export const isRunFinished = (run) => run.stepIndex >= SEASON_STEPS.length;
 
 /**
  * Joue l'étape suivante et avance le curseur.
- * options : { rate, onGame, onSeries } ; onSeries reçoit en plus eventName (ex. "Open 2 (EU)").
+ * options : { rate, onGame, onSeries, direct } ; direct : séries suivies par l'utilisateur (series.js) ; onSeries reçoit en plus eventName (ex. "Open 2 (EU)").
  * Renvoie l'étape jouée.
  */
-export function playNextStep(run, teams, { rate, onGame, onSeries } = {}) {
+export function playNextStep(run, teams, { rate, onGame, onSeries, direct } = {}) {
   const step = currentStep(run);
   if (!step) throw new Error("Season is already finished");
   // Qualifs ouvertes : équipes amateurs de la saison (tirées au premier Open, aussi pour une saison commencée avant).
@@ -75,7 +75,7 @@ export function playNextStep(run, teams, { rate, onGame, onSeries } = {}) {
   const resolver = (pressure, eventName, field) => {
     const form = drawEventForm(field);
     if (Object.keys(form).length) (run.hot ??= {})[eventName] = Object.keys(form);
-    return makeSeriesResolver(teamById, pressure, rateAny, onGame, onSeries && ((s) => onSeries({ ...s, eventName })), form);
+    return makeSeriesResolver(teamById, pressure, rateAny, onGame, onSeries && ((s) => onSeries({ ...s, eventName })), form, direct && ((s) => direct({ ...s, eventName, pressure })));
   };
   const ctx = { run, teams, teamById, byRegion: groupByRegion(teams), amateurs: groupByRegion(amateurs), resolver };
 

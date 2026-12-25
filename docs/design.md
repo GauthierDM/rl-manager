@@ -466,3 +466,16 @@ La logique reste séparée de l'affichage : les règles vivent dans `data/` et `
 - **Fiche d'équipe** : « Worlds gagnés », « Majors gagnés » et « Régionales gagnées ».
 - Drapeaux des orgs historiques des Régionales : `HISTORIC_ORG_NATIONALITY` (siège Liquipedia). Sans drapeau : Virtus.pro (Arménie, drapeau absent), Project Delacruz, Pulse, 3RATS (pas de pays).
 - Test : `sim/testHonours.js`.
+
+## 14. Choix pendant les matchs (25/12/2026)
+
+L'utilisateur agit sur ses matchs. Réglages : `TACTICS` et `PLAY_STYLES` (domain/rules/matchRules.js), en points de note d'équipe (1 point ≈ 3 % de chances de gagner une manche).
+
+- **Styles de jeu** : équilibré, agressif, contre-attaque, contrôle du boost. L'agressif bat le contrôle du boost, qui bat la contre-attaque, qui bat l'agressif (±1,2). Chaque style convient plus ou moins au trio selon ses stats (±1 au plus). L'équilibré est neutre partout. Le style et les consignes restent d'un match à l'autre (`career.tactics`).
+- **Adversaire** : il joue son style favori (celui qui convient le mieux à ses stats) trois fois sur quatre. Le rapport d'avant-match montre ce style, ce qui le bat, son point fort, son point faible et son joueur en forme.
+- **Consignes** : qui prend le coup d'envoi, qui reste dernier défenseur (±0,4 selon que le joueur est meilleur ou moins bon que le trio), qui cherche les démolitions (2,5 fois plus de démos).
+- **Élan** : une manche gagnée donne +0,4 à la suivante, +0,3 par manche de suite, 1 au plus, pour les deux équipes. Seulement dans les matchs de l'utilisateur.
+- **Entre deux manches** : changer de style, prendre un temps mort (un par série), changer un joueur (−0,8 jusqu'à la fin de la série). Le temps mort calme l'équipe (l'élan adverse tombe, +0,6 pour une manche) ou remotive un joueur (+3 à sa note pendant 2 manches). Sans choix, le coach prend le temps mort après deux manches perdues.
+- **Tout tenter** : avant la manche décisive d'un Major ou des Worlds, +3 ou −3 à pile ou face. Utile quand on est moins fort.
+- **Après le match** : buts attendus, tirs, arrêts, possession, démos, carte des tirs, homme du match (domain/competition/match/seriesStats.js).
+- **Fonctionnement** : l'événement est simulé d'avance avec une graine, puis rejoué à l'identique à chaque choix (app/liveSeason.js, `currentRun.pending`). Une manche vue ne change jamais, même après un rechargement. Les effets de l'étape (progression, blessures, prix) s'appliquent quand l'utilisateur a vu tous ses matchs.

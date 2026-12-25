@@ -15,7 +15,7 @@ const ASSIST_WEIGHT = 0.6;
 
 /**
  * @typedef {{ avg: number, ratings: { id: string, r: number }[] | null }} TeamRate
- * @typedef {{ a: { id: string, rating?: number }, b: { id: string, rating?: number }, aWins: boolean, ra: TeamRate, rb: TeamRate }} GameInput
+ * @typedef {{ a: { id: string, rating?: number }, b: { id: string, rating?: number }, aWins: boolean, ra: TeamRate, rb: TeamRate, demolisher?: string | null }} GameInput
  */
 
 /** @returns {import("./matchEngine.js").EngineTeam} */
@@ -42,11 +42,17 @@ export function makeGameRecorder({ withBall = () => false } = {}) {
       avgA: game.ra.avg,
       avgB: game.rb.avg,
       withBall: withBall(game),
+      demolisher: game.demolisher ?? null,
     });
-    recordReport(report, [game.a.rating, game.b.rating], [...(game.ra.ratings ?? []), ...(game.rb.ratings ?? [])], [game.a.id, game.b.id]);
-    return report;
+    const form = [...(game.ra.ratings ?? []), ...(game.rb.ratings ?? [])];
+    recordReport(report, [game.a.rating, game.b.rating], form, [game.a.id, game.b.id]);
+    // Match suivi par l'utilisateur : de quoi recompter la manche si la suite de l'événement est rejouée (app/liveSeason.js).
+    return withBall(game) ? { ...report, form, ratings: [game.a.rating, game.b.rating] } : report;
   };
 }
+
+/** Recompte une manche déjà vue, avec les valeurs du moment où elle a été jouée. */
+export const rerecord = (/** @type {any} */ report, /** @type {{ id: string }} */ a, /** @type {{ id: string }} */ b) => recordReport(report, report.ratings, report.form, [a.id, b.id]);
 
 /**
  * Ajoute une manche aux stats de saison. La note (0-10) vient de gameNote (sim/stats.js) : performance

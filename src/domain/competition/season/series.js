@@ -26,8 +26,10 @@ export function drawEventForm(field, rng = Math.random, cfg = UPSETS) {
 
 // onGame(game) peut renvoyer un compte rendu de manche : il est collecté et passé à onSeries.
 // onSeries({ a, b, bestOf, match, scoreA, scoreB, winnerId, games, pressure }) est appelé à la fin de chaque série.
+// direct : série suivie par l'utilisateur (app/liveSeason.js) ; null pour les autres. Il rend les manches déjà vues (stored),
+// puis ajuste chaque manche à venir avec les choix de l'utilisateur (adjust). onStored les recompte dans les stats.
 // form : bonus de l'événement par équipe (drawEventForm), ajouté à la note de chaque manche.
-export function makeSeriesResolver(teamById, pressure, rate, onGame, onSeries, form = {}) {
+export function makeSeriesResolver(teamById, pressure, rate, onGame, onSeries, form = {}, direct = null) {
   return (aId, bId, bo, match) => {
     const a = teamById[aId];
     const b = teamById[bId];
@@ -35,13 +37,25 @@ export function makeSeriesResolver(teamById, pressure, rate, onGame, onSeries, f
     const games = [];
     let wa = 0;
     let wb = 0;
+    const director = direct?.({ a, b, bestOf: bo, match, rate }) ?? null;
+    for (const g of director?.stored ?? []) {
+      director.onStored(g, a, b);
+      if (g.aWins) wa++;
+      else wb++;
+      games.push(g);
+    }
     while (wa < need && wb < need) {
-      const ra = withForm(rate ? rate(a, pressure) : { avg: a.rating, ratings: null }, form[aId]);
-      const rb = withForm(rate ? rate(b, pressure) : { avg: b.rating, ratings: null }, form[bId]);
-      const aWins = Math.random() < winChance(ra.avg, rb.avg);
+      const play = () => {
+        const base = director?.rate(games) ?? null;
+        const ra = withForm(base?.ra ?? (rate ? rate(a, pressure) : { avg: a.rating, ratings: null }), form[aId]);
+        const rb = withForm(base?.rb ?? (rate ? rate(b, pressure) : { avg: b.rating, ratings: null }), form[bId]);
+        const aWins = Math.random() < winChance(ra.avg, rb.avg);
+        return { aWins, report: onGame?.({ a, b, aWins, pressure, ra, rb, demolisher: base?.demolisher ?? null }) ?? null };
+      };
+      const { aWins, report } = director ? director.isolate(games.length, play) : play();
       if (aWins) wa++;
       else wb++;
-      games.push(onGame?.({ a, b, aWins, pressure, ra, rb }) ?? null);
+      games.push(report);
     }
     const result = { winnerId: wa > wb ? aId : bId, scoreA: wa, scoreB: wb };
     onSeries?.({ a, b, bestOf: bo, match, games, pressure, ...result });

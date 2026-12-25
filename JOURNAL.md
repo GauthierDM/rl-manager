@@ -1,5 +1,13 @@
 # Journal
 
+## 25/12/2026 19:00 — Choix pendant les matchs
+
+- Style de jeu, consignes, rapport sur l'adversaire, temps mort utile, changement de joueur, élan, tout tenter, statistiques d'après-match (docs/design.md, section 14).
+- L'événement est rejoué à graine fixe après chaque choix : ce qui a été vu ne change pas. Une saison commencée avant cette version continue normalement ; les choix arrivent à l'événement suivant.
+- tools/exportMatch.js n'est pas touché : le format des matchs 3D ne change pas.
+- Pas fait : bouton pour voir le match en 3D, puisque les deux jeux restent séparés.
+- Test : tests/competition/tactics.test.js.
+
 ## 25/12/2026 — Pseudos au style Pro
 
 - lib/pseudoGenerator est à jour avec le projet GenerateurdePseudo. Les nouveaux joueurs reçoivent un pseudo au style Pro (3 à 8 caractères), avec des prénoms de leur pays et des mots courts de leur région (domain/players/pseudos.js, regens.js).

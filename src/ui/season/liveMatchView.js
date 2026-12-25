@@ -9,6 +9,8 @@ import { t, tr } from "../../shared/i18n/i18n.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameByIdHTML } from "../components/flag.js";
+import { benchHTML, readBench, STYLE_LABEL } from "./tacticsPanel.js";
+import { decideBetweenGames, markGameSeen, canDecide } from "../../app/liveSeason.js";
 import { REGULATION_SEC, attackDir } from "../../domain/competition/match/matchEngine.js";
 
 /** Durée réelle d'une manche de 5 min à la vitesse x1, en secondes. */
@@ -18,6 +20,15 @@ const SPEEDS = [1, 2, 4, 8];
 /** Pauses réelles (ms) : célébration d'un but, entre deux manches. */
 const GOAL_PAUSE_MS = 2500;
 const BETWEEN_GAMES_MS = 3500;
+/** Attendre l'utilisateur entre deux manches (réglage gardé dans le navigateur). */
+const WAIT_KEY = "rlManager.benchWait";
+const readWait = () => {
+  try {
+    return localStorage.getItem(WAIT_KEY) !== "0";
+  } catch {
+    return true;
+  }
+};
 /** Couleurs Rocket League : bleu pour l'équipe A (attaque vers la droite), orange pour B. */
 const SIDE_COLORS = ["#3d8bfd", "#ff8a1f"];
 const DEMO_RESPAWN_SEC = 3;
@@ -75,12 +86,16 @@ export class LiveSeriesView {
    * @param {HTMLElement} root
    * @param {object} series série de l'utilisateur (season/liveSeason.js) : a, b, bestOf, label, games, timeouts
    * @param {{ onFinish: () => void, onBracket?: (resume: () => void) => void }} callbacks
+   *   onDecide : un choix vient d'être fait entre deux manches (sauvegarde)
    */
-  constructor(root, series, { onFinish, onBracket }) {
+  constructor(root, series, { onFinish, onBracket, onDecide }) {
     this.root = root;
     this.series = series;
     this.onFinish = onFinish;
     this.onBracket = onBracket;
+    this.onDecide = onDecide;
+    this.waitBetween = readWait();
+    this.waiting = false;
     this.teams = [teamById(series.a), teamById(series.b)];
     this.speedIndex = 0;
     this.paused = false;
@@ -110,6 +125,7 @@ export class LiveSeriesView {
         ${side(this.teams[1], 1)}
       </div>
       <div class="live-series"><span>${esc(tr(s.label))} · Bo${s.bestOf}</span><ol data-k="pips"></ol></div>
+      <section class="live-bench" data-k="bench" aria-live="polite" hidden></section>
       <div class="live-main">
         <div class="live-pitch"><canvas aria-label="${t("Match field")}"></canvas><div class="live-overlay" data-k="overlay"></div></div>
         <aside class="live-side">
@@ -133,7 +149,62 @@ export class LiveSeriesView {
       const act = e.target.closest("[data-act]")?.dataset.act;
       if (act) this[act]();
     });
+    this.el.bench.addEventListener("click", (e) => this.onBench(e.target.closest("button[data-bench], button[data-bench-next]")));
+    this.el.bench.addEventListener("change", (e) => {
+      if (e.target.matches("[data-bench-wait]")) this.setWait(e.target.checked);
+      else if (e.target.matches('select[data-bench="style"]')) this.onBench(e.target);
+    });
     this.resize();
+  }
+
+  // ---------- Entre deux manches ----------
+  /** Ouvre le banc : temps mort, changement de joueur, style. Le match attend si l'utilisateur l'a choisi. */
+  openBench(message = "") {
+    const seen = this.gameIndex + 1;
+    if (!canDecide(seen)) return;
+    this.waiting = this.waitBetween || Boolean(message);
+    this.el.bench.hidden = false;
+    this.el.bench.innerHTML = `<div class="live-bench-head"><h3>${t("Before game {n}", { n: seen + 1 })}</h3>
+        <label><input type="checkbox" data-bench-wait${this.waitBetween ? " checked" : ""}> ${t("Wait for me between games")}</label>
+        <button type="button" class="btn btn--primary" data-bench-next>${t("Next game")}</button></div>
+      ${message ? `<p class="summary-why" role="status">${message}</p>` : ""}${benchHTML(this.series, seen)}`;
+  }
+
+  closeBench() {
+    this.waiting = false;
+    this.el.bench.hidden = true;
+  }
+
+  onBench(el) {
+    if (!el || el.disabled) return;
+    if (el.hasAttribute("data-bench-next")) {
+      this.hold = 1; // l'image suivante charge la manche
+      return this.closeBench();
+    }
+    const choice = readBench(this.el.bench, el);
+    const res = decideBetweenGames(this.gameIndex + 1, choice);
+    if ("error" in res) return this.openBench(esc(tr(res.error)));
+    this.series = res.series;
+    this.onDecide?.();
+    const name = (id) => esc(playerName(id));
+    const done = {
+      style: () => t("New style: {style}.", { style: t(STYLE_LABEL[choice.style]) }),
+      calm: () => t("Timeout: the team calms down."),
+      motivate: () => t("Timeout: {player} is fired up.", { player: name(choice.playerId) }),
+      sub: () => t("{in} comes in for {out}.", { in: name(choice.inId), out: name(choice.outId) }),
+      allIn: () => t("Game plan changed for the deciding game."),
+    };
+    this.openBench(done[choice.type]());
+  }
+
+  setWait(on) {
+    this.waitBetween = on;
+    this.waiting = on;
+    try {
+      localStorage.setItem(WAIT_KEY, on ? "1" : "0");
+    } catch {
+      /* stockage bloqué : le réglage vaut pour ce match */
+    }
   }
 
   resize() {
@@ -157,6 +228,7 @@ export class LiveSeriesView {
 
   // ---------- Manche ----------
   loadGame(i) {
+    this.closeBench();
     this.gameIndex = i;
     this.game = this.series.games[i];
     this.t = 0;
@@ -171,7 +243,7 @@ export class LiveSeriesView {
     this.game.rosters.forEach((ids, side) => ids.forEach((id) => (this.lines[id] = { side, g: 0, a: 0, s: 0, d: 0 })));
     this.resetKickoff();
     const timeout = this.series.timeouts?.find((x) => x.beforeGame === i);
-    if (timeout) this.addTimeout(timeout.side);
+    if (timeout) this.addTimeout(timeout);
     this.addFeed(t("Game {n}", { n: i + 1 }), t("Kickoff"), "is-section");
     this.renderBoard();
     this.renderLines();
@@ -186,8 +258,12 @@ export class LiveSeriesView {
     );
   }
 
-  addTimeout(side) {
+  addTimeout({ side, chosen, kind, playerId }) {
     const team = this.teams[side];
+    if (chosen) {
+      const text = kind === "motivate" ? t("Timeout: {player} is fired up.", { player: esc(playerName(playerId)) }) : t("Timeout: the team calms down.");
+      return this.addFeed(t("Timeout"), text, "is-timeout");
+    }
     const coach = team.coachId ? playerName(team.coachId) : null;
     this.addFeed(t("Timeout"), t("{team} calls a timeout after two lost games.", { team: `${esc(team.name)}${coach ? ` (coach ${esc(coach)})` : ""}` }), "is-timeout");
   }
@@ -239,6 +315,7 @@ export class LiveSeriesView {
     const mvp = esc(playerName(g.mvpId));
     this.addFeed(t("End"), t("{team} win game {n} {score}. MVP: {mvp}", { team: `<b>${esc(this.teams[side].name)}</b>`, n: this.gameIndex + 1, score: `${g.scoreA}-${g.scoreB}${g.overtime ? ` ${t("(OT)")}` : ""}`, mvp }), "is-section");
     this.renderPips();
+    markGameSeen(this.gameIndex + 1);
     if (this.gameIndex + 1 >= this.series.games.length) {
       this.finished = true;
       if (!quiet) this.showInterlude(this.finalText(), BETWEEN_GAMES_MS);
@@ -246,6 +323,7 @@ export class LiveSeriesView {
     }
     if (!quiet) this.showInterlude(`${t("{team} take game {n}", { team: `<b>${esc(this.teams[side].name)}</b>`, n: this.gameIndex + 1 })}<small>${t("Series {score}", { score: `${this.wins[0]}-${this.wins[1]}` })} · MVP ${mvp}</small>`, BETWEEN_GAMES_MS);
     this.pendingNext = true;
+    if (!quiet || !this.skipping) this.openBench();
   }
 
   finalText() {
@@ -265,6 +343,7 @@ export class LiveSeriesView {
 
   step(realDt) {
     // Pause d'un but ou d'un entracte : le chrono est arrêté.
+    if (this.waiting) return;
     if (this.hold > 0) {
       this.hold -= realDt * 1000;
       if (this.hold <= 0) {
@@ -561,6 +640,7 @@ export class LiveSeriesView {
 
   /** Passe directement au score final de la série. */
   skipSeries() {
+    this.skipping = true;
     while (!this.finished) {
       if (this.pendingNext) {
         this.pendingNext = false;

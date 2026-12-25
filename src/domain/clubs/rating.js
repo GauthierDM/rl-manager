@@ -29,8 +29,8 @@ export function gameRating(p, pressure, region = null) {
 
 // Appelé à chaque manche : moyenne des titulaires + effet du coach + équilibre des postes, et note de chaque joueur.
 // Le coach et les postes non couverts agissent sur la force collective (avg), pas sur les notes individuelles.
-export function rateTeam(team, pressure) {
-  const lineup = lineupIds(team, state.players);
+// lineup : trio imposé (changement de joueur pendant une série, app/liveSeason.js) ; sinon celui de l'effectif.
+export function rateTeam(team, pressure, lineup = lineupIds(team, state.players)) {
   const ratings = lineup.map((id) => ({ id, r: gameRating(state.players[id], pressure, team.region) }));
   const coach = coachModifier(team, state.players, pressure, lineup);
   // Le malus hors poste est déjà dans chaque note : seul le malus des postes non couverts s'ajoute ici.

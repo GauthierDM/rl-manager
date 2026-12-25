@@ -3,6 +3,7 @@
 // Pur (aucun accès à state ni au DOM) : le vainqueur est décidé avant, par les ratings (season/series.js),
 // le moteur raconte une manche cohérente avec ce résultat et avec les stats des joueurs.
 import { pickByWeight, randInt } from "../../../shared/random.js";
+import { TACTICS } from "../../rules/matchRules.js";
 
 /** @typedef {import("../../../shared/random.js").Rng} Rng */
 /**
@@ -101,11 +102,12 @@ function drawDemos(/** @type {Rng} */ rng, /** @type {number} */ mean) {
 /**
  * Simule une manche.
  * level : niveau par défaut des deux équipes pour les démos (une équipe peut avoir le sien).
- * @param {{ teams: [EngineTeam, EngineTeam], aWins: boolean, avgA: number, avgB: number, withBall?: boolean, level?: DemoLevel }} input
+ * @param {{ teams: [EngineTeam, EngineTeam], aWins: boolean, avgA: number, avgB: number, withBall?: boolean, level?: DemoLevel, demolisher?: string | null }} input
+ *   demolisher : joueur désigné pour démolir (consigne de l'utilisateur)
  * @param {Rng} [rng]
  * @returns {GameReport}
  */
-export function simulateGame({ teams, aWins, avgA, avgB, withBall = false, level = "pro" }, rng = Math.random) {
+export function simulateGame({ teams, aWins, avgA, avgB, withBall = false, level = "pro", demolisher = null }, rng = Math.random) {
   const winSide = aWins ? 0 : 1;
   const gap = aWins ? avgA - avgB : avgB - avgA;
   const { winner, loser, overtime } = drawScore(rng, gap);
@@ -187,7 +189,7 @@ export function simulateGame({ teams, aWins, avgA, avgB, withBall = false, level
     const mean = DEMOS_PER_TEAM[teams[side].level ?? level] * (duration / REGULATION_SEC);
     const demos = drawDemos(rng, mean);
     for (let i = 0; i < demos; i++) {
-      const attacker = pickByWeight(rng, teams[side].players, demoWeight);
+      const attacker = pickByWeight(rng, teams[side].players, (p) => demoWeight(p) * (p.id === demolisher ? TACTICS.demoFactor : 1));
       const victim = victims[Math.floor(rng() * victims.length)];
       credit(attacker.id, "demo");
       events.push({ t: freeTime(), type: "demo", side, playerId: attacker.id, victimId: victim.id });
@@ -271,7 +273,8 @@ export function ballTrack(rng, events, duration, edgeA) {
 
 /**
  * Temps morts d'une série : une équipe qui perd deux manches de suite demande un temps mort
- * avant la manche suivante (une fois par série). Purement narratif pour l'instant.
+ * avant la manche suivante (une fois par série). Pour l'équipe de l'utilisateur, le coach le demande à sa place s'il ne
+ * l'a pas fait (app/liveSeason.js).
  * @param {{ aWins: boolean }[]} games
  * @returns {{ beforeGame: number, side: 0 | 1 }[]}
  */

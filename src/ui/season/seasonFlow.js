@@ -10,6 +10,7 @@ import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
 import { matchCardHTML } from "../components/matchCard.js";
 import { LiveSeriesView } from "./liveMatchView.js";
+import { scoutReportHTML, tacticsHTML, applyTactic, seriesStatsHTML } from "./tacticsPanel.js";
 import { openBracket, bracketPanelHTML } from "./bracketModal.js";
 import { SEASON_STEPS } from "../../domain/competition/season/seasonRunner.js";
 import { PRESSURE } from "../../domain/competition/season/config.js";
@@ -30,7 +31,7 @@ import { moraleMalus } from "../../domain/clubs/clubs.js";
 import {
   liveRun,
   ensureSeason, liveView, playedLines, upcomingLines, nextStep, nextSeries, viewDone, seasonFinished, stepNumber, playNext,
-  markSeriesSeen, skipStep, resultsSince, eventData, liveTotals, finishSeason,
+  startSeries, markSeriesSeen, skipStep, resultsSince, eventData, liveTotals, finishSeason,
   transferWindowBlocking, transferWindowUnfinished, finishTransferWindow, coachImpact,
 } from "../../app/liveSeason.js";
 
@@ -52,6 +53,11 @@ const STEP_TEXT = {
 export function initSeasonFlow({ onExit }) {
   exitFlow = onExit;
   $("f-content").addEventListener("click", onAction);
+  $("f-content").addEventListener("change", (e) => {
+    if (!e.target.matches("[data-tactic]")) return;
+    applyTactic(e.target);
+    saveCareer();
+  });
 }
 
 export function enterSeasonFlow() {
@@ -113,9 +119,11 @@ const ACTIONS = {
     renderFlow();
   },
   watch() {
+    startSeries();
     startLive(nextSeries());
   },
   async result() {
+    startSeries();
     lastSeen = nextSeries();
     markSeriesSeen();
     saveCareer();
@@ -163,9 +171,10 @@ function startLive(series) {
   $("season-flow").classList.add("is-live");
   live = new LiveSeriesView($("live-root"), series, {
     onBracket: (resume) => openBracket(liveView(), playedLines(), userTeam().id, resume),
+    onDecide: () => saveCareer(),
     onFinish: async () => {
       live = null;
-      lastSeen = series;
+      lastSeen = nextSeries();
       markSeriesSeen();
       saveCareer();
       renderFlow();
@@ -235,6 +244,7 @@ function renderPreview(view) {
       </div>
       <div class="actions">${button("watch", t("Watch live"))}${button("result", t("Show result"), "btn--secondary")}${button("bracket", "Bracket", "btn--quiet")}${button("skipStep", t("Skip to end of event"), "btn--quiet")}</div>
     </section>
+    <div class="tac-prep">${tacticsHTML(team)}${scoutReportHTML(a.id === team.id ? b : a, team)}</div>
     ${meanwhile.length ? `<section class="flow-results"><h3>${t("Meanwhile")}</h3>${resultsHTML(meanwhile)}</section>` : ""}
     ${liveStandingsHTML(view, team.id)}`,
     bracketPanelHTML(view, playedLines(view), upcomingLines(view), team.id), pressure);
@@ -321,6 +331,7 @@ function lastSeenHTML() {
       <p class="flow-kicker">${t(won ? "Victory" : "Defeat")}</p>
       ${matchCardHTML({ ...lastSeen, teamA: lastSeen.a, teamB: lastSeen.b }, uid)}
       <ol class="flow-games">${games}</ol>
+      ${seriesStatsHTML(lastSeen)}
     </section>`;
 }
 

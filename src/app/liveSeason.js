@@ -1,6 +1,7 @@
 // Saison jouée match par match : couche application entre le runner (pur) et l'interface.
 // L'état vit dans state.career.currentRun et se sauvegarde avec la carrière :
-//   { run, seasonStats, view }
+//   { run, seasonStats, view, pending }
+//   pending = étape simulée dont l'utilisateur n'a pas vu tous les matchs : graine et choix, pour la rejouer (absent sinon)
 //   view = { stepId, kind, title, eventName, series, log, cursor, injuries }
 //   injuries = joueurs de l'utilisateur blessés à la fin de l'étape (sim/injuries.js)
 //   series = matchs de l'équipe de l'utilisateur dans l'événement (avec le compte rendu de chaque manche)
@@ -11,12 +12,16 @@ import { applySeason, openMidSeasonWindow, openWorldsWindow, mustHandleMarket, m
 import { coachModifier } from "../domain/clubs/coachInfluence.js";
 import { lineupIds, teamRating, rememberStarters } from "../domain/clubs/lineup.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
-import { advanceInjuries, healAll } from "../domain/players/injuries.js";
+import { advanceInjuries, healAll, isInjured } from "../domain/players/injuries.js";
 import { academyAfterStep, endAcademyCallUps } from "../domain/academy/academy.js";
 import { seasonGoals } from "../domain/clubs/objectives.js";
 import { advanceAdaptation } from "../domain/players/adaptation.js";
 import { ADAPTATION } from "../domain/players/languages.js";
-import { makeGameRecorder } from "../domain/competition/match/gameRecorder.js";
+import { makeGameRecorder, rerecord } from "../domain/competition/match/gameRecorder.js";
+import { gameBonus, opponentStyle, defaultTactics, newPlan, lineupAt, styleAt } from "../domain/competition/match/tactics.js";
+import { amateurPlayer } from "../domain/competition/season/amateurs.js";
+import { TACTICS } from "../domain/rules/matchRules.js";
+import { mixSeed, seededRng, withRandom } from "../shared/random.js";
 import { seriesTimeouts } from "../domain/competition/match/matchEngine.js";
 import {
   SEASON_STEPS, createSeasonRun, currentStep, isRunFinished, playNextStep, seasonResult,
@@ -63,35 +68,113 @@ export const nextSeries = (view = liveView()) => (view && !viewDone(view) ? view
 /**
  * Joue l'étape suivante. Les matchs de l'utilisateur gardent leur timeline pour le direct,
  * les autres ne gardent que le score. Renvoie la nouvelle vue.
+ *
+ * L'événement est simulé d'avance, puis rejoué à l'identique depuis son début (même graine) à chaque choix de l'utilisateur :
+ * ce qu'il a déjà vu ne change pas, la suite tient compte du choix. live.pending garde de quoi rejouer ; les effets de
+ * l'étape (progression, blessures, prix...) attendent que l'utilisateur ait vu tous ses matchs (completeStep).
  */
 export function playNext() {
+  completeStep();
   // Mercato en 3 phases : l'écran de saison exige d'abord la validation du mercato (mustFinishMarket) ;
   // il ne reste ici que la fenêtre des Worlds, close d'elle-même au match suivant.
   finishUserWindow();
   const live = ensureSeason();
   const step = currentStep(live.run);
   if (!step) return null;
+  if (step.kind === "window") openMidSeasonWindow();
+  live.view = null;
+  live.pending = { stepId: step.id, seed: Math.floor(Math.random() * 2 ** 32), before: snapshotStep(live), seen: 0, plans: {} };
+  simulateStep();
+  if (viewDone()) completeStep(); // aucun match de l'utilisateur
+  return live.view;
+}
+
+/** Ce qu'une étape change dans la saison, pour la rejouer depuis son début. */
+function snapshotStep({ run, seasonStats }) {
+  const { stepIndex, totals, majorPoints, hot, amateurs } = run;
+  const split = run.splits[(currentStep(run)?.split ?? 1) - 1];
+  return structuredClone({ stepIndex, totals, majorPoints, hot: hot ?? null, amateurs: amateurs ?? null, splitPoints: split.splitPoints, opens: split.opens.length, worldsPrep: run.worldsPrep, seasonStats });
+}
+
+function rewindStep(live, step) {
+  const { splitPoints, opens, seasonStats, ...rest } = structuredClone(live.pending.before);
+  const split = live.run.splits[step.split - 1];
+  Object.assign(live.run, rest, { worlds: null });
+  split.splitPoints = splitPoints;
+  split.opens.length = opens;
+  if (step.kind === "major") split.major = null;
+  live.seasonStats = state.seasonStats = seasonStats;
+}
+
+const personOf = (id) => state.players[id] ?? amateurPlayer(id);
+
+/** Simule l'étape en attente, choix de l'utilisateur compris, et refait la vue sans bouger le curseur. */
+function simulateStep() {
+  const live = liveRun();
+  const { pending } = live;
+  const step = SEASON_STEPS.find((s) => s.id === pending.stepId);
   const team = userTeam();
   const eventName = userEventName(step, team);
-  const mine = (s) => s.a.id === team.id || s.b.id === team.id;
+  const previous = live.view;
+  const cursor = previous?.cursor ?? 0;
+  if (previous) rewindStep(live, step);
 
-  // Les timelines de l'étape précédente ne servent plus : on allège la sauvegarde.
-  for (const s of live.view?.series ?? []) s.games = s.games.map(({ ball, events, ...rest }) => rest);
-
-  const view = { stepId: step.id, kind: step.kind, title: step.title, eventName, series: [], log: [], cursor: 0 };
+  const view = { stepId: step.id, kind: step.kind, title: step.title, eventName, series: [], log: [], cursor };
+  const isMine = (s) => s.a.id === team.id || s.b.id === team.id;
   const onSeries = (s) => {
     if (s.eventName !== eventName) return;
     const line = {
       id: s.match?.id ?? null, label: s.match?.label ?? "", round: s.match?.round ?? 0, bestOf: s.bestOf,
-      a: s.a.id, b: s.b.id, scoreA: s.scoreA, scoreB: s.scoreB, winnerId: s.winnerId, mine: mine(s),
+      a: s.a.id, b: s.b.id, scoreA: s.scoreA, scoreB: s.scoreB, winnerId: s.winnerId, mine: isMine(s),
     };
     view.log.push(line);
-    if (line.mine) view.series.push({ ...line, logIndex: view.log.length - 1, games: s.games, timeouts: seriesTimeouts(s.games) });
+    if (!line.mine) return;
+    const k = view.series.length;
+    view.series.push({ ...line, logIndex: view.log.length - 1, games: s.games, timeouts: timeoutsOf(s.games, planOf(k), s.a.id === team.id ? 0 : 1), theirStyle: pending.styles[k] });
   };
+  pending.styles = [];
+  let started = 0;
+  // Série de l'utilisateur : manches déjà vues reprises telles quelles, les suivantes avec ses choix.
+  const direct = (s) => {
+    if (s.eventName !== eventName || !isMine(s)) return null;
+    const k = started++;
+    const side = s.a.id === team.id ? 0 : 1;
+    const opponent = side === 0 ? s.b : s.a;
+    const theirs = opponent.playerIds.map(personOf).filter(Boolean).slice(0, 3);
+    const styleRng = seededRng(mixSeed(pending.seed, k + 1));
+    const theirStyle = (pending.styles[k] = opponentStyle(opponent.amateur ? theirs : lineupIds(opponent, state.players).map(personOf), styleRng));
+    const plan = planOf(k);
+    return {
+      stored: k < cursor ? previous.series[k].games : k === cursor && pending.seen ? previous.series[k].games.slice(0, pending.seen) : [],
+      onStored: rerecord,
+      isolate: (game, play) => withRandom(seededRng(mixSeed(pending.seed, k + 1, game + 1)), play),
+      rate(games) {
+        const lineup = lineupAt(plan.lineup, plan, games.length);
+        const bonus = gameBonus({ plan: withCoachTimeout(plan, games, side), side, games, mine: lineup.map(personOf), theirs, theirStyle, rng: Math.random });
+        const rated = rateTeam(team, s.pressure, lineup);
+        const other = s.rate(opponent, s.pressure);
+        const ratings = rated.ratings.map((x) => (x.id === bonus.motivated ? { ...x, r: x.r + TACTICS.timeout.motivate } : x));
+        const mine = { ...rated, ratings, avg: rated.avg + bonus.mine + (bonus.motivated ? TACTICS.timeout.motivate / ratings.length : 0) };
+        const their = { ...other, avg: other.avg + bonus.theirs };
+        return { ra: side === 0 ? mine : their, rb: side === 0 ? their : mine, demolisher: plan.tactics.demolisher ?? null };
+      },
+    };
+  };
+  const onGame = makeGameRecorder({ withBall: isMine });
+  withRandom(seededRng(pending.seed), () => playNextStep(live.run, state.teams, { rate: rateTeam, onGame, onSeries, direct }));
+  live.view = view;
+}
 
-  if (step.kind === "window") openMidSeasonWindow();
-  const onGame = makeGameRecorder({ withBall: (g) => g.a.id === team.id || g.b.id === team.id });
-  playNextStep(live.run, state.teams, { rate: rateTeam, onGame, onSeries });
+/** Effets de l'étape, une fois tous les matchs de l'utilisateur vus. Sans effet si c'est déjà fait. */
+function completeStep() {
+  const live = liveRun();
+  if (!live?.pending) return;
+  const { view } = live;
+  const step = SEASON_STEPS.find((s) => s.id === live.pending.stepId);
+  const team = userTeam();
+  delete live.pending;
+  // Les timelines ne servent plus : on allège la sauvegarde. La dernière série reste, pour ses statistiques.
+  for (const s of view.series.slice(0, -1)) s.games = s.games.map(({ ball, events, form, ratings, ...rest }) => rest);
   progressDuringSeason(step.kind); // progression continue après chaque Open et Major (sim/career.js)
   // Adaptation des joueurs arrivés d'une autre région : un pas après chaque événement (pas après la fenêtre).
   if (step.kind !== "window") {
@@ -108,20 +191,129 @@ export function playNext() {
   updatePreContracts(outOfWorlds(live.run, state.teams), step.kind);
   snapshotWorld(state.career);
   if (step.kind === "worlds") openWorldsWindow(live.run.worlds.field); // équipe non qualifiée : mercato pendant les Worlds
-  live.view = view;
-  return view;
 }
+
+// ---------- Choix de l'utilisateur pendant l'événement (domain/competition/match/tactics.js) ----------
+
+/** Réglages gardés d'un match à l'autre : style de jeu et consignes. */
+export const userTactics = () => (state.career.tactics ??= defaultTactics());
+
+const currentLineup = () => lineupIds(userTeam(), state.players);
+
+/** Plan d'une série : celui déjà fixé, sinon les réglages et le trio du moment. */
+function planOf(k) {
+  const { plans } = liveRun().pending;
+  return plans[k] ?? { ...newPlan(userTactics()), lineup: currentLineup() };
+}
+
+/** Le coach demande le temps mort à la place de l'utilisateur, après deux manches perdues, s'il ne l'a pas encore pris. */
+function withCoachTimeout(plan, games, side) {
+  if (plan.timeout || games.length < 2) return plan;
+  const auto = seriesTimeouts([...games, { aWins: true }]).find((x) => x.side === side && x.beforeGame === games.length);
+  return auto ? { ...plan, timeout: { kind: "calm", beforeGame: games.length } } : plan;
+}
+
+/** Temps morts affichés : ceux du coach adverse, et celui de l'utilisateur (le sien, sinon celui de son coach). */
+function timeoutsOf(games, plan, side) {
+  const auto = seriesTimeouts(games);
+  const mine = plan.timeout && plan.timeout.beforeGame < games.length ? [{ beforeGame: plan.timeout.beforeGame, side, kind: plan.timeout.kind, playerId: plan.timeout.playerId ?? null, chosen: true }] : null;
+  return [...auto.filter((x) => x.side !== side), ...(mine ?? auto.filter((x) => x.side === side))];
+}
+
+/** Avant une série : fixe le plan (trio, style, consignes du moment) et rejoue la suite avec. */
+export function startSeries() {
+  const live = liveRun();
+  const k = live?.view?.cursor;
+  if (!live?.pending || viewDone() || live.pending.plans[k]) return;
+  live.pending.plans[k] = planOf(k);
+  simulateStep();
+}
+
+/**
+ * Choix entre deux manches de la série en cours. seen : manches déjà vues, jamais rejouées.
+ * @param {number} seen
+ * @param {{ type: "calm" | "motivate" | "style" | "sub" | "allIn", playerId?: string, style?: string, outId?: string, inId?: string, timeout?: boolean }} choice
+ *   timeout : le changement de style passe par le temps mort (sinon il est réglé avant la manche)
+ * @returns {{ error: string } | { series: any }}
+ */
+export function decideBetweenGames(seen, choice) {
+  const live = liveRun();
+  const view = liveView();
+  if (!live?.pending || viewDone(view) || seen >= view.series[view.cursor].games.length) return { error: "The series is over." };
+  if (seen < live.pending.seen) return { error: "This game has already been played." };
+  const k = view.cursor;
+  const plan = (live.pending.plans[k] ??= planOf(k));
+  const series = view.series[k];
+  if (choice.type === "style") plan.styleFrom.push({ game: seen, style: choice.style });
+  else if (choice.type === "sub") {
+    const lineup = lineupAt(plan.lineup, plan, seen);
+    if (!lineup.includes(choice.outId) || !availableSubs(seen).includes(choice.inId)) return { error: "This player cannot come in." };
+    plan.subs.push({ beforeGame: seen, outId: choice.outId, inId: choice.inId });
+  } else if (choice.type === "allIn") {
+    if (!canGoAllIn(series, seen)) return { error: "Only before the deciding game of a Major or the Worlds." };
+    plan.allInGame = plan.allInGame === seen ? null : seen;
+  } else {
+    if (timeoutUsed(seen)) return { error: "Your timeout is already used in this series." };
+    plan.timeout = { kind: choice.type, beforeGame: seen, ...(choice.playerId ? { playerId: choice.playerId } : {}) };
+  }
+  live.pending.seen = seen;
+  simulateStep();
+  return { series: nextSeries() };
+}
+
+/** Manche vue en direct : elle ne sera plus jamais rejouée, même après un rechargement de la page. */
+export function markGameSeen(count) {
+  const pending = liveRun()?.pending;
+  if (pending) pending.seen = Math.max(pending.seen, count);
+}
+
+/** Peut-on encore choisir quelque chose avant la manche qui suit les `seen` premières ? */
+export const canDecide = (seen) => Boolean(liveRun()?.pending) && seen >= liveRun().pending.seen;
+
+/** Le temps mort de la série est-il déjà pris (par l'utilisateur ou son coach) avant cette manche ? */
+export function timeoutUsed(seen) {
+  const view = liveView();
+  const series = nextSeries(view);
+  const side = series?.a === userTeam().id ? 0 : 1;
+  return Boolean(liveRun().pending?.plans[view.cursor]?.timeout) || Boolean(series?.timeouts.some((x) => x.side === side && x.beforeGame < seen));
+}
+
+/** Trio de l'utilisateur à une manche de la série en cours. */
+export const lineupNow = (seen) => {
+  const plan = planOf(liveView().cursor);
+  return lineupAt(plan.lineup, plan, seen);
+};
+
+/** Style de l'utilisateur à une manche de la série en cours. */
+export const styleNow = (seen) => styleAt(planOf(liveView().cursor), seen);
+export const allInNow = (seen) => planOf(liveView().cursor).allInGame === seen;
+
+/** Joueurs qui peuvent entrer : remplaçant, réserve et coach, valides et pas sur le terrain. */
+export function availableSubs(seen) {
+  const team = userTeam();
+  const on = lineupNow(seen);
+  return [...team.playerIds, ...(team.coachId ? [team.coachId] : [])].filter((id) => !on.includes(id) && state.players[id] && !isInjured(state.players[id]));
+}
+
+/** Tout tenter : seulement avant la manche décisive d'une série de Major ou de Worlds. */
+export const canGoAllIn = (series, seen) => ["major", "worlds"].includes(liveView().kind) && seen === series.bestOf - 1;
 
 /** Marque la série en cours comme vue (regardée en direct ou résultat affiché directement). */
 export function markSeriesSeen() {
+  const live = liveRun();
   const view = liveView();
-  if (view && !viewDone(view)) view.cursor++;
+  if (!view || viewDone(view)) return;
+  view.cursor++;
+  if (live.pending) live.pending.seen = 0;
+  if (viewDone(view)) completeStep();
 }
 
 /** Passe tous les matchs restants de l'étape affichée. */
 export function skipStep() {
+  startSeries(); // trio et réglages du moment
   const view = liveView();
   if (view) view.cursor = view.series.length;
+  completeStep();
 }
 
 /** Matchs de l'événement joués depuis le match précédent de l'utilisateur jusqu'à celui-ci (exclus). */
@@ -169,6 +361,7 @@ export const liveTotals = () => liveRun()?.run.totals ?? {};
 
 /** Clôt la saison : budgets, intersaison, historique. La saison a été vue en direct. */
 export function finishSeason() {
+  completeStep();
   const live = liveRun();
   endAcademyCallUps({ all: true }); // les jeunes appelés en urgence rentrent à l'académie
   healAll(state.players); // intersaison : tout le monde revient en forme
