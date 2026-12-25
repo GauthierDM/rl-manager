@@ -2,7 +2,11 @@
 // Pop-up de contrat (Gauthier 04/12/2026, mélange des styles 2 et 3 proposés), la même partout :
 // - « renew » : renouveler un joueur ou le coach en fin de contrat (renewalDemand) ;
 // - « recruit » : contrat d'une recrue une fois son club d'accord (contractDemand) ;
-// - « promote » : promotion d'un jeune de l'académie, qui signe à ses prétentions (homegrownDemand).
+// - « promote » : promotion d'un jeune de l'académie, qui signe à ses prétentions (homegrownDemand) ;
+// - « amateur » : joueur de ranked qui rejoint l'équipe amateur de l'utilisateur (Gauthier 08/12/2026) : pas de salaire,
+//   l'objectif promis face à l'objectif qu'il exige pour rester dans le roster (domain/clubs/amateurTalks.js), banc possible.
+// Prime par titre (Gauthier 08/12/2026, domain/market/contractBonus.js) dans tous les modes sauf la promotion : elle fait
+// baisser sa prétention salariale, ou son exigence d'objectif d'un ou deux crans pour un joueur de ranked.
 // À gauche la carte du joueur ; à droite votre offre face à sa prétention salariale (recalculée à chaque changement)
 // et une jauge qui dit comment il répondra. Pour la promotion : sa prétention face au prix du marché, sans négociation.
 // Affichage seulement : la négociation reste dans domain/market (offerRenewal, offerContract) et domain/academy.
@@ -11,7 +15,9 @@ import { t } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { POSITIONS, CONTRACT_TALKS } from "../../domain/rules/playerRules.js";
-import { DEBT } from "../../domain/rules/economy.js";
+import { DEBT, CONTRACT_BONUS, AMATEUR_TALKS } from "../../domain/rules/economy.js";
+import { AMATEUR_GOALS, amateurDemand, amateurGoalText, stepsBelow, bonusSteps, bonusStepValue } from "../../domain/clubs/amateurTalks.js";
+import { salaryDemandWithBonus, cleanTitleBonus } from "../../domain/market/contractBonus.js";
 import { renewalDemand, contractDemand, wouldStart } from "../../domain/market/transfers.js";
 import { teamDebtLevel } from "../../domain/economy/debt.js";
 import { isOrg, salaryFor } from "../../domain/players/players.js";
@@ -28,8 +34,8 @@ import { playerNameHTML } from "../components/flag.js";
 import { TRAIT_LABEL, TRAIT_HELP } from "./marketView.js";
 import { faceHTML } from "../components/face.js";
 
-/** @typedef {"renew" | "recruit" | "promote" | "extend" | "preContract"} Mode extend, preContract : pour la saison suivante (preContractView.js) */
-/** @typedef {{ seasons: number, salary: number, position?: string, bench: boolean, clause?: boolean }} Terms */
+/** @typedef {"renew" | "recruit" | "promote" | "extend" | "preContract" | "amateur"} Mode extend, preContract : pour la saison suivante (preContractView.js) */
+/** @typedef {{ seasons: number, salary: number, position?: string, bench: boolean, clause?: boolean, goal?: string, titleBonus?: number }} Terms */
 /** @typedef {(action: string, terms: Terms | null) => Promise<void> | void} ContractAction */
 
 /** @type {HTMLDialogElement | null} */
@@ -70,7 +76,76 @@ const MODES = {
   extend: { tag: "Last season of contract", main: ["pre", "Extend"], second: null },
   preContract: { tag: "Pre-contract", main: ["pre", "Offer a pre-contract"], second: null },
   promote: { tag: "Academy", main: ["promote", "Promote"], second: null },
+  amateur: { tag: "Ranked player", main: ["contract", "Make this promise"], second: null },
 };
+
+/** Texte d'un objectif de saison. */
+const goalText = (/** @type {string} */ goal) => t(amateurGoalText(goal));
+
+/** Champ de la prime par titre (tous les contrats sauf la promotion). */
+function titleBonusHTML(/** @type {string} */ hint) {
+  return `<label class="rn-bonus" title="${esc(hint)}">${t("Title bonus ($K per title)")} <input type="number" min="0" step="5" inputmode="numeric" value="0" data-rn="titleBonus"></label>`;
+}
+
+/**
+ * Réponse attendue à une promesse d'objectif (mêmes seuils que judgePromise, chance cachée non montrée).
+ * @param {string} promised
+ * @param {any} demand
+ * @param {number} [steps] crans gagnés par la prime par titre
+ */
+export function promiseVerdict(promised, demand, steps = 0) {
+  const below = stepsBelow(promised, demand, steps);
+  if (below <= 0) return { key: "signs", below, text: "He signs. If your team misses this objective this season, he leaves at the end of it." };
+  if (below === 1) return { key: "counter", below, text: "One step below his demand: he may accept, otherwise he insists on his objective." };
+  return { key: "walk", below, text: "Far below his demand: he will most likely end the talks for this window." };
+}
+
+/** Partie négociation de l'équipe amateur : objectif promis face à son exigence, jauge, verdict, poste. */
+function amateurHTML(/** @type {any} */ p, /** @type {string | null | undefined} */ counter) {
+  const goals = AMATEUR_GOALS.map((g) => `<option value="${g}">${esc(goalText(g))}</option>`).join("");
+  const insist = counter
+    ? `<div class="rn-counter" role="status"><p>${t("He insists on his objective: {goal}.", { goal: `<b>${esc(goalText(counter))}</b>` })}</p></div>`
+    : "";
+  return `${insist}<div class="rn-duel">
+      <div><span class="rn-label">${t("Your promise")}</span><b class="rn-big rn-goal" data-rn-out="offer"></b></div>
+      <span class="rn-vs">vs</span>
+      <div class="rn-right"><span class="rn-label">${t("His demand")}</span><b class="rn-big rn-demand rn-goal" data-rn-out="demand"></b></div>
+    </div>
+    <div class="rn-gauge" aria-hidden="true"><i data-rn-out="bar"></i><span class="rn-mark"></span></div>
+    <p class="rn-verdict" data-rn-out="verdict" role="status"></p>
+    <div class="rn-offer">
+      <label>${t("Objective you promise this season")} <select data-rn="goal">${goals}</select></label>
+      <button type="button" class="btn btn--quiet" data-rn-match>${t("Match his demand")}</button>
+    </div>
+    <div class="rn-terms"><label>${t("Position")} <select data-rn="position">${POSITIONS.list.map((pos) => `<option value="${pos}"${pos === positionOf(p) ? " selected" : ""}>${t(POSITIONS.label[/** @type {keyof typeof POSITIONS.label} */ (pos)])}</option>`).join("")}</select></label>
+      <label class="rn-check bench-clause" title="${esc(t("He only plays when a starter is injured and aims one step lower. A player who would start in your team refuses it."))}"><input type="checkbox" data-rn="bench"> ${t("Bench")}</label>
+      ${titleBonusHTML(t("Paid from your cash prizes each time your team wins an Open (×{open}), a Major (×{major}) or the Worlds (×{worlds}). Every {step} per title lowers his demand by one step ({max} at most).", { ...CONTRACT_BONUS, step: formatMoney(bonusStepValue(userTeam()?.region ?? p.region)), max: AMATEUR_TALKS.maxBonusSteps }))}</div>`;
+}
+
+/** Conditions lues dans la pop-up de l'équipe amateur. */
+function readAmateur(/** @type {HTMLElement} */ d) {
+  const field = (/** @type {string} */ name) => /** @type {HTMLInputElement} */ (d.querySelector(`[data-rn="${name}"]`));
+  return { seasons: 0, salary: 0, goal: field("goal").value, position: field("position").value, bench: field("bench").checked, titleBonus: cleanTitleBonus(field("titleBonus").value) };
+}
+
+/** Met à jour son exigence, la jauge et le verdict (équipe amateur). */
+function refreshAmateur(/** @type {HTMLElement} */ d, /** @type {any} */ p) {
+  const terms = readAmateur(d);
+  const team = userTeam();
+  // Exigence affichée : prime comprise (chaque cran de prime le fait viser un cran plus bas).
+  const steps = bonusSteps(terms.titleBonus, team.region);
+  const base = amateurDemand(/** @type {any} */ (world()), p, team, { bench: terms.bench });
+  const demand = AMATEUR_GOALS[Math.max(0, AMATEUR_GOALS.indexOf(base) - steps)];
+  const out = (/** @type {string} */ k) => /** @type {HTMLElement} */ (d.querySelector(`[data-rn-out="${k}"]`));
+  out("offer").textContent = goalText(terms.goal);
+  out("demand").textContent = goalText(demand);
+  const benchRefused = terms.bench && wouldStart(/** @type {any} */ (world()), team, p);
+  const v = promiseVerdict(terms.goal, demand);
+  out("bar").style.width = `${Math.min(100, Math.round((100 * (AMATEUR_GOALS.indexOf(/** @type {any} */ (terms.goal)) + 1)) / (AMATEUR_GOALS.indexOf(demand) + 1) / 1.2))}%`;
+  d.querySelector(".rn-card")?.setAttribute("data-verdict", benchRefused ? "walk" : v.key);
+  out("verdict").textContent = benchRefused ? t("He would be a starter in your team: he refuses the bench. Offer him a place without it.") : t(v.text);
+  return demand;
+}
 
 /** Carte du joueur (style 3) : OVR, nom, âge, potentiel, poste, mentalité (celle qu'il aura une fois promu, pour un jeune). */
 function cardHTML(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {string | null} */ promoTrait) {
@@ -104,10 +179,11 @@ function termsHTML(/** @type {any} */ p, /** @type {Mode} */ mode) {
   const bench = isCoachP(p)
     ? ""
     : `<label class="rn-check bench-clause" title="${esc(t("He only plays when a starter is injured and asks {pct} % less. A player who would start in your team refuses it.", { pct }))}"><input type="checkbox" data-rn="bench"${checked ? " checked" : ""}> ${t("Bench clause (−{pct} %)", { pct })}</label>`;
+  const bonus = titleBonusHTML(t("Paid each time your team wins an Open (×{open}), a Major (×{major}) or the Worlds (×{worlds}). He counts every $K of it as {weight} $K of salary, up to {max} % of his demand.", { ...CONTRACT_BONUS, weight: CONTRACT_BONUS.salaryWeight, max: Math.round(100 * CONTRACT_BONUS.maxShare) }));
   const clause = isCoachP(p) || !isOrg(userTeam())
     ? ""
     : `<label class="rn-check" title="${esc(t("Any club that pays {amount} can take him, and you cannot refuse.", { amount: formatMoney(clauseAmount(p)) }))}"><input type="checkbox" data-rn="clause"${p.contract?.clause && isRenewal(mode) ? " checked" : ""}> ${t("Release clause {amount} (−{pct} %)", { amount: formatMoney(clauseAmount(p)), pct: Math.round(100 * (1 - DEALS.clause.salaryFactor)) })}</label>`;
-  return `<div class="rn-terms"><label>${t("Contract length")} <select data-rn="seasons">${seasons}</select></label>${position}${bench}${clause}</div>`;
+  return `<div class="rn-terms"><label>${t("Contract length")} <select data-rn="seasons">${seasons}</select></label>${position}${bench}${clause}${bonus}</div>`;
 }
 
 /** Ligne de repères au-dessus du duel : salaire actuel ou indemnité, salaire habituel à son niveau. */
@@ -116,6 +192,7 @@ function contextLine(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {
   const usual = t("Usual salary at his level: {amount}", { amount: formatMoney(level) });
   if (isRenewal(mode) || mode === "preContract") return `${t("Current salary {amount}", { amount: formatMoney(p.contract.salary) })} · ${usual}`;
   if (mode === "recruit") return `${t("Transfer fee agreed: {amount}", { amount: formatMoney(extra.fee ?? 0) })} · ${usual}`;
+  if (mode === "amateur") return t("Your team is not pro: no salary. He names the objective your team must reach this season for him to stay in the roster.");
   return t("Waiting contract {amount}", { amount: formatMoney(p.contract?.salary ?? 0) });
 }
 
@@ -169,7 +246,7 @@ function promoteHTML(/** @type {any} */ p) {
  * Contenu de la pop-up (exporté pour les tests).
  * @param {any} p
  * @param {Mode} mode
- * @param {{ fee?: number, counter?: number | null }} [extra]
+ * @param {{ fee?: number, counter?: number | null, counterGoal?: string | null }} [extra]
  */
 export function contractHTML(p, mode, extra = {}) {
   const team = userTeam();
@@ -185,11 +262,12 @@ export function contractHTML(p, mode, extra = {}) {
       ${cardHTML(p, mode, promoTrait)}
       <div class="rn-talks">
         <p class="rn-now">${contextLine(p, mode, extra)}</p>
-        ${mode === "promote" ? promoteHTML(p) : talksHTML(p, mode, extra.counter)}
+        ${mode === "promote" ? promoteHTML(p) : mode === "amateur" ? amateurHTML(p, extra.counterGoal) : talksHTML(p, mode, extra.counter)}
         ${debt}
         <div class="rn-actions">
           ${extra.counter ? `<button value="${M.main[0]}" class="btn btn--primary" data-rn-accept>${t("Accept his counter-offer")}</button>` : ""}
-          <button value="${M.main[0]}" class="btn ${extra.counter ? "btn--secondary" : "btn--primary"}">${t(M.main[1])}</button>
+          ${extra.counterGoal ? `<button value="${M.main[0]}" class="btn btn--primary" data-rn-accept>${t("Promise what he asks")}</button>` : ""}
+          <button value="${M.main[0]}" class="btn ${extra.counter || extra.counterGoal ? "btn--secondary" : "btn--primary"}">${t(M.main[1])}</button>
           ${second}
         </div>
       </div>
@@ -201,12 +279,12 @@ export function contractHTML(p, mode, extra = {}) {
 function readTerms(/** @type {HTMLElement} */ d) {
   const val = (/** @type {string} */ name) => /** @type {HTMLInputElement | HTMLSelectElement | null} */ (d.querySelector(`[data-rn="${name}"]`))?.value;
   const bench = /** @type {HTMLInputElement | null} */ (d.querySelector('[data-rn="bench"]'))?.checked ?? false;
-  return { seasons: Number(val("seasons")), salary: Math.max(0, Math.round(Number(val("salary") ?? 0))), position: val("position") || undefined, bench, clause: /** @type {HTMLInputElement | null} */ (d.querySelector('[data-rn="clause"]'))?.checked ?? false };
+  return { seasons: Number(val("seasons")), salary: Math.max(0, Math.round(Number(val("salary") ?? 0))), position: val("position") || undefined, bench, clause: /** @type {HTMLInputElement | null} */ (d.querySelector('[data-rn="clause"]'))?.checked ?? false, titleBonus: cleanTitleBonus(val("titleBonus")) };
 }
 
-/** Prétention pour ces conditions : renouvellement ou recrue. */
+/** Prétention pour ces conditions : renouvellement ou recrue, moins ce que vaut la prime par titre (contractBonus.js). */
 const demandFor = (/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {Terms} */ terms) =>
-  isRenewal(mode) ? renewalDemand(/** @type {any} */ (world()), p, userTeam(), terms) : contractDemand(/** @type {any} */ (world()), p, userTeam(), terms);
+  salaryDemandWithBonus(isRenewal(mode) ? renewalDemand(/** @type {any} */ (world()), p, userTeam(), terms) : contractDemand(/** @type {any} */ (world()), p, userTeam(), terms), terms.titleBonus);
 
 /** Met à jour la prétention, la jauge et le verdict après chaque changement. */
 function refresh(/** @type {HTMLElement} */ d, /** @type {any} */ p, /** @type {Mode} */ mode) {
@@ -236,8 +314,9 @@ function refresh(/** @type {HTMLElement} */ d, /** @type {any} */ p, /** @type {
  * @param {any} p joueur, coach ou jeune de l'académie
  * @param {Mode} mode
  * @param {ContractAction} onAction action choisie (renew, letGo, contract, promote) avec les conditions lues
- * @param {{ fee?: number, startSalary?: number | null, counter?: number | null, terms?: Terms | null }} [extra]
- *   indemnité convenue (recrue), offre de départ (sa dernière demande), contre-offre qu'il vient de faire et conditions de l'offre d'avant
+ * @param {{ fee?: number, startSalary?: number | null, counter?: number | null, counterGoal?: string | null, terms?: Terms | null }} [extra]
+ *   indemnité convenue (recrue), offre de départ (sa dernière demande), contre-offre qu'il vient de faire et conditions de l'offre d'avant ;
+ *   counterGoal : objectif qu'il redit après une promesse trop basse (équipe amateur)
  */
 export function openContract(p, mode, onAction, extra = {}) {
   if (!p || !state.career) return;
@@ -249,6 +328,7 @@ export function openContract(p, mode, onAction, extra = {}) {
   const d = dialog;
   d.dataset.fee = String(extra.fee ?? 0);
   d.innerHTML = contractHTML(p, mode, extra);
+  if (mode === "amateur") return openAmateur(d, p, onAction, extra);
   if (extra.terms) keepTerms(d, extra.terms);
   const salary = /** @type {HTMLInputElement | null} */ (d.querySelector('[data-rn="salary"]'));
   let demand = 0;
@@ -283,6 +363,35 @@ export function openContract(p, mode, onAction, extra = {}) {
   }
 }
 
+/** Pop-up de l'équipe amateur : promesse de départ = son exigence (ou la promesse d'avant s'il vient de la refuser). */
+function openAmateur(/** @type {HTMLDialogElement} */ d, /** @type {any} */ p, /** @type {ContractAction} */ onAction, /** @type {{ counterGoal?: string | null, terms?: Terms | null }} */ extra) {
+  const goal = /** @type {HTMLSelectElement} */ (d.querySelector('[data-rn="goal"]'));
+  const position = /** @type {HTMLSelectElement} */ (d.querySelector('[data-rn="position"]'));
+  let demand = amateurDemand(/** @type {any} */ (world()), p, userTeam());
+  goal.value = extra.terms?.goal ?? demand;
+  if (extra.terms?.position) position.value = extra.terms.position;
+  if (extra.terms) keepTerms(d, extra.terms);
+  demand = refreshAmateur(d, p);
+  const read = () => readAmateur(d);
+  d.oninput = () => void (demand = refreshAmateur(d, p));
+  d.onchange = d.oninput;
+  d.onclick = (e) => {
+    const el = /** @type {HTMLElement} */ (e.target);
+    if (el.closest("[data-rn-close]")) return d.close();
+    if (el.closest("[data-rn-accept]") && extra.counterGoal) return void (goal.value = extra.counterGoal); // puis envoi du formulaire
+    if (!el.closest("[data-rn-match]")) return;
+    goal.value = demand;
+    demand = refreshAmateur(d, p);
+  };
+  d.onclose = () => {
+    const value = d.returnValue;
+    if (value && value !== "close") void onAction(value, read());
+  };
+  d.returnValue = "";
+  d.showModal();
+  goal.focus();
+}
+
 /** Remet les conditions de l'offre précédente (contre-offre : son prix vaut pour ces conditions-là). */
 function keepTerms(/** @type {HTMLElement} */ d, /** @type {Terms} */ terms) {
   const field = (/** @type {string} */ name) => /** @type {HTMLInputElement | HTMLSelectElement | null} */ (d.querySelector(`[data-rn="${name}"]`));
@@ -294,4 +403,6 @@ function keepTerms(/** @type {HTMLElement} */ d, /** @type {Terms} */ terms) {
   if (bench) bench.checked = Boolean(terms.bench);
   const clause = /** @type {HTMLInputElement | null} */ (field("clause"));
   if (clause) clause.checked = Boolean(terms.clause);
+  const bonus = field("titleBonus");
+  if (bonus) bonus.value = String(terms.titleBonus ?? 0);
 }

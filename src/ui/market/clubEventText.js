@@ -1,6 +1,7 @@
 // @ts-check
 // Textes des événements de club (domain/economy/clubEvents.js) : nouvelles du mercato, fenêtre d'événement, tableau des transferts.
 import { state, teamById } from "../../app/state.js";
+import { t } from "../../shared/i18n/i18n.js";
 
 // Textes des événements financiers (sim/clubEvents.js) ; *User : la version pour le club de l'utilisateur.
 export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
@@ -26,6 +27,8 @@ export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
   orgSoldUser: "Your org has been sold. The new owners pull it out of esports: all your money is gone, the academy closes and your team is amateur again. Your starters stay without salary; your sub and reserve are free but can come back. Turn pro again with your cash prizes, or win a Major or the Worlds and the org will come back, with you as CEO.",
   ceoReturn: "After a big title without an org, {team}'s org returns to Rocket League with a small budget.",
   ceoReturnUser: "Your orgless team won a big title: the org returns to Rocket League and names you CEO again. Salaries and revenue are back, with an underdog's budget.",
+  // Équipe amateur (clubs/amateurTalks.js) : objectif promis à un joueur de ranked raté.
+  promiseBroken: "{name} leaves your team: you promised him this objective and missed it ({goal}).",
 };
 
 /** Clé du texte d'un événement : variante « User » pour le club de l'utilisateur, sinon le texte général. */
@@ -47,6 +50,7 @@ export function clubEventParams(e) {
   const team = teamById(e.teamId)?.name ?? e.teamId;
   /** @type {Record<string, string | number>} */
   const params = { team, ...e.params };
+  if (e.kind === "promiseBroken" && typeof params.goal === "string") params.goal = t(params.goal);
   if (e.kind === "orgSold") {
     params.org ??= state.career?.withdrawnOrgs?.[e.teamId]?.name ?? team;
     params.orgless ??= team;

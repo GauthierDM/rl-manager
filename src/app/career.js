@@ -12,7 +12,7 @@ export {
   answerPressQuestion, playCup, closeCups, setupCareer, inventDatabase, changeDatabase, changeTraining, chooseCaptain, talkToPlayer, watchPlayer, observePlayer, trialPlayer,
 } from "./careerActions.js";
 export {
-  createAcademy, turnProAction, bidAcademyPlayer, releaseAcademyPlayer, hireAcademyCoachAction, releaseAcademyCoachAction, callUpAcademyPlayer, sendBackAcademyPlayer, setAcademyRoleAction, resetAcademyRolesAction, promoteAcademyPlayer, signYoungProAction, counterYoungAction, moveAcademyAction, academyExitAction, payPerformanceBonus, declinePerformanceBonus,
+  createAcademy, turnProAction, bidAcademyPlayer, releaseAcademyPlayer, hireAcademyCoachAction, releaseAcademyCoachAction, callUpAcademyPlayer, sendBackAcademyPlayer, setAcademyRoleAction, resetAcademyRolesAction, promoteAcademyPlayer, signYoungProAction, counterYoungAction, moveAcademyAction, academyExitAction,
 } from "./academyActions.js";
 export {
   titlesOf, awardsOf, awardCount, eventPrize, progressDuringSeason,

@@ -12,7 +12,7 @@
 .event-card {
   position: relative; overflow: hidden; display: grid; justify-items: center; text-align: center;
   padding: var(--space-lg) var(--space-lg) var(--space-md);
-  border: var(--rule-hair) solid var(--color-rule-2); border-top: 4px solid var(--tone); border-radius: 0;
+  border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-l);
   background: linear-gradient(180deg, var(--tone-wash), var(--color-paper) 55%);
   animation: event-in 520ms var(--ease-out) both;
 }

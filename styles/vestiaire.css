@@ -59,6 +59,17 @@
 .office-offer { background: var(--color-paper-3); border: 0; }
 .region { background: var(--color-paper-2); }
 
+/* Fenêtres et encadrés : mêmes coins que le reste, sans liseré en haut. */
+dialog { border-radius: var(--radius-l) !important; }
+.manager-setup, .pro-path { border-radius: var(--radius-l); }
+.rn-card, .dl-card, .ob-card, .rm-card, .event-card, .tac-prep { border-radius: var(--radius-l); }
+.rn-player, .rn-trait, .rn-tag, .rn-counter, .dl-figures div, .dl-terms, .ob-figures div, .ob-duel, .rm-figures div, .rm-next { border-radius: var(--radius-s); }
+input[type="radio"], input[type="checkbox"] { accent-color: var(--color-accent); }
+/* Sans offre reçue, le rappel des règles des listes passe sous les cartes. */
+.squad > #roster-offers:not(:has(h3)) { order: 1; }
+.squad > #roster ~ * { order: 2; }
+.room-coach:not(:has(.face)) .say::after { display: none; }
+
 /* ---------- Visages sans fond ---------- */
 .face--xl { display: block; width: 100%; height: auto; aspect-ratio: 1; background: none; border-radius: 0; overflow: visible; }
 
@@ -216,6 +227,7 @@
   .room-coach .face { grid-column: 1; grid-row: 1; width: 104px; margin: var(--space-md) 0 0 -14px; padding: 0; }
   .room-coach .room-who { display: none; }
   .say::after { left: -13px; top: 42px; bottom: auto; border-width: 0 14px 14px 0; border-color: transparent var(--color-accent) transparent transparent; }
+  .room-coach:not(:has(.face)) .say { grid-column: 1 / -1; }
   .locker { min-height: 0; }
   .locker::before { display: none; }
   .locker .face { margin-top: var(--space-xs); }

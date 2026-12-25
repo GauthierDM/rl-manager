@@ -5,6 +5,7 @@ import { recentWorldTitles, titleSalaryFactor } from "../clubs/dynasty.js";
 import { ovrOf, isOrg, proSalaryFor } from "../players/players.js";
 import { CONTRACT_TALKS, POSITIONS } from "../rules/playerRules.js";
 import { acceptsOffer } from "./lowOffer.js";
+import { cleanTitleBonus, salaryDemandWithBonus, withTitleBonus } from "./contractBonus.js";
 import { teamRating } from "../clubs/lineup.js";
 import { coachCandidates, freeCoach, coachSalary } from "../clubs/coaches.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
@@ -106,13 +107,14 @@ export function offerRenewal(world, market, playerId, terms, rng = Math.random) 
   const seasons = CONTRACT_TALKS.seasons.includes(terms.seasons) ? terms.seasons : CONTRACT_TALKS.seasons[0];
   const position = isCoach(p) ? undefined : POSITIONS.list.includes(terms.position ?? "") ? terms.position : assignedOrPreferred(p);
   const bench = !isCoach(p) && Boolean(terms.bench);
-  const clean = { seasons, salary: isOrg(team) ? Math.max(0, Math.round(terms.salary)) : 0, position, bench, clause: !isCoach(p) && Boolean(terms.clause) };
+  const clean = { seasons, salary: isOrg(team) ? Math.max(0, Math.round(terms.salary)) : 0, position, bench, clause: !isCoach(p) && Boolean(terms.clause), titleBonus: cleanTitleBonus(terms.titleBonus) };
   if (bench && wouldStart(world, team, p)) return { status: "refusesBench", demand: 0 };
-  const demand = renewalDemand(world, p, team, clean);
+  // Prime par titre (contractBonus.js) : elle fait baisser le salaire qu'il demande.
+  const demand = salaryDemandWithBonus(renewalDemand(world, p, team, clean), clean.titleBonus);
   if (acceptsOffer(clean.salary, demand, rng)) {
     // Sans clause, il garde le rôle choisi par l'utilisateur (titulaire, remplaçant, réserve).
     const role = bench ? { role: "bench", benchClause: true } : p.contract.role && !p.contract.benchClause ? { role: p.contract.role } : {};
-    p.contract = { teamId: team.id, salary: clean.salary, seasonsLeft: seasons, ...(position ? { position } : {}), ...role, ...(clean.clause ? { clause: true } : {}) };
+    p.contract = withTitleBonus({ teamId: team.id, salary: clean.salary, seasonsLeft: seasons, ...(position ? { position } : {}), ...role, ...(clean.clause ? { clause: true } : {}) }, clean.titleBonus);
     renewal.status = "renewed";
     team.rating = teamRating(team, world.players);
     return { status: "signed", demand };

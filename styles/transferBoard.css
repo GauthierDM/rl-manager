@@ -3,7 +3,7 @@
 .transfer-board {
   --abroad: oklch(74% 0.110 245);
   width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0;
-  border: var(--rule-hair) solid var(--color-rule-2); border-top: 4px solid var(--color-accent); border-radius: var(--radius-card);
+  border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card);
   background: var(--color-paper); color: var(--color-ink); overflow-y: auto;
 }
 .transfer-board[open] { animation: tb-in var(--dur-long) var(--ease-out) both; }

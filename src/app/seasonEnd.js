@@ -3,7 +3,8 @@ import { state } from "./state.js";
 import { isOrg, ovrOf } from "../domain/players/players.js";
 import { newLegends } from "../domain/players/legends.js";
 import { realWorldTitles } from "../domain/history/honours.js";
-import { goAmateur, leaveAmateur } from "../domain/clubs/myTeam.js";
+import { checkPromises, amateurGoalText } from "../domain/clubs/amateurTalks.js";
+import { goAmateur, isRankedTeam, leaveAmateur } from "../domain/clubs/myTeam.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { archiveOldSeasons } from "../infra/persistence/historyArchive.js";
 import { MISSED_EVENT_NOTE } from "../domain/rules/playerRules.js";
@@ -30,7 +31,8 @@ import { REGION_REVIEW } from "../domain/competition/season/config.js";
 import { resolveSlots, resolveWorldsQuota } from "../domain/competition/season/slots.js";
 import { academyCost, academyOffseason, finishAcademySeason } from "../domain/academy/academy.js";
 import { asFreeProspect, freeAcademyCoach } from "../domain/academy/academyShared.js";
-import { detectFeats, expireBonuses } from "../domain/economy/bonuses.js";
+// Primes de performance retirées (Gauthier 08/12/2026) : expireBonuses efface encore celles des anciennes sauvegardes.
+import { expireBonuses } from "../domain/economy/bonuses.js";
 import { advanceAdaptation } from "../domain/players/adaptation.js";
 import { ADAPTATION } from "../domain/players/languages.js";
 import { keepLists, liveWorld, salaryCost } from "./world.js";
@@ -126,6 +128,9 @@ export function applySeason(result) {
   career.budgets[career.userTeamId] -= academyCost(); // fonctionnement, salaires des jeunes et du coach d'académie
   // Objectifs de saison de toutes les équipes, mesurés avant que les rosters ne bougent (sim/objectives.js).
   const objectives = evaluateGoals(seasonGoals(career, state.teams, state.players), result, state.teams);
+  // Équipe amateur : objectifs promis aux joueurs de ranked (domain/clubs/amateurTalks.js). Raté, le joueur quitte le roster.
+  const promises = userTeam && isRankedTeam(userTeam.id) ? checkPromises(liveWorld(), userTeam, result, state.teams, career.season) : { kept: [], broken: [] };
+  const promiseEvents = promises.broken.map((b) => ({ teamId: career.userTeamId, kind: "promiseBroken", params: { name: b.name, goal: amateurGoalText(b.goal), user: 1 } }));
   payPrizes(result);
   payResultsSponsoring(result);
   closeOfficeSeason(career, userTeam, state.players, { goalMet: objectives.met[career.userTeamId] });
@@ -154,7 +159,6 @@ export function applySeason(result) {
     ? newLegends(champions, state.players, { worldTitles: (p) => realWorldTitles(p.name) + titlesOf(p.id).worlds, ovr: ovrOf })
     : [];
   creditMajors(result.splits);
-  detectFeats(result, career.season); // exploits pas encore vus pendant la saison (simulation d'un coup)
   // Effectif sacré (avant l'intersaison), pour l'historique des champions du monde affiché en jeu.
   const championRoster = [...(state.teams.find((t) => t.id === result.worlds.ranking[0])?.playerIds ?? [])];
   const championSquad = squadAtWorlds(result.worlds.ranking[0]);
@@ -202,7 +206,7 @@ export function applySeason(result) {
   const coachesHired = [...upgradeCoaches(world, career.budgets, skip), ...hireMissingCoaches(world, career.budgets, skip)];
   // Événements financiers des clubs (sponsors, slot de ligue, banqueroute...), affichés à la fenêtre d'après-Worlds.
   const clubEvents = [...comebacks, ...rollClubEvents(world, career.budgets, { season: career.season, userTeamId: career.userTeamId })];
-  clubEvents.push(...orgSales);
+  clubEvents.push(...promiseEvents, ...orgSales);
   // Arrivée éventuelle d'une nouvelle structure (Solary, BIG, BLG...), qui reprend une équipe sans org.
   clubEvents.push(...rollNewOrgs(world, career.budgets, { season: career.season, userTeamId: career.userTeamId, arrived: (career.newOrgs ??= {}), formerTeams: (state.formerTeams ??= []) }));
   // Académies (utilisateur et IA) : entraînement, départs à 19 ans, fondations et recrutement des orgs IA.

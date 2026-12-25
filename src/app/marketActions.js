@@ -97,6 +97,8 @@ export const bidForPlayer = (playerId, value) =>
     if ("error" in res) return res;
     const name = w.players[playerId]?.name ?? w.prospects.find((p) => p.id === playerId)?.name ?? w.coachPool.find((c) => c.id === playerId)?.name;
     if (res.status === "signed") return { error: `${name} joins your amateur team, without a contract.` };
+    // Joueur de ranked : il pose ses conditions (objectif à atteindre pour rester), la pop-up de contrat s'ouvre (marketView.js).
+    if (res.status === "agreed" && res.amateur) return { error: `${name} sets his conditions: promise him an objective for your team.` };
     if (res.status === "pitch") return { error: `${name} plays in a trio without an org: convince him to leave his teammates first.` };
     if (res.status === "agreed") return { error: `Deal agreed with the club. Now offer ${name} a contract.` };
     if (res.status === "countered") return { error: `The club wants ${res.asking}K.` };
@@ -146,6 +148,7 @@ export const proposeContract = (bidId, terms) =>
     const seller = bid?.fromTeamId ? w.teams.find((x) => x.id === bid.fromTeamId) : null;
     const person = bid ? personIn(w, bid.playerId) : null;
     const res = offerContract(w, m, bidId, terms, budgets());
+    if (bid?.amateur && !("error" in res)) return promiseAnswer(person, res, terms);
     if ("error" in res || res.status !== "signed") noteTalksFailure(person, "transfer", res, terms);
     if ("error" in res) return res;
     if (res.status === "signed") {
@@ -159,6 +162,25 @@ export const proposeContract = (bidId, terms) =>
     if (res.status === "tooLow") return { error: "Far from what he expects. Raise your offer (or change the terms)." };
     return { error: "Offer too low: talks are over for this window." };
   });
+
+/**
+ * Réponse d'un joueur de ranked à l'objectif promis par l'équipe amateur (domain/clubs/amateurTalks.js) : message du panneau,
+ * et pop-up « Pas d'accord » s'il met fin aux discussions (contre-offre : la pop-up de contrat se rouvre avec son exigence).
+ */
+function promiseAnswer(p, res, terms) {
+  lastTalks = { playerId: p?.id ?? null, status: res.status, demand: 0, goal: res.goal, terms };
+  if (res.status === "signed") return { error: "He joins your amateur team. Reach the promised objective this season, or he leaves at the end of it." };
+  if (res.status === "countered") return { error: "He wants a more ambitious objective: promise at least what he asks." };
+  if (res.status === "refusesBench") return { error: "He would be a starter in your team: he refuses the bench. Offer him a place without it." };
+  if (p) {
+    recordTalksFailure(state.career, {
+      kind: "transfer", playerId: p.id, name: p.name, nationality: p.nationality, region: p.region, isCoach: false,
+      status: "walkedAway", offer: 0, demand: 0, message: "", season: state.career.season,
+      promise: { offered: terms?.goal ?? "", demand: res.goal },
+    });
+  }
+  return { error: "Your promise is far from what he expects: talks are over for this window." };
+}
 
 export const releaseFromRoster = (playerId) => guarded((w, m) => releasePlayer(w, m, playerId, budgets()));
 

@@ -1,7 +1,7 @@
 /* Tuto « Créer son équipe académique » (ui/academyGuide.js) : fenêtre en étapes, frise numérotée en haut. */
 .guide-dialog { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border: 0; background: transparent; color: var(--color-ink); }
 .guide-dialog::backdrop { background: rgb(5 9 18 / 0.75); }
-.guide-card { display: grid; gap: var(--space-md); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-rule-2); border-top: 4px solid var(--color-accent); background: var(--color-paper-2); }
+.guide-card { display: grid; gap: var(--space-md); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper-2); }
 .guide-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); }
 .guide-head h2 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-xl); letter-spacing: var(--tracking-display); }
 .btn.guide-close { min-width: 36px; padding-inline: var(--space-xs); font-family: var(--font-body); font-size: 1.5rem; line-height: 1; }

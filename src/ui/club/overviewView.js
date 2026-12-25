@@ -93,7 +93,7 @@ function championsHTML() {
 }
 
 /** Contenu complet de l'onglet d'accueil : le vestiaire, le guide et le défi, puis l'historique. */
-export function overviewHTML(team, stats, figures) {
+export function overviewHTML(team, stats = {}, figures = "") {
   const now = tutorialHTML(team) + scenarioHTML();
   return `${lockerRoomHTML(team, stats, figures)}${now ? `<div class="home-now">${now}</div>` : ""}
     <div class="overview-grid">
