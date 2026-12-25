@@ -20,6 +20,7 @@ import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
 import { withFace, faceHTML } from "../components/face.js";
 import { STAT_LABEL } from "../components/statBars.js";
+import { stackTable as table } from "../components/stackTable.js";
 import { ovrTone } from "../club/homeView.js";
 import { traitOf, isHomeClub } from "../../domain/players/personality.js";
 import { showMoneyAlert } from "../components/moneyAlert.js";
@@ -107,7 +108,6 @@ const findPerson = (id) =>
   state.players[id] ?? state.career.prospects?.find((x) => x.id === id) ?? state.career.coachPool?.find((x) => x.id === id) ?? { name: id, stats: {} };
 const positionSelect = (attr, id, selected) =>
   `<select ${attr}="${esc(id)}" aria-label="${t("Position")}" style="width:auto">${POSITIONS.list.map((pos) => `<option value="${pos}"${pos === selected ? " selected" : ""}>${t(POSITIONS.label[pos])}</option>`).join("")}</select>`;
-const table = (head, rows) => `<div class="scroll"><table class="sheet"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 const button = (action, id, label, cls = "btn--secondary") =>
   `<button class="btn ${cls}" data-market="${action}" data-id="${esc(id)}">${label}</button>`;
 

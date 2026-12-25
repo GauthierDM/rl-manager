@@ -11,7 +11,7 @@
 #season-flow.is-live #f-title { font-size: var(--text-2xl); }
 #season-flow.is-live .flow-body { padding-top: var(--space-md); }
 
-.flow-card { background: var(--color-paper-2); border-radius: var(--radius-l); padding: var(--space-lg); display: grid; gap: var(--space-sm); max-width: 60rem; }
+.flow-card { background: var(--color-paper-2); border-radius: var(--radius-l); padding: var(--space-lg); display: grid; gap: var(--space-sm); }
 .flow-card h3 { font: 800 var(--text-3xl)/1 var(--font-display); color: var(--color-ink); margin: 0; }
 .flow-card p { color: var(--color-ink-2); margin: 0; }
 .flow-kicker { font-size: var(--text-xs); font-weight: 600; color: var(--color-muted); margin: 0; }
@@ -28,12 +28,12 @@
 .flow-coach { color: var(--color-accent); min-height: 1.2em; }
 .flow-coach.is-neg { color: var(--color-error); }
 
-.flow-last { max-width: 40rem; padding: var(--space-md); background: var(--color-paper-2); border-radius: var(--radius-l); }
+.flow-last { padding: var(--space-md); background: var(--color-paper-2); border-radius: var(--radius-l); }
 .flow-last.is-win .flow-kicker { color: var(--color-accent); }
 .flow-last.is-loss .flow-kicker { color: var(--color-error); }
 .flow-games { display: flex; flex-wrap: wrap; gap: var(--space-md); list-style: none; padding: 0; margin: var(--space-xs) 0 0; font: 500 var(--text-xs)/1.4 var(--font-outlier); color: var(--color-ink-2); }
-.flow-results .cards { max-width: 40rem; }
-.flow-standings table { max-width: 28rem; }
+.flow-results { padding: var(--space-sm) var(--space-md); background: var(--color-paper-2); border-radius: var(--radius-l); }
+.flow-results summary { min-height: 32px; line-height: 32px; font-weight: 600; cursor: pointer; }
 .flow-races { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--space-lg); }
 .flow-hot { color: var(--color-accent); font-weight: 700; font-size: var(--text-xs); }
 
@@ -146,18 +146,17 @@ th .live-swatch { height: 1em; margin-right: var(--space-2xs); vertical-align: -
 
 /* Écran d'événement : roster à gauche, match au centre, live bracket à droite (seasonFlow.js layoutHTML).
    Les deux boxes latérales restent collées en haut et défilent seules si elles dépassent. */
-.flow-layout { display: grid; grid-template-columns: minmax(18rem, 23rem) minmax(22rem, 1fr) minmax(20rem, 34rem); grid-template-areas: "roster main bracket"; gap: var(--space-lg); align-items: start; }
+.flow-layout { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "top top top" "side main bracket"; gap: var(--space-lg); align-items: start; }
+.flow-top { grid-area: top; min-width: 0; }
 .flow-layout > .flow-main { grid-area: main; }
-.flow-layout > .flow-roster { grid-area: roster; }
-.flow-layout > .flow-bracket { grid-area: bracket; }
-.flow-layout > .flow-roster, .flow-layout > .flow-bracket { position: sticky; top: var(--space-md); max-height: calc(100vh - 2 * var(--space-md)); overflow-y: auto; min-width: 0; }
-/* Écran moyen : le roster passe sous le match, dans sa propre box ; le bracket garde toute la hauteur à droite. */
-@media (max-width: 100rem) {
-  .flow-layout { grid-template-columns: minmax(0, 1fr) minmax(24rem, 34rem); grid-template-areas: "main bracket" "roster bracket"; }
-  .flow-layout > .flow-roster { position: static; max-height: none; }
+.flow-side-col { grid-area: side; }
+.flow-bracket-col { grid-area: bracket; }
+.flow-side-col, .flow-bracket-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); min-width: 0; }
+@media (max-width: 80rem) {
+  .flow-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "top top" "main bracket" "side bracket"; }
 }
 .flow-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); min-width: 0; }
-.flow-bracket { position: sticky; top: var(--space-md); display: flex; flex-direction: column; gap: var(--space-2xs); max-height: calc(100vh - 2 * var(--space-md)); overflow-y: auto; background: var(--color-paper-2); border-radius: var(--radius-l); padding: var(--space-md); }
+.flow-bracket { display: flex; flex-direction: column; gap: var(--space-2xs); max-height: calc(100vh - 2 * var(--space-md)); overflow-y: auto; background: var(--color-paper-2); border-radius: var(--radius-l); padding: var(--space-md); }
 .fb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-xs); }
 .fb-head h3 { font: 800 var(--text-xl)/1 var(--font-display); margin: var(--space-2xs) 0 0; white-space: nowrap; }
 .fb-head .btn { white-space: nowrap; flex: none; }
@@ -173,8 +172,7 @@ th .live-swatch { height: 1em; margin-right: var(--space-2xs); vertical-align: -
 .flow-bracket .bd-standings li { break-inside: avoid; }
 .fb-groups .bd-group li b { padding-right: 0; }
 @media (max-width: 960px) {
-  .flow-layout { grid-template-columns: 1fr; grid-template-areas: "main" "roster" "bracket"; }
-  .flow-layout > .flow-roster, .flow-layout > .flow-bracket { position: static; max-height: none; overflow: visible; }
+  .flow-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "side" "main" "bracket"; }
 }
 
 /* Box du roster de l'utilisateur */
@@ -233,3 +231,20 @@ th .live-swatch { height: 1em; margin-right: var(--space-2xs); vertical-align: -
 /* Classements de qualification pendant un Open ou un Major (ui/season/seasonFlow.js, 03/12/2026). */
 .flow-live-races { margin-top: var(--space-lg); }
 .flow-live-races > h3 { margin-bottom: var(--space-2xs); }
+
+/* Affiche du prochain match : les deux équipes de chaque côté, les choix au centre. */
+.flow-match { justify-items: center; padding: var(--space-md) var(--space-lg) var(--space-lg); }
+.flow-match .flow-versus { width: min(100%, 52rem); padding-block: var(--space-xs); }
+.flow-match .actions { justify-content: center; }
+#f-title { font-size: var(--text-display); }
+.tac-prep { grid-template-columns: minmax(0, 1fr); }
+.tac-prep .tac-styles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tac-prep .tac-roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tac-prep .tac-roles label:last-child { grid-column: 1 / -1; }
+/* L'explication d'un style s'ouvre quand on le choisit ; les autres l'ont au survol. */
+@media (min-width: 60rem) { .tac-style:not(:has(:checked)) small { display: none; } .tac-style:has(:checked) { grid-column: 1 / -1; } .tac-prep .tac-styles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Fin d'événement : le bracket complet a besoin de plus de place. */
+.flow-event { padding: var(--space-md); background: var(--color-paper-2); border-radius: var(--radius-l); }
+@media (min-width: 80.01rem) { .flow-layout:has(.flow-event) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr); } }
+.flow-roster { container-type: inline-size; }
+@container (max-width: 21rem) { .fr-table :is(th, td):nth-child(4) { display: none; } }

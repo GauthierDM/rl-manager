@@ -20,6 +20,7 @@ import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
 import { ratingHTML, ovrTone, injuryBadge, worldTitlesOf, majorTitlesOf } from "./homeView.js";
 import { faceHTML } from "../components/face.js";
+import { stackTable } from "../components/stackTable.js";
 import { statBarsHTML } from "../components/statBars.js";
 import { playerLifeHTML } from "./teamLifeView.js";
 
@@ -156,8 +157,7 @@ export function rosterOffersHTML() {
   });
   if (!transfers.length && !loans.length) return help;
   return `<h3>${t("Offers for your players")}</h3>
-    <div class="scroll"><table class="sheet"><thead><tr><th>${t("Player")}</th><th>${t("Offer")}</th><th>${t("Club")}</th><th class="num">${t("Fee ($K)")}</th><th class="num">${t("You receive ($K)")}</th><th></th></tr></thead>
-    <tbody>${transfers.join("")}${loans.join("")}</tbody></table></div>${help}`;
+    ${stackTable(`<th>${t("Player")}</th><th>${t("Offer")}</th><th>${t("Club")}</th><th class="num">${t("Fee ($K)")}</th><th class="num">${t("You receive ($K)")}</th><th></th>`, transfers.join("") + loans.join(""))}${help}`;
 }
 
 /** Offres et demandes de prêt en attente : pastille de l'onglet Roster. */
