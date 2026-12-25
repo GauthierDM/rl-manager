@@ -10,7 +10,7 @@ import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
   acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
   proposeContract, proposePreContract, releaseTeamCoach, changePosition, renewContract, letGo, changeSquadRole, loanPlayer,
-  toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
+  changeTraining, chooseCaptain, talkToPlayer, toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./app/career.js";
 import { renderMarket, initMarket } from "./ui/market/marketView.js";
 import { renderPreContracts, initPreContracts, preContractAlertCount } from "./ui/market/preContractView.js";
@@ -32,6 +32,7 @@ import { confirmRelease } from "./ui/market/releaseDialog.js";
 import { releaseCost } from "./domain/market/transfers.js";
 import { allRostersHTML, initRostersFilter } from "./ui/club/rostersView.js";
 import { rosterHTML, rosterOffersHTML, rosterAlertCount } from "./ui/club/rosterView.js";
+import { renderTeamLife, initTeamLife } from "./ui/club/teamLifeView.js";
 import { renderClubProjects, initClubProjects, pendingBonusCount } from "./ui/club/clubProjectsView.js";
 import { renderAcademy, renderAcademyTransfers, initAcademy, academyAlertCount } from "./ui/academy/academyView.js";
 import { initAcademyGuide } from "./ui/academy/academyGuide.js";
@@ -136,6 +137,7 @@ const PANELS = {
   roster: (team) => {
     $("roster-offers").innerHTML = rosterOffersHTML();
     $("roster").innerHTML = rosterHTML(team, shownStats());
+    renderTeamLife();
     renderClubProjects();
   },
   // Académie (circuit complet en bas de l'onglet) ; recrutement dans l'onglet Transferts académiques (04/12/2026).
@@ -296,6 +298,14 @@ $("roster").addEventListener("change", async (e) => {
   saveCareer();
   render();
   if (error) alert(tr(error));
+});
+
+// Onglet Roster : entraînement, capitaine et discussions (domain/clubs/teamLife.js).
+initTeamLife((kind, id, value) => {
+  const error = kind === "captain" ? chooseCaptain(value) : kind === "talk" ? null : changeTraining(id, { [kind]: value || null });
+  const res = kind === "talk" ? talkToPlayer(id, value) : { error };
+  saveCareer();
+  return res;
 });
 
 // Onglet Roster : listes des transferts et des prêts, offres et demandes de prêt reçues (accepter / refuser).

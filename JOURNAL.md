@@ -1,5 +1,11 @@
 # Journal
 
+## 25/12/2026 19:40 — Vie de l'équipe
+
+- Entraînement par joueur, fatigue et burn-out, entente du trio, capitaine, discussions, promesses suivies, forme du moment, langues sur la fiche joueur (docs/design.md, section 15).
+- Sauvegarde : `career.teamLife`, et `fatigue`, `training`, `recent` sur les joueurs. Absents des anciennes sauvegardes, qui démarrent à l'état neutre.
+- Test : tests/clubs/teamLife.test.js.
+
 ## 25/12/2026 19:00 — Choix pendant les matchs
 
 - Style de jeu, consignes, rapport sur l'adversaire, temps mort utile, changement de joueur, élan, tout tenter, statistiques d'après-match (docs/design.md, section 14).

@@ -9,7 +9,7 @@ import { STYLE_KEYS, PLAY_STYLES, TACTICS } from "../../domain/rules/matchRules.
 import { favouriteStyle, styleFit, styleEdge } from "../../domain/competition/match/tactics.js";
 import { seriesStats } from "../../domain/competition/match/seriesStats.js";
 import { lineupIds } from "../../domain/clubs/lineup.js";
-import { userTactics, liveRun, lineupNow, styleNow, allInNow, availableSubs, timeoutUsed, canGoAllIn } from "../../app/liveSeason.js";
+import { userTactics, lineupNow, styleNow, allInNow, availableSubs, timeoutUsed, canGoAllIn } from "../../app/liveSeason.js";
 import { playerNameHTML, playerNameByIdHTML } from "../components/flag.js";
 
 export const STYLE_LABEL = { balanced: "Balanced", aggressive: "Aggressive", counter: "Counter-attack", boostControl: "Boost control" };
@@ -33,15 +33,14 @@ export function scoutReportHTML(opponent, team) {
   const gaps = Object.keys(STAT_LABEL).map((k) => ({ k, gap: statMean(theirs, k) - statMean(mine, k) })).sort((a, b) => b.gap - a.gap);
   const favourite = favouriteStyle(theirs);
   const answer = STYLE_KEYS.find((k) => PLAY_STYLES[k].beats === favourite);
-  const stats = liveRun()?.seasonStats ?? {};
-  const inForm = theirs.map((p) => ({ p, s: stats[p.id] })).filter((x) => x.s?.games >= 3).sort((a, b) => b.s.score / b.s.games - a.s.score / a.s.games)[0];
+  const inForm = theirs.filter((p) => p.recent?.length).sort((a, b) => b.recent.at(-1) - a.recent.at(-1))[0];
   const line = (label, html) => `<li><span>${t(label)}</span> <b>${html}</b></li>`;
   return `<section class="tac-report"><h3>${t("Opponent report")}</h3><ul>
       ${line("Favourite style", esc(t(STYLE_LABEL[favourite])))}
       ${line("Style that beats it", esc(t(STYLE_LABEL[answer])))}
       ${line("Their strong point", `${esc(t(STAT_LABEL[gaps[0].k]))} (${signed(gaps[0].gap)})`)}
       ${line("Their weak point", `${esc(t(STAT_LABEL[gaps.at(-1).k]))} (${signed(gaps.at(-1).gap)})`)}
-      ${inForm ? line("Player in form", `${playerNameHTML(inForm.p)} ${(inForm.s.score / inForm.s.games).toFixed(1)}`) : ""}
+      ${inForm ? line("Player in form", `${playerNameHTML(inForm)} ${inForm.recent.at(-1).toFixed(1)}`) : ""}
     </ul></section>`;
 }
 

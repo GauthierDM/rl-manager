@@ -15,7 +15,7 @@ import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { lastSeason, titlesOf } from "../../app/career.js";
 import { liveRun } from "../../app/liveSeason.js";
 import { championOrgs, majorsOf, realMajorTitles, regionalsOf, worldsOf } from "../../domain/history/honours.js";
-import { injuryEventsLeft, isIll } from "../../domain/players/injuries.js";
+import { injuryEventsLeft, absenceLabel } from "../../domain/players/injuries.js";
 import { ratingPill } from "../components/teamLink.js";
 import { playerNameHTML, teamFlag, orgFlagByName } from "../components/flag.js";
 import { academyInfoButtonHTML, openAcademyRecap } from "../academy/academyRecapModal.js";
@@ -62,7 +62,7 @@ export function loanTag(/** @type {any} */ p) {
 
 function injuryTag(/** @type {any} */ p) {
   const left = injuryEventsLeft(p);
-  return left ? ` <span class="injury">${isIll(p) ? t("Ill") : t("Injured")} · ${left}</span>` : "";
+  return left ? ` <span class="injury">${t(absenceLabel(p))} · ${left}</span>` : "";
 }
 
 function memberRow(/** @type {any} */ p, /** @type {string} */ role, /** @type {any} */ sp, coach = false) {

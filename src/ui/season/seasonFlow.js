@@ -19,11 +19,12 @@ import { overall } from "../../infra/persistence/loader.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { noteOf } from "../../domain/competition/match/stats.js";
 import { coachingOf } from "../../domain/clubs/coachInfluence.js";
-import { injuryEventsLeft, isIll } from "../../domain/players/injuries.js";
+import { injuryEventsLeft, absenceLabel } from "../../domain/players/injuries.js";
 import { showClubEvents } from "../club/clubEventModal.js";
 import { confirmFinishMarket } from "../market/finishMarketDialog.js";
 import { openTransferBoard } from "../market/transferBoard.js";
 import { preContractAlertCount } from "../market/preContractView.js";
+import { lifeReportHTML } from "../club/teamLifeView.js";
 import { selectTab } from "../components/tabs.js";
 import { assignedPosition } from "../../domain/players/positions.js";
 import { POSITIONS } from "../../domain/rules/playerRules.js";
@@ -275,7 +276,7 @@ function rosterPanelHTML(pressure) {
 
   const injury = (p) => {
     const left = injuryEventsLeft(p);
-    return left ? ` <span class="injury" title="${t("Out for {n} more event(s)", { n: left })}">${isIll(p) ? t("Ill") : t("Injured")} · ${left}</span>` : "";
+    return left ? ` <span class="injury" title="${t("Out for {n} more event(s)", { n: left })}">${t(absenceLabel(p))} · ${left}</span>` : "";
   };
   const row = (id, role) => {
     const p = players[id];
@@ -360,7 +361,7 @@ function renderEventEnd(view) {
     const worldsWindow = absent && view.kind === "worlds" ? `<p class="flow-note">${t("Transfer window open during the Worlds: go back to the club page to buy, sell or release.")}</p>` : "";
     const atRisk = finished ? 0 : preContractAlertCount();
     const preContracts = atRisk ? `<div class="callout"><p>${t("{n} of your players can sign elsewhere for next season.", { n: atRisk })}</p>${button("preContracts", t("Open pre-contracts"), "btn--secondary")}</div>` : "";
-    body = `${lastSeenHTML()}${intro}${worldsWindow}${preContracts}
+    body = `${lastSeenHTML()}${intro}${worldsWindow}${preContracts}${lifeReportHTML(view.life)}
       ${meanwhile.length ? `<section class="flow-results"><h3>${t("Other results")}</h3>${resultsHTML(meanwhile)}</section>` : ""}
       <section class="flow-event"><div class="flow-event-head"><h3>${t("Final ranking")}</h3>${button("bracket", t("Full bracket"), "btn--secondary")}</div>${rankingHTML(view, data, uid)}</section>`;
   }

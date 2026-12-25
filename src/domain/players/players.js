@@ -13,7 +13,7 @@ import { randInt } from "../../shared/random.js";
  *   stats: Record<string, number>, age: number, proYears: number, potential: number,
  *   contract: Contract, careerEarnings: number, lastOvr?: number,
  *   position?: string, role?: string, coachPotential?: number, nationality?: string,
- *   injury?: { eventsLeft: number, illness?: boolean }, ranked?: boolean, pepite?: boolean, tiedTo?: string,
+ *   injury?: { eventsLeft: number, illness?: boolean, burnout?: boolean }, ranked?: boolean, pepite?: boolean, tiedTo?: string,
  *   academyJoin?: { season: number, age: number, ovr: number, potential: number, salary: number }, academyLog?: any[],
  *   callUp?: { teamId: string, forId: string }
  * }} Player ranked, pepite, tiedTo : joueur du vivier (regens.js, myTeam.js) ; academy*, callUp : académie (academyShared.js)

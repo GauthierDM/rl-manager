@@ -5,10 +5,13 @@
 import { INJURY } from "../rules/playerRules.js";
 import { pickByWeight } from "../../shared/random.js";
 
-/** @typedef {import("./players.js").Player & { injury?: { eventsLeft: number, illness?: boolean } }} InjurablePlayer */
+/** @typedef {import("./players.js").Player & { injury?: { eventsLeft: number, illness?: boolean, burnout?: boolean } }} InjurablePlayer */
 
 /** Vrai si le joueur est absent pour maladie. */
 export const isIll = (/** @type {InjurablePlayer | undefined} */ p) => Boolean(p?.injury?.illness);
+
+/** Raison de l'absence, à traduire à l'affichage. Burn-out : clubs/teamLife.js. */
+export const absenceLabel = (/** @type {InjurablePlayer | undefined} */ p) => (p?.injury?.burnout ? "Burn-out" : isIll(p) ? "Ill" : "Injured");
 
 /** Vrai si le joueur est blessé ou malade (indisponible). */
 export const isInjured = (/** @type {InjurablePlayer | undefined} */ p) => (p?.injury?.eventsLeft ?? 0) > 0;

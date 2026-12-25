@@ -479,3 +479,15 @@ L'utilisateur agit sur ses matchs. Réglages : `TACTICS` et `PLAY_STYLES` (domai
 - **Tout tenter** : avant la manche décisive d'un Major ou des Worlds, +3 ou −3 à pile ou face. Utile quand on est moins fort.
 - **Après le match** : buts attendus, tirs, arrêts, possession, démos, carte des tirs, homme du match (domain/competition/match/seriesStats.js).
 - **Fonctionnement** : l'événement est simulé d'avance avec une graine, puis rejoué à l'identique à chaque choix (app/liveSeason.js, `currentRun.pending`). Une manche vue ne change jamais, même après un rechargement. Les effets de l'étape (progression, blessures, prix) s'appliquent quand l'utilisateur a vu tous ses matchs.
+
+## 15. Vie de l'équipe (25/12/2026)
+
+Section « Vie de l'équipe » de l'onglet Effectif, pour l'équipe de l'utilisateur. Réglages : domain/rules/teamLifeRules.js ; règles : domain/clubs/teamLife.js. Sans rien régler, l'équipe joue presque comme avant.
+
+- **Entraînement** : après chaque événement, chaque joueur s'entraîne selon sa charge (repos, normale, intense) et la stat choisie. Charge normale : 12 % de chances de +1 ; intense : 30 %. Jamais au-dessus du potentiel.
+- **Fatigue** (0 à 100) : +0,6 par manche jouée, −26 au repos, −11 en charge normale, +4 en charge intense. Au-dessus de 50 le joueur joue moins bien (−3 à 100). À partir de 88, 35 % de chances de burn-out : absent 2 événements. La fenêtre entre les splits rend 40 points, l'intersaison remet à zéro.
+- **Entente du trio** : de −0,6 à +1 selon les événements joués ensemble (12 pour le maximum), ±0,3 selon les affinités. Un changement de joueur en fait perdre une bonne partie. Chaque paire a une affinité fixe, meilleure avec une langue commune.
+- **Capitaine** : ±0,4 selon son mental, le double en Major, au LCQ et aux Worlds. Il ne compte que s'il joue.
+- **Moral** : ±0,5 de note d'équipe selon le moral moyen du trio.
+- **Discussions** : une par joueur entre deux événements. Rassurer, féliciter, recadrer (résultat selon la personnalité), promettre une place de titulaire (4 événements, un raté toléré) ou le prochain Major. Promesse tenue : +12 de moral ; rompue : −28 pour lui, −5 pour les autres.
+- **Forme du moment** : note des 5 derniers événements, pour tous les joueurs, dans l'onglet Effectif, la fiche joueur et le rapport d'avant-match.

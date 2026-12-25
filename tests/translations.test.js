@@ -21,6 +21,11 @@ for (const file of sources) {
   for (const [, literal] of read(file).matchAll(/(?<![\w.$])tr?\(\s*("(?:[^"\\]|\\.)*")\s*[,)]/g)) check(JSON.parse(literal), file);
   // Refus renvoyés par les règles du jeu, traduits par tr à l'affichage.
   for (const [, literal] of read(file).matchAll(/\berror: ("(?:[^"\\]|\\.)*")/g)) check(JSON.parse(literal), file);
+  // Tables de libellés (…_LABEL, …_HELP, TALKS) et réponses (result = "…"), traduites par une clé calculée.
+  for (const [, body] of read(file).matchAll(/const (?:[A-Z]+_(?:LABEL|HELP)|TALKS) = (?:\/\*\*.*?\*\/ \()?\{([^}]*)\}/g)) {
+    for (const [, literal] of body.matchAll(/: ("(?:[^"\\]|\\.)*")/g)) check(JSON.parse(literal), file);
+  }
+  for (const [, literal] of read(file).matchAll(/\bresult = (?:[^";]*\? )?("(?:[^"\\]|\\.)*")/g)) check(JSON.parse(literal), file);
   // t(condition ? "a" : "b")
   for (const [, a, b] of read(file).matchAll(/(?<![\w.$])t\([^"()?]*\? ("(?:[^"\\]|\\.)*") : ("(?:[^"\\]|\\.)*")[,)]/g)) {
     check(JSON.parse(a), file);

@@ -29,6 +29,7 @@ import { hireMissingCoaches, upgradeCoaches } from "../domain/clubs/coaches.js";
 import { runAiMarket, runAiReactions, staleRosters, runDebtSales } from "../domain/market/aiMarket.js";
 import { seasonGoals, evaluateGoals, lastGoalResults, refreshGoals } from "../domain/clubs/objectives.js";
 import { updateMorale, listAiPlayers, answerExitRequest, toggleTransferList } from "../domain/players/morale.js";
+import { setTraining, teamLifeOf, talkTo } from "../domain/clubs/teamLife.js";
 import { clubRevenue, initClubs, expireClubEffects } from "../domain/clubs/clubs.js";
 import { reinvested, wearChampions } from "../domain/clubs/dynasty.js";
 import { rollClubEvents, resumePausedClubs, rollNewOrgs, returnWithdrawnOrgs, rollOrgSales } from "../domain/economy/clubEvents.js";
@@ -411,6 +412,22 @@ export function proposePreContract(playerId, terms) {
   if (res.status === "countered") return `Not enough: asks for ${res.demand}K per season.`;
   if (res.status === "tooLow") return "Far from what he expects. Raise your offer (or change the terms).";
   return "Offer too low: he will not talk again before the next transfer window.";
+}
+// Vie de l'équipe (domain/clubs/teamLife.js) : entraînement, capitaine, discussions. À tout moment.
+const ownPlayer = (id) => (state.teams.find((t) => t.id === state.career.userTeamId)?.playerIds.includes(id) ? state.players[id] : null);
+export function changeTraining(playerId, change) {
+  const p = ownPlayer(playerId);
+  return p ? setTraining(p, change)?.error ?? null : "Only your own players can be trained.";
+}
+export function chooseCaptain(playerId) {
+  if (playerId && !ownPlayer(playerId)) return "Only your own players can be captain.";
+  teamLifeOf(state.career).captainId = playerId || null;
+  return null;
+}
+/** Discussion : { error } ou { result, delta }. */
+export function talkToPlayer(playerId, kind) {
+  const p = ownPlayer(playerId);
+  return p ? talkTo(state.career, p, kind) : { error: "This player is not in your team." };
 }
 export const letGo = (playerId) => guarded((w, m) => letContractExpire(w, m, playerId));
 

@@ -11,7 +11,7 @@ import { coachingOf } from "../../domain/clubs/coachInfluence.js";
 import { teamRating } from "../../domain/clubs/lineup.js";
 import { assignedPosition } from "../../domain/players/positions.js";
 import { POSITIONS } from "../../domain/rules/playerRules.js";
-import { injuryEventsLeft, isIll } from "../../domain/players/injuries.js";
+import { injuryEventsLeft, absenceLabel } from "../../domain/players/injuries.js";
 import { rosterGroups, loanTag } from "./teamSheet.js";
 import { teamLinkHTML, ratingPill } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
@@ -38,7 +38,7 @@ let region = (() => {
 
 function memberLine(/** @type {any} */ p, /** @type {"starter" | "bench" | "reserve" | "coach"} */ kind, coachPlays = false) {
   if (!p) return "";
-  const hurt = injuryEventsLeft(p) ? ` <span class="injury">${isIll(p) ? t("Ill") : t("Injured")}</span>` : "";
+  const hurt = injuryEventsLeft(p) ? ` <span class="injury">${t(absenceLabel(p))}</span>` : "";
   const pos = t(POSITIONS.short[assignedPosition(p)]);
   const meta = kind === "coach" ? t("Coaching {value}", { value: Math.round(coachingOf(p)) }) : coachPlays ? `${t("Coach (plays)")} · ${pos}` : pos;
   const note = kind === "coach" ? "" : ratingPill(overall(p));

@@ -12,6 +12,7 @@ import { applySeason, openMidSeasonWindow, openWorldsWindow, mustHandleMarket, m
 import { coachModifier } from "../domain/clubs/coachInfluence.js";
 import { lineupIds, teamRating, rememberStarters } from "../domain/clubs/lineup.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
+import { afterEvent, recordForm, restEveryone } from "../domain/clubs/teamLife.js";
 import { advanceInjuries, healAll, isInjured } from "../domain/players/injuries.js";
 import { academyAfterStep, endAcademyCallUps } from "../domain/academy/academy.js";
 import { seasonGoals } from "../domain/clubs/objectives.js";
@@ -172,6 +173,8 @@ function completeStep() {
   const { view } = live;
   const step = SEASON_STEPS.find((s) => s.id === live.pending.stepId);
   const team = userTeam();
+  const before = live.pending.before.seasonStats;
+  const lineup = live.pending.plans[view.series.length - 1]?.lineup ?? currentLineup();
   delete live.pending;
   // Les timelines ne servent plus : on allège la sauvegarde. La dernière série reste, pour ses statistiques.
   for (const s of view.series.slice(0, -1)) s.games = s.games.map(({ ball, events, form, ratings, ...rest }) => rest);
@@ -181,6 +184,11 @@ function completeStep() {
     advanceAdaptation(state.teams, state.players, ADAPTATION.gainPerEvent);
     state.career.adaptationEvents = (state.career.adaptationEvents ?? 0) + 1;
   }
+  // Forme du moment de tous les joueurs, puis vie de l'équipe de l'utilisateur (domain/clubs/teamLife.js).
+  if (step.kind !== "window") recordForm(state.players, state.seasonStats, before);
+  const games = Object.fromEntries(team.playerIds.map((id) => [id, (state.seasonStats[id]?.games ?? 0) - (before[id]?.games ?? 0)]));
+  const field = step.kind === "major" ? live.run.splits[step.split - 1].major?.field ?? null : null;
+  view.life = afterEvent(state.career, { teams: state.teams, players: state.players }, { kind: step.kind, field, games, lineup });
   // Blessures : la fenêtre entre les splits ne fait que reposer les blessés ; après les Worlds, l'intersaison soigne tout.
   const injured = advanceInjuries(state.teams, state.players, { rollNew: step.kind !== "window" && step.kind !== "worlds" });
   view.injuries = injured.filter((id) => team.playerIds.includes(id));
@@ -364,6 +372,7 @@ export function finishSeason() {
   completeStep();
   const live = liveRun();
   endAcademyCallUps({ all: true }); // les jeunes appelés en urgence rentrent à l'académie
+  restEveryone(state.players);
   healAll(state.players); // intersaison : tout le monde revient en forme
   applySeason(seasonResult(live.run));
   state.career.currentRun = null;

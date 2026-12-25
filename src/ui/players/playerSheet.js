@@ -26,6 +26,8 @@ import { liveRun } from "../../app/liveSeason.js";
 import { playerNameHTML } from "../components/flag.js";
 import { logoHTML } from "../components/logo.js";
 import { ratingPill, teamLinkHTML } from "../components/teamLink.js";
+import { formHTML, languageName } from "../club/teamLifeView.js";
+import { languagesOf } from "../../domain/clubs/teamLife.js";
 import { traitHTML, canTarget, focusMarketOn, focusRenewal } from "../market/marketView.js";
 
 /** Libellés des stats (mêmes clés que data/constants.js). */
@@ -134,7 +136,8 @@ function moraleHTML(/** @type {any} */ p, /** @type {any} */ team) {
   return `<section class="ps-block"><h3>${t("Morale")}</h3>
     ${meter(t(moraleLabel(value)), value, cls)}
     ${tags.trim() ? `<p class="ps-tags">${tags}</p>` : ""}
-    <dl class="ps-list"><div><dt>${t("Personality")}</dt><dd>${p.role === "coach" ? `<span class="dim">-</span>` : traitHTML(p)}</dd></div></dl>
+    <dl class="ps-list"><div><dt>${t("Personality")}</dt><dd>${p.role === "coach" ? `<span class="dim">-</span>` : traitHTML(p)}</dd></div>${p.role === "coach" ? "" : `<div><dt>${t("Form")}</dt><dd>${formHTML(p)}</dd></div>`}
+      <div><dt>${t("Languages")}</dt><dd>${esc(languagesOf(p).map(languageName).join(", ") || "-")}</dd></div></dl>
     ${mood ? `<p class="hint">${esc(mood)}</p>` : ""}</section>`;
 }
 

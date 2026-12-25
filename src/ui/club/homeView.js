@@ -8,7 +8,7 @@ import { seasonLeaders } from "../../domain/competition/match/leaders.js";
 import { titlesOf, awardsOf, awardCount } from "../../app/career.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { realMajorTitles, realWorldTitles, seasonYear } from "../../domain/history/honours.js";
-import { injuryEventsLeft, isIll } from "../../domain/players/injuries.js";
+import { injuryEventsLeft, absenceLabel } from "../../domain/players/injuries.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameHTML, playerNameByIdHTML } from "../components/flag.js";
 
@@ -114,7 +114,7 @@ export function summaryHTML(result, team) {
 export function injuryBadge(p) {
   const left = injuryEventsLeft(p);
   if (!left) return "";
-  return ` <span class="injury" title="${t("Out for {n} more event(s)", { n: left })}">${isIll(p) ? t("Ill") : t("Injured")} · ${left}</span>`;
+  return ` <span class="injury" title="${t("Out for {n} more event(s)", { n: left })}">${t(absenceLabel(p))} · ${left}</span>`;
 }
 
 // Panneau des leaders : classements de la saison en cours, joueurs en activité seulement (sim/leaders.js).
