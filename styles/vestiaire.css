@@ -134,7 +134,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--color-accent);
 .card { min-width: 0; overflow: hidden; background: var(--color-paper-2); border-radius: var(--radius-l); }
 .card-top { position: relative; height: 220px; overflow: hidden; background: var(--color-paper-3); }
 .is-starter .card-top { background: var(--color-locker); }
-.card-top .face { position: absolute; top: 4px; right: -6px; width: 268px; }
+.card-top .face { position: absolute; top: -14px; right: 0; width: 248px; }
 .card-top > div { position: absolute; left: 18px; bottom: 14px; right: 18px; }
 .card-top h3 { margin: 0; color: var(--color-ink); font-size: 1.6rem; overflow-wrap: anywhere; text-shadow: 0 1px 6px var(--color-paper); }
 .card-ovr { display: block; font: 800 4.4rem/0.9 var(--font-display); color: var(--color-ink); }
@@ -180,7 +180,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--color-accent);
 .target[aria-pressed="true"] { outline: 3px solid var(--color-accent); }
 .target:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
 .target-face { position: relative; display: block; height: 124px; overflow: hidden; background: var(--color-locker); }
-.target-face .face { width: 150px; margin: 4px auto 0; }
+.target-face .face { width: 136px; margin: -8px auto 0; }
 .target-face .card-ovr { position: absolute; left: 10px; top: 9px; font-size: 1.75rem; line-height: 1; }
 .target-info { display: grid; padding: var(--space-xs) var(--space-sm) var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
 .target-info > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -189,7 +189,7 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--color-accent);
 .target-info em { font-style: normal; color: var(--color-accent); }
 .deal-card { position: sticky; top: var(--space-md); overflow: hidden; background: var(--color-ink); color: var(--color-paper); border-radius: var(--radius-l); scroll-margin-top: var(--space-md); }
 .deal-face { height: 180px; overflow: hidden; background: var(--color-locker); }
-.deal-face .face { width: 236px; margin: 6px auto 0; }
+.deal-face .face { width: 204px; margin: -12px auto 0; }
 .deal-body { display: grid; gap: var(--space-sm); padding: 18px 20px 20px; font-size: var(--text-sm); }
 .deal-body h3 { margin: 0; color: inherit; font-size: 1.9rem; }
 .deal-body b { color: inherit; }
