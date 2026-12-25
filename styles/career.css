@@ -27,6 +27,8 @@
 .shirt { display: grid; justify-items: center; gap: 2px; padding: var(--space-md); background: var(--color-paper-3); text-align: center; }
 .shirt svg { width: 72px; fill: var(--color-accent-wash); stroke: var(--color-accent); stroke-width: 2; }
 .shirt small { color: var(--color-muted); }
+.shirt p { margin: var(--space-2xs) 0 0; font-size: var(--text-sm); }
+.shirt.is-hung svg { fill: var(--color-accent); }
 
 /* Animations réduites choisies dans les réglages, même si l'appareil ne le demande pas. */
 [data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }

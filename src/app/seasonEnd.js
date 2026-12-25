@@ -21,7 +21,7 @@ import { managerReputation, recordManagedPlayers } from "../domain/clubs/reputat
 import { openOffCircuit } from "../domain/competition/offCircuit.js";
 import { seasonNews } from "../domain/career/inbox.js";
 import { checkSeasonEnd } from "../domain/career/challenges.js";
-import { retireShirts } from "../domain/history/clubRecords.js";
+import { clubLegends } from "../domain/history/clubLegends.js";
 import { clubRevenue, expireClubEffects } from "../domain/clubs/clubs.js";
 import { reinvested, wearChampions } from "../domain/clubs/dynasty.js";
 import { resumePausedClubs, returnWithdrawnOrgs, rollClubEvents, rollNewOrgs, rollOrgSales } from "../domain/economy/clubEvents.js";
@@ -232,8 +232,20 @@ export function applySeason(result) {
     legends,
   });
   wearChampions(world, career.history, career.userTeamId);
-  retireShirts(career, offseason.retired);
-  checkSeasonEnd(career, { team: userTeam, legends: legends.length });
+  // Nouvelles légendes du club, une fois la saison rangée : une carte chacune, avec celles des titres mondiaux (legendModal.js).
+  const clubHall = clubLegends(career, userTeam.id);
+  for (const l of clubHall.filter((x) => x.since === career.season && state.seasonStats[x.id]?.teamIds?.includes(userTeam.id))) {
+    const p = state.players[l.id] ?? career.retired[l.id];
+    const known = legends.find((x) => x.id === l.id);
+    if (known) known.reasons = l.reasons;
+    else if (p) {
+      legends.push({
+        id: l.id, name: p.name, nationality: p.nationality, region: p.region, age: p.age, ovr: Math.round(state.players[l.id] ? ovrOf(p) : p.ovr ?? 0),
+        titles: 0, teamId: userTeam.id, teamName: userTeam.name, reasons: l.reasons,
+      });
+    }
+  }
+  checkSeasonEnd(career, { team: userTeam, legends: clubHall.length });
   // Bilan des régions toutes les 5 saisons : slots de Major et quota Worlds redistribués dès la saison suivante.
   if (isReviewSeason(career.season)) career.history.at(-1).regionReview = runRegionReview(career);
   // Sauvegarde légère : seule la saison qui vient de se jouer garde le détail des matchs (data/historyArchive.js).

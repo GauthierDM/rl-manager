@@ -402,8 +402,11 @@ Règle abandonnée par Gauthier le 23/12/2026 : aucun plafond de salaires, seul 
 ## 8. Animation de légende
 
 - Quand un joueur de l'équipe de l'utilisateur gagne son **2e ou 3e titre mondial**, une fenêtre séparée s'ouvre à la fin de la saison.
-- Elle affiche un message de « légende du club » et de départ à la retraite.
+- Elle fête ce titre. Le message de légende du club et de maillot accroché ne s'affiche que si le joueur est aussi une légende du club (plus bas).
 - Une seule fois par palier : 2e titre, puis 3e titre. Les titres réels d'avant 2027 comptent.
+- **Légendes du club** (Gauthier, 25/12/2026 : « ce serait bien que ça soit toi qui choisisses ») : le jeu les désigne sur l'ensemble de leur passage, à partir de 70 points (`LEGEND_RULES`, domain/history/clubLegends.js). 1 point toutes les 40 manches (45 au plus), 25 par titre mondial, 8 par Major, 5 à 14 par trophée individuel, 8 par record total du club, 3 par saison au-delà de la troisième, 6 pour n'avoir connu que ce club. La meilleure note de saison de l'histoire du club suffit seule, dès 5 saisons jouées, avec 40 manches et 6,5 au moins (même calcul que le record affiché au panthéon).
+- Une légende le reste si son record tombe. Tout est relu dans l'historique : la règle vaut pour les carrières déjà commencées. Mesure sur 2 carrières de 12 saisons : environ 2 légendes par club.
+- Le panthéon dit en une phrase pourquoi. Une nouvelle légende a sa carte animée en fin de saison. Un 2e ou 3e titre mondial garde la sienne, sans rendre légende à lui seul. Le maillot est accroché à la retraite.
 - Code : domain/players/legends.js, ui/players/legendModal.js. Le maillot monte, puis une étoile par titre se pose. Si le joueur arrête cette saison-là, la carte l'annonce ; sinon elle promet le maillot au plafond le jour de sa retraite.
 
 ## 9. Interface (à concevoir avec Stitch)
@@ -530,7 +533,7 @@ Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, deal
 - **Fichier de sauvegarde** : télécharger sa carrière et la rouvrir (infra/persistence/saveFile.js). Chaque sauvegarde porte un numéro de format : une version plus récente que le jeu est refusée, jamais écrasée.
 - **Difficulté**, choisie au départ (`DIFFICULTY`, domain/rules/careerRules.js) : facile (trésorerie × 1,5, +1 de note, potentiels exacts), normale, difficile (× 0,6, −0,8, fourchettes plus larges).
 - **Défis** au départ : club endetté, champion du monde en 3 saisons, génération académie, sans chéquier. **Succès** : 14, gardés dans `career.achievements`.
-- **Panthéon** (onglet Club) : défi, succès, maillots retirés des légendes, records du club, rivalités (`career.rivals`).
+- **Panthéon** (onglet Club) : défi, succès, légendes du club (section 8), records du club, rivalités (`career.rivals`).
 - **Éditeur** (domain/career/customDatabase.js) : noms, niveaux, potentiels et logos, un par un ou par fichier. Les logos importés sont des images embarquées (PNG, JPEG, WebP), jamais des adresses.
 - **Base inventée** (`career.invented`) : noms et logos générés, rosters mélangés dans chaque région, vrais palmarès et photos masqués.
 - **Réglages** (shared/prefs.js, dans le navigateur) : volume, vitesse de départ, animations, taille du texte, couleurs pour daltoniens. **Sons** fabriqués par le navigateur (ui/components/sound.js), sans fichier.

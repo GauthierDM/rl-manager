@@ -8,7 +8,7 @@ import { restoreWorld, snapshotWorld } from "../../src/infra/persistence/careerS
 import { setupCareer, inventDatabase, changeDatabase, startCareer, finishUserWindow, refuseTransfer } from "../../src/app/career.js";
 import { playNext, skipStep, seasonFinished, finishSeason } from "../../src/app/liveSeason.js";
 import { checkAfterEvent, checkSeasonEnd, difficultyBonus, noteSpending } from "../../src/domain/career/challenges.js";
-import { clubRecords, recordSeries, topRivals, retireShirts } from "../../src/domain/history/clubRecords.js";
+import { clubRecords, recordSeries, topRivals } from "../../src/domain/history/clubRecords.js";
 import { exportPack, isSafeLogo, PACK_KIND } from "../../src/domain/career/customDatabase.js";
 import { championOrgs } from "../../src/domain/history/honours.js";
 import { amateurTeam } from "../../src/domain/competition/season/amateurs.js";
@@ -60,14 +60,10 @@ checkSeasonEnd(career, { team, legends: 0 });
 assert.equal(career.scenario.status, "lost");
 assert.ok(isComeback([false, false, true, true, true].map((aWins) => ({ aWins }))) && !isComeback([false, true, true].map((aWins) => ({ aWins }))));
 
-// Rivalités et maillots.
+// Rivalités.
 for (const w of [true, false, true]) recordSeries(career, "nrg", w);
 recordSeries(career, "furia", true);
 assert.deepEqual(topRivals(career).map((r) => [r.teamId, r.w, r.l]), [["nrg", 2, 1]]);
-career.history = [{ season: 1, legends: [{ id: "a", name: "A", titles: 2, teamId: team.id }] }];
-retireShirts(career, ["a", "b"]);
-retireShirts(career, ["a"]);
-assert.deepEqual(career.shirts.map((/** @type {any} */ s) => s.id), ["a"]);
 
 // Éditeur : valeurs contrôlées, images embarquées seulement.
 ({ career, team } = fresh());

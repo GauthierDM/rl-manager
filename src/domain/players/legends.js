@@ -1,8 +1,10 @@
 // @ts-check
-// Légendes du club (docs/design.md, section 8) : un joueur de l'utilisateur gagne son 2e ou son 3e titre mondial.
+// Cartes de titres mondiaux (docs/design.md, section 8) : un joueur de l'utilisateur gagne son 2e ou son 3e titre mondial.
+// Les légendes du club sont désignées à part, sur l'ensemble de leur passage : domain/history/clubLegends.js.
 import { rewardedIds } from "../clubs/lineup.js";
 
-/** @typedef {{ id: string, name: string, nationality?: string, region?: string, age: number, ovr: number, titles: number, teamId: string, teamName: string }} Legend */
+/** @typedef {{ id: string, name: string, nationality?: string, region?: string, age: number, ovr: number, titles: number, teamId: string, teamName: string,
+ *   reasons?: import("../history/clubLegends.js").Reason[] }} Legend reasons : il devient aussi légende du club ; titles : 0 sans titre fêté */
 
 /** Paliers fêtés : une fois chacun, puisqu'un joueur gagne au plus un titre mondial par saison. */
 const LEGEND_TITLES = [2, 3];

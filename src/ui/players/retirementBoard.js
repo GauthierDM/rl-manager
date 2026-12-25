@@ -7,6 +7,7 @@ import { esc } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
 import { seasonYear } from "../../domain/history/honours.js";
+import { clubLegends } from "../../domain/history/clubLegends.js";
 import { retirementRecap } from "../../domain/players/retirements.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
@@ -36,7 +37,7 @@ export function lastRetirementRecap() {
   const career = state.career;
   const last = career?.history?.at(-1);
   if (!last) return null;
-  return retirementRecap({
+  const recap = retirementRecap({
     season: last.season,
     offseason: last.offseason,
     retired: career.retired ?? {},
@@ -44,6 +45,10 @@ export function lastRetirementRecap() {
     coachPool: career.coachPool ?? [],
     userTeamId: career.userTeamId,
   });
+  // Une légende du club a droit aux mêmes adieux qu'une star (domain/history/clubLegends.js).
+  const hall = new Set(clubLegends(career, career.userTeamId).map((l) => l.id));
+  for (const r of recap.players) if (hall.has(r.id)) r.legend = true;
+  return recap;
 }
 
 /** Nombre de retraites de la dernière intersaison (bouton du panneau du mercato). */

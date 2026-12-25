@@ -26,7 +26,7 @@ export const ACHIEVEMENTS = /** @type {Record<string, { label: string, help: str
   noSpending: { label: "Not a cent", help: "Win a Major without paying a transfer fee that season." },
   homegrownTrio: { label: "Made at home", help: "Win a trophy with three starters trained at the club." },
   rich: { label: "Full coffers", help: "Finish a season with more than $5M." },
-  legend: { label: "Club legend", help: "Have a player win a second world title with you." },
+  legend: { label: "Club legend", help: "See one of your players become a legend of the club." },
   survivor: { label: "Back from the brink", help: "Finish a season above zero after a season in debt." },
   tenSeasons: { label: "Loyal servant", help: "Manage for ten seasons." },
   fansLove: { label: "Loved by all", help: "Reach 90 in popularity." },

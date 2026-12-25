@@ -1,7 +1,8 @@
 // @ts-check
-// Panthéon du club de l'utilisateur (docs/design.md, section 19) : maillots retirés, records et rivalités.
+// Panthéon du club de l'utilisateur (docs/design.md, section 19) : records et rivalités. Légendes : clubLegends.js.
 // Records relus dans career.history (players : stats de chaque saison) ; face-à-face dans career.rivals.
 import { clubsOf } from "../clubs/seasonClubs.js";
+import { LEGEND_RULES } from "./clubLegends.js";
 
 /** @typedef {{ w: number, l: number, last: number }} HeadToHead séries gagnées, perdues, dernière saison jouée */
 
@@ -21,15 +22,6 @@ export const topRivals = (/** @type {any} */ career, count = 6) =>
     .sort((a, b) => b.heat - a.heat)
     .slice(0, count);
 
-/** Le joueur arrête sa carrière comme légende du club : son maillot est retiré. */
-export function retireShirts(/** @type {any} */ career, /** @type {string[]} */ retiredIds) {
-  const legends = career.history.flatMap((/** @type {any} */ h) => h.legends ?? []);
-  for (const id of retiredIds) {
-    const l = legends.filter((/** @type {any} */ x) => x.id === id).at(-1);
-    if (l && !(career.shirts ?? []).some((/** @type {any} */ s) => s.id === id)) (career.shirts ??= []).push({ id, name: l.name, titles: l.titles, teamId: l.teamId, season: career.season });
-  }
-}
-
 /**
  * Records des joueurs passés au club : meilleure note de saison, buts, arrêts et manches, sur une saison et au total.
  * @param {any} career
@@ -47,7 +39,7 @@ export function clubRecords(career, teamId) {
       const keep = (/** @type {string} */ key, /** @type {number} */ value) => {
         if (!season[key] || value > /** @type {any} */ (season[key]).value) season[key] = { id, value, season: h.season };
       };
-      if (s.games >= 20) keep("note", s.score / s.games);
+      if (s.games >= LEGEND_RULES.recordGames) keep("note", s.score / s.games);
       keep("goals", s.goals ?? 0);
       keep("saves", s.saves ?? 0);
       for (const k of Object.keys(sums)) sums[k][id] = (sums[k][id] ?? 0) + (s[k] ?? 0);

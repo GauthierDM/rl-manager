@@ -1,11 +1,12 @@
 // @ts-check
-// Animation de légende (docs/design.md, section 8) : un joueur du club gagne son 2e ou son 3e titre mondial.
+// Animation de légende (docs/design.md, section 8) : un joueur devient légende du club, ou gagne son 2e ou 3e titre mondial.
 // Son maillot monte sous le projecteur, puis une étoile par titre se pose au-dessus. Même décor que les adieux
 // (retirementModal.js). Une carte par joueur, une seule fois par intersaison (career.legendsSeen).
 import { esc } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { state } from "../../app/state.js";
 import { playerNameHTML } from "../components/flag.js";
+import { legendReason } from "../club/legendText.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { jerseyHTML, spotlightHTML } from "./retirementModal.js";
 import { faceHTML } from "../components/face.js";
@@ -25,29 +26,31 @@ function starsHTML(/** @type {number} */ count) {
 
 /** Phrase principale. Le nom du club reste cliquable. */
 function storyHTML(/** @type {Legend} */ l) {
+  if (!l.titles) return `${teamLinkHTML(l.teamId, { fallback: l.teamName })} · ${esc(legendReason(l))}`;
   const mark = "\u0001team\u0001";
   const text = l.titles >= 3
     ? t("{name} wins a third world title. Nobody at {team} will forget this name.", { name: l.name, team: mark })
-    : t("{name} wins a second world title and joins the legends of {team}.", { name: l.name, team: mark });
+    : t("{name} wins a second world title and writes a page of the history of {team}.", { name: l.name, team: mark });
   return esc(text).replace(mark, teamLinkHTML(l.teamId, { fallback: l.teamName }));
 }
 
 /** Départ à la retraite : le joueur s'arrête sur ce titre, ou la promesse du jour où il partira. */
 const farewell = (/** @type {Legend} */ l) => (state.career.retired?.[l.id]
-  ? t("Retires as a world champion: the shirt goes up to the rafters today.")
-  : t("On the day of retirement, this shirt will hang from the club's rafters."));
+  ? l.titles ? t("Retires as a world champion: the shirt goes up to the rafters today.") : t("He retires today: his shirt goes up to the rafters.")
+  : l.reasons ? t("On the day of retirement, this shirt will hang from the club's rafters.") : "");
 
 /** Une carte de légende (exportée pour tests/players/legends.test.js). */
 export function legendCardHTML(/** @type {Legend} */ l, index = 0, count = 1) {
   return `<form method="dialog" class="rm-card is-legend">
-    <p class="event-tag rm-tag"><span>${t("Club legend")}</span>${count > 1 ? `<span class="event-count">${index + 1} / ${count}</span>` : ""}</p>
-    ${starsHTML(l.titles)}
+    <p class="event-tag rm-tag"><span>${t(l.reasons ? "Club legend" : "World champion again")}</span>${count > 1 ? `<span class="event-count">${index + 1} / ${count}</span>` : ""}</p>
+    ${l.titles ? starsHTML(l.titles) : ""}
     ${jerseyHTML(l)}
-    <h2 class="rm-title">${t(l.titles >= 3 ? "Three times world champion" : "Two times world champion")}</h2>
+    <h2 class="rm-title">${t(!l.titles ? "A new club legend" : l.titles >= 3 ? "Three times world champion" : "Two times world champion")}</h2>
     <div class="face-center">${faceHTML(l, "m")}</div>
     <p class="rm-name">${playerNameHTML(l)}</p>
     <p class="event-text">${storyHTML(l)}</p>
-    <p class="rm-next"><b>${esc(farewell(l))}</b></p>
+    ${l.titles && l.reasons ? `<p class="event-text">${esc(t("Club legend"))} : ${esc(legendReason(l))}</p>` : ""}
+    ${farewell(l) ? `<p class="rm-next"><b>${esc(farewell(l))}</b></p>` : ""}
     <div class="event-actions">
       <button value="next" class="btn btn--primary" autofocus>${index === count - 1 ? t("Continue") : t("Next")}</button>
     </div>

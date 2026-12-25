@@ -6,6 +6,12 @@
 - À 40 px et moins, l'image montre seulement la tête, le symbole ou le sigle (option `responsive`), sans changement dans les écrans.
 - Quatre logos choisis par Gauthier : `LOGO_CHOICES` dans src/ui/components/logo.js. Rien n'est écrit dans les sauvegardes.
 
+## 25/12/2026 — Légendes du club désignées par le jeu
+
+- Demande de Gauthier : Rexlo (1 730 manches et un titre mondial) et Rekjami (meilleure note de saison) doivent être des légendes, pas seulement les doubles champions du monde. Nouvelle règle d'ensemble dans domain/history/clubLegends.js (docs/design.md, section 8), valable pour les carrières en cours.
+- Panthéon, carte animée de fin de saison, adieux et succès « Légende du club » suivent cette règle. Rien de nouveau dans la sauvegarde ; les maillots déjà retirés restent.
+- Test : tests/history/clubLegends.test.js.
+
 ## 25/12/2026 — Nouveaux logos générés
 
 - src/lib/logoGenerator est recopié depuis LogoGenerator/src (version du 22/12, en aplats) : le jeu gardait la première version, avec ses écussons brillants. Pour une mise à jour, recopier tout le dossier.
