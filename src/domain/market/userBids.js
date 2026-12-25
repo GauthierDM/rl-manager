@@ -17,7 +17,7 @@ import { talksFactor, pitchModifier, markFirstClub } from "../players/personalit
 import { isListed, listedPriceFactor, clearMood } from "../players/morale.js";
 import { state } from "../../app/state.js";
 import { teamDebtLevel, fireSaleFactor } from "../economy/debt.js";
-import { isCoach, refreshCandidates, salaryLeft, teamOf, transferFee, wouldStart } from "./marketShared.js";
+import { closePlayerTalks, isCoach, refreshCandidates, salaryLeft, teamOf, transferFee, wouldStart } from "./marketShared.js";
 
 /** @typedef {import("./transfers.js").Bid} Bid */
 /** @typedef {import("./transfers.js").Market} Market */
@@ -387,6 +387,7 @@ export function releasePlayer(/** @type {World} */ world, /** @type {Market} */ 
   delete world.players[playerId];
   world.prospects.push({ ...p, teamId: null, teamName: "", contract: { teamId: null, salary: 0, seasonsLeft: 0 } });
   (market.released ??= []).push(playerId);
+  closePlayerTalks(market, playerId);
   user.rating = teamRating(user, world.players);
   refreshCandidates(world, market, rng);
   return null;
@@ -401,6 +402,7 @@ export function releaseCoach(/** @type {World} */ world, /** @type {Market} */ m
   if ((budgets[user.id] ?? 0) < cost.total) return { error: `Releasing ${coach.name} costs ${cost.total}K: not enough budget.` };
   budgets[user.id] -= cost.total;
   freeCoach(world, user);
+  closePlayerTalks(market, coach.id);
   market.coachCandidates = coachCandidates(rng, user, budgets[user.id] ?? 0, () => `staff-${market.season}-${market.window}-${++market.seq}`, world);
   user.rating = teamRating(user, world.players);
   refreshCandidates(world, market, rng);
@@ -446,7 +448,7 @@ export function hireCoach(/** @type {World} */ world, /** @type {Market} */ mark
   if (!coach || user.coachId) return { error: "No coach to hire." };
   // Candidat libre au moment de la proposition, mais engagé depuis par une autre équipe : on ne le duplique pas.
   if (teamOfCoach(world, coach.id)) {
-    market.coachCandidates = market.coachCandidates.filter((c) => c.id !== coachId);
+    market.coachCandidates = (market.coachCandidates ?? []).filter((c) => c.id !== coachId);
     return { error: `${coach.name} has signed with another team.` };
   }
   const salary = isOrg(user) ? coach.contract.salary : 0;

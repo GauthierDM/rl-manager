@@ -656,6 +656,11 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 }
 
 /* Modale « Libérer » de l'onglet Roster (ui/releaseDialog.js) */
+/* Bandeau « Non enregistré » (ui/components/saveStatus.js), sous l'en-tête. */
+.save-status:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-block: var(--space-sm); padding: var(--space-sm) var(--space-md); border: var(--rule-hair) solid var(--color-error); background: var(--color-paper-2); }
+.save-status p { flex: 1 1 18rem; margin: 0; }
+.save-status b { color: var(--color-error); }
+
 .release-dialog { width: min(460px, calc(100vw - 32px)); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); }
 .release-dialog::backdrop { background: rgb(5 9 18 / 0.75); }
 .release-dialog h2 { margin-top: 0; }

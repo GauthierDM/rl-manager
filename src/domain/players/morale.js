@@ -4,6 +4,7 @@
 // Champs posés sur le joueur (lus par l'interface, ex. la fiche joueur) :
 //   p.morale         0 à 100 (absent = 50) ;
 //   p.wantsOut       true : il demande à partir ;
+//   p.newChallenge   true : champion plusieurs fois avec ce club, il veut un nouveau défi (clubs/dynasty.js) ;
 //   p.exitDecision   réponse de l'utilisateur à sa demande : "accepted" (listé) ou "refused" ;
 //   p.transferListed true : son club accepte de le vendre (prix réduit, plus d'offres).
 import { MORALE, TRANSFER_LIST, RECRUITING_STYLES } from "../rules/economy.js";
@@ -16,7 +17,7 @@ import { traitOf, isHomeClub } from "./personality.js";
 /** @typedef {import("../market/offseason.js").World} World */
 /** @typedef {import("../market/offseason.js").Team} Team */
 /**
- * @typedef {Player & { morale?: number, wantsOut?: boolean, exitDecision?: "accepted" | "refused", transferListed?: boolean }} MoodPlayer
+ * @typedef {Player & { morale?: number, wantsOut?: boolean, newChallenge?: boolean, exitDecision?: "accepted" | "refused", transferListed?: boolean }} MoodPlayer
  */
 
 const mood = (/** @type {Player} */ p) => /** @type {MoodPlayer} */ (p);
@@ -95,7 +96,7 @@ export function updateMorale(world, { goalMet = {}, userTeamId = null } = {}) {
       p.morale = clamp((moraleOf(p) + target) / 2);
       if (veteran) p.morale = Math.max(p.morale, MORALE.veteranFloor);
       const wanted = p.wantsOut === true;
-      p.wantsOut = !veteran && p.contract.seasonsLeft > 0 && p.morale < MORALE.wantsOutBelow;
+      p.wantsOut = !veteran && p.contract.seasonsLeft > 0 && (p.newChallenge === true || p.morale < MORALE.wantsOutBelow);
       if (!p.wantsOut) delete p.exitDecision;
       if (p.wantsOut && !wanted && team.id === userTeamId) newRequests.push(p.id);
     }
@@ -127,6 +128,7 @@ export function clearMood(/** @type {Player} */ p) {
   const m = mood(p);
   delete m.transferListed;
   delete m.wantsOut;
+  delete m.newChallenge;
   delete m.exitDecision;
   delete /** @type {any} */ (m).loanListed; // liste des prêts (sim/transfers.js) : valait pour son ancien club
   m.morale = 50;

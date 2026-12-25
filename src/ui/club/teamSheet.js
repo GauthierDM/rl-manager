@@ -62,12 +62,12 @@ export function loanTag(/** @type {any} */ p) {
 
 function injuryTag(/** @type {any} */ p) {
   const left = injuryEventsLeft(p);
-  return left ? ` <span class="injury">${isIll(p) ? t("Long illness") : t("Injured")} · ${left}</span>` : "";
+  return left ? ` <span class="injury">${isIll(p) ? t("Ill") : t("Injured")} · ${left}</span>` : "";
 }
 
 function memberRow(/** @type {any} */ p, /** @type {string} */ role, /** @type {any} */ sp, coach = false) {
   return `<tr><td><b>${playerNameHTML(p)}</b>${injuryTag(p)}</td><td><span class="role${role === "starter" ? " role--starter" : ""}">${
-    coach ? t("Coach · {value} coaching", { value: Math.round(coachingOf(p)) }) : `${t(ROLE_LABEL[role] ?? "Bench")} · ${posShort(p)}${loanTag(p)}`
+    coach ? t("Coach · {value} coaching", { value: Math.round(coachingOf(p)) }) : `${t(/** @type {Record<string, string>} */ (ROLE_LABEL)[role] ?? "Bench")} · ${posShort(p)}${loanTag(p)}`
   }</span></td><td class="num">${p.age ?? "-"}</td><td class="num">${coach ? `<span class="dim">–</span>` : ratingPill(overall(p))}</td><td class="num">${ratingPill(coach ? p.coachPotential : p.potential)}</td><td class="num">${p.contract?.seasonsLeft ?? "-"}</td><td class="num">${realMajorTitles(p.name) + titlesOf(p.id).majors || `<span class="dim">0</span>`}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`;
 }
 

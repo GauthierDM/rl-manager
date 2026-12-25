@@ -42,9 +42,9 @@ for (const [i, d] of pendingDeals(fake).entries()) {
   assert.ok(card.includes("dl-stamp") && card.includes("Deal agreed!"));
   assert.ok(storyText(d).includes(d.name));
 }
-assert.ok(cardHTML(cases[0], 0, 1).includes("$800K"), "indemnité affichée");
-assert.ok(cardHTML(cases[1], 0, 1).includes("Free agent"), "agent libre sans indemnité");
-assert.ok(cardHTML(cases[4], 0, 1).includes("Bench clause"), "clause Remplaçant affichée");
+assert.ok(cardHTML({ id: "d", ...cases[0] }, 0, 1).includes("$800K"), "indemnité affichée");
+assert.ok(cardHTML({ id: "d", ...cases[1] }, 0, 1).includes("Free agent"), "agent libre sans indemnité");
+assert.ok(cardHTML({ id: "d", ...cases[4] }, 0, 1).includes("Bench clause"), "clause Remplaçant affichée");
 assert.ok(storyText(cases[7]).includes("Gentle Mates"), "académie rivale battue nommée");
 for (let i = 0; i < 20; i++) recordDeal(fake, { ...transfer, playerId: `p${i}` });
 assert.equal(pendingDeals(fake).length, 12, "file limitée");

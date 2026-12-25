@@ -59,26 +59,26 @@ export function detectFeats(run, season) {
   const added = [];
   const offer = (/** @type {Bonus["kind"]} */ kind, /** @type {string} */ event) => {
     const key = `${season}|${kind}|${event}`;
-    if (list.some((b) => b.id === key)) return;
+    if (list.some((/** @type {any} */ b) => b.id === key)) return;
     const members = membersOf(team);
     const bonus = { id: key, kind, event, season, members, amount: PERFORMANCE_BONUSES[kind].perMember * members.length, status: /** @type {const} */ ("pending") };
     list.push(bonus);
     added.push(bonus);
   };
   for (const split of run.splits ?? []) {
-    const opens = (split.opens ?? []).filter((o) => o.region === team.region && o.ranking?.length);
+    const opens = (split.opens ?? []).filter((/** @type {any} */ o) => o.region === team.region && o.ranking?.length);
     // Un Open parfait seul ne vaut pas de prime (trop fréquent pour un favori de région mineure) : il compte pour le Perfect Split.
     const major = split.major?.ranking?.length ? split.major : null;
     if (major && flawless(major, id)) offer("perfectMajor", major.name);
-    if (major && opens.length === 3 && opens.every((o) => won(o, id)) && won(major, id)) {
-      const perfect = opens.every((o) => flawless(o, id)) && flawless(major, id);
+    if (major && opens.length === 3 && opens.every((/** @type {any} */ o) => won(o, id)) && won(major, id)) {
+      const perfect = opens.every((/** @type {any} */ o) => flawless(o, id)) && flawless(major, id);
       offer(perfect ? "perfectSplit" : "splitSweep", `Split ${split.split}`);
     }
   }
   const worlds = run.worlds?.ranking?.length ? run.worlds : null;
   if (worlds && flawless(worlds, id)) offer("perfectWorlds", worlds.name ?? "World Championship");
   const majors = (run.splits ?? []).map((/** @type {any} */ s) => s.major);
-  if (worlds && won(worlds, id) && majors.length === 2 && majors.every((m) => won(m, id))) offer("goldenRoad", `Season ${season}`);
+  if (worlds && won(worlds, id) && majors.length === 2 && majors.every((/** @type {any} */ m) => won(m, id))) offer("goldenRoad", `Season ${season}`);
   return added;
 }
 
@@ -129,6 +129,6 @@ export function expireBonuses(/** @type {number} */ season) {
 /** Moral apporté par les primes versées pour la saison en cours (pour l'affichage). */
 export function bonusMorale(/** @type {any} */ team) {
   const boosts = state.career?.clubs?.[team.id]?.moraleBoosts ?? [];
-  const sum = boosts.filter((/** @type {any} */ b) => b.season === state.career.season).reduce((s, /** @type {any} */ b) => s + b.bonus, 0);
+  const sum = boosts.filter((/** @type {any} */ b) => b.season === state.career.season).reduce((/** @type {number} */ s, /** @type {any} */ b) => s + b.bonus, 0);
   return Math.min(BONUS_LIMITS.maxMorale, sum);
 }

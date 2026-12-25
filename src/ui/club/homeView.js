@@ -1,6 +1,7 @@
 import { state, teamById } from "../../app/state.js";
 import { playerName } from "../../infra/persistence/careerStore.js";
 import { esc, ordinal, sortByPoints, topText, formatMoney } from "../../shared/format.js";
+import { RESERVES } from "../../domain/rules/economy.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { noteOf } from "../../domain/competition/match/stats.js";
 import { seasonLeaders } from "../../domain/competition/match/leaders.js";
@@ -86,6 +87,7 @@ export function summaryHTML(result, team) {
       <div><dt>${t("Season total points")}</dt><dd>${result.totals[team.id] ?? 0}</dd></div>
       <div><dt>${t("Worlds")}</dt><dd${status ? ` class="is-good"` : ""}>${worldsText}</dd></div>
       <div><dt>${t("{year} champion", { year: seasonYear(result.season) })}</dt><dd>${teamLinkHTML(result.champion)}</dd></div>
+      ${result.reinvested ? `<div><dt title="${esc(t("At the end of the season, an org spends {pct} % of its cash above {amount} on facilities, staff and its other teams.", { pct: RESERVES.share * 100, amount: formatMoney(RESERVES.above) }))}">${t("Reinvested by the org")}</dt><dd>−${formatMoney(result.reinvested)}</dd></div>` : ""}
     </dl>`;
 
   // Feuille de résultats : une ligne par Major, puis les Worlds.
@@ -112,7 +114,7 @@ export function summaryHTML(result, team) {
 export function injuryBadge(p) {
   const left = injuryEventsLeft(p);
   if (!left) return "";
-  return ` <span class="injury" title="${t("Out for {n} more event(s)", { n: left })}">${isIll(p) ? t("Long illness") : t("Injured")} · ${left}</span>`;
+  return ` <span class="injury" title="${t("Out for {n} more event(s)", { n: left })}">${isIll(p) ? t("Ill") : t("Injured")} · ${left}</span>`;
 }
 
 // Panneau des leaders : classements de la saison en cours, joueurs en activité seulement (sim/leaders.js).

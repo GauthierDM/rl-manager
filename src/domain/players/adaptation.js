@@ -11,7 +11,7 @@ import { nationalityOf } from "./nationality.js";
  * Champs posés sur le joueur : adaptedRegions (régions où il est adapté), adaptation (région en cours, progression 0-1).
  * @typedef {{ id: string, region?: string, nationality?: string, role?: string,
  *   adaptedRegions?: string[], adaptation?: { region: string, progress: number } }} AdaptingPlayer
- * @typedef {{ region: string, playerIds: string[] }} AdaptingTeam
+ * @typedef {{ id?: string, region: string, playerIds: string[] }} AdaptingTeam
  */
 
 /** Langues parlées dans une région : celles de ses nationalités, plus la langue commune du milieu pro. */
@@ -36,7 +36,7 @@ export function sharesLanguage(/** @type {AdaptingPlayer} */ p, /** @type {strin
 /** Progression de l'adaptation dans cette région (0 à 1 ; 1 = adapté). */
 export function adaptationProgress(/** @type {AdaptingPlayer} */ p, /** @type {string | null | undefined} */ region) {
   if (isAdapted(p, region)) return 1;
-  return p.adaptation?.region === region ? Math.min(1, Math.max(0, p.adaptation.progress)) : 0;
+  return p.adaptation?.region === region ? Math.min(1, Math.max(0, p.adaptation?.progress ?? 0)) : 0;
 }
 
 /**

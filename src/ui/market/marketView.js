@@ -89,7 +89,7 @@ const playerLine = (p) =>
 // Liste des transferts et demande de départ (sim/morale.js).
 const moodHTML = (p) =>
   (isListed(p) ? `<span class="role" title="${esc(t("His club accepts to sell him: cheaper fee, more offers."))}"> · <b>${t("Transfer-listed")}</b></span>` : "") +
-  (p.wantsOut ? `<span class="role" title="${esc(t("Morale {n}/100", { n: moraleOf(p) }))}"> · <b>${t("Wants to leave")}</b></span>` : "");
+  (p.wantsOut ? `<span class="role" title="${esc(t("Morale {n}/100", { n: moraleOf(p) }))}"> · <b>${t(p.newChallenge ? "Wants a new challenge" : "Wants to leave")}</b></span>` : "");
 // Personnalité du joueur (sim/personality.js), avec son effet au survol.
 export const TRAIT_LABEL = { balanced: "Balanced", loyal: "Loyal to his club", money: "Money-driven", trophies: "Trophy hunter" };
 export const TRAIT_HELP = {
@@ -172,7 +172,7 @@ function exitRequestsHTML(market) {
   const pending = pendingExitRequests(world, market.userTeamId);
   if (!pending.length) return "";
   const rows = pending
-    .map((p) => `<tr><td>${playerLine(p)}<br><span class="role">${t("Morale {n}/100", { n: moraleOf(p) })}</span></td>
+    .map((p) => `<tr><td>${playerLine(p)}<br><span class="role">${t("Morale {n}/100", { n: moraleOf(p) })}${p.newChallenge ? ` · ${t("Champion, wants a new challenge")}` : ""}</span></td>
       <td><span class="actions">${button("exitAccept", p.id, t("Accept (transfer-list him)"), "btn--primary")} ${button("exitRefuse", p.id, t("Refuse"))}</span></td></tr>`)
     .join("");
   return `<h3>${t("Players asking to leave")}</h3>

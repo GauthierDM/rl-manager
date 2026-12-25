@@ -45,7 +45,7 @@ export function academyPriceFactors(strength, cfg = ACADEMY.regionPricing) {
   return Object.fromEntries(regions.map((r) => {
     const closeness = !weak.has(r) ? 1 : reference > 0 ? Math.min(1, strength[r] / reference) : 1;
     const founding = cfg.minFactor + (1 - cfg.minFactor) * closeness;
-    return [r, { founding, upkeep: founding * (cfg.upkeepPremium[r] ?? 1) }];
+    return [r, { founding, upkeep: founding * (/** @type {Record<string, number>} */ (cfg.upkeepPremium)[r] ?? 1) }];
   }));
 }
 

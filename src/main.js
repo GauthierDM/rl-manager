@@ -1,6 +1,9 @@
 import { $ } from "./shared/dom.js";
 import { state, teamById } from "./app/state.js";
-import { sb, saveCareer, flushSaves, isSaving, signUp, signIn, signOut } from "./infra/supabase/auth.js";
+import {
+  saveCareer, overwriteCareer, loadCareer, openSaves, onSaveStatus, flushSaves, isSaving, sessionUser, signUp, signIn, signOut,
+} from "./infra/supabase/auth.js";
+import { initSaveStatus, showSaveStatus, chooseSave } from "./ui/components/saveStatus.js";
 import { loadData } from "./infra/persistence/loader.js";
 import { snapshotWorld, restoreWorld } from "./infra/persistence/careerStore.js";
 import {
@@ -40,6 +43,7 @@ import { startMyTeam } from "./domain/clubs/myTeam.js";
 import { initTeamLinks } from "./ui/club/teamSheet.js";
 import { initPlayerLinks } from "./ui/players/playerSheet.js";
 import { showClubEvents } from "./ui/club/clubEventModal.js";
+import { showLegends } from "./ui/players/legendModal.js";
 import { showRetirements } from "./ui/players/retirementModal.js";
 import { showOutbids, initOutbidCounter } from "./ui/market/outbidModal.js";
 import { showDeals } from "./ui/market/dealModal.js";
@@ -58,8 +62,8 @@ let setupRanked = [];
 let rankedSeq = 0;
 const rankedOf = (/** @type {string} */ region) => setupRanked.filter((p) => p.region === region).sort((a, b) => b.potential - a.potential);
 
-// Affiche une seule section parmi auth, setup et game.
-const show = (view) => ["auth", "setup", "game"].forEach((v) => ($(v).style.display = v === view ? "block" : "none"));
+// Affiche une seule section parmi auth, setup, game et load-error.
+const show = (view) => ["auth", "setup", "game", "load-error"].forEach((v) => ($(v).style.display = v === view ? "block" : "none"));
 
 // Rafraîchit l'accueil, ou l'écran de création de carrière.
 function render() {
@@ -97,6 +101,7 @@ function render() {
   $("sim").textContent = t(liveRun() ? "Continue season" : "Play season");
   renderMarket();
   showClubEvents(); // fenêtre des événements de club de l'intersaison, une fois
+  showLegends(); // 2e ou 3e titre mondial d'un joueur du club, une fois par intersaison (avant les adieux)
   showRetirements(); // adieux des joueurs et du coach du club partis à la retraite, une fois (après les événements)
   showOutbids(); // « Surenchéri ! » : une équipe IA a pris un joueur ou un jeune que vous vouliez (sim/outbids.js)
   showDeals(); // « Accord trouvé ! » : un contrat négocié par l'utilisateur vient d'être signé (sim/deals.js)
@@ -176,7 +181,8 @@ $("login").onclick = async () => {
 };
 
 $("logout").onclick = async () => {
-  await flushSaves(); // dernière action envoyée avant de quitter le compte
+  // Dernière action envoyée avant de quitter le compte ; sinon elle ne reste que dans ce navigateur.
+  if (!(await flushSaves()) && !confirm(t("Your last actions are not saved online. Log out anyway?"))) return;
   await signOut();
   location.reload();
 };
@@ -227,8 +233,12 @@ $("new-career").onclick = async () => {
 
 $("reset").onclick = async () => {
   if (!confirm(t("Delete your career and start over?"))) return;
+  try {
+    await loadData(); // repart des joueurs de base (âges, OVR, rosters d'origine)
+  } catch {
+    return alert(t("Loading failed. Check your connection, then try again.")); // carrière intacte
+  }
   state.career = null;
-  await loadData(); // repart des joueurs de base (âges, OVR, rosters d'origine)
   saveCareer();
   render();
 };
@@ -324,20 +334,33 @@ $("sim").onclick = () => {
 };
 
 // ---------- Start ----------
+// Une panne (Supabase, données du jeu, sauvegarde illisible) affiche l'écran « Chargement impossible » :
+// les sauvegardes restent fermées (openSaves) et « Nouvelle carrière » n'est jamais proposée à la place d'une carrière existante.
 async function start() {
-  const { data } = await sb.auth.getUser();
-  state.user = data.user;
-  $("logout").style.display = state.user ? "inline-block" : "none";
-  if (!state.user) return show("auth");
-  await loadData();
-  const { data: row } = await sb.from("saves").select("state").eq("user_id", state.user.id).maybeSingle();
-  state.career = row?.state?.userTeamId ? row.state : null;
-  if (state.career) restoreWorld(state.career);
-  render();
+  try {
+    state.user = await sessionUser();
+    $("logout").style.display = state.user ? "inline-block" : "none";
+    if (!state.user) return show("auth");
+    await loadData();
+    const { career, fromLocal } = await loadCareer(chooseSave);
+    state.career = career;
+    if (career) restoreWorld(career);
+    openSaves();
+    if (fromLocal) saveCareer(); // progression jamais arrivée en ligne : envoyée maintenant
+    render();
+  } catch (e) {
+    console.error("Chargement impossible", e);
+    state.career = null;
+    return show("load-error");
+  }
   // Réouvre la visionneuse à la même page après un rechargement (ex. "#p3").
   const m = location.hash.match(/^#p(\d+)$/);
   if (m) enterViewer(+m[1]);
 }
+$("load-retry").onclick = () => location.reload();
+initSaveStatus({ onRetry: saveCareer, onKeepMine: overwriteCareer });
+onSaveStatus(showSaveStatus);
+window.addEventListener("online", () => isSaving() && saveCareer()); // réseau revenu : nouvel essai tout de suite
 
 // Tri du tableau de tous les joueurs : seul le tableau est redessiné.
 initAllPlayersSort($("all-players"), () => {
@@ -407,7 +430,7 @@ initTeamLinks();
 initPlayerLinks();
 // Onglet ouvert : dessiné à ce moment s'il a changé depuis le dernier rendu.
 onTabSelect((id) => renderPanel(id));
-// Fermeture de l'onglet du navigateur pendant un envoi : le navigateur demande confirmation.
+// Fermeture de l'onglet du navigateur avec une action pas encore enregistrée : le navigateur demande confirmation.
 window.addEventListener("beforeunload", (e) => {
   if (isSaving()) e.preventDefault();
 });

@@ -32,7 +32,7 @@ let dialog = null;
 
 const world = () => ({ players: state.players, teams: state.teams });
 const isCoachP = (/** @type {any} */ p) => p.role === "coach";
-const userTeam = () => teamById(state.career.userTeamId);
+const userTeam = () => /** @type {import("../../domain/market/offseason.js").Team} */ (teamById(state.career.userTeamId));
 
 /**
  * Réponse attendue à une offre (mêmes seuils que offerRenewal et offerContract) : signe, contre-propose, trop bas, ou part.
@@ -78,7 +78,7 @@ function termsHTML(/** @type {any} */ p, /** @type {Mode} */ mode) {
   const current = mode === "renew" ? assignedPosition(p) : positionOf(p);
   const position = isCoachP(p)
     ? ""
-    : `<label>${t("Position")} <select data-rn="position">${POSITIONS.list.map((pos) => `<option value="${pos}"${pos === current ? " selected" : ""}>${t(POSITIONS.label[pos])}</option>`).join("")}</select></label>`;
+    : `<label>${t("Position")} <select data-rn="position">${POSITIONS.list.map((pos) => `<option value="${pos}"${pos === current ? " selected" : ""}>${t(/** @type {Record<string, string>} */ (POSITIONS.label)[pos])}</option>`).join("")}</select></label>`;
   const pct = Math.round(100 * (1 - CONTRACT_TALKS.benchFactor));
   const checked = mode === "renew" && p.contract?.benchClause;
   const bench = isCoachP(p)

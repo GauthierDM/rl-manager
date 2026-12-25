@@ -55,10 +55,13 @@ assert.ok(Math.abs(ovrOf(kid) - (ovr11 + 2 * RANKED_GAIN)) < 0.01, "2 saisons de
 assert.ok(ovrOf(kid) >= REGEN_NORMAL.ovr[0] + 2 * RANKED_GAIN - 1 && ovrOf(kid) <= 21, `à 13 ans, OVR d'avant (19-20) : ${ovrOf(kid)}`);
 
 // 1 bis. Début de carrière : un régen de 11 ou 12 ans par équipe, pour que les premiers jeunes ne manquent pas.
-const seeded = startingProspects(Math.random, state.teams);
+const starting = startingProspects(Math.random, state.teams);
+const seeded = starting.filter((p) => p.age <= 12);
+const older = starting.filter((p) => p.age > 12);
+assert.ok(older.length > state.teams.length && older.every((p) => p.age <= 16), "et des jeunes de 13 à 16 ans, pour ne pas creuser une génération");
 assert.equal(seeded.length, state.teams.length, "un régen de départ par équipe");
 assert.ok(seeded.every((p, i) => p.age === (i % 2 ? 12 : 11) && p.region === state.teams[i].region), "11 ou 12 ans, dans la région de l'équipe");
-assert.equal(new Set(seeded.map((p) => p.id)).size, seeded.length, "ids uniques");
+assert.equal(new Set(starting.map((p) => p.id)).size, starting.length, "ids uniques");
 // 2. Fondation : 500 000 sans seuil de trésorerie (prix plein en Europe), puis l'entretien européen par saison.
 // Prix par région : tests/academy/academyPricing.test.js.
 state.career.budgets[userId] = ACADEMY.foundingCost - 1;
@@ -135,7 +138,7 @@ assert.match(String(callUpFromAcademy(young.id).error), /injured/, "pas d'appel 
 const kid11 = regen(11, 95);
 const market = /** @type {any} */ ({ userTeamId: userId, bids: [], season: 1, window: "preseason", seq: 0 });
 const world = { players: state.players, teams: state.teams, prospects: state.career.prospects, retired: {}, coachPool: [] };
-assert.equal(placeBid(/** @type {any} */ (world), market, kid11.id, 0, { ...state.career.budgets, [userId]: 1e6 }).error, "Unknown player.", "offre refusée pour un joueur de 11 ans");
+assert.equal(/** @type {any} */ (placeBid(/** @type {any} */ (world), market, kid11.id, 0, { ...state.career.budgets, [userId]: 1e6 })).error, "Unknown player.", "offre refusée pour un joueur de 11 ans");
 assert.ok(!user.playerIds.includes(kid11.id));
 // 6. Promotion d'urgence : un titulaire blessé, un jeune de 11 ans le remplace puis rentre à la guérison.
 const starters = [...user.playerIds].sort((a, b) => ovrOf(state.players[b]) - ovrOf(state.players[a]));

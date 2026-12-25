@@ -201,7 +201,7 @@ const bidButtons = (/** @type {Player} */ p, /** @type {boolean} */ canBid) =>
   ACADEMY.bids.map((b, i) => button("bidYoung", `${p.id}|${b}`, formatMoney(b), i === 0 ? "btn--primary" : "btn--secondary", !canBid)).join(" ");
 const rivalCell = (/** @type {Player} */ p) => {
   // Seuls les prospects non signés intéressent les académies IA (pas les joueurs du ranked repérés par l'académie).
-  const rival = state.career.prospects?.some((x) => x.id === p.id) ? rivalFor(p) : null;
+  const rival = state.career.prospects?.some((/** @type {any} */ x) => x.id === p.id) ? rivalFor(p) : null;
   return rival ? `<span class="dim">${t("{team} academy is interested", { team: esc(rival.name) })}</span>` : `<span class="dim">${t("No rival")}</span>`;
 };
 /** Parcours d'un prospect : dans le ranked depuis ses 11 ans (les régens apparaissent à cet âge). */
@@ -278,9 +278,9 @@ function circuitHTML(/** @type {string} */ teamId) {
   const intro = `<p class="hint">${t("Academy Opens, Majors and Worlds are played alongside the RLCS. No OVR gain: only a small potential boost for the best placed.")}</p>`;
   const more = `<p>${button("showCircuit", "circuit", t("See the whole circuit"), "btn--quiet")}</p>`;
   if (!circuit.events.length) return `${head}${intro}<p class="dim">${t("No academy event played yet this season.")}</p>${more}`;
-  const names = Object.assign({}, ...circuit.events.map((e) => e.names));
+  const names = Object.assign({}, ...circuit.events.map((/** @type {any} */ e) => e.names));
   const events = circuit.events
-    .map((e) => {
+    .map((/** @type {any} */ e) => {
       const place = e.ranking.indexOf(teamId);
       const mine = entered ? `<td class="num">${place >= 0 ? `${place + 1}/${e.ranking.length}` : "–"}</td>` : "";
       return `<tr><td>${t("Academy {event}", { event: tr(e.title) })}</td><td>${esc(e.names[e.ranking[0]])}</td>${mine}</tr>`;
@@ -316,7 +316,7 @@ function whereNow(/** @type {string} */ id) {
   const [rivalId, rival] = Object.entries(aiAcademies()).find(([, ac]) => ac.players.some((p) => p.id === id)) ?? [];
   const kid = rival?.players.find((p) => p.id === id);
   if (rivalId && kid) return `${t("{team} academy", { team: esc(teamById(rivalId)?.name ?? rivalId) })} · OVR ${ovr(kid)}`;
-  const ranked = state.career.prospects?.find((p) => p.id === id);
+  const ranked = state.career.prospects?.find((/** @type {any} */ p) => p.id === id);
   if (ranked) return `${t("Back in ranked")} · OVR ${ovr(ranked)}`;
   return `<span class="dim">–</span>`;
 }
@@ -368,7 +368,7 @@ function academyHTML(/** @type {any} */ team) {
   const promoteTip = !open ? t("During a transfer window") : "";
   const needs = open ? [] : callUpNeeds();
   const called = calledUpPlayers()
-    .map((p) => `<li>${t("{kid} replaces {injured} (injured) in your roster.", { kid: playerNameHTML(p), injured: esc(state.players[p.callUp.forId]?.name ?? "?") })} ${button("sendBack", p.id, t("Send back"))}</li>`)
+    .map((p) => `<li>${t("{kid} replaces {injured} (injured) in your roster.", { kid: playerNameHTML(p), injured: esc(state.players[p.callUp?.forId ?? ""]?.name ?? "?") })} ${button("sendBack", p.id, t("Send back"))}</li>`)
     .join("");
   const rivals = Object.keys(aiAcademies()).length;
   return withCircuit(`<p class="academy-meta">${esc(academyRegion() ?? team.region)} · ${academy.players.length}/${ACADEMY.maxPlayers} · ${t("{cost} per season", { cost: formatMoney(academyCost()) })} · ${t("{n} AI academies", { n: rivals })} ${button("guide", "academy", t("Guide"), "btn--quiet")}</p>

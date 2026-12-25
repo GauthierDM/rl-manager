@@ -25,7 +25,7 @@ function kickerText(/** @type {Deal} */ d) {
 }
 
 /** Phrase principale (exportée pour les tests). */
-export function storyText(/** @type {Deal} */ d) {
+export function storyText(/** @type {Omit<Deal, "id">} */ d) {
   const vars = { name: d.name, team: d.teamName, from: d.fromName ?? "" };
   switch (d.kind) {
     case "academy":

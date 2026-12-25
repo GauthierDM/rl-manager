@@ -187,6 +187,9 @@ export const REGEN_NORMAL = {
   ],
 };
 
+/** Jeunes déjà en ranked au début de la carrière (regens.js, startingProspects) : part des équipes qui en ont un, par âge. */
+export const STARTING_YOUTH = { ages: [13, 14, 15, 16], perAge: 0.5 };
+
 /** Cracks détectés à 11-12 ans. Potentiel pondéré par (100 - p). */
 export const REGEN_CRACK = {
   ages: [11, 12],
@@ -274,6 +277,7 @@ export const SQUAD_ROLES = ["starter", "bench", "reserve"];
 export const INJURY = {
   chancePerEvent: 0.02,
   durations: [{ events: 1, weight: 60 }, { events: 2, weight: 30 }, { events: 3, weight: 10 }],
+  illnessShare: 0.15, // part de maladies : une absence comme une blessure, seul le libellé change
   playHurtMalus: 6, // OVR de match en moins s'il doit jouer blessé
 };
 
@@ -346,40 +350,6 @@ export const RELEASE = {
 export const MISSED_EVENT_NOTE = { major: 0.1, worlds: 0.25 };
 
 /** Trophées individuels (sim/awards.js) : manches minimum sur la saison pour être éligible (Worlds en plus). */
-/**
- * Maladie longue (cahier des charges, section 7). Tirée après chaque Open, Major, LCQ et Worlds, comme les blessures,
- * mais bien plus rare et bien plus longue (4 à 8 événements, soit plusieurs mois ; elle ne guérit pas à l'intersaison).
- * Au retour, le joueur a perdu ovrLoss d'OVR (et autant de potentiel) : il redescend vers des équipes plus modestes.
- */
-export const ILLNESS = {
-  chancePerEvent: 0.001,
-  events: [4, 8],
-  ovrLoss: [10, 15],
-};
-
-/**
- * Décès (cahier des charges, section 7), pour les retraités et les coachs : part cumulée des personnes décédées à chaque âge
- * (interpolation linéaire entre les points). Très faible avant 80 ans, ≈ 90 % à 90 ans, 99 % à 125 ans ;
- * au-delà, le reste diminue de moitié tous les afterHalfLife ans, sans jamais atteindre 100 %.
- * Chance de mourir dans l'année à l'âge a = (F(a + 1) − F(a)) / (1 − F(a)).
- */
-export const DEATH = {
-  cumulative: [
-    { age: 20, share: 0 },
-    { age: 50, share: 0.02 },
-    { age: 70, share: 0.08 },
-    { age: 80, share: 0.2 },
-    { age: 85, share: 0.5 },
-    { age: 90, share: 0.9 },
-    { age: 100, share: 0.95 },
-    { age: 110, share: 0.975 },
-    { age: 125, share: 0.99 },
-  ],
-  afterHalfLife: 10,
-  /** Décès annoncés en jeu : un retraité de l'équipe de l'utilisateur, son coach, ou une légende (OVR de fin de carrière). */
-  legendOvr: 85,
-};
-
 export const AWARDS = { minGames: 20 };
 
 /** Progression continue : chaque Open et chaque Major appliquent une part de la progression annuelle. */

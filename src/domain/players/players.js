@@ -6,13 +6,17 @@ import { MAX_RATING, CONTRACT_SEASONS, INITIAL_POTENTIAL, REACTIVITY } from "../
 import { randInt } from "../../shared/random.js";
 
 /**
- * @typedef {{ teamId: string | null, salary: number, seasonsLeft: number, position?: string }} Contract position = poste tenu dans l'équipe
+ * @typedef {{ teamId: string | null, salary: number, seasonsLeft: number, position?: string, role?: string, benchClause?: boolean, amateur?: boolean }} Contract
+ *   position = poste tenu dans l'équipe ; role = rôle choisi dans l'effectif ; amateur = équipe sans org
  * @typedef {{
  *   id: string, name: string, region: string, teamId: string | null, teamName: string,
  *   stats: Record<string, number>, age: number, proYears: number, potential: number,
  *   contract: Contract, careerEarnings: number, lastOvr?: number,
- *   position?: string, role?: string, coachPotential?: number, nationality?: string
- * }} Player
+ *   position?: string, role?: string, coachPotential?: number, nationality?: string,
+ *   injury?: { eventsLeft: number, illness?: boolean }, ranked?: boolean, pepite?: boolean, tiedTo?: string,
+ *   academyJoin?: { season: number, age: number, ovr: number, potential: number, salary: number }, academyLog?: any[],
+ *   callUp?: { teamId: string, forId: string }
+ * }} Player ranked, pepite, tiedTo : joueur du vivier (regens.js, myTeam.js) ; academy*, callUp : académie (academyShared.js)
  */
 
 /** OVR pondéré par STAT_WEIGHTS (peut être décimal, affiché arrondi). */
@@ -34,7 +38,7 @@ export function reactivityOffset(/** @type {number} */ age) {
   const pts = REACTIVITY.offsetByAge;
   if (age <= pts[0].age) return pts[0].value;
   const i = pts.findIndex((pt) => pt.age >= age);
-  if (i < 0) return pts.at(-1).value;
+  if (i < 0) return pts[pts.length - 1].value;
   const [a, b] = [pts[i - 1], pts[i]];
   return a.value + ((b.value - a.value) * (age - a.age)) / (b.age - a.age);
 }
@@ -42,12 +46,14 @@ export function reactivityOffset(/** @type {number} */ age) {
 /** Variation de réactivité d'une intersaison, pour un joueur qui vient de jouer à cet âge. */
 export const reactivityAging = (/** @type {number} */ age) => reactivityOffset(age + 1) - reactivityOffset(age);
 
+/** @type {Record<string, number>} */
+const WEIGHTS = STAT_WEIGHTS;
 const REACTIVITY_WEIGHT = STAT_WEIGHTS[REACTIVITY_STAT];
 const OTHER_WEIGHTED = Object.keys(STAT_WEIGHTS).filter((k) => k !== REACTIVITY_STAT);
 
 /** Niveau du joueur hors réactivité (même échelle que l'OVR). */
 const levelOf = (/** @type {{ stats: Record<string, number> }} */ p) =>
-  OTHER_WEIGHTED.reduce((sum, k) => sum + p.stats[k] * STAT_WEIGHTS[k], 0) / (1 - REACTIVITY_WEIGHT);
+  OTHER_WEIGHTED.reduce((sum, k) => sum + p.stats[k] * WEIGHTS[k], 0) / (1 - REACTIVITY_WEIGHT);
 
 /**
  * Fixe la réactivité selon l'âge (niveau + écart de l'âge) sans changer l'OVR : les autres stats pondérées compensent.
@@ -151,4 +157,4 @@ export function initialProfile(p, hash, override = {}) {
 }
 
 /** Niveau de référence d'une région. */
-export const regionLevel = (/** @type {string} */ region) => REGION_LEVEL[region] ?? 60;
+export const regionLevel = (/** @type {string} */ region) => /** @type {Record<string, number>} */ (REGION_LEVEL)[region] ?? 60;

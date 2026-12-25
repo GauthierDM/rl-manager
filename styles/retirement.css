@@ -68,7 +68,6 @@
 .rb-route { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); min-width: 0; }
 .rb-fate { padding: 2px var(--space-xs); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill); color: var(--color-ink-2); font-size: var(--text-sm); white-space: nowrap; }
 .rb-fate.is-coach { border-color: var(--color-accent-deep); background: var(--color-accent-wash); color: var(--color-accent); font-weight: 600; }
-.rb-fate.is-died { color: var(--color-muted); font-style: italic; }
 .tb-badge.rb-legend { background: oklch(29% 0.065 80); color: oklch(84% 0.150 85); font-weight: 600; }
 
 @media (max-width: 560px) {

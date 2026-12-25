@@ -5,7 +5,7 @@ import { ovrOf } from "../players/players.js";
 import { ROSTER, SQUAD_ROLES } from "../rules/playerRules.js";
 import { teamRating, squadOf } from "../clubs/lineup.js";
 import { isOnLoan, loanRefusal, startLoan } from "./loans.js";
-import { isCoach, refreshCandidates, teamOf } from "./marketShared.js";
+import { closePlayerTalks, isCoach, refreshCandidates, teamOf } from "./marketShared.js";
 
 /** @typedef {import("./transfers.js").LoanOffer} LoanOffer */
 /** @typedef {import("./transfers.js").Market} Market */
@@ -72,6 +72,7 @@ export function loanOut(world, market, playerId, hostId, budgets) {
   const refusal = loanRefusal(world, p, host, budgets);
   if (refusal) return { error: refusal };
   startLoan(world, p, host, market.season);
+  closePlayerTalks(market, p.id);
   refreshCandidates(world, market, Math.random);
   return null;
 }
@@ -157,9 +158,7 @@ export function acceptLoanOffer(world, market, offerId, budgets) {
   startLoan(world, p, host, market.season); // il quitte l'effectif, titulaire ou non : son rôle choisi est effacé
   delete /** @type {any} */ (p).loanListed;
   offer.status = "accepted";
-  dropLoanRequests(market, p.id);
-  // Une offre de transfert en attente pour lui n'a plus d'objet : il joue ailleurs jusqu'à la fin de la saison.
-  for (const o of market.offers) if (o.playerId === p.id && o.status === "pending") o.status = "refused";
+  closePlayerTalks(market, p.id); // il joue ailleurs jusqu'à la fin de la saison
   refreshCandidates(world, market, Math.random);
   return null;
 }

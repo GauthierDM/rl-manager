@@ -1,5 +1,5 @@
 // @ts-check
-// Performances (01/12/2026) : archivage des anciennes saisons, file de sauvegarde, blessé tombé malade.
+// Performances (01/12/2026) : archivage des anciennes saisons, file de sauvegarde.
 // Lancer depuis la racine du projet : node sim/testPerf.js
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -10,24 +10,10 @@ import { archiveSeason, archiveOldSeasons } from "../src/infra/persistence/histo
 import { championHistory, championOrgs } from "../src/domain/history/honours.js";
 import { createSaveQueue } from "../src/infra/supabase/saveQueue.js";
 import { runSeason, applySeason, startCareer, lastSeason } from "../src/app/career.js";
-import { advanceInjuries, isInjured } from "../src/domain/players/injuries.js";
 
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), "utf8"));
 buildBaseData(readJson("teams.json"), readJson("stats.json"), readJson("careers.json"));
 
-// ---------- Blessures : un malade sans blessure ne fait plus planter la fin d'étape ----------
-{
-  const id = state.teams[0].playerIds[0];
-  const p = /** @type {any} */ (state.players[id]);
-  p.illness = { eventsLeft: 2, ovrLoss: 1 };
-  assert.ok(isInjured(p), "un malade est indisponible");
-  assert.doesNotThrow(() => advanceInjuries(state.teams, state.players, { rollNew: true }, () => 0), "malade sans blessure");
-  assert.equal(p.injury, undefined, "un malade n'est pas blessé en plus");
-  p.injury = { eventsLeft: 1 };
-  advanceInjuries(state.teams, state.players, { rollNew: false });
-  assert.equal(p.injury, undefined, "la blessure d'un malade avance quand même");
-  delete p.illness;
-}
 
 // ---------- Archivage des saisons ----------
 buildBaseData(readJson("teams.json"), readJson("stats.json"), readJson("careers.json"));

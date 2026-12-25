@@ -38,7 +38,7 @@ let region = (() => {
 
 function memberLine(/** @type {any} */ p, /** @type {"starter" | "bench" | "reserve" | "coach"} */ kind, coachPlays = false) {
   if (!p) return "";
-  const hurt = injuryEventsLeft(p) ? ` <span class="injury">${isIll(p) ? t("Long illness") : t("Injured")}</span>` : "";
+  const hurt = injuryEventsLeft(p) ? ` <span class="injury">${isIll(p) ? t("Ill") : t("Injured")}</span>` : "";
   const pos = t(POSITIONS.short[assignedPosition(p)]);
   const meta = kind === "coach" ? t("Coaching {value}", { value: Math.round(coachingOf(p)) }) : coachPlays ? `${t("Coach (plays)")} · ${pos}` : pos;
   const note = kind === "coach" ? "" : ratingPill(overall(p));

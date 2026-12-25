@@ -30,7 +30,7 @@ assert.ok(real && logoHTML(real).includes(`src="assets/logos/${real.logo ?? real
 
 // 4. Nouvelle structure sans fichier de logo : même logo généré dans toutes les régions (graine = clé de l'org).
 // Toutes les nouvelles orgs ont aujourd'hui un logo : une org fictive sans fichier sert de témoin.
-const missing = NEW_ORGS.orgs.find((o) => !hasLogoImage(o.logo ?? o.key)) ?? { key: "nova-org", name: "Nova Org", logo: undefined };
+const missing = /** @type {{ key: string, name: string, logo?: string }[]} */ (NEW_ORGS.orgs).find((o) => !hasLogoImage(o.logo ?? o.key)) ?? { key: "nova-org", name: "Nova Org", logo: undefined };
 assert.ok(!hasLogoImage(missing.logo ?? missing.key), "une nouvelle org sans fichier de logo");
 const inEu = { id: `${missing.key}-eu`, name: missing.name, region: "EU", logo: missing.logo ?? missing.key, color: null };
 const inNa = { ...inEu, id: `${missing.key}-na`, region: "NA" };

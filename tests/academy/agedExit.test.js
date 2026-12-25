@@ -46,7 +46,7 @@ assert.deepEqual(trainAcademy(academy, null, 1, Math.random, { keepAged: true })
 assert.deepEqual(agedOutKids().map((p) => p.id).sort(), [starter.id, benched.id].sort(), "les deux jeunes de 19 ans attendent un choix");
 assert.ok(!agedOutKids().includes(young), "un jeune de 16 ans n'est pas concerné");
 // Une académie IA garde l'ancien fonctionnement : départ automatique.
-assert.equal(trainAcademy({ players: [/** @type {any} */ ({ ...starter, age: ACADEMY.maxAge })] }, null, 1, Math.random).length, 1);
+assert.equal(trainAcademy({ founded: 1, players: [/** @type {any} */ ({ ...starter, age: ACADEMY.maxAge })] }, null, 1, Math.random).length, 1);
 
 // 2. Moral : il a joué tout le circuit, il est content ; jamais aligné, il est déçu.
 setAgedExitMorale(agedOutKids(), academy.players);

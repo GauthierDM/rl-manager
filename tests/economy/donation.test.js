@@ -6,7 +6,7 @@ import { statsForOvr } from "../../src/domain/players/players.js";
 import { AMATEUR_DONATION } from "../../src/domain/rules/economy.js";
 import { transferFee } from "../../src/domain/market/marketShared.js";
 
-const player = (/** @type {number} */ ovr) => ({ region: "EU", age: 22, potential: ovr, stats: statsForOvr(() => 0.5, ovr, 20) });
+const player = (/** @type {number} */ ovr) => /** @type {any} */ ({ region: "EU", age: 22, potential: ovr, stats: statsForOvr(() => 0.5, ovr, 20) });
 const weak = player(62);
 const star = player(88);
 assert.ok(donationChance(star) > donationChance(weak), "plus de chance pour un joueur fort");

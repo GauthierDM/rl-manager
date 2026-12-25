@@ -1,9 +1,9 @@
 // @ts-check
 // Fenêtre de transferts : valeur des joueurs, offres de l'IA pour les joueurs de l'utilisateur, agents libres.
 // Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
-import { ovrOf, newContract, isOrg } from "../players/players.js";
+import { ovrOf, newContract, isOrg, proSalaryFor } from "../players/players.js";
 import { AI_OFFERS, TRANSFER_LIST, LOANS, DEBT } from "../rules/economy.js";
-import { randInt } from "../../shared/random.js";
+import { pickByWeight } from "../../shared/random.js";
 import { lineupIds, rosterTarget, teamRating, recordSigningFee } from "../clubs/lineup.js";
 import { isOnLoan } from "./loans.js";
 import { coachCandidates } from "../clubs/coaches.js";
@@ -12,9 +12,10 @@ import { markFirstClub } from "../players/personality.js";
 import { isListed, listedPriceFactor, clearMood } from "../players/morale.js";
 import { state } from "../../app/state.js";
 import { teamDebtLevel, fireSaleFactor, debtRefusalBlocker } from "../economy/debt.js";
-import { refreshCandidates, salaryLeft, teamOf, transferFee } from "./marketShared.js";
+import { closePlayerTalks, refreshCandidates, teamOf, transferFee } from "./marketShared.js";
+import { salaryIn } from "./aiMarket.js";
 import { expiredContracts } from "./renewals.js";
-import { dropLoanRequests, loanRequestFor } from "./squadRoles.js";
+import { loanRequestFor } from "./squadRoles.js";
 
 /** @typedef {import("./transfers.js").Market} Market */
 /** @typedef {import("./transfers.js").Offer} Offer */
@@ -27,7 +28,14 @@ import { dropLoanRequests, loanRequestFor } from "./squadRoles.js";
 const weakestStarter = (/** @type {Team} */ team, /** @type {World} */ world) =>
   Math.min(...lineupIds(team, world.players).map((id) => ovrOf(world.players[id])));
 
-/** Chance qu'un joueur reçoive une offre pendant une fenêtre (plus forte s'il est sur la liste des transferts). */
+/** Salaire restant remboursé par l'acheteur, au plus au prix du marché : gonfler un salaire n'augmente pas le prix de revente. */
+const salaryRefund = (/** @type {Player} */ p, /** @type {string} */ region) =>
+  Math.round(Math.min(p.contract.salary, proSalaryFor(p, region)) * Math.max(0, p.contract.seasonsLeft));
+
+/**
+ * Chance qu'un joueur reçoive une offre pendant une fenêtre (plus forte s'il est sur la liste des transferts).
+ * @returns {number}
+ */
 export function offerChance(/** @type {Player} */ p, /** @type {import("../economy/debt.js").DebtLevel} */ debt = "none") {
   // Club en dette : les vautours se jettent sur ses joueurs (chance minimale DEBT.offerChance).
   if (debt !== "none") return Math.max(DEBT.offerChance[debt], offerChance(p));
@@ -37,8 +45,8 @@ export function offerChance(/** @type {Player} */ p, /** @type {import("../econo
 }
 
 /**
- * Offres de l'IA pour les joueurs de l'utilisateur. Seules les équipes de la même région
- * qui ont le budget et pour qui le joueur est un vrai renfort enchérissent.
+ * Offres de l'IA pour les joueurs de l'utilisateur. Toutes les orgs du monde qui ont le budget
+ * et pour qui le joueur est un vrai renfort peuvent enchérir.
  * @param {World} world
  * @param {WindowContext} ctx
  * @param {Rng} rng
@@ -76,17 +84,17 @@ function offerFor(world, ctx, p, id, rng) {
   // Club en dette : pas de surenchère, l'acheteur paie l'indemnité soldée (au moins moitié prix).
   const [lo, hi] = debt === "none" ? AI_OFFERS.feeMarkup : [0, 0];
   const fee = Math.round(transferFee(p) * (1 + lo + rng() * (hi - lo)) * listedPriceFactor(p) * fireSaleFactor(debt));
-  const total = fee + salaryLeft(p);
+  const left = salaryRefund(p, user.region);
+  const total = fee + left;
   const canBuy = (/** @type {Team} */ t, /** @type {number} */ minUpgrade) =>
     t.id !== user.id && isOrg(t) && (ctx.budgets[t.id] ?? 0) >= total && ovrOf(p) - weakestStarter(t, world) >= minUpgrade;
-  let bidders = world.teams.filter((t) => t.region === user.region && canBuy(t, AI_OFFERS.minUpgrade));
-  // En dette, une bonne affaire intéresse tout le monde : renfort à peine égal accepté, puis acheteurs de toute région.
-  if (debt !== "none" && !bidders.length) bidders = world.teams.filter((t) => t.region === user.region && canBuy(t, DEBT.minUpgrade));
+  let bidders = world.teams.filter((t) => canBuy(t, AI_OFFERS.minUpgrade));
+  // En dette, une bonne affaire intéresse plus de monde : renfort à peine égal accepté.
   if (debt !== "none" && !bidders.length) bidders = world.teams.filter((t) => canBuy(t, DEBT.minUpgrade));
   if (!bidders.length) return null;
-  // Les équipes les plus riches ont plus de chances de se positionner.
-  const bidder = bidders.sort((a, b) => (ctx.budgets[b.id] ?? 0) - (ctx.budgets[a.id] ?? 0))[randInt(rng, 0, Math.min(2, bidders.length - 1))];
-  return { id, playerId: p.id, toTeamId: bidder.id, fee, salaryLeft: salaryLeft(p), total, status: "pending" };
+  // Les équipes les plus riches ont plus de chances de se positionner, celles de la région aussi.
+  const bidder = pickByWeight(rng, bidders, (t) => Math.sqrt(ctx.budgets[t.id] ?? 0) * (t.region === user.region ? AI_OFFERS.homeRegionWeight : 1));
+  return { id, playerId: p.id, toTeamId: bidder.id, fee, salaryLeft: left, total, status: "pending" };
 }
 
 /**
@@ -152,18 +160,28 @@ export function releaseSurplus(/** @type {World} */ world, /** @type {Team} */ t
 
 /**
  * Accepte une offre : le joueur part, l'acheteur paie indemnité + salaire restant.
+ * Offre devenue impossible (joueur déjà parti, acheteur qui a dépensé son budget ailleurs) : elle tombe, rien ne bouge.
  * @param {World} world
  * @param {Market} market
  * @param {string} offerId
  * @param {Record<string, number>} budgets
  * @param {Rng} [rng]
+ * @returns {{ error: string } | null}
  */
 export function acceptOffer(world, market, offerId, budgets, rng = Math.random) {
   const offer = market.offers.find((o) => o.id === offerId && o.status === "pending");
-  if (!offer) return;
+  if (!offer) return null;
   const seller = teamOf(world, market.userTeamId);
   const buyer = teamOf(world, offer.toTeamId);
   const p = world.players[offer.playerId];
+  if (!p || !seller.playerIds.includes(p.id)) {
+    offer.status = "refused";
+    return { error: "This player has already left your team: the offer is void." };
+  }
+  if ((budgets[buyer.id] ?? 0) < offer.total) {
+    offer.status = "refused";
+    return { error: "This club no longer has the budget: it withdraws its offer." };
+  }
 
   budgets[buyer.id] -= offer.total;
   budgets[seller.id] += offer.total;
@@ -172,15 +190,17 @@ export function acceptOffer(world, market, offerId, budgets, rng = Math.random) 
   p.teamId = buyer.id;
   p.teamName = buyer.name;
   p.contract = { ...newContract(rng, p, buyer.id, isOrg(buyer)), position: positionOf(p) };
+  if (buyer.region !== seller.region) p.contract.salary = salaryIn(p, buyer.region); // à l'étranger : au moins le barème du club
   recordSigningFee(p, buyer.id, offer.fee);
   clearMood(p);
   releaseSurplus(world, buyer);
   offer.status = "accepted";
-  dropLoanRequests(market, p.id);
+  closePlayerTalks(market, p.id);
 
   seller.rating = teamRating(seller, world.players);
   buyer.rating = teamRating(buyer, world.players);
   refreshCandidates(world, market, rng);
+  return null;
 }
 
 /**

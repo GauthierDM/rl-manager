@@ -21,31 +21,16 @@ export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
   newOrgYouth: "{name} returns to Rocket League with a youth project: it signs the young roster of {roster} ({region}).",
   newOrgOpportunist: "{name} joins Rocket League and signs {roster}, a roster without an org ({region}).",
   newOrgGiant: "{name} lands in {region} with a huge investment (${cash}K): it takes over {roster} and will rebuild with top players.",
-  // Drames (section 7) : décès du dirigeant (cause dans la clé), retour de l'org, décès, maladie longue (career.dramas).
-  ceoDeath_car: "{org}'s CEO died in a car accident. The new management pulls the org out of esports: the players carry on without an org as {orgless}.",
-  ceoDeath_heart: "{org}'s CEO died of a heart attack. The new management pulls the org out of esports: the players carry on without an org as {orgless}.",
-  ceoDeathUser_car: "Your CEO died in a car accident. The new management pulls the org out of esports: all your money is gone, the academy closes and your team is amateur again. Your starters stay without salary; your sub and reserve are free but can come back. Turn pro again with your cash prizes, or win a Major or the Worlds and the org will come back, with you as CEO.",
-  ceoDeathUser_heart: "Your CEO died of a heart attack. The new management pulls the org out of esports: all your money is gone, the academy closes and your team is amateur again. Your starters stay without salary; your sub and reserve are free but can come back. Turn pro again with your cash prizes, or win a Major or the Worlds and the org will come back, with you as CEO.",
+  // Org vendue et retirée de l'esport, puis son retour après un grand titre.
+  orgSold: "{org} has been sold. The new owners pull the org out of esports: the players carry on without an org as {orgless}.",
+  orgSoldUser: "Your org has been sold. The new owners pull it out of esports: all your money is gone, the academy closes and your team is amateur again. Your starters stay without salary; your sub and reserve are free but can come back. Turn pro again with your cash prizes, or win a Major or the Worlds and the org will come back, with you as CEO.",
   ceoReturn: "After a big title without an org, {team}'s org returns to Rocket League with a small budget.",
   ceoReturnUser: "Your orgless team won a big title: the org returns to Rocket League and names you CEO again. Salaries and revenue are back, with an underdog's budget.",
-  deathPlayer: "In memoriam: {name}, former pro (last club: {club}), has died at the age of {age}.",
-  deathPlayerUser: "In memoriam: {name}, who played for your club, has died at the age of {age}.",
-  deathCoach: "In memoriam: coach {name} has died at the age of {age}.",
-  deathCoachUser: "In memoriam: {name}, a former coach of your club, has died at the age of {age}.",
-  deathActiveCoach: "{team}'s coach {name} has died at the age of {age}. The team must find a new coach.",
-  deathActiveCoachUser: "Your coach {name} has died at the age of {age}. Hire a new coach in the transfer window.",
-  illness: "{name} has a long illness and will miss about {events} events.",
-  illnessReturn: "{name} is back after a long illness, but has lost {loss} OVR.",
 };
 
-/**
- * Clé du texte d'un événement : variante « User » pour le club de l'utilisateur, variante « _cause » (décès du dirigeant),
- * sinon le texte général.
- */
+/** Clé du texte d'un événement : variante « User » pour le club de l'utilisateur, sinon le texte général. */
 export function clubEventKey(/** @type {{ kind: string, params?: Record<string, string | number> }} */ e) {
-  const user = e.params?.user ? "User" : "";
-  const cause = e.params?.cause ? `_${e.params.cause}` : "";
-  return [`${e.kind}${user}${cause}`, `${e.kind}${cause}`, `${e.kind}${user}`, e.kind].find((k) => k in CLUB_EVENT_TEXT) ?? e.kind;
+  return e.params?.user && `${e.kind}User` in CLUB_EVENT_TEXT ? `${e.kind}User` : e.kind;
 }
 
 /** Arrivées de nouvelles structures : mises en avant dans les nouvelles des clubs. */
@@ -53,15 +38,16 @@ export const isArrival = (/** @type {{ kind: string }} */ e) => e.kind.startsWit
 
 /**
  * Paramètres du texte d'un événement : team, nom actuel de l'équipe, puis ceux de l'événement. Un retrait d'org affiche
- * l'ancien nom (org) et le nom généré (orgless) ; les décès de dirigeant des anciennes sauvegardes n'ont ni l'un ni l'autre,
+ * l'ancien nom (org) et le nom généré (orgless) ; les retraits des anciennes sauvegardes n'ont ni l'un ni l'autre,
  * on les retrouve dans career.withdrawnOrgs.
  * @param {{ kind: string, teamId: string, params?: Record<string, string | number> }} e
  * @returns {Record<string, string | number>}
  */
 export function clubEventParams(e) {
   const team = teamById(e.teamId)?.name ?? e.teamId;
+  /** @type {Record<string, string | number>} */
   const params = { team, ...e.params };
-  if (e.kind === "ceoDeath") {
+  if (e.kind === "orgSold") {
     params.org ??= state.career?.withdrawnOrgs?.[e.teamId]?.name ?? team;
     params.orgless ??= team;
   }

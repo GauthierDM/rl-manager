@@ -3,6 +3,7 @@
 // donc l'état vivant est stocké dans career, pas relu depuis teams.json.
 import { orgTeamFrom } from "../../domain/economy/clubEvents.js";
 import { state } from "../../app/state.js";
+import { INJURY } from "../../domain/rules/playerRules.js";
 import { teamRating } from "../../domain/clubs/lineup.js";
 import { ensureReactivity } from "../../domain/players/players.js";
 import { ensureNationality } from "../../domain/players/nationality.js";
@@ -18,6 +19,28 @@ import { restoreAdoptedAmateur } from "../../domain/clubs/amateurClub.js";
 /** @typedef {import("../../domain/economy/clubEvents.js").NewOrgEntry} NewOrgEntry */
 
 const clone = (/** @type {any} */ x) => structuredClone(x);
+
+/**
+ * Sauvegarde d'avant le 23/12/2026 : plus de décès ni de maladie longue dans le jeu, en place. Les annonces de décès
+ * partent, une org retirée après celui de son dirigeant devient une org vendue, une maladie devient une absence comme une blessure.
+ */
+function dropMorbidRules(/** @type {any} */ career) {
+  delete career.dramas;
+  if (career.myTeam?.cause === "ceoDeath") career.myTeam.cause = "orgSold";
+  for (const season of career.history ?? []) {
+    if (!season.clubEvents) continue;
+    season.clubEvents = season.clubEvents
+      .filter((/** @type {any} */ e) => !e.kind.startsWith("death"))
+      .map((/** @type {any} */ e) => (e.kind === "ceoDeath" ? { ...e, kind: "orgSold" } : e));
+  }
+  for (const p of Object.values(state.players)) {
+    const { illness } = /** @type {any} */ (p);
+    if (!illness) continue;
+    const longest = Math.max(...INJURY.durations.map((d) => d.events));
+    if (illness.eventsLeft > 0) /** @type {any} */ (p).injury ??= { eventsLeft: Math.min(longest, illness.eventsLeft), illness: true };
+    delete /** @type {any} */ (p).illness;
+  }
+}
 
 /** Copie l'état vivant (joueurs, rosters) dans la carrière avant sauvegarde. */
 export function snapshotWorld(/** @type {any} */ career) {
@@ -41,6 +64,7 @@ export function restoreWorld(/** @type {any} */ career) {
   // Sauvegarde d'avant l'archivage (01/12/2026) : les anciennes saisons perdent le détail des matchs, jamais relu.
   archiveOldSeasons(career.history);
   state.players = clone(career.players);
+  dropMorbidRules(career);
   // Sauvegarde d'avant la réactivité (29/11/2026) : on l'ajoute sans changer les OVR.
   const everyone = [
     ...Object.values(state.players), ...(career.prospects ?? []), ...(career.coachPool ?? []),
@@ -84,7 +108,7 @@ export function restoreWorld(/** @type {any} */ career) {
       team.org = false;
       if (career.clubs[team.id].withdrawal) team.withdrawn = true; // retrait d'un an : drapeau neutre, pas de logo
     }
-    // Org retirée après le décès de son dirigeant (pausedSeason vide) : sans org jusqu'à son retour (sim/clubEvents.js).
+    // Org vendue et retirée de l'esport (pausedSeason vide) : sans org jusqu'à son retour (sim/clubEvents.js).
     if (career.withdrawnOrgs?.[team.id]) {
       team.org = false;
       team.withdrawn = true;
@@ -100,7 +124,7 @@ export function restoreWorld(/** @type {any} */ career) {
   }
   // Anciennes sauvegardes : un même coach pouvait être en poste dans deux équipes.
   const world = { players: state.players, teams: state.teams, coachPool: (career.coachPool ??= []), retired: (career.retired ??= {}) };
-  if (dedupeCoaches(world, career.userTeamId)) {
+  if (dedupeCoaches(/** @type {any} */ (world), career.userTeamId)) {
     career.coachPool = world.coachPool;
     for (const team of state.teams) team.rating = teamRating(team, state.players);
   }

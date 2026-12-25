@@ -3,8 +3,8 @@
 // de la région, sous un nom à lui. L'équipe part sans org et sans argent ; tant qu'elle n'est pas pro, elle ne recrute que
 // des joueurs de ranked (jamais passés pro). Les anciens joueurs et le coach deviennent libres (les IA les recrutent
 // pendant la pré-saison). Enregistré dans career.myTeam, réappliqué au chargement (careerStore.js).
-// Équipe amateur (Gauthier 04/12/2026) : quand l'org de l'utilisateur se retire (décès du dirigeant), son équipe repasse
-// en amateur de la même façon (career.myTeam, cause "ceoDeath") : joueurs sans salaire listés comme libres, retenus par
+// Équipe amateur (Gauthier 04/12/2026) : quand l'org de l'utilisateur se retire (org vendue), son équipe repasse
+// en amateur de la même façon (career.myTeam, cause "orgSold") : joueurs sans salaire listés comme libres, retenus par
 // la réputation du manager (reputation.js), remplaçant et réserve libres mais liés au roster.
 import { state } from "../../app/state.js";
 import { renameTeam, clubRevenue } from "./clubs.js";
@@ -22,8 +22,8 @@ import { rollDonation } from "../economy/donation.js";
 /** @typedef {import("../market/offseason.js").Team} Team */
 /** @typedef {import("../players/players.js").Player} Player */
 /**
- * @typedef {{ teamId: string, season: number, formerName: string, status: "ranked" | "pro", proSeason?: number, cause?: "ceoDeath", wasMyTeam?: boolean }} MyTeam
- *   cause "ceoDeath" : équipe redevenue amateur après le retrait de son org (wasMyTeam : c'était déjà une équipe My Team)
+ * @typedef {{ teamId: string, season: number, formerName: string, status: "ranked" | "pro", proSeason?: number, cause?: "orgSold", wasMyTeam?: boolean }} MyTeam
+ *   cause "orgSold" : équipe redevenue amateur après le retrait de son org (wasMyTeam : c'était déjà une équipe My Team)
  */
 
 /** Joueurs de ranked à choisir au départ. */
@@ -63,7 +63,7 @@ export function startMyTeam(team, { name, playerIds }) {
   const refusal = orgNameRefusal(team, clean);
   if (refusal) return { error: refusal === "Choose a name for your org." ? "Choose a name for your team." : refusal };
   const prospects = (career.prospects ??= []);
-  const picked = [...new Set(playerIds)].map((id) => prospects.find((p) => p.id === id));
+  const picked = [...new Set(playerIds)].map((id) => prospects.find((/** @type {Player} */ p) => p.id === id));
   if (picked.length !== MY_TEAM_SIZE || picked.some((p) => !p || p.region !== team.region || !isRankedPlayer(p))) {
     return { error: "Pick 3 ranked players of the region." };
   }
@@ -80,7 +80,7 @@ export function startMyTeam(team, { name, playerIds }) {
   career.coachPool = world.coachPool;
   team.coachId = null;
   // Les 3 joueurs de ranked : sans salaire (pas d'org), ils viennent pour les cash prizes.
-  career.prospects = prospects.filter((p) => !picked.includes(p));
+  career.prospects = prospects.filter((/** @type {Player} */ p) => !picked.includes(p));
   team.playerIds = picked.map((p) => {
     const player = /** @type {Player} */ (p);
     player.teamId = team.id;
@@ -193,7 +193,7 @@ export function leaveAmateur(team) {
 // ---------- Équipe amateur (org retirée) ----------
 
 /**
- * L'org de l'utilisateur se retire (décès du dirigeant, clubEvents.js) : l'équipe repasse en amateur. Les titulaires restent
+ * L'org de l'utilisateur se retire (org vendue, clubEvents.js) : l'équipe repasse en amateur. Les titulaires restent
  * sans salaire ; le remplaçant et la réserve deviennent libres, liés au roster (ils reviennent sans salaire si on les rappelle).
  * @param {{ players: Record<string, Player>, prospects: Player[], teams: Team[] }} world
  * @param {Team} team
@@ -217,7 +217,7 @@ export function goAmateur(world, team, season) {
   }
   const previous = /** @type {MyTeam | undefined} */ (career.myTeam);
   /** @type {MyTeam} */
-  const myTeam = { teamId: team.id, season, formerName: previous?.formerName ?? team.name, status: "ranked", cause: "ceoDeath", wasMyTeam: previous?.teamId === team.id };
+  const myTeam = { teamId: team.id, season, formerName: previous?.formerName ?? team.name, status: "ranked", cause: "orgSold", wasMyTeam: previous?.teamId === team.id };
   career.myTeam = myTeam;
   team.rating = teamRating(team, world.players);
   return released;

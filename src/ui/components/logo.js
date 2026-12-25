@@ -46,7 +46,7 @@ export function generatedLogoSrc(team) {
 // Les initiales restent dans le DOM, cachées : elles réapparaissent seulement si aucune image ne charge.
 // Logo réel absent du disque (dépôt cloné sans le dossier logos/) : bascule sur le logo généré.
 // team.logo : fichier du logo quand il diffère de l'id (nouvelle structure, ex. BIG arrivé en NA).
-// team.withdrawn : org retirée pour un an (pause ou décès du dirigeant) : son vrai logo part avec l'org et revient avec elle ;
+// team.withdrawn : org retirée pour un an (pause) ou vendue : son vrai logo part avec l'org et revient avec elle ;
 // en attendant, l'équipe porte un logo généré pour son nom de remplacement.
 export function logoHTML(team) {
   if (!team) return "";

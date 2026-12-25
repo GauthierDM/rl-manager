@@ -123,17 +123,10 @@ Code : sim/academy.js (académie de l'utilisateur, branchement sur la carrière)
 - Un blessé sort du trio : le meilleur joueur valide le remplace, puis le coach. S'il n'y a personne, le blessé joue avec −6 d'OVR de match.
 - Réglages : `INJURY` dans `data/playerRules.js`. La blessure est stockée sur le joueur (`injury.eventsLeft`) et sauvegardée avec la carrière. Badge « Blessé · N » dans l'onglet Roster.
 
-### Maladies longues (sim/injuries.js, `ILLNESS` dans data/playerRules.js)
-- Section 7 du cahier des charges (29/11/2026). Après chaque Open, Major et LCQ, chaque joueur (pas les coachs) a 0,1 % de risque de tomber gravement malade (≈ 3 cas par saison dans le monde, ≈ 3 % de chances par saison pour un roster de 4).
-- Absence de 4 à 8 événements (plusieurs mois) ; la maladie ne guérit pas à l'intersaison et reprend la saison suivante. Le malade est indisponible comme un blessé (même remplacement, même −6 s'il doit jouer). Badge « Maladie longue · N ».
-- Au retour : **−10 à −15 d'OVR** (tirés au début de la maladie) et autant de potentiel (jamais sous l'OVR) : le joueur redescend vers des équipes plus modestes.
-- Stockée sur le joueur (`illness = { eventsLeft, ovrLoss }`). Pour les joueurs de l'utilisateur, le début et le retour s'affichent dans la fenêtre d'événements (néons rouges au début), pendant la saison (`career.dramas`, montrés une fois).
+### Maladies
+- Une maladie est une blessure affichée « Malade » (15 % des blessures, `INJURY.illnessShare`) : même durée, même absence, aucune perte d'OVR (Gauthier, 23/12/2026). Les maladies longues et les décès ont été retirés du jeu ; une ancienne sauvegarde est convertie au chargement.
 
-### Décès (sim/mortality.js, `DEATH` dans data/playerRules.js)
-- Concerne les retraités (joueurs et coachs) et les coachs en poste ou libres, pas les joueurs en activité. Âge d'un retraité = âge à la retraite + saisons écoulées.
-- Courbe cumulée (part des personnes décédées à cet âge) : 2 % à 50 ans, 8 % à 70, 20 % à 80, 50 % à 85, **90 % à 90**, 95 % à 100, 97,5 % à 110, **99 % à 125**, puis le reste diminue de moitié tous les 10 ans sans jamais atteindre 100 % : un ancien peut atteindre un âge canonique. Chance de mourir dans l'année = (F(âge + 1) − F(âge)) / (1 − F(âge)).
-- Fiche du retraité (`career.retired`) : `diedSeason`, `deathAge`. Un coach mort en poste laisse son équipe sans coach (l'utilisateur en engage un dans la fenêtre).
-- Annoncés en jeu (fenêtre d'événements et nouvelles des clubs) : les anciens de l'équipe de l'utilisateur, les légendes (85+ d'OVR en fin de carrière ou titre mondial en carrière) et les coachs morts en poste. Les autres sont seulement comptés dans le rapport d'intersaison (`offseason.deaths`).
+### Remplaçants réels
 - Remplaçants réels (Liquipedia, 28/11/2026) : 12 équipes ont un 4e joueur dans `data/teams.json`, avec des stats 4 points sous le plus faible titulaire. GracesBlaze a un coach qui est aussi remplaçant (Cery) : le moteur le fait déjà jouer s'il manque un titulaire. 40 coachs réels manquants ont aussi été ajoutés (OVR de coach par défaut, sans stats dans stats.json).
 
 ### Personnalité (sim/personality.js, réglages `PERSONALITY` dans data/playerRules.js)
@@ -192,7 +185,7 @@ Code : sim/academy.js (académie de l'utilisateur, branchement sur la carrière)
 
 - **Durée** : 1 à 3 saisons.
 - **Salaire** : fixe sur toute la durée du contrat.
-- Le salaire annuel doit tenir dans le budget de l'équipe et sous le cap régional.
+- Le salaire annuel doit tenir dans le budget de l'équipe. Il n'y a pas de salary cap (Gauthier, 23/12/2026).
 
 ### Barème des salaires (EU/NA, $K par an)
 | OVR | Salaire |
@@ -204,7 +197,7 @@ Code : sim/academy.js (académie de l'utilisateur, branchement sur la carrière)
 | < 75 | 40 |
 
 - Régions mineures : salaires × 0,4.
-- Repère : un trio élite coûte 972 K$ par an, juste sous le cap EU de 1 000.
+- Repère : un trio élite coûte 972 K$ par an.
 
 ## 3. Buyout et transferts
 
@@ -238,7 +231,6 @@ Exemple : Zen quitte Team Vitality pour Karmine Corp. Karmine Corp paie le salai
 
 ### Vérifications à l'achat
 - L'équipe acheteuse doit disposer du budget pour payer le buyout.
-- Le salaire annuel du joueur doit tenir sous le cap régional.
 
 ## 4. Économie des équipes
 
@@ -281,7 +273,7 @@ Tirés à chaque intersaison (sim/clubEvents.js, `CLUB_EVENTS` dans data/economy
 | ~~Retards de salaires~~ | supprimé le 02/12/2026 (plus de malus en dette) | — |
 | Banqueroute | 30 % si budget < −150 K$ (orgs IA seulement) | budget à 0, revenus de petit poucet, mentalité projet jeune ; l'org garde son meilleur vétéran (salaire −50 %) et signe trois jeunes à fort potentiel, sans coach |
 | Pause d'un an | 1 banqueroute sur 4 (IA) | l'org se retire une saison : l'équipe joue sans org (pas de salaires, cash prizes aux joueurs), puis l'org revient en petit poucet |
-| Décès du dirigeant (section 7) | 0,5 % pour toute org, celle de l'utilisateur comprise (tiré à part, `rollCeoDeaths`) | accident de voiture ou crise cardiaque : la nouvelle direction retire l'org de l'esport. L'équipe joue sans org (pas de salaires, cash prizes aux joueurs), budget à 0 (une dette reste), effets en cours annulés ; pour l'utilisateur, l'académie ferme (ses jeunes redeviennent prospects) et il continue en manager d'équipe sans org, sans événements annexes. **Rédemption** : si l'équipe gagne un Major ou les Worlds, l'org revient en petit poucet (budget d'une saison de revenus, salaires de nouveau payés) et nomme l'utilisateur CEO. Une équipe IA sans org peut aussi être reprise entre-temps par une nouvelle structure. Liste : `career.withdrawnOrgs` |
+| Org vendue | 0,5 % pour toute org, celle de l'utilisateur comprise (tiré à part, `rollOrgSales`) | les nouveaux propriétaires retirent l'org de l'esport. L'équipe joue sans org (pas de salaires, cash prizes aux joueurs), budget à 0 (une dette reste), effets en cours annulés ; pour l'utilisateur, l'académie ferme (ses jeunes redeviennent prospects) et il continue en manager d'équipe sans org, sans événements annexes. **Rédemption** : si l'équipe gagne un Major ou les Worlds, l'org revient en petit poucet (budget d'une saison de revenus, salaires de nouveau payés) et nomme l'utilisateur CEO. Une équipe IA sans org peut aussi être reprise entre-temps par une nouvelle structure. Liste : `career.withdrawnOrgs` |
 
 - **Pas de malus en dette** (Gauthier, 02/12/2026) : un club dont le budget est sous 0, utilisateur ou IA, ne tire plus que les bonnes nouvelles (sponsor, très gros sponsor). Ni slot de ligue, ni transfert sur un autre jeu, ni bootcamp annulé, ni retards de salaires, ni retrait d'un an : sinon il ne remonte jamais. Seule une org IA sous −150 K$ peut encore faire banqueroute (ou une pause), ce qui remet sa dette à zéro ; le club de l'utilisateur, jamais. Sans banqueroute, le tirage sert aux sponsors (`GOOD_NEWS` dans sim/clubEvents.js).
 - Autres jeux des orgs (`OTHER_GAMES`) : LoL, Valorant, Counter-Strike, Rainbow Six, Overwatch, à vérifier.
@@ -296,6 +288,14 @@ Un club dont le budget passe sous 0 est **en dette** ; sous −300 K$, en **dett
 - **Jouer les jeunes** : les recrues proposées par la fenêtre et les promotions de l'académie restent possibles pour compléter le roster.
 - **Orgs IA en dette** : avant leur mercato (phase 1), elles vendent leur joueur le plus cher, au prix soldé, à l'org la plus riche (de la région d'abord) qui peut payer et tenir la saison, pour qui c'est au moins un renfort égal ; 2 ventes par fenêtre au plus, tant qu'elles restent dans le rouge (`runDebtSales`, raison « Fire sale » dans « Qui va où ? »). Elles ne peuvent déjà plus acheter (budget insuffisant). Sous −150 K$, la banqueroute (événements ci-dessus) reste possible pour elles ; aucun autre malus d'événement en dette.
 - Interface : bandeau rouge en tête de la fenêtre de transferts, bouton Refuser remplacé par « En dette : refus impossible » (fenêtre et onglet Roster), rappel au-dessus des fins de contrat.
+
+### Équilibre à long terme (domain/clubs/dynasty.js, `DYNASTY` et `RESERVES`, 23/12/2026)
+Avant ces règles, deux clubs gagnaient 56 Worlds sur 74 et l'argent des clubs triplait en 25 saisons.
+- **Usure des champions** : à chaque titre mondial, les titulaires d'un club IA sont augmentés de 20 %. Le club de l'utilisateur paie à la prolongation : +20 % demandés par titre des 5 dernières saisons (60 % au plus).
+- **Nouveau défi** : 30 % de chances par titre récent (75 % au plus) qu'un titulaire champion demande à partir, même vers un club plus faible. Jamais un fidèle dans son club formateur.
+- **Réserves** : en fin de saison, une org dépense 60 % de sa trésorerie au-dessus de 1 500 K$, utilisateur compris (ligne dans le bilan de saison).
+- **Ordre du mercato IA** : tiré au sort, pondéré par le budget, au lieu du plus riche au plus pauvre.
+- Mesure : `node tools/measureBalance.js [saisons] [graines]`.
 
 ### Partage des cash prizes
 - **L'organisation garde 20 %.** Ce montant va au budget de l'équipe.
@@ -322,23 +322,14 @@ Un club dont le budget passe sous 0 est **en dette** ; sous −300 K$, en **dett
 | Dotation | 133,2 K$ | 77,1 K$ | 32,1 K$ |
 | Coefficient | 1 | 0,58 | 0,24 |
 
-## 5. Salary cap
+## 5. Salary cap (retiré)
 
-| Catégorie | Régions | Cap de départ ($K / an) | Plage |
-|---|---|---|---|
-| Top | EU, NA | 1 000 | 800 à 1 200 |
-| Moyennes | MENA, SAM | 500 | 400 à 700 |
-| Mineures | OCE, APAC, SSA | 400 | 300 à 500 |
-
-- **Évolution** : après chaque Worlds, le cap de chaque région est recalculé selon les résultats de ses équipes. Une région qui atteint les demi-finales voit son cap monter. Une région sans équipe qualifiée le voit baisser.
-- **Variation maximale : ±10 % du cap actuel par Worlds**, puis bornage dans la plage de la catégorie.
-- **Pas de transfert de cap entre régions.** Chaque région évolue par ses propres résultats.
-- Le budget reste propre à chaque équipe : le cap limite les salaires, le budget limite la dépense réelle.
+Règle abandonnée par Gauthier le 23/12/2026 : aucun plafond de salaires, seul le budget de chaque équipe limite ses dépenses. Le numéro de section est gardé pour ne pas décaler les renvois.
 
 ## 6. Recrutement IA
 
 - **Mercato entre équipes IA** (sim/aiMarket.js, réglages `AI_MARKET` dans data/economy.js), à la mi-saison et après les Worlds, avant que l'utilisateur ne voie la fenêtre :
-  - les orgs passent de la plus riche à la plus pauvre et n'achètent que sur déclencheur (`RECRUIT_TRIGGERS`) :
+  - les orgs passent dans un ordre tiré au sort, pondéré par leur budget, et n'achètent que sur déclencheur (`RECRUIT_TRIGGERS`) :
     - un titulaire décroche : (OVR moyen du trio − son OVR) / 5 + (5,15 − sa note de saison) / 0,6 ≥ 1 ;
     - super team éliminée avant le bracket final (hors top 8) d'un Major ou des Worlds, ou absente : 1 ou 2 joueurs ;
     - contender qui rate un Major : un joueur, ou le coach (4 fois sur 10) ;
@@ -376,7 +367,6 @@ Un club dont le budget passe sous 0 est **en dette** ; sous −300 K$, en **dett
 - **Retrait temporaire d'une org** (`WITHDRAWAL`) : en plus de la pause qui suit une banqueroute, chaque org IA a 1 % de chances par saison de se retirer un an. L'équipe joue sans org sous le nom de son meilleur joueur + « Esport » (ex. « Lefty Esport », gardé dans `career.teamNames`), avec le drapeau européen en EU (sinon celui de ses joueurs). Au retour, l'org rachète son trio s'il est dans le top 8 de la région, sinon le meilleur roster sans org de la région (les deux rosters s'échangent ; l'ancien trio garde un nom généré).
 - L'équipe de l'utilisateur n'entre pas dans ce mercato : les offres pour ses joueurs lui sont présentées (section 7). La liste des transferts IA de la fenêtre est affichée dans le panneau de la fenêtre.
 - À l'intersaison, les orgs les plus riches choisissent leurs prospects en premier.
-- Pas encore pris en compte : cap salarial régional ; transferts internationaux pour l'équipe de l'utilisateur (offres reçues seulement de sa région).
 - **Nouvelles structures** (cahier des charges, point 15 ; sim/clubEvents.js `rollNewOrgs`, réglages `NEW_ORGS` dans data/economy.js) : à chaque intersaison, 35 % de chances qu'une org arrive (au plus une, chacune une seule fois). Elle peut ouvrir dans n'importe quelle région, avec deux fois plus de chances dans sa région d'origine (`homeWeight`), et y reprend une équipe sans org (jamais celle de l'utilisateur ni une org en pause), garde son roster, paie désormais ses joueurs (contrats d'au moins 2 saisons), apporte sa trésorerie et ses revenus. Profils (28 vraies orgs riches absentes de teams.json, d'après les classements Forbes des orgs les plus valorisées et les grosses orgs de LoL en Asie ; une org déjà dans le jeu sous ce nom, même avec un suffixe, n'arrive jamais, d'où le retrait de BIG et de Gen.G) : projets jeunes Solary, MOUZ, Team GO et GameWard (EU, reprennent le roster sans org le plus jeune et prometteur) ; opportunistes Team BDS, LDLC OL, SK Gaming, Sprout, Eintracht Frankfurt, Unicorns of Love, Astralis, Movistar KOI, Guild Esports, Endpoint (EU), Team Liquid, Cloud9, G2 Esports, 100 Thieves, OpTic Gaming, Fnatic, Dignitas (EU/NA), LOUD, paiN Gaming, Team One (SAM), qui signent le meilleur roster sans org de leur région, plus un renfort ; grosses orgs BLG, T1, EDward Gaming (APAC) et Al Qadsiah (MENA) : super team, 1,8 à 2,5 M$ de cash, reconstruction au mercato suivant avec deux joueurs bien plus forts, souvent achetés à l'étranger. L'arrivée est gardée dans `career.newOrgs` (nouvelle équipe recréée au chargement, data/careerStore.js orgTeamFrom) et annoncée en tête des nouvelles des clubs. La nouvelle org est une nouvelle équipe (id <key>-<région>, son nom, son logo : logos/<key>.png, sinon ses initiales ; liens dans docs/logos-a-telecharger.md) qui reprend seulement le roster (joueurs et coach) et prend la place de l'ancienne dans la région. L'ancienne équipe garde son id, son nom et son palmarès : elle sort du jeu mais reste dans state.formerTeams (teamById la retrouve pour l'historique et les titres).
 - **Bilan des régions** (cahier des charges, point 16 ; season/regionReview.js, réglages `REGION_REVIEW` dans season/config.js) : après les saisons 5, 10, 15…, puissance de chaque région = 50 % résultats internationaux (points de championnat aux Majors + points des Worlds par place, sur les 5 dernières saisons) + 35 % niveau (moyenne des 4 meilleures équipes ; poids divisé par 2 tous les 3 points sous la meilleure région) + 15 % investissements (revenus des orgs). Les 16 slots de Major et les 15 places Worlds régionales sont répartis proportionnellement (`reallocateSlots`), entre 1 et 6 par région, à ±1 slot par bilan ; la place bonus des Worlds ne change pas et les LCQ vont aux 4 meilleures régions de chaque saison (section 12). La répartition est gardée dans `career.regionSlots`, utilisée dès la saison suivante, et affichée dans l'onglet Qualification (avant → après, détail des critères).
 
@@ -386,7 +376,7 @@ Un club dont le budget passe sous 0 est **en dette** ; sous −300 K$, en **dett
 - Une fenêtre après le Worlds.
 - Chaque fenêtre se joue en 3 phases (section 6) : les IA d'abord, puis l'utilisateur, puis les IA qui réagissent ; la fenêtre se ferme au clic sur « Finish my transfer window » ou au match suivant.
 - **L'équipe de l'utilisateur n'est jamais modifiée automatiquement** (hors retraites). Pendant chaque fenêtre, les offres de l'IA pour ses joueurs lui sont présentées : il accepte ou refuse. Il doit répondre et compléter son roster avant de jouer la suite.
-- Offres de l'IA : chaque joueur a 12 % de chances de recevoir une offre, +3 points par point d'OVR au-dessus de 80, +10 points s'il a 20 ans ou moins (60 % au plus) ; 2 offres au plus par fenêtre. L'acheteur est une équipe de la même région qui a le budget et dont le plus faible titulaire est moins bon. Montant = indemnité de la section 3 (+0 à 25 %) + salaire restant.
+- Offres de l'IA : chaque joueur a 12 % de chances de recevoir une offre, +3 points par point d'OVR au-dessus de 80, +10 points s'il a 20 ans ou moins (60 % au plus) ; 2 offres au plus par fenêtre. L'acheteur est une org de n'importe quelle région (23/12/2026), qui a le budget et dont le plus faible titulaire est moins bon ; à budget égal, une org de la région a deux fois plus de chances d'être l'acheteur (`AI_OFFERS.homeRegionWeight`). Montant = indemnité de la section 3 (+0 à 25 %) + salaire restant, remboursé au plus au prix du marché : gonfler un salaire n'augmente pas le prix de revente. Le budget de l'acheteur est revérifié à l'acceptation.
 - Offre acceptée : le joueur rejoint l'acheteur avec un nouveau contrat, l'acheteur libère son joueur en trop dans le vivier.
 - **Pré-saison** : au lancement d'une carrière, une fenêtre s'ouvre avant le premier match (sans offre de l'IA).
 - **Offres de l'utilisateur** (étape 4, première partie) : pendant une fenêtre ouverte, il cherche un joueur (région, nom ou équipe) et propose une indemnité. Prix demandé = indemnité de la section 3, +30 % pour un titulaire, +20 % de plus pour le meilleur joueur de l'équipe ; s'y ajoute le salaire restant. Le club accepte au prix demandé ou plus, fait une contre-proposition au prix demandé entre 75 % et 100 %, refuse en dessous et ne rediscute plus de ce joueur pendant la fenêtre. Le vendeur IA complète aussitôt son roster.
@@ -408,7 +398,8 @@ Un club dont le budget passe sous 0 est **en dette** ; sous −300 K$, en **dett
 
 - Quand un joueur de l'équipe de l'utilisateur gagne son **2e ou 3e titre mondial**, une fenêtre séparée s'ouvre à la fin de la saison.
 - Elle affiche un message de « légende du club » et de départ à la retraite.
-- Une seule fois par palier : 2e titre, puis 3e titre.
+- Une seule fois par palier : 2e titre, puis 3e titre. Les titres réels d'avant 2027 comptent.
+- Code : domain/players/legends.js, ui/players/legendModal.js. Le maillot monte, puis une étoile par titre se pose. Si le joueur arrête cette saison-là, la carte l'annonce ; sinon elle promet le maillot au plafond le jour de sa retraite.
 
 ## 9. Interface (à concevoir avec Stitch)
 
@@ -442,7 +433,7 @@ La logique reste séparée de l'affichage : les règles vivent dans `data/` et `
 
 1. `data/` : âge, proYears, potentiel, contrats, salaires, careerEarnings.
 2. `sim/` : progression, régens, retraite, régénération.
-3. `season/` : cash prizes, cap régional après chaque Worlds.
+3. `season/` : cash prizes.
 4. Marché : agents libres, pré-contrats, buyout, recrutement IA.
 5. `ui/` : vues de transfert, récaps de carrière et animation de légende.
 

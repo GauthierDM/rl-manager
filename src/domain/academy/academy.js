@@ -80,10 +80,10 @@ export function academyPrices() {
 }
 
 /** Prix de fondation dans une région (par défaut celle de l'équipe), en $K. */
-export const academyFoundingCost = (/** @type {string | undefined} */ region) => foundingCostIn(region ?? userTeam()?.region, academyPrices());
+export const academyFoundingCost = (/** @type {string | undefined} */ region = undefined) => foundingCostIn(region ?? userTeam()?.region, academyPrices());
 
 /** Entretien par saison dans une région (par défaut celle de l'académie, sinon de l'équipe), hors salaires, en $K. */
-export const academyUpkeep = (/** @type {string | undefined} */ region) => upkeepIn(region ?? academyRegion(), academyPrices());
+export const academyUpkeep = (/** @type {string | undefined} */ region = undefined) => upkeepIn(region ?? academyRegion(), academyPrices());
 
 /** Fondation la moins chère, toutes régions confondues : seuil d'argent affiché par le tuto. */
 export const cheapestFoundingCost = () => Math.min(...REGIONS.map((r) => academyFoundingCost(r)));
@@ -92,7 +92,7 @@ export const cheapestFoundingCost = () => Math.min(...REGIONS.map((r) => academy
  * Vrai si l'utilisateur peut fonder son académie : une org qui a de quoi payer la fondation (plus de seuil de trésorerie),
  * dans `region` si elle est donnée, sinon dans au moins une région.
  */
-export const canFoundAcademy = (/** @type {string | undefined} */ region) =>
+export const canFoundAcademy = (/** @type {string | undefined} */ region = undefined) =>
   Boolean(state.career) && !academyOf() && isOrg(userTeam()) && budgetOf() >= (region ? academyFoundingCost(region) : cheapestFoundingCost());
 
 /** Coût d'une saison de l'académie : fonctionnement (selon sa région), salaires des jeunes et du coach d'académie. */
@@ -102,7 +102,7 @@ export const academyCost = () => academyCostOf(academyOf(), academyUpkeep());
  * Fonde l'académie dans une région (par défaut celle de l'équipe). Renvoie { error } si ce n'est pas possible.
  * Les jeunes gardent leur région d'origine : une fois promus, leur salaire suit le barème de cette région.
  */
-export function foundAcademy(/** @type {string | undefined} */ region) {
+export function foundAcademy(/** @type {string | undefined} */ region = undefined) {
   if (academyOf()) return { error: "The academy already exists." };
   if (!isOrg(userTeam())) return { error: "A team without an org cannot found an academy." };
   const home = /** @type {string} */ (userTeam()?.region);
@@ -164,8 +164,8 @@ export function academyScouting(rng = Math.random) {
   if (!academy || !team) return [];
   const region = academy.region ?? team.region;
   const prospects = (state.career.prospects ?? [])
-    .filter((p) => p.region === region && p.role !== "coach" && p.age >= PRO_MIN_AGE && p.age < ACADEMY.maxAge && fitsAcademy(p))
-    .sort((a, b) => b.potential - a.potential || ovrOf(b) - ovrOf(a))
+    .filter((/** @type {Player} */ p) => p.region === region && p.role !== "coach" && p.age >= PRO_MIN_AGE && p.age < ACADEMY.maxAge && fitsAcademy(p))
+    .sort((/** @type {Player} */ a, /** @type {Player} */ b) => b.potential - a.potential || ovrOf(b) - ovrOf(a))
     .slice(0, ACADEMY.scoutChoices);
   const key = `${state.career.season}-${state.career.market?.window ?? ""}`;
   if (academy.trialists?.key !== key) {
@@ -184,7 +184,7 @@ export function academyScouting(rng = Math.random) {
     };
   }
   return [...prospects, ...academy.trialists.players.filter(fitsAcademy)]
-    .sort((a, b) => b.potential - a.potential || ovrOf(b) - ovrOf(a))
+    .sort((/** @type {Player} */ a, /** @type {Player} */ b) => b.potential - a.potential || ovrOf(b) - ovrOf(a))
     .slice(0, ACADEMY.scoutChoices);
 }
 
@@ -194,7 +194,7 @@ export function prospectList() {
   if (!academy) return [];
   return signableProspects(state.career.prospects ?? [], academyRegion() ?? "")
     .filter((p) => p.age < ACADEMY.prospects.underAge)
-    .sort((a, b) => b.potential - a.potential || ovrOf(b) - ovrOf(a))
+    .sort((/** @type {Player} */ a, /** @type {Player} */ b) => b.potential - a.potential || ovrOf(b) - ovrOf(a))
     .slice(0, ACADEMY.prospects.choices);
 }
 
@@ -301,8 +301,8 @@ export function bidForYoung(id, salary) {
   if (!academy) return { error: "Found the academy first." };
   if (academy.players.length >= ACADEMY.maxPlayers) return { error: "The academy is full." };
   if (!ACADEMY.bids.includes(salary)) return { error: "Unknown offer." };
-  const prospect = (state.career.prospects ?? []).find((x) => x.id === id);
-  const trialist = academy.trialists?.players.find((x) => x.id === id);
+  const prospect = (state.career.prospects ?? []).find((/** @type {Player} */ x) => x.id === id);
+  const trialist = academy.trialists?.players.find((/** @type {Player} */ x) => x.id === id);
   const listed = [...prospectList(), ...academyScouting()].some((x) => x.id === id);
   const p = listed ? prospect ?? trialist : null;
   if (!p) return { error: "This player is no longer available." };
@@ -312,7 +312,7 @@ export function bidForYoung(id, salary) {
   if (rival && salary <= rivalBid) {
     const world = liveWorld();
     // Il signe chez le rival à l'offre du rival (son plafond), révélée une fois l'enchère perdue (Gauthier 04/12/2026).
-    aiSignProspect(world, aiAcademies()[rival.teamId], p, rivalBid, state.career.season);
+    aiSignProspect(/** @type {any} */ (world), aiAcademies()[rival.teamId], p, rivalBid, state.career.season);
     keepLists(world);
     // Seules les enchères de la fenêtre en cours sont gardées (contre-proposition possible jusqu'à la fin du mercato).
     academy.lostBids = [...(academy.lostBids ?? []).filter((b) => b.key === windowKey()), { playerId: p.id, rivalId: rival.teamId, rivalName: rival.name, yourOffer: salary, theirOffer: rivalBid, key: windowKey() }];
@@ -324,8 +324,8 @@ export function bidForYoung(id, salary) {
     });
     return { error: `Outbid: ${p.name} signed for the ${rival.name} academy.` };
   }
-  state.career.prospects = (state.career.prospects ?? []).filter((x) => x.id !== id);
-  if (academy.trialists) academy.trialists.players = academy.trialists.players.filter((x) => x.id !== id);
+  state.career.prospects = (state.career.prospects ?? []).filter((/** @type {Player} */ x) => x.id !== id);
+  if (academy.trialists) academy.trialists.players = academy.trialists.players.filter((/** @type {Player} */ x) => x.id !== id);
   p.contract = academyContract(salary);
   markJoined(p, state.career.season, salary);
   academy.players.push(p);
@@ -425,7 +425,7 @@ export function agedRefusalChance(/** @type {Player} */ p) {
 /** Libère un jeune de l'académie : il redevient un prospect libre (sortie validée s'il a passé l'âge limite). */
 export function releaseFromAcademy(/** @type {string} */ id) {
   const academy = academyOf();
-  const p = academy?.players.find((x) => x.id === id);
+  const p = academy?.players.find((/** @type {Player} */ x) => x.id === id);
   if (!academy || !p) return { error: "Unknown academy player." };
   academy.players = academy.players.filter((x) => x !== p);
   addAlumnus(academy, p, state.career.season, p.age > ACADEMY.maxAge ? "aged" : "released");
@@ -440,7 +440,7 @@ export function releaseFromAcademy(/** @type {string} */ id) {
 export function promoteFromAcademy(/** @type {string} */ id, rng = Math.random) {
   const academy = academyOf();
   const team = userTeam();
-  const p = academy?.players.find((x) => x.id === id);
+  const p = academy?.players.find((/** @type {Player} */ x) => x.id === id);
   if (!academy || !team || !p) return { error: "Unknown academy player." };
   if (p.age < PRO_MIN_AGE) return { error: `Too young to sign a pro contract (${PRO_MIN_AGE} minimum).` };
   // À l'âge limite, son moral décide : malheureux à l'académie, il peut refuser et partir (Gauthier 04/12/2026).
@@ -517,7 +517,7 @@ export function graduateLoanHosts(/** @type {Player} */ p) {
  */
 export function sellGraduate(/** @type {string} */ id, /** @type {string} */ buyerId = "", rng = Math.random) {
   const academy = academyOf();
-  const p = academy?.players.find((x) => x.id === id);
+  const p = academy?.players.find((/** @type {Player} */ x) => x.id === id);
   if (!academy || !p) return { error: "Unknown academy player." };
   if (!isGraduate(p)) return { error: `Only a young player with ${ACADEMY.graduateOvr} OVR or more can be sold from the academy.` };
   const offer = graduateBuyers(p).find((b) => !buyerId || b.teamId === buyerId);
@@ -543,7 +543,7 @@ export function sellGraduate(/** @type {string} */ id, /** @type {string} */ buy
  */
 export function loanGraduate(/** @type {string} */ id, /** @type {string} */ hostId = "", rng = Math.random) {
   const academy = academyOf();
-  const p = academy?.players.find((x) => x.id === id);
+  const p = academy?.players.find((/** @type {Player} */ x) => x.id === id);
   if (!academy || !p) return { error: "Unknown academy player." };
   if (!isGraduate(p)) return { error: `Only a young player with ${ACADEMY.graduateOvr} OVR or more can be loaned from the academy.` };
   const pick = graduateLoanHosts(p).find((h) => !hostId || h.teamId === hostId);
@@ -721,6 +721,7 @@ export function resetAcademyRoles() {
 /** Académies engagées dans le circuit (utilisateur et IA). */
 function circuitSquads() {
   const teamRegion = (/** @type {string} */ id) => state.teams.find((t) => t.id === id)?.region ?? "";
+  /** @type {(import("./academyCircuit.js").AcademySquad & { region: string })[]} */
   const squads = Object.entries(aiAcademies()).map(([id, a]) => ({ id, name: teamName(id), region: a.region ?? teamRegion(id), players: a.players, coach: a.coach }));
   const mine = academyOf();
   const userId = state.career.userTeamId;
@@ -786,7 +787,7 @@ export function circuitOverview() {
   return {
     season: circuit.season, running, minSquads: ACADEMY.circuit.minSquads, entrants,
     regions: [...new Set(entrants.map((e) => e.region).filter(Boolean))].sort(),
-    events: circuit.events.map(({ id, kind, title, ranking, names }) => ({ id, kind, title, ranking, names })),
+    events: circuit.events.map((/** @type {any} */ { id, kind, title, ranking, names }) => ({ id, kind, title, ranking, names })),
     upcoming: running ? upcoming : [],
     previous: last ? { season: last.season, events: last.academyCircuit } : null,
   };
@@ -801,7 +802,7 @@ export function academyAfterStep(step, rng = Math.random) {
   if (!state.career) return;
   endAcademyCallUps();
   // Pas d'appel pendant une fenêtre de transferts ni après les Worlds (l'intersaison soigne tout).
-  if (step.kind !== "worlds" && step.kind !== "window") aiCallUps(state, aiAcademies());
+  if (step.kind !== "worlds" && step.kind !== "window") aiCallUps(/** @type {any} */ (state), aiAcademies());
   const circuit = academyCircuit();
   playStep(circuit, step, rng);
   recordCircuitTitles(academyRecordsOf(state.career), circuit.season, circuit.events); // titres gardés hors de l'historique archivé
@@ -816,7 +817,7 @@ export function finishAcademySeason(rng = Math.random) {
   const circuit = academyCircuit();
   for (const step of SEASON_STEPS) playStep(circuit, step, rng);
   recordCircuitTitles(academyRecordsOf(state.career), circuit.season, circuit.events);
-  return circuit.events.map(({ id, kind, title, ranking, names }) => ({ id, kind, title, ranking: ranking.slice(0, 8), names }));
+  return circuit.events.map((/** @type {any} */ { id, kind, title, ranking, names }) => ({ id, kind, title, ranking: ranking.slice(0, 8), names }));
 }
 
 /**
@@ -838,7 +839,7 @@ export function academyOffseason(world, revenueOf = () => 0, rng = Math.random) 
     trainAcademy(academy, coaching, career.season, rng, { keepAged: true });
     setAgedExitMorale(academy.players.filter((p) => p.age > ACADEMY.maxAge), academy.players);
   }
-  const ai = aiAcademiesOffseason(world, aiAcademies(), career.budgets, { season: career.season, userTeamId: career.userTeamId, revenueOf, prices: academyPrices() }, rng);
+  const ai = aiAcademiesOffseason(/** @type {any} */ (world), aiAcademies(), career.budgets, { season: career.season, userTeamId: career.userTeamId, revenueOf, prices: academyPrices() }, rng);
   // Jeunes promus par les IA : notés au bilan de leur académie (fiche équipe).
   for (const id of ai.promoted) {
     const p = world.players[id];

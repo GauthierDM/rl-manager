@@ -52,7 +52,7 @@ export function archiveSeason(season) {
  */
 export function archiveOldSeasons(history) {
   if (!history?.length) return false;
-  const lastIndex = history.findLastIndex((h) => h.splits);
+  const lastIndex = history.findLastIndex((/** @type {any} */ h) => h.splits);
   let changed = false;
   history.forEach((h, i) => {
     if (i === lastIndex || !h.splits || h.archived) return;

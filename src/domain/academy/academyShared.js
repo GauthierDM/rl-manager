@@ -4,12 +4,12 @@
 import { ACADEMY } from "../rules/economy.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
 import { progressPlayer, raiseOvr } from "../players/progression.js";
-import { COACH_GROWTH, ROSTER, PRO_MIN_AGE } from "../rules/playerRules.js";
+import { ROSTER, PRO_MIN_AGE } from "../rules/playerRules.js";
 import { ovrOf } from "../players/players.js";
 import { isContestedPepite } from "../players/regens.js";
 import { isInjured } from "../players/injuries.js";
 import { teamRating } from "../clubs/lineup.js";
-import { coachSalary } from "../clubs/coaches.js";
+import { coachRetirementChance, coachSalary } from "../clubs/coaches.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
 /**
@@ -18,7 +18,7 @@ import { coachSalary } from "../clubs/coaches.js";
  *   left?: { name: string, season: number }[], trialists?: { key: string, players: Player[] },
  *   roles?: Record<string, import("./academyCircuit.js").AcademyRole>, movedSeason?: number,
  *   youngProTries?: { key: string, ids: string[] },
- *   lostBids?: LostBid[]
+ *   lostBids?: LostBid[], alumni?: any[]
  * }} Academy
  *   region : région où l'académie recrute (absente dans les sauvegardes d'avant : région de l'équipe).
  *   coach : coach de l'académie (2e coach de la structure), hors de state.players.
@@ -63,7 +63,7 @@ export function trainAcademy(academy, fallbackCoaching, season, rng, { keepAged 
   if (academy.coach) {
     academy.coach.age++;
     // Le coach d'académie prend sa retraite comme un coach libre (COACH_GROWTH).
-    if (academy.coach.age >= COACH_GROWTH.retireFromAge && rng() < COACH_GROWTH.retireChance) academy.coach = null;
+    if (rng() < coachRetirementChance(academy.coach.age)) academy.coach = null;
   }
   if (keepAged) return [];
   const leaving = academy.players.filter((p) => p.age > ACADEMY.maxAge);

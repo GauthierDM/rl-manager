@@ -22,7 +22,6 @@ export const FATE_LABEL = {
   coachHired: "Now coach of {team}",
   coachFree: "Becomes a coach (free agent)",
   coach: "Becomes a coach",
-  died: "Passed away",
 };
 
 const FILTER_LABEL = { region: "{region} ({n})", all: "All regions ({n})" };
@@ -79,7 +78,7 @@ function lastClubHTML(/** @type {Retiree} */ r) {
 /** Une carte : le retraité, son dernier club, ce qu'il devient. */
 function retireeHTML(/** @type {Retiree} */ r) {
   const p = { id: r.id, name: r.name, nationality: r.nationality, region: r.region };
-  const fateCls = r.fate === "retired" ? "" : r.fate === "died" ? " is-died" : " is-coach";
+  const fateCls = r.fate === "retired" ? "" : " is-coach";
   const badges = [
     r.legend ? `<span class="tb-badge rb-legend">${t("Legend")}</span>` : "",
     r.kind === "coach" ? `<span class="tb-badge">${t("Coach")}</span>` : "",
@@ -137,6 +136,7 @@ function ensureDialog() {
   dialog.className = "transfer-board retirement-board";
   dialog.addEventListener("click", (e) => {
     const target = /** @type {HTMLElement} */ (e.target);
+    if (!dialog) return;
     if (target === dialog) return dialog.close(); // clic sur le fond
     const f = target.closest?.("[data-recap-filter]")?.getAttribute("data-recap-filter");
     if (!f) return;

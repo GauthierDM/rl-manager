@@ -1,0 +1,6 @@
+{
+  // Les tests fabriquent des bouts de monde incomplets et lisent la carrière (any) : même vérification, sans le mode strict.
+  "extends": "../jsconfig.json",
+  "compilerOptions": { "strict": false },
+  "include": ["**/*.js"]
+}

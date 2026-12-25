@@ -119,7 +119,7 @@ export function rosterOffersHTML() {
   const help = `<p class="hint">${t("Transfer list: the AI teams pay {pct} % less and make more offers. Loan list: clubs he would make stronger ask to take him until the end of the season (your club pays {owner} % of his salary, the host {host} %). Offers arrive at the next transfer window, or right away if it is open.", { pct: 20, owner: Math.round(100 * LOANS.ownerShare), host: Math.round(100 * LOANS.hostShare) })}</p>`;
   if (!market) return help;
   const nameOf = (id) => playerNameHTML(state.players[id] ?? { id, name: id });
-  const transfers = pendingOffers(market).map((o) => `<tr><td><b>${nameOf(o.playerId)}</b></td><td>${t("Transfer")}</td><td>${teamLinkHTML(o.toTeamId)}</td>
+  const transfers = pendingOffers(market).map((o) => `<tr><td><b>${nameOf(o.playerId)}</b></td><td>${t("Transfer")}</td><td>${teamLinkHTML(o.toTeamId, { region: true })}</td>
     <td class="num">${o.fee}</td><td class="num"><b>${o.total}</b></td>
     <td><span class="actions">${actionButton("accept", o.id, t("Accept"), "btn--primary")}${mustAcceptOffers(market) ? "" : actionButton("refuse", o.id, t("Refuse"))}</span></td></tr>`);
   const loans = pendingLoanOffers(market, state).map((o) => {

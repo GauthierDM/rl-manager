@@ -84,6 +84,7 @@ const realEarnings = (careers, id) => Math.round((careers[id]?.earnings ?? 0) / 
 // Construit l'état de départ à partir des données brutes (séparé pour les tests Node).
 export function buildBaseData(rawTeams, overrides, careers = {}) {
   state.players = {};
+  state.formerTeams = []; // carrière recommencée sans recharger la page : plus d'équipe de l'ancienne
   state.teams = rawTeams.map((t) => {
     const playerIds = t.players.map((p) => {
       const { salary, age, potential, position, ...statOverride } = overrides[p.id] ?? {};

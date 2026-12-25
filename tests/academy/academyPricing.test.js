@@ -99,14 +99,14 @@ const cheap = { [weakest]: { founding: 0.4, upkeep: 0.4 } }; // seuils : 480 K (
 const ctx = (/** @type {any} */ extra) => ({ season: 1, userTeamId: "karmine-corp", revenueOf: (/** @type {any} */ t) => (t.id === weakOrg.id ? 10_000 : 0), ...extra });
 /** @type {Record<string, number>} */ let budgets = { [weakOrg.id]: 590 };
 /** @type {Record<string, any>} */ let academies = {};
-aiAcademiesOffseason(world(), academies, budgets, ctx({}), () => 0);
+aiAcademiesOffseason(/** @type {any} */ (world()), academies, budgets, ctx({}), () => 0);
 assert.ok(!academies[weakOrg.id], "prix de base : 590 K sous le seuil de trésorerie (600 K au moins)");
 budgets = { [weakOrg.id]: 590 };
-aiAcademiesOffseason(world(), academies, budgets, ctx({ prices: cheap }), () => 0);
+aiAcademiesOffseason(/** @type {any} */ (world()), academies, budgets, ctx({ prices: cheap }), () => 0);
 assert.ok(academies[weakOrg.id], "région faible : seuil réduit, l'org IA fonde");
 assert.equal(budgets[weakOrg.id], 590 - ACADEMY.foundingCost * 0.4, "et paie 40 % du prix");
 const before = budgets[weakOrg.id];
-aiAcademiesOffseason(world(), academies, budgets, ctx({ season: 2, prices: cheap }), () => 0.99);
+aiAcademiesOffseason(/** @type {any} */ (world()), academies, budgets, ctx({ season: 2, prices: cheap }), () => 0.99);
 const salaries = academies[weakOrg.id].players.reduce((/** @type {number} */ s, /** @type {any} */ p) => s + (p.contract?.salary ?? 0), 0)
   + (academies[weakOrg.id].coach?.contract.salary ?? 0);
 assert.ok(before - budgets[weakOrg.id] <= ACADEMY.upkeep * 0.4 + salaries + 1e-9, "entretien IA réduit");

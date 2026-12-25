@@ -98,7 +98,7 @@ for (let k = 0; k < 100; k++) {
     const groupOf = Object.fromEntries(o.groups.flatMap((g) => g.teamIds.map((id) => [id, g.id])));
     for (const id of ["qf1", "qf2", "qf3", "qf4"]) {
       const m = o.playoffs.get(id);
-      assert.equal(firsts.has(m.teamA) + firsts.has(m.teamB), 1, "Open : un des 2 premiers contre un 3e ou 4e en quart");
+      assert.equal(Number(firsts.has(m.teamA)) + Number(firsts.has(m.teamB)), 1, "Open : un des 2 premiers contre un 3e ou 4e en quart");
       assert.notEqual(groupOf[m.teamA], groupOf[m.teamB], "Open : pas deux équipes du même groupe en quart");
     }
     const r = o.ranking;
@@ -125,7 +125,7 @@ for (let k = 0; k < 100; k++) {
     const hi = new Set(t20.slice(12, 16));
     for (const id of ["pu1", "pu2", "pu3", "pu4"]) {
       const m = worlds.playIn.get(id);
-      assert.equal(hi.has(m.teamA) + hi.has(m.teamB), 1, "Play-in : seeds 13-16 contre seeds 17-20");
+      assert.equal(Number(hi.has(m.teamA)) + Number(hi.has(m.teamB)), 1, "Play-in : seeds 13-16 contre seeds 17-20");
     }
   }
   const lcq = new LcqRegional("EU", t16.slice(0, 8)).play(playSeries);

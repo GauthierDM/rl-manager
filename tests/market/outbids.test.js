@@ -36,8 +36,8 @@ assert.equal(pendingOutbids(fake).length, 12, "file limitée");
 assert.equal(pendingOutbids(fake)[0].playerId, "p8", "les plus anciennes sautent");
 clearOutbids(fake);
 assert.equal(pendingOutbids(fake).length, 0);
-assert.deepEqual(offerWidths({ ...found[0], yourOffer: 300, theirOffer: 600 }), { yours: 50, theirs: 100 });
-assert.equal(offerWidths({ ...found[0], theirOffer: null }).theirs, 100, "offre secrète : barre pleine");
+assert.deepEqual(offerWidths({ id: "o", ...found[0], yourOffer: 300, theirOffer: 600 }), { yours: 50, theirs: 100 });
+assert.equal(offerWidths({ id: "o", ...found[0], theirOffer: null }).theirs, 100, "offre secrète : barre pleine");
 
 // 2. Académie : enchère sous pli perdue -> surenchère en file, carte sans trou.
 state.career = /** @type {any} */ ({

@@ -23,7 +23,6 @@ assert.equal(playerFate("x", entry, { becameCoach: false, players: {}, coachPool
 assert.equal(playerFate("x", entry, { becameCoach: true, players: {}, coachPool: [{ ...coach, teamId: null }] }).fate, "coachFree");
 assert.deepEqual(playerFate("x", entry, { becameCoach: true, players: { x: coach }, coachPool: [] }), { fate: "coachHired", fateTeamId: "club" });
 assert.equal(playerFate("x", entry, { becameCoach: true, players: {}, coachPool: [] }).fate, "coach");
-assert.equal(playerFate("x", { ...entry, diedSeason: 3 }, { becameCoach: true, players: {}, coachPool: [] }).fate, "died");
 // Ancienne sauvegarde : rapport sans newCoaches ni coachs libres.
 const old = retirementRecap({ season: 1, offseason: { retired: ["x"] }, retired: { x: entry }, players: {}, coachPool: [], userTeamId: "t" });
 assert.equal(old.players.length, 1);

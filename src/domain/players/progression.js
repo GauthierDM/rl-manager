@@ -47,7 +47,7 @@ export function maturityFor(/** @type {number} */ age) {
   const pts = MATURITY.byAge;
   if (age <= pts[0].age) return pts[0].value;
   const i = pts.findIndex((pt) => pt.age >= age);
-  if (i < 0) return pts.at(-1).value;
+  if (i < 0) return pts[pts.length - 1].value;
   const [a, b] = [pts[i - 1], pts[i]];
   return a.value + ((b.value - a.value) * (age - a.age)) / (b.age - a.age);
 }
@@ -80,7 +80,7 @@ const GROWING_STATS = [...TECHNICAL_STATS, REACTIVITY_STAT];
 function capAtPotential(/** @type {Player} */ p) {
   const excess = ovrOf(p) - p.potential;
   if (excess <= 0) return;
-  const weight = GROWING_STATS.reduce((s, k) => s + (STAT_WEIGHTS[k] ?? 0), 0);
+  const weight = GROWING_STATS.reduce((s, k) => s + (/** @type {Record<string, number>} */ (STAT_WEIGHTS)[k] ?? 0), 0);
   for (const k of GROWING_STATS) p.stats[k] = clampStat(p.stats[k] - excess / weight);
 }
 

@@ -34,7 +34,7 @@ export function orgNameRefusal(team, name) {
 
 /** Logo d'une org renommée par l'utilisateur : initiales générées (le logo du roster d'avant n'est plus le sien). */
 export const applyUserOrgLogo = (/** @type {any} */ team, /** @type {UserOrg | null | undefined} */ org) => {
-  if (org?.teamId === team.id && org.renamed) team.logo = `user-org-${team.id}`;
+  if (org?.teamId === team.id && org?.renamed) team.logo = `user-org-${team.id}`;
 };
 
 /**

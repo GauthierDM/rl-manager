@@ -146,6 +146,7 @@ function ensureDialog() {
   dialog.className = "transfer-board";
   dialog.addEventListener("click", (e) => {
     const target = /** @type {HTMLElement} */ (e.target);
+    if (!dialog) return;
     if (target === dialog) return dialog.close(); // clic sur le fond
     const f = target.closest?.("[data-board-filter]")?.getAttribute("data-board-filter");
     if (!f) return;

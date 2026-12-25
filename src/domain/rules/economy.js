@@ -41,6 +41,7 @@ export const HOMEGROWN_PAY = {
  * Une grosse org (Gentle Mates, Falcons) peut s'offrir les meilleurs joueurs ; une petite org (OGC FC)
  * couvre à peine ses salaires et doit gagner de l'argent avec les cash prizes, les résultats et la revente de ses pépites.
  * Karmine Corp et FaZe Clan sont en difficulté financière : revenus réduits, presque pas de trésorerie.
+ * @type {Record<string, { revenue: number, treasury: number }>}
  */
 export const ORG_FINANCES = {
   // EU
@@ -85,7 +86,10 @@ export const ORG_FINANCES = {
   pioneers: { revenue: 130, treasury: 60 },
 };
 
-/** Petite organisation absente de ORG_FINANCES : revenus par région, trésorerie = 1/3 des revenus. */
+/**
+ * Petite organisation absente de ORG_FINANCES : revenus par région, trésorerie = 1/3 des revenus.
+ * @type {Record<string, number>}
+ */
 export const DEFAULT_ORG_REVENUE = { EU: 220, NA: 180, MENA: 180, SAM: 160, OCE: 90, APAC: 80, SSA: 75 };
 export const DEFAULT_TREASURY_SHARE = 1 / 3;
 
@@ -133,7 +137,7 @@ export const ORG_PRIZE_SHARE = 0.2;
 export const MY_TEAM_PRO = { openPlayoffs: 3, salarySeasons: 3, prizeShare: 1 };
 
 /**
- * Équipe amateur de l'utilisateur (Gauthier 04/12/2026) : quand son org se retire (décès du dirigeant), l'équipe repasse
+ * Équipe amateur de l'utilisateur (Gauthier 04/12/2026) : quand son org se retire (org vendue), l'équipe repasse
  * en amateur comme une équipe My Team en ranked. Les titulaires restent sans salaire mais sont listés comme libres : à
  * chaque fenêtre, un joueur qu'une org IA veut (attractiveGap points sous le niveau de la région ou mieux, et meilleur
  * d'au moins upgradeGap que le plus faible titulaire de cette org) reste avec la probabilité
@@ -196,6 +200,7 @@ export const AI_OFFERS = {
   maxChance: 0.6,
   maxPerWindow: 2, // offres reçues au plus par fenêtre
   feeMarkup: [0, 0.25], // l'acheteur surenchérit de 0 à 25 % sur l'indemnité de base
+  homeRegionWeight: 2, // une org de la région a deux fois plus de chances d'être l'acheteur qu'une org étrangère de même budget
   minUpgrade: 1, // l'acheteur n'enchérit que si le joueur dépasse son plus faible titulaire de ce nombre de points
 };
 
@@ -435,13 +440,27 @@ export const CLUB_EVENTS = {
   debtBelow: -150,
   bankruptcy: { chance: 0.3, veteranSalaryCut: 0.5, pauseShare: 0.25 },
   /**
-   * Décès du dirigeant (cahier des charges, section 7), rare, pour toute org (celle de l'utilisateur comprise) :
-   * la nouvelle direction retire l'org de l'esport. L'équipe continue sans org (pas de salaires, cash prizes seulement),
-   * le budget tombe à 0 (une dette reste), l'académie ferme. Si l'équipe gagne ensuite un Major ou les Worlds,
-   * l'org revient en petit poucet (et nomme de nouveau l'utilisateur CEO).
+   * Org vendue (0,5 % par saison et par org, celle de l'utilisateur comprise) : les nouveaux propriétaires la retirent
+   * de l'esport. L'équipe continue sans org (pas de salaires, cash prizes seulement), le budget tombe à 0 (une dette reste),
+   * l'académie ferme. Si l'équipe gagne ensuite un Major ou les Worlds, l'org revient en petit poucet
+   * (et nomme de nouveau l'utilisateur CEO). Remplace le décès du dirigeant (Gauthier, 23/12/2026).
    */
-  ceoDeath: { chance: 0.005, causes: ["car", "heart"] },
+  orgSold: { chance: 0.005 },
 };
+
+/**
+ * Usure des dynasties (23/12/2026, clubs/dynasty.js), selon les titres mondiaux du club sur les seasons dernières saisons :
+ * - raisePerTitle : hausse de salaire des champions d'un club IA à chaque titre ; pour l'utilisateur, hausse du salaire
+ *   demandé pour prolonger, par titre récent (au plus maxRaise) ;
+ * - challengePerTitle : chance, par titre récent, qu'un titulaire champion veuille un nouveau défi (au plus maxChallenge).
+ */
+export const DYNASTY = { seasons: 5, raisePerTitle: 0.2, maxRaise: 0.6, challengePerTitle: 0.3, maxChallenge: 0.75 };
+
+/**
+ * Réserves (23/12/2026) : en fin de saison, une org dépense share de sa trésorerie au-dessus de above ($K), utilisateur compris.
+ * Sans cette règle, l'argent des clubs triplait en 15 saisons et les deux plus riches gagnaient tout.
+ */
+export const RESERVES = { above: 1500, share: 0.6 };
 
 /**
  * Équipe académique (cahier des charges, points 13 et 5). Montants en $K.
@@ -480,7 +499,7 @@ export const ACADEMY = {
     { minPotential: 0, bid: 5 },
   ],
   rivalRichBid: 30,
-  richTreasury: 3000,
+  richTreasury: 2500, // 3000 avant la règle des réserves (RESERVES)
   trainingBonus: 1,
   /**
    * Sortie de l'académie (Gauthier 03/12/2026) : un jeune de 13 ans et plus qui atteint graduateOvr d'OVR doit la quitter.

@@ -64,7 +64,7 @@ function figuresHTML(/** @type {Retiree} */ r) {
 }
 
 /** Maillot encadré qui monte vers le plafond, avec le pseudo dans le dos. */
-function jerseyHTML(/** @type {Retiree} */ r) {
+export function jerseyHTML(/** @type {{ name: string, ovr?: number | null, kind?: string }} */ r) {
   const label = r.name.length > 10 ? `${r.name.slice(0, 10)}…` : r.name;
   return `<div class="rm-jersey" aria-hidden="true">
     <svg viewBox="0 0 120 120"><path class="rm-shirt" d="M38 14 22 22 6 44l16 12 8-8v58h60V48l8 8 16-12-16-22-16-8c-3 8-11 13-22 13S41 22 38 14z"/>
@@ -74,7 +74,7 @@ function jerseyHTML(/** @type {Retiree} */ r) {
 }
 
 /** Calque plein écran : projecteur et poussière dorée. */
-function spotlightHTML() {
+export function spotlightHTML() {
   const rand = (/** @type {number} */ min, /** @type {number} */ max) => (min + Math.random() * (max - min)).toFixed(2);
   const dust = Array.from({ length: DUST_COUNT }, () => `<i style="--x:${rand(38, 62)}vw;--d:${rand(0, 3)}s;--t:${rand(3.5, 6.5)}s;--s:${rand(2, 5)}px;--drift:${rand(-6, 6)}vw"></i>`).join("");
   return `<div class="rm-fx" aria-hidden="true"><span class="rm-beam"></span>${dust}</div>`;

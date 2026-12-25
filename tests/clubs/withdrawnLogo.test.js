@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { state } from "../../src/app/state.js";
 import { buildBaseData } from "../../src/infra/persistence/loader.js";
 import { snapshotWorld, restoreWorld } from "../../src/infra/persistence/careerStore.js";
-import { rollCeoDeaths, returnWithdrawnOrgs } from "../../src/domain/economy/clubEvents.js";
+import { rollOrgSales, returnWithdrawnOrgs } from "../../src/domain/economy/clubEvents.js";
 import { logoHTML, hasLogoImage } from "../../src/ui/components/logo.js";
 
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
@@ -24,10 +24,10 @@ state.career = /** @type {any} */ ({
 });
 snapshotWorld(state.career);
 
-// 1. Décès du dirigeant de cette org seulement (tirage forcé à 0 pour elle).
+// 1. Vente de cette org seulement (tirage forcé à 0 pour elle).
 const world = { players: state.players, teams: [target], coachPool: [] };
 let calls = 0;
-rollCeoDeaths(/** @type {any} */ (world), state.career.budgets, { season: 1, userTeamId: state.career.userTeamId, withdrawn: state.career.withdrawnOrgs }, () => (calls++ === 0 ? 0 : 0.5));
+rollOrgSales(/** @type {any} */ (world), state.career.budgets, { season: 1, userTeamId: state.career.userTeamId, withdrawn: state.career.withdrawnOrgs }, () => (calls++ === 0 ? 0 : 0.5));
 assert.ok(target.withdrawn && target.org === false, "org retirée");
 assert.ok(!realLogo(logoHTML(target)) && logoHTML(target).includes("logo--generated"), "logo généré pendant le retrait");
 

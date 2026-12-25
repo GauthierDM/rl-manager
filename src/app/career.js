@@ -1,6 +1,8 @@
 import { state } from "./state.js";
 import { simulateSeason } from "../domain/competition/index.js";
 import { isOrg, ovrOf } from "../domain/players/players.js";
+import { newLegends } from "../domain/players/legends.js";
+import { realWorldTitles } from "../domain/history/honours.js";
 import { ORG_PRIZE_SHARE, EVENT_PRIZES, OPEN_PRIZE_FACTOR, RESULTS_SPONSORING, MY_TEAM_PRO } from "../domain/rules/economy.js";
 import { isRankedTeam, turnPro, goAmateur, leaveAmateur, amateurDepartures } from "../domain/clubs/myTeam.js";
 import { recordManagedPlayers } from "../domain/clubs/reputation.js";
@@ -27,8 +29,9 @@ import { runAiMarket, runAiReactions, staleRosters, runDebtSales } from "../doma
 import { seasonGoals, evaluateGoals, lastGoalResults, refreshGoals } from "../domain/clubs/objectives.js";
 import { updateMorale, listAiPlayers, answerExitRequest, toggleTransferList } from "../domain/players/morale.js";
 import { clubRevenue, initClubs, expireClubEffects } from "../domain/clubs/clubs.js";
-import { rollClubEvents, resumePausedClubs, rollNewOrgs, returnWithdrawnOrgs, rollCeoDeaths } from "../domain/economy/clubEvents.js";
-import { DEATH, ROSTER } from "../domain/rules/playerRules.js";
+import { reinvested, wearChampions } from "../domain/clubs/dynasty.js";
+import { rollClubEvents, resumePausedClubs, rollNewOrgs, returnWithdrawnOrgs, rollOrgSales } from "../domain/economy/clubEvents.js";
+import { ROSTER } from "../domain/rules/playerRules.js";
 import { computeRegionReview, isReviewSeason } from "../domain/competition/season/regionReview.js";
 import { REGION_REVIEW } from "../domain/competition/season/config.js";
 import { resolveSlots, resolveWorldsQuota } from "../domain/competition/season/slots.js";
@@ -262,7 +265,12 @@ function onMarket(action) {
   keepLists(world);
   snapshotWorld(state.career);
 }
-export const acceptTransfer = (offerId) => onMarket((w, m) => acceptOffer(w, m, offerId, state.career.budgets));
+/** Accepte une offre. Renvoie un message si elle n'est plus possible, sinon null. */
+export function acceptTransfer(offerId) {
+  let message = null;
+  onMarket((w, m) => (message = acceptOffer(w, m, offerId, state.career.budgets)?.error ?? null));
+  return message;
+}
 // Club en dette : le conseil interdit de refuser une offre (message renvoyé, sinon null).
 export function refuseTransfer(offerId) {
   let message = null;
@@ -646,23 +654,7 @@ function runRegionReview(career) {
   return review;
 }
 
-/**
- * Décès de l'intersaison annoncés en jeu (fenêtre d'événements, nouvelles des clubs) : anciens de l'équipe de l'utilisateur,
- * légendes (OVR de fin de carrière ou titre mondial en carrière) et coachs morts en poste. Les autres restent dans le rapport.
- */
-function deathNews(deaths) {
-  const career = state.career;
-  return (deaths ?? []).flatMap((d) => {
-    const rec = career.retired?.[d.id] ?? {};
-    const mine = d.teamId === career.userTeamId;
-    const legend = (rec.ovr ?? 0) >= DEATH.legendOvr || (career.titles?.[d.id]?.worlds ?? 0) > 0;
-    if (!mine && !legend && !d.inPost) return [];
-    const kind = d.inPost ? "deathActiveCoach" : d.role === "coach" ? "deathCoach" : "deathPlayer";
-    return [{ teamId: d.teamId ?? "", kind, params: { name: d.name, age: d.age, club: rec.teamName || "?", user: Number(mine) } }];
-  });
-}
-
-/** Décès du dirigeant de l'org de l'utilisateur : l'académie ferme, ses jeunes redeviennent des prospects libres, son coach un coach libre. */
+/** L'org de l'utilisateur se retire : l'académie ferme, ses jeunes redeviennent des prospects libres, son coach un coach libre. */
 function closeUserAcademy(career, world) {
   if (!career.academy) return;
   world.prospects.push(...career.academy.players.map(asFreeProspect));
@@ -685,7 +677,14 @@ export function applySeason(result) {
   const objectives = evaluateGoals(seasonGoals(career, state.teams, state.players), result, state.teams);
   payPrizes(result);
   payResultsSponsoring(result);
-  // Org retirée après le décès de son dirigeant : un Major ou les Worlds gagnés sans org la font revenir (cash prizes déjà versés).
+  // Un club trop riche remet l'excédent en jeu (clubs/dynasty.js) ; celui de l'utilisateur est affiché dans le bilan de saison.
+  let userReinvested = 0;
+  for (const t of state.teams.filter(isOrg)) {
+    const amount = reinvested(career.budgets[t.id]);
+    career.budgets[t.id] -= amount;
+    if (t.id === career.userTeamId) userReinvested = amount;
+  }
+  // Org vendue et retirée de l'esport : un Major ou les Worlds gagnés sans org la font revenir (cash prizes déjà versés).
   const ceoReturns = returnWithdrawnOrgs(liveWorld(), career.budgets, { result, withdrawn: (career.withdrawnOrgs ??= {}), userTeamId: career.userTeamId });
   // L'org de l'utilisateur revient : son équipe n'est plus amateur.
   if (ceoReturns.some((e) => e.teamId === career.userTeamId)) leaveAmateur(state.teams.find((t) => t.id === career.userTeamId));
@@ -696,6 +695,10 @@ export function applySeason(result) {
 
   // Palmarès : Worlds gagnés (vainqueur de la finale) et Majors pas encore crédités pendant la saison.
   creditTitle(result.worlds.ranking[0], "worlds");
+  const champions = state.teams.find((t) => t.id === result.worlds.ranking[0]);
+  const legends = champions?.id === career.userTeamId
+    ? newLegends(champions, state.players, { worldTitles: (p) => realWorldTitles(p.name) + titlesOf(p.id).worlds, ovr: ovrOf })
+    : [];
   creditMajors(result.splits);
   detectFeats(result, career.season); // exploits pas encore vus pendant la saison (simulation d'un coup)
   // Effectif sacré (avant l'intersaison), pour l'historique des champions du monde affiché en jeu.
@@ -729,10 +732,10 @@ export function applySeason(result) {
     budgets: career.budgets,
   });
   career.seasonGrowth = 0;
-  // Drame rare : le dirigeant d'une org décède, l'org se retire (l'utilisateur perd son argent et son académie).
+  // Rare : une org est vendue et ses nouveaux propriétaires quittent l'esport (l'utilisateur perd son argent et son académie).
   // Tiré avant les académies : celle d'une org IA retirée ferme dans aiAcademiesOffseason.
-  const ceoDeaths = rollCeoDeaths(world, career.budgets, { season: career.season, userTeamId: career.userTeamId, withdrawn: (career.withdrawnOrgs ??= {}) });
-  if (ceoDeaths.some((e) => e.teamId === career.userTeamId)) {
+  const orgSales = rollOrgSales(world, career.budgets, { season: career.season, userTeamId: career.userTeamId, withdrawn: (career.withdrawnOrgs ??= {}) });
+  if (orgSales.some((e) => e.teamId === career.userTeamId)) {
     closeUserAcademy(career, world);
     // Son équipe repasse en amateur : remplaçant et réserve libres, liés au roster (domain/clubs/myTeam.js).
     goAmateur(world, state.teams.find((t) => t.id === career.userTeamId), career.season + 1);
@@ -743,7 +746,7 @@ export function applySeason(result) {
   const coachesHired = [...upgradeCoaches(world, career.budgets, skip), ...hireMissingCoaches(world, career.budgets, skip)];
   // Événements financiers des clubs (sponsors, slot de ligue, banqueroute...), affichés à la fenêtre d'après-Worlds.
   const clubEvents = [...comebacks, ...rollClubEvents(world, career.budgets, { season: career.season, userTeamId: career.userTeamId })];
-  clubEvents.push(...ceoDeaths, ...deathNews(offseason.deaths));
+  clubEvents.push(...orgSales);
   // Arrivée éventuelle d'une nouvelle structure (Solary, BIG, BLG...), qui reprend une équipe sans org.
   clubEvents.push(...rollNewOrgs(world, career.budgets, { season: career.season, userTeamId: career.userTeamId, arrived: (career.newOrgs ??= {}), formerTeams: (state.formerTeams ??= []) }));
   // Académies (utilisateur et IA) : entraînement, départs à 19 ans, fondations et recrutement des orgs IA.
@@ -768,7 +771,10 @@ export function applySeason(result) {
     academyCircuit,
     clubEvents,
     objectives,
+    reinvested: userReinvested,
+    legends,
   });
+  wearChampions(world, career.history, career.userTeamId);
   // Bilan des régions toutes les 5 saisons : slots de Major et quota Worlds redistribués dès la saison suivante.
   if (isReviewSeason(career.season)) career.history.at(-1).regionReview = runRegionReview(career);
   // Sauvegarde légère : seule la saison qui vient de se jouer garde le détail des matchs (data/historyArchive.js).

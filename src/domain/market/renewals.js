@@ -1,6 +1,7 @@
 // @ts-check
 // Renouvellement des contrats expirés des joueurs et du coach de l'utilisateur.
 // Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
+import { recentWorldTitles, titleSalaryFactor } from "../clubs/dynasty.js";
 import { ovrOf, isOrg, proSalaryFor } from "../players/players.js";
 import { CONTRACT_TALKS, POSITIONS } from "../rules/playerRules.js";
 import { acceptsOffer } from "./lowOffer.js";
@@ -51,6 +52,8 @@ export function renewalDemand(/** @type {World} */ world, /** @type {Player} */ 
   // Personnalité : le fidèle prolonge moins cher (encore moins dans son club formateur), l'ambitieux financier plus cher,
   // le chasseur de trophées plus cher si l'équipe a raté son objectif de saison.
   demand *= renewalFactor(p, team.id, lastGoalResults(state.career)[team.id] === false);
+  // Champion du monde : chaque titre récent du club fait monter les prétentions (clubs/dynasty.js).
+  demand *= titleSalaryFactor(recentWorldTitles(state.career?.history, team.id));
   return Math.round(demand);
 }
 
@@ -58,6 +61,7 @@ export function renewalDemand(/** @type {World} */ world, /** @type {Player} */ 
 function leaveOnExpiry(/** @type {World} */ world, /** @type {Market} */ market, /** @type {string} */ playerId, /** @type {Rng} */ rng) {
   const team = teamOf(world, market.userTeamId);
   const p = world.players[playerId];
+  if (!p) return; // déjà parti (sauvegarde d'avant le 23/12/2026 : le renouvellement d'un joueur libéré restait ouvert)
   if (team.coachId === playerId) freeCoach(world, team);
   else {
     team.playerIds = team.playerIds.filter((id) => id !== playerId);

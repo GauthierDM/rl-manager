@@ -12,15 +12,17 @@ import { createNormalRegen, createCrack, crackAppears, createReplacement, create
 import { RANKED_POOL } from "../rules/playerRules.js";
 import { styleKeyOf, recruitValue } from "./recruiting.js";
 import { markFirstClub } from "../players/personality.js";
-import { rollDeaths } from "../players/mortality.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
-/** @typedef {{ id: string, name: string, region: string, org?: boolean, playerIds: string[], coachId?: string | null, rating: number }} Team */
+/**
+ * @typedef {{ id: string, name: string, region: string, org?: boolean, playerIds: string[], coachId?: string | null, rating: number,
+ *   budget?: number, logo?: string, withdrawn?: boolean, formerTeamId?: string }} Team budget : trésorerie de départ (loader.js)
+ */
 /**
  * @typedef {{
  *   name: string, age: number, teamName: string, teamId?: string | null, region: string, season: number, role?: string,
- *   ovr?: number, coachRetired?: boolean, diedSeason?: number, deathAge?: number, proYears?: number, nationality?: string, coaching?: number
- * }} RetiredEntry age : âge la saison du départ (season) ; diedSeason, deathAge : décès (sim/mortality.js) ;
+ *   ovr?: number, coachRetired?: boolean, proYears?: number, nationality?: string, coaching?: number
+ * }} RetiredEntry age : âge la saison du départ (season) ;
  *   proYears : saisons pro au moment du départ ; coaching : note de coaching d'un coach qui arrête (récap des retraites)
  * @typedef {{
  *   players: Record<string, Player>,
@@ -32,9 +34,9 @@ import { rollDeaths } from "../players/mortality.js";
  * @typedef {{
  *   retired: string[], potentialUps: string[], champions: string[], finalists: string[],
  *   newcomers: { id: string, teamId: string, fromProspects: boolean }[], cracks: string[], regens: number,
- *   newCoaches: string[], retiredCoaches: string[], retiredFreeCoaches: string[], deaths: import("../players/mortality.js").Death[]
+ *   newCoaches: string[], retiredCoaches: string[], retiredFreeCoaches: string[]
  * }} OffseasonReport newCoaches : retraités devenus coachs ; retiredCoaches : coachs en poste qui arrêtent ;
- *   retiredFreeCoaches : coachs sans club qui arrêtent ; deaths : décès de l'année (retraités, coachs)
+ *   retiredFreeCoaches : coachs sans club qui arrêtent
  */
 
 /**
@@ -50,7 +52,7 @@ import { rollDeaths } from "../players/mortality.js";
  */
 export function runOffseason(world, { season, seasonStats, worldsRanking, protectedTeamIds = [], inSeasonShare = 0, budgets = {} }, rng = Math.random) {
   /** @type {OffseasonReport} */
-  const report = { retired: [], potentialUps: [], champions: [], finalists: [], newcomers: [], cracks: [], regens: 0, newCoaches: [], retiredCoaches: [], retiredFreeCoaches: [], deaths: [] };
+  const report = { retired: [], potentialUps: [], champions: [], finalists: [], newcomers: [], cracks: [], regens: 0, newCoaches: [], retiredCoaches: [], retiredFreeCoaches: [] };
   const placeOf = Object.fromEntries(worldsRanking.map((id, i) => [id, i + 1]));
   const rostered = world.teams.flatMap((t) => t.playerIds.map((id) => ({ team: t, p: world.players[id] })));
   // Réserve : elle n'a pas joué, le résultat de l'équipe aux Worlds ne compte pas pour elle (ni le boost Worlds).
@@ -122,9 +124,6 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
       report.newCoaches.push(p.id);
     }
   }
-
-  // 4 bis. Décès des retraités et des coachs (très rares avant 80 ans) : un coach en poste laisse son équipe sans coach.
-  report.deaths = rollDeaths(world, season, rng);
 
   // 5. Vieillissement et contrats (renouvellement automatique en attendant le mercato).
   const teamById = Object.fromEntries(world.teams.map((t) => [t.id, t]));

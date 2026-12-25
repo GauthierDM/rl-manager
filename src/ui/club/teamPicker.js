@@ -73,7 +73,7 @@ function regionTabsHTML(teams, activeRegion) {
 /** Carte centrale : logo, nom, rang dans la région, note, budget, mentalité et effectif de l'équipe. */
 function teamCardHTML(team, regionRank, regionSize) {
   const roster = (team.amateur ? amateurRosterOf(team) : team.playerIds.map(nameOf)).map((n) => `<li>${n}</li>`).join("");
-  const coach = team.coachId ? `<p class="picker-coach">Coach <b>${nameOf(team.coachId)}</b></p>` : "";
+  const coach = team.coachId ? `<p class="picker-coach">${t("Coach")} <b>${nameOf(team.coachId)}</b></p>` : "";
   const style = styleOf(team);
   const ambition = team.amateur
     ? `<p class="picker-coach"><b>${t("Open qualifier team")}</b> · ${t("No org, no coach, no money.")}</p>`

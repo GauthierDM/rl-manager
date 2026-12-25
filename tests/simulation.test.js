@@ -43,10 +43,9 @@ import { initialStyle, clubOf } from "../src/domain/clubs/clubs.js";
 import { rollClubEvents, rollNewOrgs } from "../src/domain/economy/clubEvents.js";
 import { reallocateSlots } from "../src/domain/competition/season/slots.js";
 import { computeAwards, worldsStats } from "../src/domain/players/awards.js";
-import { advanceInjuries, healAll, isInjured, advanceIllnesses, isIll } from "../src/domain/players/injuries.js";
-import { deathShare, deathChance, rollDeaths } from "../src/domain/players/mortality.js";
+import { advanceInjuries, healAll, isInjured, isIll } from "../src/domain/players/injuries.js";
 import { coachRetirementChance } from "../src/domain/clubs/coaches.js";
-import { rollCeoDeaths, returnWithdrawnOrgs } from "../src/domain/economy/clubEvents.js";
+import { rollOrgSales, returnWithdrawnOrgs } from "../src/domain/economy/clubEvents.js";
 import { salaryShare, payrollOf, runAiLoans, returnAllLoans } from "../src/domain/market/loans.js";
 import { INJURY } from "../src/domain/rules/playerRules.js";
 import { Group4, drawGroups, serpentineGroups } from "../src/domain/competition/tournament/engine.js";
@@ -325,8 +324,8 @@ for (let s = 0; s < SEASONS; s++) {
   // Équipe de l'utilisateur : seules les retraites la modifient avant ses propres choix.
   const userAfter = state.teams.find((t) => t.id === userId).playerIds;
   assert.ok(!report.newcomers.some((n) => n.teamId === userId), "aucune recrue automatique chez l'utilisateur");
-  // Décès du dirigeant de l'utilisateur (rare) : l'équipe redevient amateur, remplaçant et réserve libérés (domain/clubs/myTeam.js).
-  const amateur = (state.career.history.at(-1).clubEvents ?? []).some((/** @type {any} */ e) => e.kind === "ceoDeath" && e.teamId === userId);
+  // Org de l'utilisateur vendue (rare) : l'équipe redevient amateur, remplaçant et réserve libérés (domain/clubs/myTeam.js).
+  const amateur = (state.career.history.at(-1).clubEvents ?? []).some((/** @type {any} */ e) => e.kind === "orgSold" && e.teamId === userId);
   const kept = userBefore.filter((id) => !report.retired.includes(id));
   if (amateur) assert.ok(userAfter.every((id) => kept.includes(id)), "équipe redevenue amateur : seulement des départs");
   else assert.deepEqual(userAfter, kept, "roster utilisateur intact hors retraites");
@@ -779,14 +778,14 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
 
 // Mentalités de recrutement : super team, contender, projet jeune autour d'un vétéran, petit poucet.
 {
-  const org = (id) => ({ id, region: "EU", playerIds: [], rating: 0 });
+  const org = (id) => /** @type {any} */ ({ id, region: "EU", playerIds: [], rating: 0 });
   assert.equal(initialStyle(org("gentle-mates"), state.players), "superTeam");
   assert.equal(initialStyle(org("team-falcons"), state.players), "superTeam");
   assert.equal(initialStyle(org("karmine-corp"), state.players), "youthProject");
   assert.equal(initialStyle(org("team-vitality"), state.players), "contender");
   assert.equal(initialStyle(org("ogc-fc"), state.players), "underdog");
   assert.equal(styleKeyOf({ ...org("x"), org: false }), null, "équipe sans org : pas de mentalité");
-  const player = (age, ovr, potential) => ({ age, potential, stats: Object.fromEntries(Object.keys(state.players["eu-zen"].stats).map((k) => [k, ovr])) });
+  const player = (age, ovr, potential) => /** @type {any} */ ({ age, potential, stats: Object.fromEntries(Object.keys(state.players["eu-zen"].stats).map((k) => [k, ovr])) });
   const kid = player(17, 75, 92);
   const veteran = player(27, 84, 84);
   const mid = player(22, 84, 86);
@@ -804,7 +803,7 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
     y1: { id: "y1", age: 17, potential: 92, stats: { ...state.players["eu-zen"].stats }, contract: { salary: 0, seasonsLeft: 1 } },
     y2: { id: "y2", age: 18, potential: 90, stats: { ...state.players["eu-zen"].stats }, contract: { salary: 0, seasonsLeft: 1 } },
   };
-  const trio = { id: "some-org", region: "EU", playerIds: ["v", "y1", "y2"], rating: 0 };
+  const trio = /** @type {any} */ ({ id: "some-org", region: "EU", playerIds: ["v", "y1", "y2"], rating: 0 });
   assert.equal(initialStyle(trio, /** @type {any} */ (players)), "youthProject", "1 vétéran + 2 jeunes : projet jeune");
 
   // Un titulaire mal noté décroche ; un trio en forme ne bouge pas.
@@ -885,7 +884,7 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
   const budgets = { ...state.career.budgets };
   const saved = state.career.clubs;
   state.career.clubs = structuredClone(saved ?? {});
-  const arrived = {};
+  const arrived = /** @type {any} */ ({});
   // 1er tirage : arrivée ; 2e : choix de l'org parmi celles possibles (0,99 = la dernière, Al Qadsiah).
   const draws = [0, 0.99];
   const formerTeams = [];
@@ -969,50 +968,27 @@ console.log("Retraités devenus coachs :", retiredToCoach, "| coachs en poste is
   console.log("Blessures : " + (100 * count / rolls).toFixed(2) + " % des joueurs valides par événement");
 }
 
-// Section 7 : retraite des coachs à partir de 50 ans, maladies longues, décès, décès du dirigeant.
+// Retraite des coachs à partir de 50 ans, maladies, org vendue.
 {
   assert.equal(coachRetirementChance(49), 0, "pas de retraite de coach avant 50 ans");
   assert.ok(coachRetirementChance(50) > 0 && coachRetirementChance(70) > coachRetirementChance(50), "retraite de coach possible dès 50 ans, plus probable ensuite");
-  // Courbe des décès : très faible avant 80 ans, ≈ 90 % à 90 ans, 99 % à 125 ans, jamais 100 %.
-  assert.ok(deathShare(79) < 0.2 && Math.abs(deathShare(90) - 0.9) < 1e-9 && Math.abs(deathShare(125) - 0.99) < 1e-9);
-  assert.ok(deathShare(200) < 1 && deathChance(150) < 1, "jamais 100 %");
-  for (let a = 20; a < 140; a++) assert.ok(deathShare(a + 1) >= deathShare(a), "courbe croissante");
-  // Un retraité de 120 ans meurt avec un tirage sous la chance de l'année ; un retraité devenu coach n'est tiré que comme coach.
-  const world = /** @type {any} */ ({
-    players: { k: { id: "k", name: "K", role: "coach", age: 60, region: "EU" } }, coachPool: [],
-    teams: [{ id: "t", name: "T", region: "EU", playerIds: [], coachId: "k" }],
-    retired: { old: { name: "Old", age: 25, teamName: "T", teamId: "t", region: "EU", season: 1 }, k: { name: "K", age: 25, teamName: "T", region: "EU", season: 1 } },
-  });
-  const deaths = rollDeaths(world, 96, () => deathChance(120) / 2);
-  assert.deepEqual(deaths.map((d) => d.id), ["old"], "seul le centenaire décède");
-  assert.equal(world.retired.old.deathAge, 120);
-  rollDeaths(world, 96, () => 0);
-  assert.equal(world.teams[0].coachId, null, "coach mort en poste : l'équipe n'a plus de coach");
-  assert.equal(world.retired.k.diedSeason, 96);
-  // Maladie longue : absent plusieurs événements (même à l'intersaison), puis −10 à −15 d'OVR et de potentiel.
+  // Une maladie est une blessure qui s'affiche autrement : même durée au plus, guérie à l'intersaison, aucune perte d'OVR.
   const p = /** @type {any} */ ({ id: "p", name: "P", age: 22, potential: 90, stats: { ...state.players["eu-zen"].stats } });
-  const team = { playerIds: ["p"] };
   const ovr0 = ovrOf(p);
-  const fallen = advanceIllnesses([team], { p }, {}, () => 0).fallen;
-  assert.equal(fallen.length, 1);
+  assert.deepEqual(advanceInjuries([{ playerIds: ["p"] }], { p }, {}, () => 0), ["p"]);
   assert.ok(isIll(p) && isInjured(p), "malade = indisponible");
+  assert.ok(p.injury.eventsLeft <= Math.max(...INJURY.durations.map((d) => d.events)), "pas plus long qu'une blessure");
   healAll({ p });
-  assert.ok(isIll(p), "une maladie longue ne guérit pas à l'intersaison");
-  const { ovrLoss } = p.illness;
-  let back = [];
-  for (let e = 0; e < 8 && !back.length; e++) back = advanceIllnesses([team], { p }, {}, () => 0.99).recovered;
-  assert.equal(back.length, 1, "retour au bout de 4 à 8 événements");
-  assert.ok(ovrLoss >= 10 && ovrLoss <= 15 && Math.abs(ovr0 - ovrOf(p) - ovrLoss) < 1, "perte de 10 à 15 d'OVR");
-  assert.ok(ovrOf(p) <= p.potential, "potentiel au-dessus de l'OVR");
-  // Décès du dirigeant de l'org de l'utilisateur : plus d'org, plus d'argent ; un Major gagné la fait revenir.
+  assert.ok(!isIll(p) && !isInjured(p) && ovrOf(p) === ovr0, "guéri à l'intersaison, même OVR");
+  // Org de l'utilisateur vendue : plus d'org, plus d'argent ; un Major gagné la fait revenir.
   const saved = state.career.clubs;
   state.career.clubs = {};
   const w = structuredClone({ players: state.players, teams: state.teams, prospects: [], retired: {}, coachPool: [] });
   const mine = w.teams.find((t) => t.org !== false);
   const budgets = { [mine.id]: 800 };
-  const withdrawn = {};
-  const [ceo] = rollCeoDeaths({ ...w, teams: [mine] }, budgets, { season: 4, userTeamId: mine.id, withdrawn }, () => 0);
-  assert.equal(ceo.kind, "ceoDeath");
+  const withdrawn = /** @type {any} */ ({});
+  const [sale] = rollOrgSales({ ...w, teams: [mine] }, budgets, { season: 4, userTeamId: mine.id, withdrawn }, () => 0);
+  assert.equal(sale.kind, "orgSold");
   assert.equal(mine.org, false, "l'org se retire");
   assert.equal(budgets[mine.id], 0, "l'utilisateur perd son argent");
   assert.ok(mine.playerIds.every((id) => w.players[id].contract.salary === 0), "plus de salaires");
@@ -1020,6 +996,7 @@ console.log("Retraités devenus coachs :", retiredToCoach, "| coachs en poste is
   const [back2] = returnWithdrawnOrgs(w, budgets, { result: { splits: [{ major: { ranking: [mine.id] } }], worlds: { ranking: ["x"] } }, withdrawn, userTeamId: mine.id });
   assert.equal(back2?.kind, "ceoReturn", "Major gagné : l'org revient");
   assert.ok(mine.org !== false && budgets[mine.id] > 0 && !withdrawn[mine.id], "de nouveau une org, avec un budget");
+  if (mine.coachId) assert.ok(w.players[mine.coachId].contract.salary > 0, "le coach est de nouveau payé");
   state.career.clubs = saved;
 }
 

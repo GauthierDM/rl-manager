@@ -81,7 +81,7 @@ export function moraleMalus(/** @type {Team} */ team) {
   const morale = club?.morale;
   const malus = morale && morale.season === state.career.season ? morale.malus : 0;
   // Primes de performance versées (sim/bonuses.js) : le moral remonte, le malus peut devenir un bonus.
-  const boost = (club?.moraleBoosts ?? []).filter((/** @type {any} */ b) => b.season === state.career.season).reduce((s, /** @type {any} */ b) => s + b.bonus, 0);
+  const boost = (club?.moraleBoosts ?? []).filter((/** @type {any} */ b) => b.season === state.career.season).reduce((/** @type {number} */ s, /** @type {any} */ b) => s + b.bonus, 0);
   return malus - Math.min(BONUS_LIMITS.maxMorale, boost);
 }
 

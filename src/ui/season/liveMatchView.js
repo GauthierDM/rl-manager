@@ -152,7 +152,7 @@ export class LiveSeriesView {
 
   introText() {
     const [a, b] = this.teams;
-    return `<b>${esc(a.name)}</b> vs <b>${esc(b.name)}</b><small>${esc(tr(this.series.label))} · Best of ${this.series.bestOf}</small>`;
+    return `<b>${esc(a.name)}</b> vs <b>${esc(b.name)}</b><small>${esc(tr(this.series.label))} · ${t("Best of {n}", { n: this.series.bestOf })}</small>`;
   }
 
   // ---------- Manche ----------

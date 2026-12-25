@@ -20,6 +20,9 @@ import { noteOf } from "../../domain/competition/match/stats.js";
 import { coachingOf } from "../../domain/clubs/coachInfluence.js";
 import { injuryEventsLeft, isIll } from "../../domain/players/injuries.js";
 import { showClubEvents } from "../club/clubEventModal.js";
+import { confirmFinishMarket } from "../market/finishMarketDialog.js";
+import { openTransferBoard } from "../market/transferBoard.js";
+import { selectTab } from "../components/tabs.js";
 import { assignedPosition } from "../../domain/players/positions.js";
 import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { moraleMalus } from "../../domain/clubs/clubs.js";
@@ -27,7 +30,7 @@ import {
   liveRun,
   ensureSeason, liveView, playedLines, upcomingLines, nextStep, nextSeries, viewDone, seasonFinished, stepNumber, playNext,
   markSeriesSeen, skipStep, resultsSince, eventData, liveTotals, finishSeason,
-  transferWindowBlocking, coachImpact,
+  transferWindowBlocking, transferWindowUnfinished, finishTransferWindow, coachImpact,
 } from "../../app/liveSeason.js";
 
 let live = null; // LiveSeriesView en cours
@@ -82,9 +85,27 @@ async function onAction(e) {
   }
 }
 
+/**
+ * Mercato pas encore validé (pré-saison, entre les splits) : rien ne se joue avant la réponse à la pop-up.
+ * Validé, les IA réagissent et l'utilisateur revient au club voir « Qui va où ? » ; il relance la saison ensuite.
+ * @returns {Promise<boolean>} vrai si la saison doit attendre
+ */
+async function waitForMarket() {
+  if (!transferWindowUnfinished()) return false;
+  if (transferWindowBlocking()) renderFlow();
+  else if (await confirmFinishMarket()) {
+    finishTransferWindow();
+    saveCareer();
+    selectTab("market");
+    leaveFlow();
+    openTransferBoard();
+  }
+  return true;
+}
+
 const ACTIONS = {
   async playStep() {
-    if (liveView()?.kind === "window" && transferWindowBlocking()) return renderFlow();
+    if (await waitForMarket()) return;
     lastSeen = null;
     playNext();
     saveCareer();
@@ -105,14 +126,15 @@ const ACTIONS = {
     saveCareer();
     renderFlow();
   },
-  // Simule le reste de la saison sans regarder, en s'arrêtant à la fenêtre de transferts si une décision est attendue.
+  // Simule le reste de la saison sans regarder, en s'arrêtant à la fenêtre entre les splits tant qu'elle n'est pas validée.
   async simRest() {
+    if (await waitForMarket()) return;
     lastSeen = null;
     skipStep();
     while (!seasonFinished()) {
       playNext();
       skipStep();
-      if (liveView().kind === "window" && transferWindowBlocking()) break;
+      if (transferWindowUnfinished()) break;
     }
     saveCareer();
     renderFlow();
@@ -166,7 +188,7 @@ function renderBar() {
   $("f-timeline").innerHTML = SEASON_STEPS.map((s, i) => {
     const cls = i < current ? " is-done" : "";
     const aria = i === current ? ` aria-current="step"` : "";
-    return `<li><span class="tl-step${cls}"${aria}><small>Split ${s.split}</small><span>${esc(tr(s.title))}</span></span></li>`;
+    return `<li><span class="tl-step${cls}"${aria}><small>${t("Split {n}", { n: s.split })}</small><span>${esc(tr(s.title))}</span></span></li>`;
   }).join("");
   $("f-timeline").querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
@@ -200,7 +222,7 @@ function renderPreview(view) {
   $("f-title").textContent = tr(view.eventName ?? view.title);
   $("f-content").innerHTML = layoutHTML(`${lastSeenHTML()}
     <section class="flow-card flow-match">
-      <p class="flow-kicker">${t("Your next match")} · ${esc(tr(s.label))} · Best of ${s.bestOf}</p>
+      <p class="flow-kicker">${t("Your next match")} · ${esc(tr(s.label))} · ${t("Best of {n}", { n: s.bestOf })}</p>
       <div class="flow-versus">
         ${sideHTML(a, team.id, pressure)}
         <span class="flow-vs">vs</span>
@@ -238,7 +260,7 @@ function rosterPanelHTML(pressure) {
 
   const injury = (p) => {
     const left = injuryEventsLeft(p);
-    return left ? ` <span class="injury" title="${t("Out for {n} more event(s)", { n: left })}">${isIll(p) ? t("Long illness") : t("Injured")} · ${left}</span>` : "";
+    return left ? ` <span class="injury" title="${t("Out for {n} more event(s)", { n: left })}">${isIll(p) ? t("Ill") : t("Injured")} · ${left}</span>` : "";
   };
   const row = (id, role) => {
     const p = players[id];
@@ -276,7 +298,7 @@ function sideHTML(team, uid, pressure) {
     ${logoHTML(team)}
     <b>${esc(team.name)}</b>
     <span>${t("Team rating {value}", { value: Math.round(team.rating) })}</span>
-    <span>${coach ? `Coach ${esc(coach)}` : t("No coach")}</span>
+    <span>${coach ? `${t("Coach")} ${esc(coach)}` : t("No coach")}</span>
     <span class="flow-coach${impact < 0 ? " is-neg" : ""}">${t("Coach impact {value}", { value: `${impact >= 0 ? "+" : ""}${impact.toFixed(1)}` })}</span>
     ${isHot(team.id) ? `<span class="flow-hot" title="${esc(t("This team plays well above its level during this event."))}">${t("In the zone")}</span>` : ""}
   </div>`;
@@ -312,7 +334,7 @@ function renderEventEnd(view) {
   let body;
   if (view.kind === "window") {
     body = `<section class="flow-card"><p>${esc(t(STEP_TEXT.window))}</p>
-      ${blocking ? `<p class="flow-alert">${t("You have offers or roster decisions waiting. Answer them on the club page before the season resumes.")}</p>` : `<p class="hint">${t("Nothing waiting. The season can resume.")}</p>`}
+      ${blocking ? `<p class="flow-alert">${t("You have offers or roster decisions waiting. Answer them on the club page before the season resumes.")}</p>` : `<p class="hint">${t(transferWindowUnfinished() ? "Finish your transfer window to resume the season." : "Nothing waiting. The season can resume.")}</p>`}
     </section>`;
   } else {
     const data = eventData(view);

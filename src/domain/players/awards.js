@@ -67,11 +67,12 @@ function best(candidates, stats, value, minGames) {
 /**
  * Trophées de la saison.
  * @param {{
- *   candidates: Candidate[],            joueurs des équipes qualifiées pour les Worlds
+ *   candidates: Candidate[],
  *   seasonStats: Record<string, StatLine>,
- *   worldsStats: Record<string, StatLine> | null, stats des Worlds seuls (null : inconnus, MVP des Worlds = note de saison)
+ *   worldsStats: Record<string, StatLine> | null,
  *   championId: string,
- * }} input
+ * }} input candidates : joueurs des équipes qualifiées pour les Worlds ;
+ *   worldsStats : stats des Worlds seuls (null : inconnus, MVP des Worlds = note de saison)
  * @returns {Award[]}
  */
 export function computeAwards({ candidates, seasonStats, worldsStats: worlds, championId }) {

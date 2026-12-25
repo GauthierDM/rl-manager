@@ -2,7 +2,8 @@
 // Génération des nouveaux joueurs (docs/design.md, section 1 « Régens »).
 import { statsForOvr, regionLevel } from "./players.js";
 import { randInt, pickByWeight } from "../../shared/random.js";
-import { REGEN_NORMAL, REGEN_CRACK, REPLACEMENT, RANKED_GAIN, RANKED_POOL, STAR_PSEUDOS } from "../rules/playerRules.js";
+import { progressPlayer } from "./progression.js";
+import { REGEN_NORMAL, STARTING_YOUTH, REGEN_CRACK, REPLACEMENT, RANKED_GAIN, RANKED_POOL, STAR_PSEUDOS } from "../rules/playerRules.js";
 import { drawNationality } from "./nationality.js";
 import { newPseudo, newStarPseudo } from "./pseudos.js";
 
@@ -80,7 +81,7 @@ export const createCrack = (/** @type {Rng} */ rng, /** @type {string} */ id, /*
 
 /** Vrai si un crack apparaît dans cette région cette saison. */
 export const crackAppears = (/** @type {Rng} */ rng, /** @type {string} */ region) =>
-  rng() < (REGEN_CRACK.chanceByRegion[region] ?? 0);
+  rng() < (/** @type {Record<string, number>} */ (REGEN_CRACK.chanceByRegion)[region] ?? 0);
 
 /** Remplaçant provisoire (en attendant le mercato) : joueur semi-pro proche du niveau régional. */
 export function createReplacement(/** @type {Rng} */ rng, /** @type {string} */ id, /** @type {string} */ region) {
@@ -153,17 +154,28 @@ export const createRankedPool = (rng, regions, perRegion, nextId) =>
  * les premiers jeunes prêts arriveraient 2 saisons trop tard. Un régen par équipe, dans sa région,
  * une équipe sur deux à 11 ans, l'autre à 12 ans (avec déjà une saison de ranked : +RANKED_GAIN d'OVR),
  * soit à peu près autant par âge que de retraités par saison.
+ * S'y ajoutent STARTING_YOUTH.perAge jeunes par équipe et par âge de 13 à 16 ans (23/12/2026), déjà passés par la même
+ * progression : sans eux, personne ne remplaçait les pros partis entre les saisons 4 et 10 et le niveau moyen plongeait.
  * @param {Rng} rng
  * @param {{ id: string, region: string }[]} teams
  * @returns {Player[]}
  */
 export function startingProspects(rng, teams) {
-  return teams.map((team, i) => {
+  const older = teams.flatMap((team) => STARTING_YOUTH.ages.flatMap((age) => {
+    if (rng() >= STARTING_YOUTH.perAge) return [];
+    const p = createNormalRegen(rng, `start-${team.id}-${age}`, team.region);
+    while (p.age < age) {
+      progressPlayer(p, { note: null, worldsPlace: null }, rng);
+      p.age++;
+    }
+    return [p];
+  }));
+  return [...older, ...teams.map((team, i) => {
     const p = createNormalRegen(rng, `start-${team.id}`, team.region);
     if (i % 2) {
       p.age += 1;
       p.stats = statsForOvr(rng, randInt(rng, REGEN_NORMAL.ovr[0], REGEN_NORMAL.ovr[1]) + RANKED_GAIN, p.age);
     }
     return p;
-  });
+  })];
 }

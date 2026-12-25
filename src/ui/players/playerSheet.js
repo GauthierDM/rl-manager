@@ -121,7 +121,7 @@ function moraleHTML(/** @type {any} */ p, /** @type {any} */ team) {
   const value = typeof p.morale === "number" ? p.morale : MORALE_NEUTRAL;
   const cls = value >= 70 ? "ps-meter--good" : value < 40 ? "ps-meter--bad" : "";
   const tags = [
-    p.wantsOut ? `<span class="tag tag--warn">${t("Wants to leave")}</span>` : "",
+    p.wantsOut ? `<span class="tag tag--warn">${t(p.newChallenge ? "Wants a new challenge" : "Wants to leave")}</span>` : "",
     p.transferListed ? `<span class="tag">${t("Transfer listed")}</span>` : "",
   ].join(" ");
   // Ambiance du club : retards de salaire, bootcamp annulé (malus) ou primes versées (bonus), voir sim/clubs.js.

@@ -143,7 +143,7 @@ const world7 = { players: state.players, teams: state.teams, prospects: state.ca
 const released = goAmateur(world7, org, 2);
 assert.equal(org.playerIds.length, 3, "les 3 titulaires restent");
 assert.equal(released.length, before - 3, "remplaçant et réserve libérés");
-assert.ok(isRankedTeam(org.id) && career.myTeam.cause === "ceoDeath", "équipe amateur");
+assert.ok(isRankedTeam(org.id) && career.myTeam.cause === "orgSold", "équipe amateur");
 const tied = /** @type {any} */ (world7.prospects.find((p) => p.id === released[0]));
 assert.ok(tied?.tiedTo === org.id && !tied.teamId && isRankedPlayer(tied), "lié au roster : il peut revenir");
 assert.ok(!isRankedPlayer(/** @type {any} */ ({ ...tied, tiedTo: "other" })) || !(tied.proYears > 0), "lié à une autre équipe : non");
@@ -159,13 +159,13 @@ assert.ok(moves.some((m) => m.playerId === target.id && m.reason === "amateurLea
 assert.ok(target.teamId !== org.id && target.contract.salary > 0 && !org.playerIds.includes(target.id));
 
 // 9. L'org revient : l'équipe n'est plus amateur.
-(career.withdrawnOrgs ??= {})[org.id] = { season: 2, name: org.name, cause: "car", user: true };
+(career.withdrawnOrgs ??= {})[org.id] = { season: 2, name: org.name, user: true };
 leaveAmateur(org);
 assert.ok(isOrg(org) && !career.myTeam && !career.withdrawnOrgs[org.id] && !isRankedTeam(org.id));
 
 // 10. Équipe amateur : pas de contrat. Un joueur de ranked ou un coach libre la rejoint sans salaire ni durée, rien à
 // renouveler ; un coach sous contrat ailleurs ne peut pas venir. Ni coach ni remplaçant obligatoire : 3 joueurs suffisent.
-career.myTeam = { teamId: org.id, season: 2, formerName: org.name, status: "ranked", cause: "ceoDeath" };
+career.myTeam = { teamId: org.id, season: 2, formerName: org.name, status: "ranked", cause: "orgSold" };
 org.org = false;
 org.coachId = null;
 const world10 = /** @type {any} */ ({ players: state.players, teams: state.teams, prospects: state.career.prospects, coachPool: state.career.coachPool ?? [], retired: {} });

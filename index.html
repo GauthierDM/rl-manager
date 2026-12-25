@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="styles/academyGuide.css">
   <link rel="stylesheet" href="styles/transferBoard.css">
   <link rel="stylesheet" href="styles/retirement.css">
+  <link rel="stylesheet" href="styles/legend.css">
   <link rel="stylesheet" href="styles/outbid.css">
   <link rel="stylesheet" href="styles/deal.css">
   <link rel="stylesheet" href="styles/renewal.css">
@@ -54,6 +55,18 @@
       </div>
     </div>
   </header>
+
+  <!-- Sauvegarde ratée : rempli par ui/components/saveStatus.js -->
+  <div id="save-status" class="save-status container" role="status" hidden></div>
+
+  <!-- Chargement raté (réseau, Supabase, données) : jamais « New career » à la place d'une carrière existante -->
+  <section id="load-error" style="display:none">
+   <div class="setup-screen container">
+    <h1 class="title-mark" data-i18n>Loading failed</h1>
+    <p class="title-sub" data-i18n>Your career is safe: nothing was changed. Check your connection, then try again.</p>
+    <div class="setup-actions"><button id="load-retry" class="btn btn--primary" data-i18n>Try again</button></div>
+   </div>
+  </section>
 
   <!-- Écran titre : connexion -->
   <section id="auth" style="display:none">
@@ -247,6 +260,7 @@
     </div>
   </section>
 
-  <script type="module" src="src/main.js"></script>
+  <!-- Un module introuvable (réseau, esm.sh) empêche tout le jeu de démarrer : même écran d'erreur, affiché sans lui -->
+  <script type="module" src="src/main.js" onerror="var d = document; d.getElementById('load-error').style.display = 'block'; d.getElementById('load-retry').onclick = function () { location.reload(); }"></script>
 </body>
 </html>

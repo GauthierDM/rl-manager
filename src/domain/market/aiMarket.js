@@ -95,7 +95,7 @@ function targetOptions(world, buyer, budgets, closed, floor, ctx) {
   const budget = org ? budgets[buyer.id] ?? 0 : 0;
   const buyerRevenue = org ? clubRevenue(buyer) : 0;
   // Un petit poucet ne met qu'une partie de son budget dans un transfert.
-  const maxSpend = "maxBudgetShare" in style ? budget * style.maxBudgetShare : budget;
+  const maxSpend = "maxBudgetShare" in style ? budget * Number(style.maxBudgetShare) : budget;
   const salaryOf = (/** @type {Player} */ p) =>
     org ? Math.round(salaryIn(p, buyer.region) * (traitOf(p) === "money" ? PERSONALITY.ai.moneySalary : 1) * (ctx.salaryFactor ?? 1)) : 0;
   const gap = ctx.gap ?? style.upgradeGap;
@@ -117,7 +117,7 @@ function targetOptions(world, buyer, budgets, closed, floor, ctx) {
     const failed = ctx.goalMet[seller.id] === false;
     // Un joueur refuse une équipe nettement plus faible, sauf si c'est une plus grosse org (projet, salaire, visibilité).
     const joinsWeaker = sellerRating - buyerRating >= AI_MARKET.weakerTeamGap;
-    if (isOrg(seller) && joinsWeaker && buyerRevenue <= clubRevenue(seller) && !ctx.anySeller) continue;
+    const refusesWeaker = isOrg(seller) && joinsWeaker && buyerRevenue <= clubRevenue(seller) && !ctx.anySeller;
     // Entre deux trios sans org : on ne rejoint qu'un trio plus fort, ou à peine plus faible si le sien a raté son objectif.
     if (!org && !(buyerRating > sellerRating || (failed && !joinsWeaker))) continue;
     const sellerRevenue = isOrg(seller) ? clubRevenue(seller) : 0;
@@ -125,9 +125,12 @@ function targetOptions(world, buyer, budgets, closed, floor, ctx) {
       const p = world.players[id];
       // Un joueur prêté appartient à un autre club : il n'est pas à vendre chez son hôte.
       if (p.role === "coach" || /** @type {any} */ (p).loan || p.contract.seasonsLeft <= 0 || ctx.stays.has(p.id) || (richer && !isListed(p))) continue;
+      // Champion qui veut un nouveau défi (clubs/dynasty.js) : il accepte une équipe plus faible ou moins riche.
+      const challenge = Boolean(/** @type {any} */ (p).newChallenge);
+      if (refusesWeaker && !challenge) continue;
       // Chasseur de trophées dans une équipe qui a raté son objectif : il veut partir, son club le cède moins cher.
       const unhappy = failed && traitOf(p) === "trophies";
-      if (!acceptsAiMove(p, { buyerIsOrg: org, buyerRevenue, sellerRevenue, buyerRating, sellerRating, unhappy })) continue;
+      if (!challenge && !acceptsAiMove(p, { buyerIsOrg: org, buyerRevenue, sellerRevenue, buyerRating, sellerRating, unhappy })) continue;
       const value = recruitValue(p, key);
       if (value < floor + gap + (abroad && !ctx.anySeller ? AI_MARKET.foreignExtraGap : 0) || !fitsProject(p, key, starters)) continue;
       const base = askingPrice(world, p, null, budgets); // vendeur en dette : indemnité soldée
@@ -312,8 +315,11 @@ export function runAiMarket(world, budgets, { window, season, skipTeamIds = [], 
   const needGoals = window === "postWorlds" ? goalMet : {};
   let seq = 0;
   const nextId = () => `ai-${season}-${window}-${++seq}`;
+  // Ordre de passage tiré au sort, pondéré par le budget : un club riche passe souvent avant, mais plus toujours
+  // (23/12/2026 : les deux plus riches prenaient à chaque fenêtre les meilleurs joueurs).
+  const turn = Object.fromEntries(world.teams.map((t) => [t.id, Math.max(1, budgets[t.id] ?? 0) * rng()]));
   const buyers = world.teams.filter((t) => !closed.has(t.id) && (isOrg(t) || needGoals[t.id] === false))
-    .sort((a, b) => (budgets[b.id] ?? 0) - (budgets[a.id] ?? 0));
+    .sort((a, b) => turn[b.id] - turn[a.id]);
 
   for (const buyer of buyers) {
     const club = isOrg(buyer) ? clubOf(buyer) : null;

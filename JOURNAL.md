@@ -1,5 +1,17 @@
 # Journal
 
+## 25/12/2026 17:30 — Fiabilité, équilibrage et animation de légende
+
+- Sauvegarde : une panne au démarrage affiche « Chargement impossible » au lieu de « Nouvelle carrière » et ne peut plus écraser une carrière. Un envoi raté est retenté, affiché « Non sauvegardé », et une copie reste dans le navigateur (infra/persistence/localCopy.js, infra/supabase/careerSync.js). Deux onglets ou appareils ne s'écrasent plus sans demander. Les vieilles saisons sont compressées (historyPack.js).
+- Mercato : libérer, prêter ou vendre un joueur annule ses offres et son renouvellement en attente ; le budget de l'acheteur est revérifié ; le salaire restant est remboursé au plus au prix du marché ; la pop-up de fin de mercato est branchée.
+- Offres internationales de base : toute org du monde peut acheter un joueur de l'utilisateur.
+- Équilibrage : usure des champions, réserves dépensées, ordre du mercato IA tiré au sort (docs/design.md, section 4). Sur 4 carrières de 25 saisons (tools/measureBalance.js), l'argent total reste entre 21 et 34 M$. Gentle Mates et Team Falcons gagnent encore 59 % des Worlds, contre 76 % avant.
+- Décès et maladies longues retirés ; une maladie est une blessure. Salary cap retiré de docs/design.md.
+- Animation de légende au 2e et au 3e titre mondial (ui/players/legendModal.js).
+- Vérification des types réparée, hasard des tests fixé (tests/seed.js), contrôle automatique des traductions. tools/exportMatch.js entre dans Git, format inchangé.
+- Connexion Supabase isolée dans infra/supabase/client.js, pour essayer le jeu en local avec un faux compte.
+- Reste à faire : essai avec le vrai compte Supabase de Gauthier.
+
 ## 14/12/2026 18:40 — Démos alignées sur les vrais matchs
 
 - Le moteur tirait 1 à 6 démos par manche (3,5 en moyenne), réparties presque uniformément. Il les tire maintenant par équipe selon le niveau, d'après les replays : pros 4,6 par équipe (9,2 par manche), académie 3,8 (7,6), amateurs des qualifs 3,4 (6,8). Loi gamma-Poisson (écart type ~4 par manche en pro), prolongation au prorata (src/domain/competition/match/matchEngine.js, DEMOS_PER_TEAM).

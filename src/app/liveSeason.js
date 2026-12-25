@@ -11,7 +11,7 @@ import { applySeason, openMidSeasonWindow, openWorldsWindow, mustHandleMarket, m
 import { coachModifier } from "../domain/clubs/coachInfluence.js";
 import { lineupIds, teamRating, rememberStarters } from "../domain/clubs/lineup.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
-import { advanceInjuries, advanceIllnesses, healAll } from "../domain/players/injuries.js";
+import { advanceInjuries, healAll } from "../domain/players/injuries.js";
 import { academyAfterStep, endAcademyCallUps } from "../domain/academy/academy.js";
 import { seasonGoals } from "../domain/clubs/objectives.js";
 import { advanceAdaptation } from "../domain/players/adaptation.js";
@@ -103,37 +103,12 @@ export function playNext() {
   view.injuries = injured.filter((id) => team.playerIds.includes(id));
   // Académies : retour des jeunes appelés si le blessé est guéri, appels des équipes IA, événement du circuit académique.
   academyAfterStep(step);
-  // Maladies longues (section 7) : celles des joueurs de l'utilisateur s'annoncent dans la fenêtre d'événements.
-  const illness = advanceIllnesses(state.teams, state.players, { rollNew: step.kind !== "window" && step.kind !== "worlds" });
-  queueDramas([
-    ...illness.fallen.filter((x) => team.playerIds.includes(x.id)).map((x) => ({ kind: "illness", id: x.id, params: { events: x.events } })),
-    ...illness.recovered.filter((x) => team.playerIds.includes(x.id)).map((x) => ({ kind: "illnessReturn", id: x.id, params: { loss: x.ovrLoss } })),
-  ], team.id, step.id);
   rememberStarters(state.teams, state.players); // titulaires de l'événement suivant (après blessures et mercato)
   for (const t of state.teams) t.rating = teamRating(t, state.players);
   snapshotWorld(state.career);
   if (step.kind === "worlds") openWorldsWindow(live.run.worlds.field); // équipe non qualifiée : mercato pendant les Worlds
   live.view = view;
   return view;
-}
-
-/** Nombre de drames gardés en mémoire (les plus anciens, déjà vus, partent). */
-const MAX_DRAMAS = 20;
-
-/**
- * Ajoute des drames du club de l'utilisateur à career.dramas (montrés par ui/clubEventModal.js, une fois).
- * @param {{ kind: string, id: string, params: Record<string, number> }[]} items
- * @param {string} teamId
- * @param {string} stepId
- */
-function queueDramas(items, teamId, stepId) {
-  if (!items.length) return;
-  const career = state.career;
-  const list = (career.dramas ??= []);
-  for (const x of items) {
-    list.push({ key: `${career.season}-${stepId}-${x.kind}-${x.id}`, kind: x.kind, teamId, params: { ...x.params, name: state.players[x.id]?.name ?? x.id }, seen: false });
-  }
-  career.dramas = list.slice(-MAX_DRAMAS);
 }
 
 /** Marque la série en cours comme vue (regardée en direct ou résultat affiché directement). */

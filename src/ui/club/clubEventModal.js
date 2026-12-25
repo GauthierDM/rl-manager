@@ -4,8 +4,6 @@
 // événements de sa région ; le reste reste dans « Nouvelles des clubs » de l'onglet Transfer window.
 // Montrée une seule fois par intersaison (career.clubEventsSeen = saison de l'historique déjà vue).
 // Pour le club de l'utilisateur : pluie de confettis si c'est une bonne nouvelle, néons rouges si c'est une mauvaise.
-// Drames (section 7) : décès du dirigeant et retour de l'org, décès (anciens du club, légendes, coach en poste) dans la file
-// de l'intersaison ; maladies longues des joueurs de l'utilisateur pendant la saison (career.dramas, montrés une fois).
 import { esc } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
@@ -15,11 +13,9 @@ import { teamLinkHTML } from "../components/teamLink.js";
 /** Nombre maximal d'événements dans la file (les autres restent dans le mercato). */
 const MAX_QUEUE = 6;
 /** Gros événements des autres clubs de la région qui méritent la fenêtre. */
-const REGION_HEADLINES = new Set(["bankruptcy", "megaSponsor", "pause", "withdrawal", "comeback", "comebackRoster", "ceoDeath", "ceoReturn", "deathActiveCoach"]);
-/** Décès d'une légende ou d'un ancien : annoncés quelle que soit la région. */
-const isMemorial = (/** @type {{ kind: string }} */ e) => e.kind === "deathPlayer" || e.kind === "deathCoach";
+const REGION_HEADLINES = new Set(["bankruptcy", "megaSponsor", "pause", "withdrawal", "comeback", "comebackRoster", "orgSold", "ceoReturn"]);
 
-/** Ton (couleur), icône et titre accrocheur de chaque événement. mineTone : ton quand c'est le club de l'utilisateur. */
+/** Ton (couleur), icône et titre accrocheur de chaque événement. */
 const LOOK = {
   sponsor: { tone: "good", icon: "coin", title: "Sponsor secured!" },
   megaSponsor: { tone: "good", icon: "bolt", title: "Mega deal!" },
@@ -36,20 +32,12 @@ const LOOK = {
   newOrgYouth: { tone: "new", icon: "star", title: "A new org arrives!" },
   newOrgOpportunist: { tone: "new", icon: "star", title: "A new org arrives!" },
   newOrgGiant: { tone: "new", icon: "crown", title: "A giant lands!" },
-  ceoDeath: { tone: "bad", icon: "candle", title: "Tragedy at the top" },
+  orgSold: { tone: "bad", icon: "drain", title: "The org is sold!" },
   ceoReturn: { tone: "good", icon: "crown", title: "The org is back!" },
-  deathPlayer: { tone: "neutral", mineTone: "bad", icon: "candle", title: "In memoriam" },
-  deathCoach: { tone: "neutral", mineTone: "bad", icon: "candle", title: "In memoriam" },
-  deathActiveCoach: { tone: "bad", icon: "candle", title: "In memoriam" },
-  illness: { tone: "bad", icon: "pulse", title: "Long illness" },
-  illnessReturn: { tone: "neutral", icon: "return", title: "Back from illness" },
 };
 
-/** Ton d'un événement, selon qu'il touche le club de l'utilisateur ou non. */
-const toneOf = (/** @type {{ kind: string, teamId: string }} */ e) => {
-  const look = LOOK[e.kind] ?? LOOK.sponsor;
-  return (e.teamId === state.career.userTeamId && look.mineTone) || look.tone;
-};
+/** Ton d'un événement. */
+const toneOf = (/** @type {{ kind: string }} */ e) => (LOOK[e.kind] ?? LOOK.sponsor).tone;
 
 const TONE_LABEL = { good: "Good news", bad: "Bad news", neutral: "Club news", new: "Breaking news" };
 
@@ -65,8 +53,6 @@ const ICONS = {
   return: '<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/>',
   star: '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/>',
   crown: '<path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5 19h14"/>',
-  candle: '<path d="M12 3c1.6 1.9 1.6 3.5 0 4.6-1.6-1.1-1.6-2.7 0-4.6z"/><rect x="9" y="10" width="6" height="11" rx="1"/><path d="M6 21h12"/>',
-  pulse: '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
 };
 
 /** Couleurs des confettis (accent du thème, or, bleu, rose, blanc). */
@@ -107,12 +93,8 @@ function queuedEvents() {
   const mine = events.filter((e) => e.teamId === userId);
   const arrivals = events.filter((e) => e.kind.startsWith("newOrg") && e.teamId !== userId);
   const regional = events.filter((e) => e.teamId !== userId && !e.kind.startsWith("newOrg") && REGION_HEADLINES.has(e.kind) && teamById(e.teamId)?.region === region);
-  const memorials = events.filter((e) => e.teamId !== userId && isMemorial(e));
-  return { season: last.season, list: [...mine, ...arrivals, ...regional, ...memorials].slice(0, MAX_QUEUE), total: events.length };
+  return { season: last.season, list: [...mine, ...arrivals, ...regional].slice(0, MAX_QUEUE), total: events.length };
 }
-
-/** Drames du club de l'utilisateur pendant la saison (maladies longues), pas encore montrés. */
-const pendingDramas = () => (state.career?.dramas ?? []).filter((d) => !d.seen);
 
 /**
  * Texte de l'événement, avec le nom de l'équipe cliquable (fiche d'équipe). Retrait d'une org : l'ancien nom ({org}) reste
@@ -171,15 +153,10 @@ export function showClubEvents() {
     state.career.clubEventsSeen = queue.season;
     if (queue.list.length) return openQueue(queue.list, queue.total - queue.list.length);
   }
-  // Pendant la saison : maladies longues des joueurs de l'utilisateur, marquées vues dès l'ouverture.
-  const dramas = pendingDramas();
-  if (!dramas.length) return;
-  for (const d of dramas) d.seen = true;
-  openQueue(dramas, 0);
 }
 
 /**
- * Ouvre la fenêtre sur une file de cartes (événements de club ou drames), « Suivant » passe à la carte suivante.
+ * Ouvre la fenêtre sur une file de cartes, « Suivant » passe à la carte suivante.
  * @param {{ kind: string, teamId: string, params?: Record<string, string | number> }[]} list
  * @param {number} rest événements de plus, laissés dans le mercato
  */

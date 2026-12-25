@@ -24,6 +24,12 @@ export const transferFee = (/** @type {Player} */ p) =>
 /** Salaire restant du contrat, payé par l'acheteur. */
 export const salaryLeft = (/** @type {Player} */ p) => p.contract.salary * Math.max(0, p.contract.seasonsLeft);
 
+/** Le joueur n'est plus disponible (libéré, prêté, vendu) : ses offres, demandes de prêt et renouvellement en attente tombent. */
+export function closePlayerTalks(/** @type {Market} */ market, /** @type {string} */ playerId) {
+  for (const o of [...market.offers, ...(market.loanOffers ?? [])]) if (o.playerId === playerId && o.status === "pending") o.status = "refused";
+  for (const r of market.renewals ?? []) if (r.playerId === playerId && r.status === "pending") r.status = "left";
+}
+
 export const teamOf = (/** @type {World} */ world, /** @type {string} */ id) => {
   const team = world.teams.find((t) => t.id === id);
   if (!team) throw new Error(`Unknown team ${id}`);

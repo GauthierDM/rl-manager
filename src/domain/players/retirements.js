@@ -13,9 +13,8 @@ import { RETIRED_TO_COACH } from "../rules/playerRules.js";
  * - "retired" : retraite complète ;
  * - "coachHired" : reconverti coach et engagé par un club (fateTeamId) ;
  * - "coachFree" : reconverti coach, libre (recrutable dans le mercato) ;
- * - "coach" : reconverti coach, sorti des coachs libres gardés en mémoire ;
- * - "died" : décédé depuis.
- * @typedef {"retired" | "coachHired" | "coachFree" | "coach" | "died"} RetireeFate
+ * - "coach" : reconverti coach, sorti des coachs libres gardés en mémoire.
+ * @typedef {"retired" | "coachHired" | "coachFree" | "coach"} RetireeFate
  */
 
 /**
@@ -47,7 +46,6 @@ import { RETIRED_TO_COACH } from "../rules/playerRules.js";
  * @returns {{ fate: RetireeFate, fateTeamId: string | null }}
  */
 export function playerFate(id, entry, { becameCoach, players, coachPool }) {
-  if (entry.diedSeason != null) return { fate: "died", fateTeamId: null };
   if (!becameCoach) return { fate: "retired", fateTeamId: null };
   const active = players[id];
   if (active?.role === "coach" && active.teamId) return { fate: "coachHired", fateTeamId: active.teamId };
@@ -74,7 +72,7 @@ export function retirementRecap({ season, offseason, retired, players, coachPool
     const asPlayer = kind === "player";
     const { fate, fateTeamId } = asPlayer
       ? playerFate(id, entry, { becameCoach: newCoaches.has(id), players, coachPool })
-      : { fate: /** @type {RetireeFate} */ (entry.diedSeason != null ? "died" : "retired"), fateTeamId: null };
+      : { fate: /** @type {RetireeFate} */ ("retired"), fateTeamId: null };
     const ovr = asPlayer ? entry.ovr ?? null : null;
     return {
       id, name: entry.name, nationality: entry.nationality, kind,
@@ -93,7 +91,8 @@ export function retirementRecap({ season, offseason, retired, players, coachPool
   return { season, players: retiredPlayers, coaches };
 }
 
-const isRetiree = (/** @type {Retiree | null} */ r) => /** @type {r is Retiree} */ (r != null);
+/** @type {(r: Retiree | null) => r is Retiree} */
+const isRetiree = (r) => r != null;
 
 /** Retraites du club de l'utilisateur (pop-up d'adieu) : joueurs d'abord, les légendes en tête, puis le coach. */
 export const userRetirements = (/** @type {RetirementRecap} */ recap) => [...recap.players.filter((r) => r.mine), ...recap.coaches.filter((r) => r.mine)];

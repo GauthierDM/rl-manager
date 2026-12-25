@@ -21,7 +21,7 @@ export const AMATEUR_CLUB_PREFIX = "amc-";
 
 /** Note estimée d'une équipe amateur : milieu de l'écart de sa catégorie sous la plus faible équipe pro de la région. */
 function estimatedRating(/** @type {string} */ id, /** @type {string} */ region, /** @type {{ region: string, rating: number }[]} */ teams) {
-  const pros = teams.filter((t) => t.region === region && !t.fromAmateur).map((t) => t.rating);
+  const pros = teams.filter((t) => t.region === region && !/** @type {any} */ (t).fromAmateur).map((t) => t.rating);
   const floor = pros.length ? Math.min(...pros) : AMATEURS.defaultFloor;
   const gap = amateurIds(region).indexOf(id) < AMATEURS.semiPro ? AMATEURS.semiProGap : AMATEURS.weakGap;
   return Math.round(floor - (gap.min + gap.max) / 2);

@@ -58,7 +58,7 @@ newCareer();
   newCareer();
   const free = state.teams.filter((t) => t.org === false && t.region === "EU");
   assert.ok(free.length, "une équipe sans org en EU");
-  const arrived = {};
+  const arrived = /** @type {any} */ ({});
   let ev = [];
   for (let i = 0; i < 50 && !ev.length; i++) ev = rollNewOrgs(world(), state.career.budgets, { season: 1, userTeamId: "karmine-corp", arrived, formerTeams: [] }, () => 0.01);
   const team = state.teams.find((t) => t.id === ev[0]?.teamId);
