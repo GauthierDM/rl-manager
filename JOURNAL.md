@@ -1,5 +1,10 @@
 # Journal
 
+## 25/12/2026 — Nouveaux logos générés
+
+- src/lib/logoGenerator est recopié depuis LogoGenerator/src (version du 22/12, en aplats) : le jeu gardait la première version, avec ses écussons brillants. Pour une mise à jour, recopier tout le dossier.
+- Les 42 équipes sans vrai logo changent de dessin, aussi dans les carrières en cours : le logo vient de la graine de l'équipe, rien n'est écrit dans la sauvegarde. Vrais logos, logos choisis dans l'éditeur et règle du retrait d'org inchangés.
+
 ## 25/12/2026 — Portraits dessinés
 
 - Joueurs, régens et coachs ont un portrait dessiné par lib/faceGenerator (copie de src/ du projet GenerateurdeVisages), affiché par ui/components/face.js : fiche, rosters, académie, contrats, retraites, comparateur, recherche.

@@ -98,9 +98,9 @@ tools/                 PowerShell scripts (downloading logos and photos)
 ## Team logos
 
 The logos of the real organisations are not shipped with the game: they are trademarks
-we have no rights to. Without a logo, each team gets a generated one (crest, mascot,
-monogram or emblem, in its colour), always the same for a given team: see `lib/logoGenerator/`,
-a copy of the logo-generator project. New orgs created during a career get one too.
+we have no rights to. Without a logo, each team gets a generated one (flat initials,
+wordmark or symbol), always the same for a given team: see `lib/logoGenerator/`,
+a copy of `src/` from the LogoGenerator project. New orgs created during a career get one too.
 
 To show the logos on your machine:
 

@@ -111,9 +111,9 @@ tools/                 scripts PowerShell (téléchargement des logos et photos)
 ## Logos des équipes
 
 Les logos des vraies organisations ne sont pas fournis avec le jeu : ce sont des marques déposées
-dont nous n'avons pas les droits. Sans logo, chaque équipe reçoit un logo généré (écusson, mascotte,
-monogramme ou emblème, dans sa couleur), toujours le même pour une même équipe : voir `lib/logoGenerator/`,
-copie du projet logo-generator. Les nouvelles structures créées en cours de partie en reçoivent un aussi.
+dont nous n'avons pas les droits. Sans logo, chaque équipe reçoit un logo généré (sigle, logotype
+ou symbole en aplats), toujours le même pour une même équipe : voir `lib/logoGenerator/`,
+copie de `src/` du projet LogoGenerator. Les nouvelles structures créées en cours de partie en reçoivent un aussi.
 
 Pour afficher les logos chez toi :
 

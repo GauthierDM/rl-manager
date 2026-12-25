@@ -34,6 +34,28 @@ export function monogram(name, max = 3) {
 }
 
 /**
+ * Mot court du logotype (2 à 8 caractères) : un sigle ou un mot bref du nom (« Rift », « NRG »),
+ * sinon les initiales des mots utiles, sinon les 4 premières lettres.
+ */
+export function shortWord(/** @type {string} */ name) {
+  const words = stripAccents(name).replace(/[^A-Za-z0-9 ]+/g, " ").trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "";
+  const useful = words.filter((w) => !GENERIC_WORDS.has(w.toLowerCase()));
+  const kept = useful.length > 0 ? useful : words;
+  const brief = kept.find((w) => w.length >= 2 && w.length <= 8);
+  if (brief) return brief.toUpperCase();
+  if (kept.length >= 2) return kept.map((w) => w[0]).join("").slice(0, 4).toUpperCase();
+  return (kept[0] ?? "").slice(0, 4).toUpperCase();
+}
+
+/** Petit mot du logotype empilé : le mot générique du nom (« Nova Esports » → ESPORTS), sinon ESPORTS. */
+export function tagWord(/** @type {string} */ name) {
+  const words = stripAccents(name).toLowerCase().split(/[^a-z0-9-]+/);
+  const found = words.find((w) => ["esports", "gaming", "club", "team", "academy", "fc", "clan"].includes(w));
+  return (found ?? "esports").toUpperCase();
+}
+
+/**
  * Emblème et couleur suggérés par les mots du nom (premier mot reconnu).
  * @returns {{ emblem?: string, color?: string }}
  */
