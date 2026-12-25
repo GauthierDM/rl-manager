@@ -11,10 +11,11 @@ import { NAME_MAX, cleanName, orgNameRefusal } from "../../domain/clubs/userOrg.
 import { MY_TEAM_SIZE } from "../../domain/clubs/myTeam.js";
 import { positionOf } from "../../domain/players/positions.js";
 import { POSITIONS } from "../../domain/rules/playerRules.js";
+import { DIFFICULTY, SCENARIOS } from "../../domain/rules/careerRules.js";
 import { playerNameHTML } from "../components/flag.js";
 
 /** Saisies gardées quand l'utilisateur change d'équipe dans le sélecteur. */
-const typed = { manager: "", orgName: "", keep: true, mode: "classic", teamName: "", /** @type {Set<string>} */ picked: new Set() };
+const typed = { manager: "", orgName: "", keep: true, mode: "classic", teamName: "", /** @type {Set<string>} */ picked: new Set(), difficulty: "normal", scenario: "", sacking: true, invented: false };
 
 /** Ligne d'un joueur de ranked à cocher (au plus MY_TEAM_SIZE cochés). */
 function rankedRowHTML(/** @type {any} */ p) {
@@ -61,7 +62,16 @@ export function renderManagerSetup(root, team, error = "", { ranked = [] } = {})
       <label${typed.keep ? " hidden" : ""} data-ms-new>${t("Name of your org")}
         <input type="text" data-ms="orgName" maxlength="${NAME_MAX}" value="${esc(typed.orgName)}"></label>`;
   }
-  root.innerHTML = `${mode}${body}${pseudo}${error ? `<p class="ms-error" role="alert">${esc(t(error))}</p>` : ""}`;
+  const pick = (/** @type {string} */ name, /** @type {[string, string][]} */ list, /** @type {string} */ value) => `<select data-ms="${name}">${list.map(([v, l]) => `<option value="${v}"${v === value ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select>`;
+  const scenario = SCENARIOS[typed.scenario];
+  const options = `<details class="ms-options"${typed.scenario || typed.difficulty !== "normal" || typed.invented || !typed.sacking ? " open" : ""}><summary>${t("Difficulty, challenge and options")}</summary>
+      <label>${t("Difficulty")} ${pick("difficulty", Object.entries(DIFFICULTY).map(([k, d]) => [k, d.label]), typed.difficulty)}</label>
+      <p class="hint">${t("Easy: more cash, a small bonus in matches, exact potentials. Hard: less cash, a small malus, vaguer potentials.")}</p>
+      <label>${t("Challenge")} ${pick("scenario", [["", "None"], ...Object.entries(SCENARIOS).map(([k, s]) => /** @type {[string, string]} */ ([k, s.label]))], typed.scenario)}</label>
+      ${scenario ? `<p class="hint">${t(scenario.help)}</p>` : ""}
+      <label class="deal-check"><input type="checkbox" data-ms="sacking"${typed.sacking ? " checked" : ""}> ${t("The board can dismiss me")}</label>
+      <label class="deal-check"><input type="checkbox" data-ms="invented"${typed.invented ? " checked" : ""}> ${t("Invented players and teams (new names and logos, shuffled rosters)")}</label></details>`;
+  root.innerHTML = `${mode}${body}${pseudo}${options}${error ? `<p class="ms-error" role="alert">${esc(t(error))}</p>` : ""}`;
   root.oninput = (e) => {
     const el = /** @type {HTMLInputElement} */ (e.target);
     if (el.dataset.ms === "manager") typed.manager = el.value;
@@ -70,6 +80,13 @@ export function renderManagerSetup(root, team, error = "", { ranked = [] } = {})
   };
   root.onchange = (e) => {
     const el = /** @type {HTMLInputElement} */ (e.target);
+    if (el.dataset.ms === "difficulty") typed.difficulty = el.value;
+    if (el.dataset.ms === "sacking") typed.sacking = el.checked;
+    if (el.dataset.ms === "invented") typed.invented = el.checked;
+    if (el.dataset.ms === "scenario") {
+      typed.scenario = el.value;
+      return renderManagerSetup(root, team, "", { ranked });
+    }
     if (el.name === "ms-mode") {
       typed.mode = el.value;
       return renderManagerSetup(root, team, "", { ranked });
@@ -85,6 +102,11 @@ export function renderManagerSetup(root, team, error = "", { ranked = [] } = {})
     if (!typed.keep) /** @type {HTMLInputElement | null} */ (root.querySelector('[data-ms="orgName"]'))?.focus();
   };
 }
+
+/**
+ * Options de la nouvelle carrière : difficulté, défi, licenciement, base inventée.
+ */
+export const readCareerOptions = () => ({ difficulty: typed.difficulty, scenario: typed.scenario || null, sacking: typed.sacking, invented: typed.invented });
 
 /**
  * Choix de l'utilisateur pour cette équipe, ou l'erreur à afficher.

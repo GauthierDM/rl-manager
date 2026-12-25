@@ -14,6 +14,8 @@ import { adaptEveryoneInPlace } from "../../domain/players/adaptation.js";
 import { reservePeople } from "../../domain/players/pseudos.js";
 import { applyUserOrgLogo } from "../../domain/clubs/userOrg.js";
 import { applyMyTeamLogo } from "../../domain/clubs/myTeam.js";
+import { applyLogos } from "../../domain/career/customDatabase.js";
+import { useInventedNames } from "../../domain/competition/season/amateurs.js";
 import { restoreAdoptedAmateur } from "../../domain/clubs/amateurClub.js";
 
 /** @typedef {import("../../domain/economy/clubEvents.js").NewOrgEntry} NewOrgEntry */
@@ -57,6 +59,7 @@ export function snapshotWorld(/** @type {any} */ career) {
  * Une ancienne sauvegarde sans joueurs démarre depuis les données de base.
  */
 export function restoreWorld(/** @type {any} */ career) {
+  useInventedNames(Boolean(career.invented));
   if (!career.players) {
     career.adaptationSince ??= career.season; // nouvelle carrière : chacun est adapté à sa région d'origine
     return snapshotWorld(career);
@@ -117,6 +120,7 @@ export function restoreWorld(/** @type {any} */ career) {
     if (career.teamNames?.[team.id]) team.name = career.teamNames[team.id];
     team.rating = teamRating(team, state.players);
   });
+  applyLogos(career); // logos choisis dans l'éditeur
   // Sauvegarde d'avant l'adaptation (01/12/2026) : chacun est adapté là où il joue au chargement.
   if (career.adaptationSince == null) {
     adaptEveryoneInPlace(state.teams, state.players);

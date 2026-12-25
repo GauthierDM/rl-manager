@@ -73,7 +73,7 @@ function avatarHTML(/** @type {any} */ team) {
 /** Photo libre de droits (data/playerPhotos.js) si elle a été téléchargée, sinon l'avatar. */
 function photoHTML(/** @type {any} */ p, /** @type {any} */ team) {
   const photo = /** @type {Record<string, any>} */ (PLAYER_PHOTOS)[p.id];
-  if (!photo) return `<figure class="ps-photo"><div class="ps-frame">${avatarHTML(team)}</div></figure>`;
+  if (!photo || state.career?.invented) return `<figure class="ps-photo"><div class="ps-frame">${avatarHTML(team)}</div></figure>`;
   const credit = t("Photo: {author}, {license}", { author: photo.author, license: photo.license });
   // Fichier absent (script tools/fetchPhotos.ps1 pas encore lancé) : l'image disparaît, l'avatar et le logo restent.
   return `<figure class="ps-photo ps-photo--image"><div class="ps-frame">${avatarHTML(team)}<img src="${esc(photo.file)}" alt="${esc(p.name)}" loading="lazy" onerror="this.closest('.ps-photo').classList.add('ps-photo--broken');this.remove()"></div>
@@ -195,7 +195,7 @@ const monthLabel = (/** @type {string} */ ym) => {
 
 /** Équipes réelles avant la carrière (data/teamHistory.json, Liquipedia), la plus récente en premier ; coach : aussi ses équipes de joueur. */
 function realClubsHTML(/** @type {any} */ p) {
-  const spells = realClubHistoryOf(p.id);
+  const spells = state.career?.invented ? [] : realClubHistoryOf(p.id);
   if (!spells.length) return "";
   const rows = spells.map((s) => {
     const team = state.teams.find((x) => x.name.toLowerCase() === s.team.toLowerCase());

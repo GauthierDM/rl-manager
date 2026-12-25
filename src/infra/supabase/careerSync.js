@@ -5,6 +5,7 @@
 // sinon un autre onglet ou appareil a joué entre-temps, et c'est l'utilisateur qui choisit.
 // Pur (stockages injectés) : testé sous Node par tests/infra/careerSync.test.js.
 import { packCareer, unpackCareer } from "../persistence/historyPack.js";
+import { checkFormat, SAVE_FORMAT } from "../persistence/saveFile.js";
 import { createSaveQueue } from "./saveQueue.js";
 
 /** @typedef {{ id: string, writer: string, at: string }} SaveMeta */
@@ -26,7 +27,7 @@ export class SaveConflictError extends Error {
 }
 
 /** Carrière jouable, ou null (aucune ligne, ou carrière remise à zéro). */
-const toCareer = async (/** @type {Payload | null} */ payload) => (payload?.userTeamId ? unpackCareer(payload) : null);
+const toCareer = async (/** @type {Payload | null} */ payload) => (checkFormat(payload)?.userTeamId ? unpackCareer(payload) : null);
 
 /**
  * @param {{ remote: Remote, local: Local, getCareer: () => any, writerId?: string,
@@ -43,7 +44,7 @@ export function createCareerSync({ remote, local, getCareer, writerId = crypto.r
 
   async function write() {
     const saveMeta = { id: crypto.randomUUID(), writer: writerId, at: new Date().toISOString() };
-    const payload = { ...(await packCareer(getCareer() ?? {})), saveMeta };
+    const payload = { ...(await packCareer(getCareer() ?? {})), saveFormat: SAVE_FORMAT, saveMeta };
     await keepLocal({ baseId, payload, synced: false });
     if (force || !(await remote.replace(payload, baseId))) {
       const meta = force ? undefined : await remote.readMeta();

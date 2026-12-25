@@ -90,7 +90,7 @@ const realRef = (/** @type {string} */ name) => ({ id: null, name });
  * @param {(season: number) => string} careerLabel
  * @returns {ChampionEntry[]}
  */
-export function championHistory(history, teamName, playerName, careerLabel) {
+export function championHistory(history, teamName, playerName, careerLabel, withReal = true) {
   const career = (history ?? [])
     .filter((h) => h.champion)
     .map((h) => {
@@ -110,7 +110,7 @@ export function championHistory(history, teamName, playerName, careerLabel) {
       };
     })
     .reverse();
-  const real = [...REAL_WORLD_CHAMPIONS].reverse().map((c) => ({
+  const real = (withReal ? [...REAL_WORLD_CHAMPIONS] : []).reverse().map((c) => ({
     label: c.season === String(c.year) ? c.season : `${c.season} (${c.year})`,
     careerSeason: null,
     team: c.team,
@@ -137,7 +137,7 @@ export const regionalsOf = (/** @type {OrgTally} */ o) => o.realRegionals + o.re
  * @param {any} [currentRun]  career.currentRun?.run : saison en cours (Opens et Majors déjà joués), facultatif.
  * @returns {OrgTally[]}
  */
-export function championOrgs(history, teamName, careerLabel, currentRun = null) {
+export function championOrgs(history, teamName, careerLabel, currentRun = null, withReal = true) {
   /** @type {Map<string, OrgTally>} */
   const tally = new Map();
   /** @typedef {"real"|"career"|"realMajors"|"majors"|"realRegionals"|"regionals"} TitleKind */
@@ -161,9 +161,11 @@ export function championOrgs(history, teamName, careerLabel, currentRun = null) 
   // Titres réels dans l'ordre chronologique (Régionales, puis Majors, puis Worlds dans une même année),
   // pour que « dernier titre » soit juste.
   const realEvents = [
-    ...REAL_REGIONAL_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("realRegionals"), order: 0 })),
-    ...REAL_MAJOR_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("realMajors"), order: 1 })),
-    ...REAL_WORLD_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("real"), order: 2 })),
+    ...(!withReal ? [] : [
+      ...REAL_REGIONAL_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("realRegionals"), order: 0 })),
+      ...REAL_MAJOR_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("realMajors"), order: 1 })),
+      ...REAL_WORLD_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("real"), order: 2 })),
+    ]),
   ].sort((a, b) => a.year - b.year || a.order - b.order);
   for (const e of realEvents) add(e.org, e.kind, String(e.year));
   for (const h of history ?? []) {

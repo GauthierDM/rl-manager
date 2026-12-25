@@ -26,6 +26,9 @@ for (const file of sources) {
     for (const [, literal] of body.matchAll(/: ("(?:[^"\\]|\\.)*")/g)) check(JSON.parse(literal), file);
   }
   for (const [, literal] of read(file).matchAll(/\bresult = (?:[^";]*\? )?("(?:[^"\\]|\\.)*")/g)) check(JSON.parse(literal), file);
+  // Règles affichées telles quelles ({ label, help } des défis, succès, difficultés).
+  if (file.endsWith("careerRules.js")) for (const [, literal] of read(file).matchAll(/\b(?:label|help): ("(?:[^"\\]|\\.)*")/g)) check(JSON.parse(literal), file);
+  for (const [, literal] of read(file).matchAll(/throw new Error\(("(?:[^"\\]|\\.)*")\)/g)) if (/saveFile|saveSlots|main\.js/.test(file)) check(JSON.parse(literal), file);
   // t(condition ? "a" : "b")
   for (const [, a, b] of read(file).matchAll(/(?<![\w.$])t\([^"()?]*\? ("(?:[^"\\]|\\.)*") : ("(?:[^"\\]|\\.)*")[,)]/g)) {
     check(JSON.parse(a), file);

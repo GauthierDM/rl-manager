@@ -1,6 +1,7 @@
 import { sb } from "./client.js";
 import { state } from "../../app/state.js";
-import { createLocalCopy } from "../persistence/localCopy.js";
+import { createLocalCopy, createLocalSlots } from "../persistence/localCopy.js";
+import { createSaveSlots } from "../persistence/saveSlots.js";
 import { createCareerSync } from "./careerSync.js";
 
 const userId = () => state.user.id;
@@ -33,6 +34,17 @@ const sync = createCareerSync({
   remote, local: createLocalCopy(userId), getCareer: () => state.career, onStatus: (status, error) => onStatus(status, error),
 });
 
+/** Table « save_slots » (docs/supabase.sql) : les autres carrières et les copies automatiques. */
+export const saveSlots = createSaveSlots({
+  local: createLocalSlots(userId),
+  remote: {
+    list: async () => (unwrap(await sb.from("save_slots").select("info").eq("user_id", userId())) ?? []).map((r) => r.info),
+    get: async (slot) => unwrap(await sb.from("save_slots").select("state").eq("user_id", userId()).eq("slot", slot).maybeSingle())?.state ?? null,
+    put: async (info, payload) => void unwrap(await sb.from("save_slots").upsert({ user_id: userId(), slot: info.slot, info, state: payload, updated_at: info.at })),
+    remove: async (slot) => void unwrap(await sb.from("save_slots").delete().eq("user_id", userId()).eq("slot", slot)),
+  },
+});
+
 export const loadCareer = (choose) => sync.load(choose);
 export const openSaves = () => sync.open();
 // Sauvegarde en arrière-plan : rend la main tout de suite, l'envoi part dès que le précédent est fini.
@@ -50,3 +62,10 @@ export async function sessionUser() {
 export const signUp = (email, password) => sb.auth.signUp({ email, password });
 export const signIn = (email, password) => sb.auth.signInWithPassword({ email, password });
 export const signOut = () => sb.auth.signOut();
+/** Lien de réinitialisation envoyé par e-mail ; il ramène au jeu, qui demande alors le nouveau mot de passe. */
+export const askPasswordReset = (email) => sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+export const setPassword = (password) => sb.auth.updateUser({ password });
+/** Prévient quand l'utilisateur arrive par le lien de réinitialisation. */
+export const onPasswordRecovery = (callback) => void sb.auth.onAuthStateChange((event) => event === "PASSWORD_RECOVERY" && callback());
+/** Efface le compte et toutes ses sauvegardes (fonction delete_my_account, docs/supabase.sql). */
+export const deleteAccount = async () => void unwrap(await sb.rpc("delete_my_account"));

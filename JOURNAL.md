@@ -1,5 +1,13 @@
 # Journal
 
+## 25/12/2026 22:10 — Carrières, défis, éditeur, réglages et sons
+
+- Plusieurs carrières, copies automatiques, fichiers de sauvegarde, difficulté, défis, succès, panthéon, éditeur, base inventée, réglages, sons, mot de passe oublié et suppression de compte (docs/design.md, section 19).
+- « Recommencer » range la carrière au lieu de l'effacer.
+- Sauvegarde : champ `saveFormat` (1). Les anciennes sauvegardes, sans numéro, se lisent comme avant.
+- À faire par Gauthier : lancer docs/supabase.sql dans Supabase. Sans lui, les carrières rangées restent dans le navigateur et la suppression de compte affiche une erreur.
+- Tests : tests/infra/saveSlots.test.js, tests/career/challenges.test.js.
+
 ## 25/12/2026 21:20 — Mercato avancé
 
 - Potentiel en fourchette pour les joueurs peu connus, recruteur, essais, joueurs suivis, comparateur, courbe d'évolution, échanges, paiement en deux fois, primes, pourcentage à la revente, clause de départ, agents, rumeurs, dernier jour, projection du budget (docs/design.md, section 18).

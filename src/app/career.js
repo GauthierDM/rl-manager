@@ -33,6 +33,9 @@ import {
 } from "../domain/clubs/clubOffice.js";
 import { drawJobOffers, takeJob } from "../domain/clubs/managerJobs.js";
 import { managerReputation, recordManagedPlayers } from "../domain/clubs/reputation.js";
+import { startChallenge, checkSeasonEnd } from "../domain/career/challenges.js";
+import { inventEverything, applyPack } from "../domain/career/customDatabase.js";
+import { retireShirts } from "../domain/history/clubRecords.js";
 import { drawRumours, scoutPlayer, tryOut, toggleWatch } from "../domain/market/scouting.js";
 import { setTraining, teamLifeOf, talkTo } from "../domain/clubs/teamLife.js";
 import { clubRevenue, initClubs, expireClubEffects } from "../domain/clubs/clubs.js";
@@ -228,6 +231,23 @@ export function openWorldsWindow(field) {
   if (field.includes(state.career.userTeamId)) return;
   openWindow("worlds", field);
   snapshotWorld(state.career);
+}
+
+/**
+ * Options choisies à la création : difficulté, défi, base inventée. À appeler avant startCareer.
+ * @param {{ difficulty?: string, scenario?: string | null, sacking?: boolean }} options
+ */
+export function setupCareer({ difficulty = "normal", scenario = null, sacking = true } = {}) {
+  const { career } = state;
+  career.settings = { difficulty, sacking };
+  startChallenge(career, state.teams.find((t) => t.id === career.userTeamId), scenario);
+}
+export const inventDatabase = () => inventEverything(state.career);
+/** Modifications de l'éditeur ou d'un fichier : { error } ou { teams, players }. */
+export function changeDatabase(pack) {
+  const res = applyPack(state.career, pack);
+  snapshotWorld(state.career);
+  return res;
 }
 
 // Début de carrière : les équipes IA sans coach en recrutent un, puis la fenêtre de pré-saison s'ouvre
@@ -905,6 +925,8 @@ export function applySeason(result) {
     legends,
   });
   wearChampions(world, career.history, career.userTeamId);
+  retireShirts(career, offseason.retired);
+  checkSeasonEnd(career, { team: userTeam, legends: legends.length });
   // Bilan des régions toutes les 5 saisons : slots de Major et quota Worlds redistribués dès la saison suivante.
   if (isReviewSeason(career.season)) career.history.at(-1).regionReview = runRegionReview(career);
   // Sauvegarde légère : seule la saison qui vient de se jouer garde le détail des matchs (data/historyArchive.js).

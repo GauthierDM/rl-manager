@@ -2,13 +2,14 @@ import { $ } from "./shared/dom.js";
 import { state, teamById } from "./app/state.js";
 import {
   saveCareer, overwriteCareer, loadCareer, openSaves, onSaveStatus, flushSaves, isSaving, sessionUser, signUp, signIn, signOut,
+  saveSlots, askPasswordReset, setPassword, onPasswordRecovery, deleteAccount,
 } from "./infra/supabase/auth.js";
 import { initSaveStatus, showSaveStatus, chooseSave } from "./ui/components/saveStatus.js";
 import { loadData } from "./infra/persistence/loader.js";
 import { snapshotWorld, restoreWorld } from "./infra/persistence/careerStore.js";
 import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
-  watchPlayer, observePlayer, trialPlayer, nextDeadlineHour, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
+  setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, nextDeadlineHour, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
   proposeContract, proposePreContract, releaseTeamCoach, changePosition, renewContract, letGo, changeSquadRole, loanPlayer,
   changeTraining, chooseCaptain, talkToPlayer, toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./app/career.js";
@@ -53,7 +54,14 @@ import { showRetirements } from "./ui/players/retirementModal.js";
 import { showOutbids, initOutbidCounter } from "./ui/market/outbidModal.js";
 import { showDeals } from "./ui/market/dealModal.js";
 import { showTalksFailures } from "./ui/market/talksFailedModal.js";
-import { renderManagerSetup, readManagerSetup } from "./ui/club/managerSetup.js";
+import { applyPrefs } from "./shared/prefs.js";
+import { toSaveFile, fromSaveFile } from "./infra/persistence/saveFile.js";
+import { exportPack } from "./domain/career/customDatabase.js";
+import { initCareers, openCareers, confirmStrong } from "./ui/club/careersDialog.js";
+import { openSettings } from "./ui/club/settingsDialog.js";
+import { openDatabase } from "./ui/club/databaseDialog.js";
+import { renderRecords } from "./ui/club/recordsView.js";
+import { renderManagerSetup, readManagerSetup, readCareerOptions } from "./ui/club/managerSetup.js";
 import { adoptAmateurTeam, adoptedRecord, dropAdoptedAmateur } from "./domain/clubs/amateurClub.js";
 import { foundUserOrg } from "./domain/clubs/userOrg.js";
 import { isOrg } from "./domain/players/players.js";
@@ -87,6 +95,7 @@ function render() {
     return;
   }
   show("game");
+  $("editor").hidden = false;
   const team = teamById(state.career.userTeamId);
   const last = lastSeason();
   $("team-crest").innerHTML = logoHTML(team);
@@ -148,6 +157,7 @@ const PANELS = {
   },
   // Académie (circuit complet en bas de l'onglet) ; recrutement dans l'onglet Transferts académiques (04/12/2026).
   office: () => renderOffice(),
+  records: () => renderRecords(),
   academy: () => {
     renderAcademy();
     renderCircuit();
@@ -179,6 +189,7 @@ function shownStats() {
 
 // ---------- Events ----------
 $("signup").onclick = async () => {
+  if ($("password").value.length < 8) return void ($("msg").textContent = t("Choose a password of at least 8 characters."));
   const { data, error } = await signUp($("email").value, $("password").value);
   if (error) $("msg").textContent = error.message;
   else if (data.session) start();
@@ -189,6 +200,21 @@ $("login").onclick = async () => {
   const { error } = await signIn($("email").value, $("password").value);
   if (error) $("msg").textContent = error.message;
   else start();
+};
+
+// Mot de passe oublié : lien envoyé par e-mail, puis nouveau mot de passe au retour sur le jeu.
+$("forgot").onclick = async () => {
+  const email = $("email").value.trim();
+  if (!email) return void ($("msg").textContent = t("Type your email first."));
+  const { error } = await askPasswordReset(email);
+  $("msg").textContent = error ? error.message : t("If this account exists, an email is on its way with a link to choose a new password.");
+};
+onPasswordRecovery(() => ($("recovery").hidden = false));
+$("recovery").onsubmit = async (e) => {
+  e.preventDefault();
+  const { error } = await setPassword($("new-password").value);
+  if (error) $("recovery-msg").textContent = error.message;
+  else $("recovery").hidden = true;
 };
 
 $("logout").onclick = async () => {
@@ -220,6 +246,8 @@ $("new-career").onclick = async () => {
     ...(setup.manager ? { manager: setup.manager } : {}),
     ...(adopted ? { adoptedAmateur: adoptedRecord(adopted) } : {}),
   };
+  const options = readCareerOptions();
+  if (options.invented) inventDatabase(); // noms, logos et rosters inventés, avant le choix du nom de l'équipe
   // My Team : le roster est remplacé par 3 joueurs de ranked, sans org ni argent (domain/clubs/myTeam.js).
   if (setup.mode === "myTeam") {
     const res = startMyTeam(team, { name: setup.teamName, playerIds: setup.picked });
@@ -236,22 +264,92 @@ $("new-career").onclick = async () => {
       return renderManagerSetup($("manager-setup"), team, res.error);
     }
   }
+  setupCareer(options);
   snapshotWorld(state.career);
   startCareer(); // coachs des équipes IA + fenêtre de pré-saison
   saveCareer();
   render();
 };
 
-$("reset").onclick = async () => {
-  if (!confirm(t("Delete your career and start over?"))) return;
+// ---------- Mes carrières (infra/persistence/saveSlots.js) ----------
+const userTeamName = () => teamById(state.career.userTeamId)?.name ?? "";
+/** Range la carrière en cours avant d'en ouvrir une autre : rien n'est perdu. */
+const putAway = async () => {
+  if (state.career) await saveSlots.store(state.career, userTeamName());
+};
+/** Remplace la carrière affichée (null : écran « Nouvelle carrière »). Les données de base sont rechargées avant tout. */
+async function switchTo(career) {
   try {
-    await loadData(); // repart des joueurs de base (âges, OVR, rosters d'origine)
+    await loadData();
   } catch {
-    return alert(t("Loading failed. Check your connection, then try again.")); // carrière intacte
+    throw new Error("Loading failed. Check your connection, then try again."); // carrière intacte
   }
-  state.career = null;
+  state.career = career;
+  if (career) restoreWorld(career);
   saveCareer();
   render();
+}
+/** Propose un fichier au téléchargement. */
+function download(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const fileName = (kind) => `rl-manager-${kind}-${seasonYear(state.career.season)}.json`;
+initCareers({
+  list: saveSlots.list,
+  where: saveSlots.where,
+  remove: saveSlots.remove,
+  async open(slot) {
+    const career = await saveSlots.open(slot);
+    await putAway();
+    await switchTo(career);
+  },
+  exportFile: async () => download(fileName("save"), await toSaveFile(state.career)),
+  async importFile(text) {
+    const career = await fromSaveFile(text);
+    delete career.slotId; // nouvelle place : la carrière d'origine n'est pas remplacée
+    await putAway();
+    await switchTo(career);
+  },
+  async startNew() {
+    await putAway();
+    await switchTo(null);
+  },
+  async deleteAccount() {
+    await deleteAccount();
+    await signOut().catch(() => {});
+    location.reload();
+  },
+});
+$("careers").onclick = () => openCareers();
+$("settings").onclick = () => openSettings((change) => {
+  state.career.settings = { ...state.career.settings, ...change };
+  saveCareer();
+});
+$("editor").onclick = () => openDatabase({
+  onApply: (pack) => {
+    const res = changeDatabase(pack);
+    saveCareer();
+    render();
+    return res;
+  },
+  onExport: () => download("rl-manager-database.json", JSON.stringify(exportPack(state.career), null, 1)),
+});
+
+$("reset").onclick = async () => {
+  const sure = await confirmStrong({
+    title: t("Start over with a new career?"), text: t("Your current career is put away in “My careers”: you can come back to it."),
+    check: t("Yes, start a new career."), action: t("Start over"),
+  });
+  if (!sure) return;
+  try {
+    await putAway();
+    await switchTo(null);
+  } catch (e) {
+    alert(tr(e.message));
+  }
 };
 
 $("view-season").onclick = () => enterViewer(0);
@@ -414,6 +512,7 @@ initAllPlayersSort($("all-players"), () => {
 });
 
 // Textes fixes de index.html et choix de la langue, avant le premier rendu.
+applyPrefs();
 translatePage();
 mountLanguageSelect($("lang"));
 
@@ -514,5 +613,9 @@ initTabs($("main-nav"), $("sub-nav"), $("home"), {
   },
 });
 initViewer();
-initSeasonFlow({ onExit: render });
+initSeasonFlow({
+  onExit: render,
+  // Fin de saison : copie automatique (les trois dernières sont gardées). Un échec ne bloque pas le jeu.
+  onSeasonEnd: () => saveSlots.backup(state.career, userTeamName()).catch((e) => console.warn("Copie de fin de saison impossible", e)),
+});
 start();

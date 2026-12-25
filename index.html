@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="styles/teamLife.css">
   <link rel="stylesheet" href="styles/office.css">
   <link rel="stylesheet" href="styles/market.css">
+  <link rel="stylesheet" href="styles/career.css">
 </head>
 <body>
   <header class="topbar">
@@ -50,6 +51,9 @@
       </nav>
       <div class="topbar-tools">
         <select id="lang" class="lang-select" aria-label="Language" data-i18n-attr="aria-label"></select>
+        <button type="button" id="careers" class="btn btn--quiet" data-i18n>My careers</button>
+        <button type="button" id="editor" class="btn btn--quiet" data-i18n hidden>Editor</button>
+        <button type="button" id="settings" class="btn btn--quiet" data-i18n>Settings</button>
         <button id="logout" class="btn btn--quiet" style="display:none" data-i18n>Log out</button>
       </div>
     </div>
@@ -59,6 +63,7 @@
     <div class="container sub-nav-list" role="tablist">
       <button type="button" role="tab" data-tab="overview" data-i18n>Overview</button>
       <button type="button" role="tab" data-tab="office" data-i18n>Office</button>
+      <button type="button" role="tab" data-tab="records" data-i18n>Hall of fame</button>
       <button type="button" role="tab" data-tab="summary" data-i18n>Season summary</button>
       <button type="button" role="tab" data-tab="roster" data-i18n>Roster</button>
       <button type="button" role="tab" data-tab="academy" data-i18n>Academy</button>
@@ -83,6 +88,14 @@
    </div>
   </section>
 
+  <!-- Retour du lien « mot de passe oublié » -->
+  <form id="recovery" class="panel container auth-panel" hidden>
+    <h2 data-i18n>Choose a new password</h2>
+    <label class="field"><span data-i18n>New password</span><input id="new-password" type="password" minlength="8" required autocomplete="new-password"></label>
+    <button class="btn btn--primary" data-i18n>Save the password</button>
+    <p id="recovery-msg" role="alert"></p>
+  </form>
+
   <!-- Écran titre : connexion -->
   <section id="auth" style="display:none">
    <div class="title-screen container">
@@ -99,12 +112,13 @@
       </label>
       <label class="field">
         <span data-i18n>Password</span>
-        <input id="password" type="password" placeholder="Password (min. 6 characters)" data-i18n-attr="placeholder" autocomplete="current-password">
+        <input id="password" type="password" placeholder="Password (min. 8 characters)" data-i18n-attr="placeholder" autocomplete="current-password">
       </label>
       <div class="actions">
         <button id="login" class="btn btn--primary" data-i18n>Log in</button>
         <button id="signup" class="btn btn--secondary" data-i18n>Create account</button>
       </div>
+      <button type="button" id="forgot" class="btn btn--quiet" data-i18n>Forgot your password?</button>
       <p id="msg" role="status"></p>
     </form>
    </div>
@@ -175,6 +189,9 @@
             </div>
           </details>
         </div>
+
+        <!-- Défi, succès, maillots retirés, records, rivalités : rempli par ui/club/recordsView.js -->
+        <div id="records" class="records" data-tab-panel="records" hidden></div>
 
         <!-- Conseil, sponsor, installations, staff, comptes : rempli par ui/club/officeView.js -->
         <section class="panel" data-tab-panel="office" hidden>

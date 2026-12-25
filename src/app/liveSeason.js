@@ -15,6 +15,9 @@ import { lineupIds, teamRating, rememberStarters } from "../domain/clubs/lineup.
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { officeAfterEvent, trainingEffects, hasStaff } from "../domain/clubs/clubOffice.js";
 import { OFFICE } from "../domain/rules/officeRules.js";
+import { recordSeries } from "../domain/history/clubRecords.js";
+import { checkAfterEvent } from "../domain/career/challenges.js";
+import { isComeback } from "../domain/competition/match/seriesStats.js";
 import { refreshScouts } from "../domain/market/scouting.js";
 import { afterEvent, recordForm, restEveryone } from "../domain/clubs/teamLife.js";
 import { advanceInjuries, healAll, isInjured } from "../domain/players/injuries.js";
@@ -195,12 +198,16 @@ function completeStep() {
   const field = step.kind === "major" ? live.run.splits[step.split - 1].major?.field ?? null : null;
   view.life = afterEvent(state.career, { teams: state.teams, players: state.players }, { kind: step.kind, field, games, lineup }, trainingEffects(state.career, step.id));
   refreshScouts(state.career);
+  // Rivalités, succès et défi (domain/history/clubRecords.js, domain/career/challenges.js).
+  const wonSeries = view.series.filter((s) => s.winnerId === team.id);
+  for (const s of view.series) recordSeries(state.career, s.a === team.id ? s.b : s.a, s.winnerId === team.id);
   // Supporters, conseil et sponsor de l'org de l'utilisateur.
   if (step.kind !== "window" && isOrg(team)) {
     const event = eventData(view);
     const place = step.kind === "lcq" ? null : (event?.ranking?.indexOf(team.id) ?? -1) + 1 || null;
     officeAfterEvent(state.career, { kind: step.kind, place, played: view.series.length > 0 }, { goal: state.career.goals?.byTeam?.[team.id] ?? null });
   }
+  if (step.kind !== "window") checkAfterEvent(state.career, { run: live.run, team, players: state.players, comeback: wonSeries.some((s) => isComeback(s.games)) });
   // Blessures : la fenêtre entre les splits ne fait que reposer les blessés ; après les Worlds, l'intersaison soigne tout.
   const injured = advanceInjuries(state.teams, state.players, { rollNew: step.kind !== "window" && step.kind !== "worlds" });
   view.injuries = injured.filter((id) => team.playerIds.includes(id));

@@ -62,7 +62,7 @@ function orgsHTML() {
   // Case « réels + carrière » : total, détail en infobulle.
   const cell = (/** @type {number} */ real, /** @type {number} */ career) =>
     `<td class="num" title="${t("{real} real + {career} career", { real, career })}">${real + career || `<span class="dim">0</span>`}</td>`;
-  const rows = championOrgs(state.career?.history, nameOfTeam, careerLabel, state.career?.currentRun?.run)
+  const rows = championOrgs(state.career?.history, nameOfTeam, careerLabel, state.career?.currentRun?.run, !state.career?.invented)
     .map((o, i) => `<tr><td class="rank">${i + 1}</td><td><b>${teamLinkHTML(o.org)}</b></td>${cell(o.real, o.career)}${cell(o.realMajors, o.majors)}${cell(o.realRegionals, o.regionals)}<td class="num"><b>${o.total}</b></td><td class="dim">${esc(o.last)}</td></tr>`)
     .join("");
   // Toutes les orgs titrées (Worlds, Majors ou Régionales), dans une zone qui défile.
@@ -79,7 +79,7 @@ function squadHTML(c) {
 }
 
 function championsHTML() {
-  const rows = championHistory(state.career?.history, nameOfTeam, playerName, careerLabel)
+  const rows = championHistory(state.career?.history, nameOfTeam, playerName, careerLabel, !state.career?.invented)
     .map((c) => {
       const tag = c.careerSeason ? ` <span class="tag">${t("Career")}</span>` : "";
       return `<tr${c.careerSeason ? ` class="is-career"` : ""}><td>${esc(c.label)}${tag}</td><td><b>${teamLinkHTML(c.team)}</b></td><td>${squadHTML(c)}</td><td class="dim">${teamLinkHTML(c.runnerUp)}</td></tr>`;

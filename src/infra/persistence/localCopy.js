@@ -33,6 +33,22 @@ async function run(mode, action) {
 }
 
 /**
+ * Carrières rangées dans ce navigateur (saveSlots.js), tant que la table en ligne n'existe pas.
+ * @param {() => string} userId
+ * @returns {import("./saveSlots.js").SlotStore}
+ */
+export function createLocalSlots(userId) {
+  const prefix = () => `${userId()}|`;
+  const range = () => IDBKeyRange.bound(prefix(), `${prefix()}\uffff`);
+  return {
+    list: async () => (await run("readonly", (s) => s.getAll(range()))).map((x) => x.info),
+    get: async (slot) => (await run("readonly", (s) => s.get(prefix() + slot)))?.payload ?? null,
+    put: async (info, payload) => void (await run("readwrite", (s) => s.put({ info, payload }, prefix() + info.slot))),
+    remove: async (slot) => void (await run("readwrite", (s) => s.delete(prefix() + slot))),
+  };
+}
+
+/**
  * @param {() => string} userId
  * @returns {import("../supabase/careerSync.js").Local}
  */

@@ -1,5 +1,6 @@
 import { esc } from "../../shared/format.js";
 import { hash } from "../../infra/persistence/loader.js";
+import { state } from "../../app/state.js";
 import { LOGO_IDS } from "./logoManifest.js";
 import { generateLogo, toDataUri } from "../../lib/logoGenerator/index.js";
 
@@ -23,7 +24,7 @@ export const hasLogoImage = (teamId) => LOGO_IDS.has(teamId);
  * Une org retirée pour un an joue sous un nom généré : ce nom entre dans la graine,
  * donc l'équipe porte un autre logo pendant le retrait, puis retrouve le sien.
  */
-export const generatedLogoSeed = (team) => (team.withdrawn ? `${team.id}:${team.name}` : (team.logo ?? team.id));
+export const generatedLogoSeed = (team) => (team.withdrawn || state.career?.invented ? `${team.id}:${team.name}` : (team.logo ?? team.id));
 
 // Un logo par graine et par couleur, généré une seule fois. Dans le navigateur, une URL blob garde le DOM léger.
 const generatedSources = new Map();
@@ -55,7 +56,8 @@ export function logoHTML(team) {
   const fg = team.color ? textOn(team.color) : "#fff";
   const label = `<b>${esc(initials(team.name))}</b>`;
   const generated = generatedLogoSrc(team);
-  if (team.withdrawn || !hasLogoImage(file)) {
+  if (team.customLogo) return `<span class="logo logo--image" style="--logo-bg:${bg};color:${fg}">${label}<img src="${esc(team.customLogo)}" alt=""></span>`;
+  if (team.withdrawn || state.career?.invented || !hasLogoImage(file)) {
     return `<span class="logo logo--image logo--generated" style="--logo-bg:${bg};color:${fg}">${label}<img src="${esc(generated)}" alt="" onerror="this.parentElement.classList.add('logo--broken');this.remove()"></span>`;
   }
   const fallback = `this.onerror=function(){this.parentElement.classList.add('logo--broken');this.remove()};this.src=this.dataset.fallback`;

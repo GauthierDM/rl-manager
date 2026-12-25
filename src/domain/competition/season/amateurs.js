@@ -37,6 +37,14 @@ export const amateurIds = (/** @type {string} */ region) =>
 
 /** Noms des équipes d'une région, tous différents (tirés une fois pour toutes par région). */
 const namesCache = new Map();
+let invented = false;
+/** Base inventée (domain/career/customDatabase.js) : plus aucun vrai nom d'équipe amateur. */
+export function useInventedNames(/** @type {boolean} */ on) {
+  if (invented === on) return;
+  invented = on;
+  namesCache.clear();
+  teams.clear();
+}
 function namesOf(/** @type {string} */ region) {
   if (!namesCache.has(region)) {
     const rng = seeded(`names-${region}`);
@@ -48,7 +56,7 @@ function namesOf(/** @type {string} */ region) {
       return list;
     };
     // Vrais noms de la région d'abord ; noms inventés (puis génériques) seulement s'il en manque.
-    const real = [...(REAL_AMATEUR_NAMES[region] ?? [])];
+    const real = invented ? [] : [...(REAL_AMATEUR_NAMES[region] ?? [])];
     const fill = shuffle([...(FILL_AMATEUR_NAMES[region] ?? [])]);
     const generic = shuffle(FIRST.flatMap((a) => SECOND.map((b) => `${a} ${b}`)));
     const all = [...real, ...fill, ...generic].slice(0, Math.max(real.length, AMATEURS.perRegion));

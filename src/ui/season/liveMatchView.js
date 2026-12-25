@@ -9,6 +9,8 @@ import { t, tr } from "../../shared/i18n/i18n.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameByIdHTML } from "../components/flag.js";
+import { getPrefs, sideColors } from "../../shared/prefs.js";
+import { playSound, startCrowd, stopCrowd } from "../components/sound.js";
 import { benchHTML, readBench, STYLE_LABEL } from "./tacticsPanel.js";
 import { decideBetweenGames, markGameSeen, canDecide } from "../../app/liveSeason.js";
 import { REGULATION_SEC, attackDir } from "../../domain/competition/match/matchEngine.js";
@@ -30,7 +32,7 @@ const readWait = () => {
   }
 };
 /** Couleurs Rocket League : bleu pour l'équipe A (attaque vers la droite), orange pour B. */
-const SIDE_COLORS = ["#3d8bfd", "#ff8a1f"];
+let SIDE_COLORS = sideColors();
 const DEMO_RESPAWN_SEC = 3;
 /** Durée réelle (ms) de l'effet d'explosion d'une démolition. */
 const DEMO_FX_MS = 900;
@@ -97,7 +99,8 @@ export class LiveSeriesView {
     this.waitBetween = readWait();
     this.waiting = false;
     this.teams = [teamById(series.a), teamById(series.b)];
-    this.speedIndex = 0;
+    SIDE_COLORS = sideColors();
+    this.speedIndex = Math.max(0, SPEEDS.indexOf(getPrefs().speed));
     this.paused = false;
     this.gameIndex = 0;
     this.wins = [0, 0];
@@ -110,6 +113,16 @@ export class LiveSeriesView {
     this.lastFrame = performance.now();
     this.raf = requestAnimationFrame((now) => this.frame(now));
     window.addEventListener("resize", this.onResize);
+    // Clavier : espace met en pause, S change la vitesse (sauf dans un champ ou un bouton).
+    this.onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input, select, textarea, button, dialog")) return;
+      if (e.key === " ") {
+        e.preventDefault();
+        this.pause();
+      } else if (e.key.toLowerCase() === "s") this.speed();
+    };
+    document.addEventListener("keydown", this.onKey);
+    startCrowd();
   }
 
   // ---------- Construction ----------
@@ -136,7 +149,7 @@ export class LiveSeriesView {
       <div class="live-lines" data-k="lines"></div>
       <div class="live-controls actions">
         <button class="btn btn--secondary" data-act="pause">${t("Pause")}</button>
-        <button class="btn btn--quiet" data-act="speed">${t("Speed x{n}", { n: 1 })}</button>
+        <button class="btn btn--quiet" data-act="speed">${t("Speed x{n}", { n: SPEEDS[this.speedIndex] })}</button>
         <button class="btn btn--quiet" data-act="skipGame">${t("Skip game")}</button>
         <button class="btn btn--primary" data-act="skipSeries">${t("Skip to final score")}</button>
         <button class="btn btn--quiet" data-act="bracket">Bracket</button>
@@ -283,15 +296,18 @@ export class LiveSeriesView {
       if (!quiet) {
         this.flash(`<b style="color:${SIDE_COLORS[e.side]}">${t("Goal!")}</b><small>${name(e.playerId)} · ${team}</small>`);
         this.hold = GOAL_PAUSE_MS;
+        playSound("goal");
       }
       this.resetKickoff();
     } else if (e.type === "save") {
+      if (!quiet) playSound("save");
       this.lines[e.playerId].s++;
       if (!quiet) this.addFeed(when, t("Save by {player} on {shooter}", { player: name(e.playerId), shooter: name(e.victimId) }), "is-minor");
     } else if (e.type === "demo") {
       this.lines[e.playerId].d++;
       this.dead[e.victimId] = e.t + DEMO_RESPAWN_SEC;
       const pos = this.positions[e.victimId];
+      if (!quiet) playSound("demo");
       if (!quiet && pos) this.effects.push({ x: pos.x, y: pos.y, born: performance.now() });
       if (!quiet) this.addFeed(when, t("{player} demolishes {victim}", { player: name(e.playerId), victim: name(e.victimId) }), "is-minor");
     } else if (e.type === "overtime") {
@@ -309,6 +325,7 @@ export class LiveSeriesView {
   }
 
   endGame(quiet) {
+    if (!quiet) playSound("horn");
     const g = this.game;
     const side = g.aWins ? 0 : 1;
     this.wins[side]++;
@@ -662,5 +679,7 @@ export class LiveSeriesView {
     this.destroyed = true;
     cancelAnimationFrame(this.raf);
     window.removeEventListener("resize", this.onResize);
+    document.removeEventListener("keydown", this.onKey);
+    stopCrowd();
   }
 }

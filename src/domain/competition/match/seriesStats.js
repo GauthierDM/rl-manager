@@ -20,6 +20,15 @@ const POSSESSION_SPREAD = 0.4;
 /** @typedef {{ x: number, y: number, side: 0 | 1, goal: boolean, playerId: string | undefined, xg: number }} Shot x : vers le but adverse (0 à 1), y : largeur (−1 à 1) */
 /** @typedef {{ xg: number, shots: number, goals: number, saves: number, demos: number, possession: number }} SideStats */
 
+/** Remontée : le vainqueur de la série a été mené de deux manches. */
+export function isComeback(/** @type {{ aWins: boolean }[]} */ games) {
+  const aWon = games.filter((g) => g.aWins).length > games.length / 2;
+  let gap = 0;
+  let worst = 0;
+  for (const g of games) worst = Math.min(worst, (gap += g.aWins === aWon ? 1 : -1));
+  return worst <= -2;
+}
+
 /** Position du ballon à l'instant t (interpolation simple). */
 function ballAt(/** @type {{ t: number, x: number, y: number }[]} */ keys, /** @type {number} */ t) {
   const i = keys.findIndex((k) => k.t >= t);
@@ -70,10 +79,5 @@ export function seriesStats(games) {
   sides[0].possession = Math.round(50 + ((100 * sides[0].possession) / Math.max(1, time) - 50) * POSSESSION_SPREAD);
   sides[1].possession = 100 - sides[0].possession;
   const best = Object.entries(points).sort((a, b) => b[1] - a[1])[0];
-  const aWon = games.filter((g) => g.aWins).length > games.length / 2;
-  // Remontée : le vainqueur a été mené de deux manches.
-  let gap = 0;
-  let worst = 0;
-  for (const g of games) worst = Math.min(worst, (gap += g.aWins === aWon ? 1 : -1));
-  return { sides, shots, mvpId: best?.[0] ?? null, comeback: worst <= -2 };
+  return { sides, shots, mvpId: best?.[0] ?? null, comeback: isComeback(games) };
 }

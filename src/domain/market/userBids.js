@@ -17,6 +17,7 @@ import { talksFactor, pitchModifier, markFirstClub } from "../players/personalit
 import { isListed, listedPriceFactor, clearMood } from "../players/morale.js";
 import { state } from "../../app/state.js";
 import { teamDebtLevel, fireSaleFactor } from "../economy/debt.js";
+import { noteSpending } from "../career/challenges.js";
 import { bargainFactor } from "./deadline.js";
 import { agentOf, agentDemand, askingWith, offerValue, upfront, recordDues, paySellOn } from "./dealTerms.js";
 import { DEALS, AGENTS } from "../rules/dealRules.js";
@@ -341,6 +342,7 @@ function completeTransfer(
   const fee = seller ? Math.max(0, total - askingPrice(world, p, market, budgets).salaryLeft) : 0; // indemnité, hors salaire restant
   const now = upfront(total, deal);
   budgets[user.id] -= now;
+  noteSpending(state.career, fee);
   if (seller) {
     budgets[seller.id] = (budgets[seller.id] ?? 0) + now;
     if (state.career) recordDues(state.career, seller.id, p.name, total, deal);

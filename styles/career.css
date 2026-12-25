@@ -1,0 +1,41 @@
+/* Mes carrières, réglages, éditeur, panthéon et défis. Réglages d'affichage posés par shared/prefs.js. */
+.careers-dialog, .database-dialog { width: min(760px, calc(100vw - 32px)); }
+.careers-dialog .office-card, .database-dialog h3 { margin-top: var(--space-md); }
+.careers-dialog summary { min-height: 32px; cursor: pointer; font-weight: 600; }
+.file-pick { position: relative; overflow: hidden; cursor: pointer; }
+.file-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file-pick:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.settings-dialog { width: min(560px, calc(100vw - 32px)); }
+.settings-grid { display: grid; gap: var(--space-sm); }
+.settings-grid label { display: grid; grid-template-columns: 1fr minmax(9rem, 14rem); align-items: center; gap: var(--space-md); }
+.settings-grid input[type="range"] { padding: 0; accent-color: var(--color-accent); }
+.release-dialog .deal-check, .ms-options .deal-check { display: flex; align-items: flex-start; gap: var(--space-xs); margin: var(--space-sm) 0; }
+.release-dialog .deal-check input, .ms-options .deal-check input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; padding: 0; accent-color: var(--color-accent); }
+.ms-options { margin-top: var(--space-md); text-align: left; }
+.ms-options summary { min-height: 32px; cursor: pointer; font-weight: 600; }
+.db-team { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-md); margin-bottom: var(--space-md); }
+.db-team .logo, .db-team img { width: 48px; height: 48px; }
+.database-dialog td input[type="number"] { width: 6rem; }
+
+.records { display: grid; gap: var(--space-lg); }
+.scenario { border-top-color: var(--color-accent); }
+.scenario.is-lost { border-top-color: var(--color-error); }
+.badges, .shirts { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: var(--space-sm); list-style: none; margin: 0; padding: 0; }
+.badge { display: grid; gap: 2px; padding: var(--space-sm) var(--space-md); border: var(--rule-hair) dashed var(--color-rule-2); border-radius: var(--radius-card); color: var(--color-muted); }
+.badge.is-done { border-style: solid; border-color: var(--color-accent); background: var(--color-accent-wash); color: var(--color-ink); }
+.badge span { font: 700 var(--text-xs)/1 var(--font-outlier); color: var(--color-accent); }
+.shirt { display: grid; justify-items: center; gap: 2px; padding: var(--space-md); background: var(--color-paper-3); text-align: center; }
+.shirt svg { width: 72px; fill: var(--color-accent-wash); stroke: var(--color-accent); stroke-width: 2; }
+.shirt small { color: var(--color-muted); }
+
+/* Animations réduites choisies dans les réglages, même si l'appareil ne le demande pas. */
+[data-motion="reduced"] *, [data-motion="reduced"] *::before, [data-motion="reduced"] *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+/* Couleurs des équipes en match (bleu et orange, ou paire pour daltoniens). */
+.live-feed li.is-side-0 { box-shadow: inset 3px 0 0 var(--side-a); }
+.live-feed li.is-side-1 { box-shadow: inset 3px 0 0 var(--side-b); }
+.stat-bar { background: var(--side-b); }
+.stat-bar i { background: var(--side-a); }
+.shot-map .shot--0 { stroke: var(--side-a); }
+.shot-map .shot--1 { stroke: var(--side-b); }
+.shot-map .shot--0.is-goal { fill: var(--side-a); }
+.shot-map .shot--1.is-goal { fill: var(--side-b); }

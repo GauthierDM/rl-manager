@@ -523,3 +523,16 @@ Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, deal
 - **Rumeurs** à chaque fenêtre, certaines vraies.
 - **Dernier jour** facultatif : 6 heures, avec des offres de dernière minute et des rabais de 30 % valables une heure.
 - **Projection du budget** en fin de saison, dans le panneau du mercato et dans la pop-up de contrat.
+
+## 19. Carrières, défis et réglages (25/12/2026)
+
+- **Mes carrières** (ui/club/careersDialog.js, infra/persistence/saveSlots.js) : plusieurs carrières par compte. En ouvrir ou en commencer une range celle en cours. Les trois dernières fins de saison sont gardées automatiquement. Rangement dans la table Supabase `save_slots` (docs/supabase.sql) ; tant qu'elle n'existe pas, dans le navigateur.
+- **Fichier de sauvegarde** : télécharger sa carrière et la rouvrir (infra/persistence/saveFile.js). Chaque sauvegarde porte un numéro de format : une version plus récente que le jeu est refusée, jamais écrasée.
+- **Difficulté**, choisie au départ (`DIFFICULTY`, domain/rules/careerRules.js) : facile (trésorerie × 1,5, +1 de note, potentiels exacts), normale, difficile (× 0,6, −0,8, fourchettes plus larges).
+- **Défis** au départ : club endetté, champion du monde en 3 saisons, génération académie, sans chéquier. **Succès** : 14, gardés dans `career.achievements`.
+- **Panthéon** (onglet Club) : défi, succès, maillots retirés des légendes, records du club, rivalités (`career.rivals`).
+- **Éditeur** (domain/career/customDatabase.js) : noms, niveaux, potentiels et logos, un par un ou par fichier. Les logos importés sont des images embarquées (PNG, JPEG, WebP), jamais des adresses.
+- **Base inventée** (`career.invented`) : noms et logos générés, rosters mélangés dans chaque région, vrais palmarès et photos masqués.
+- **Réglages** (shared/prefs.js, dans le navigateur) : volume, vitesse de départ, animations, taille du texte, couleurs pour daltoniens. **Sons** fabriqués par le navigateur (ui/components/sound.js), sans fichier.
+- **Compte** : mot de passe oublié, 8 caractères au moins, suppression du compte (fonction `delete_my_account`, docs/supabase.sql).
+- Pas fait : départ dans une saison passée. Le jeu n'a pas les rosters complets des anciennes saisons.

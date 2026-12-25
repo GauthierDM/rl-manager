@@ -39,6 +39,7 @@ import {
 let live = null; // LiveSeriesView en cours
 let lastSeen = null; // dernière série terminée, rappelée en haut de l'écran suivant
 let exitFlow = () => {};
+let seasonEnd = () => {};
 let busy = false;
 
 const userTeam = () => teamById(state.career.userTeamId);
@@ -51,8 +52,9 @@ const STEP_TEXT = {
 };
 
 // ---------- Entrée / sortie ----------
-export function initSeasonFlow({ onExit }) {
+export function initSeasonFlow({ onExit, onSeasonEnd }) {
   exitFlow = onExit;
+  seasonEnd = onSeasonEnd;
   $("f-content").addEventListener("click", onAction);
   $("f-content").addEventListener("change", (e) => {
     if (!e.target.matches("[data-tactic]")) return;
@@ -152,6 +154,7 @@ const ACTIONS = {
   async finish() {
     finishSeason();
     saveCareer();
+    seasonEnd();
     leaveFlow();
   },
   club() {
