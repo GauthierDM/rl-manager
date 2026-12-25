@@ -58,7 +58,7 @@ const keyHTML = () => {
   return `<p class="live-key">${item('<path d="M3 6H37" stroke-width="4"/>', t("Pass"))}${item('<path d="M3 6H38" stroke-width="3" stroke-dasharray="1 7"/>', t("Run"))}${item('<path d="M4 6H36" stroke="var(--color-accent)" stroke-width="8"/>', t("Goal"))}${item('<path d="M20 9V1" stroke-width="3"/><ellipse cx="20" cy="9" rx="12" ry="2.5" stroke-width="2"/>', t("In the air, above their shadow"))}</p>`;
 };
 
-/** Étapes d'une action, dans l'ordre : passes, tir, arrêt. at : instant où l'étape commence. */
+/** Étapes d'une action, dans l'ordre : passes, tir, arrêt. at : instant où l'étape s'affiche (le tir attend son résultat, pour garder le suspense). */
 function moveSteps(moves, chance) {
   const list = moves.filter((m) => m.t0 >= chance.from - 0.001 && m.t1 <= chance.to + 0.001);
   const passes = list.filter((m) => m.kind === "pass");
@@ -70,7 +70,7 @@ function moveSteps(moves, chance) {
   if (!passes.length && list[0]?.kind === "carry") steps.push({ id: list[0].from, side: chance.side, at: chance.from, text: t("Goes alone") });
   if (!shot) return steps;
   const goal = chance.type === "goal";
-  steps.push({ id: shot.from, side: shot.side, at: shot.t0, n: passes.length + 1, goal, text: t(goal ? "Goal" : chance.type === "save" ? "Shot on target" : "Shot off target") });
+  steps.push({ id: shot.from, side: shot.side, at: shot.t1, n: passes.length + 1, goal, text: t(goal ? "Goal" : chance.type === "save" ? "Shot on target" : "Shot off target") });
   if (chance.type === "save") steps.push({ id: chance.event.playerId, side: chance.event.side, at: chance.to, text: t("Save") });
   return steps;
 }
@@ -387,9 +387,10 @@ export class LiveSeriesView {
   renderMove(chance) {
     const shown = chance ?? this.plays.chances.filter((c) => c.to <= this.t).at(-1);
     const steps = shown ? moveSteps(this.plays.moves, shown) : [];
-    const key = `${shown?.from ?? ""}|${steps.filter((x) => x.at <= this.t).length}`;
+    const done = steps.filter((x) => x.at <= this.t + 0.001);
+    const key = `${shown?.from ?? ""}|${done.length}`;
     if (key === this.moveKey) return;
-    const rows = steps.map((x) => `<li class="${x.at > this.t ? "is-next" : ""}${x.goal ? " is-goal" : ""}" style="--c:${SIDE_COLORS[x.side]}">
+    const rows = done.map((x) => `<li class="${x.goal ? "is-goal" : ""}" style="--c:${SIDE_COLORS[x.side]}">
         <i>${x.n ?? ""}</i>${faceHTML(personOf(x.id))}<div><b>${esc(playerName(x.id))}</b><small>${x.text}</small></div></li>`).join("");
     this.moveKey = key;
     this.el.move.innerHTML = `<h3>${t("The play")}</h3><ol>${rows || `<li class="is-next"><i></i><span></span><small>${t("Waiting for the first chance.")}</small></li>`}</ol>`;

@@ -156,7 +156,7 @@ export class CoachBoard {
       const u = moveProgress(m, time);
       if (u < 0.04) continue;
       const shot = m.kind === "shot";
-      const color = !shot ? colors[m.side] : m.b.kind === "goal" ? GOAL_COLOR : SHOT_COLOR;
+      const color = !shot ? colors[m.side] : m.b.kind === "goal" && u >= 1 ? GOAL_COLOR : SHOT_COLOR;
       const opacity = chance ? 1 : 0.55 * Math.min(1, 1 - (time - m.t1) / TRACE_SEC);
       under += `<g opacity="${opacity.toFixed(2)}">${arrowHTML(m, u, color, shot ? 15 : 9)}</g>`;
       sideUnder += `<path d="${polyline(samples(m, u, (p) => [X(p.x), sideY(p.z + 0.06)]))}" class="cb-stroke" stroke="${color}" stroke-width="${shot ? 11 : 7}" opacity="${opacity.toFixed(2)}"/>`;
