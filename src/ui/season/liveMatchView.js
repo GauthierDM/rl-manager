@@ -1,7 +1,6 @@
-// Match en direct, façon Football Manager : terrain vu du dessus, 6 joueurs et le ballon,
-// tableau de score, fil des actions, avancement du BO, temps morts entre les manches.
-// Ne fait que rejouer les comptes rendus produits par match/matchEngine.js : aucun tirage ici,
-// sauf le petit bruit visuel des déplacements.
+// Match en direct : tableau du coach (coachBoard.js), étapes de l'action, tableau de score, fil du match,
+// avancement du BO, temps morts entre les manches.
+// Ne fait que rejouer les comptes rendus de match/matchEngine.js ; les passes et les déplacements viennent de matchPlays.js.
 import { state, teamById } from "../../app/state.js";
 import { amateurPlayer } from "../../domain/competition/season/amateurs.js";
 import { esc } from "../../shared/format.js";
@@ -9,21 +8,28 @@ import { t, tr } from "../../shared/i18n/i18n.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameByIdHTML } from "../components/flag.js";
+import { faceHTML, faceSource } from "../components/face.js";
 import { getPrefs, sideColors } from "../../shared/prefs.js";
 import { playSound, startCrowd, stopCrowd } from "../components/sound.js";
 import { goalLine, openingLine } from "./commentary.js";
 import { liveView } from "../../app/liveSeason.js";
-import { benchHTML, readBench, STYLE_LABEL } from "./tacticsPanel.js";
-import { decideBetweenGames, markGameSeen, canDecide } from "../../app/liveSeason.js";
-import { REGULATION_SEC, attackDir } from "../../domain/competition/match/matchEngine.js";
+import { benchHTML, coachRunsMatch, readBench, STYLE_LABEL } from "./tacticsPanel.js";
+import { CoachBoard } from "./coachBoard.js";
+import { coachCallText, readCoachCharge } from "../club/coachCharge.js";
+import { decideBetweenGames, handOverCoaching, markGameSeen, canDecide, nextSeries } from "../../app/liveSeason.js";
+import { buildPlays } from "../../domain/competition/match/matchPlays.js";
+import { REGULATION_SEC } from "../../domain/competition/match/matchEngine.js";
 
-/** Durée réelle d'une manche de 5 min à la vitesse x1, en secondes. */
-const REAL_SEC_PER_GAME = 45;
-const GAME_SEC_PER_SEC = REGULATION_SEC / REAL_SEC_PER_GAME;
+/** Secondes de jeu par seconde réelle à la vitesse x1 : les actions chaudes passent au ralenti, le reste défile. */
+const PACE = { goal: 1.3, save: 2.4, shot: 2.4, rest: 8 };
+/** Le ralenti commence un peu avant l'action (s de jeu). */
+const PACE_LEAD = 0.8;
 const SPEEDS = [1, 2, 4, 8];
 /** Pauses réelles (ms) : célébration d'un but, entre deux manches. */
 const GOAL_PAUSE_MS = 2500;
 const BETWEEN_GAMES_MS = 3500;
+/** Arrêt sur image à la fin d'un tir arrêté ou manqué, le temps de lire l'action (ms). */
+const SHOT_PAUSE_MS = 600;
 /** Attendre l'utilisateur entre deux manches (réglage gardé dans le navigateur). */
 const WAIT_KEY = "rlManager.benchWait";
 const readWait = () => {
@@ -35,24 +41,11 @@ const readWait = () => {
 };
 /** Couleurs Rocket League : bleu pour l'équipe A (attaque vers la droite), orange pour B. */
 let SIDE_COLORS = sideColors();
-const DEMO_RESPAWN_SEC = 3;
-/** Durée réelle (ms) de l'effet d'explosion d'une démolition. */
-const DEMO_FX_MS = 900;
-/**
- * Jeu de passes entre deux actions de la timeline : une voiture porte le ballon,
- * puis passe à un coéquipier (ou se le fait chiper). Durées en secondes de jeu.
- */
-const POSSESSION = { carry: [1.2, 3], passChance: 0.75, passSpeed: 1.6, leadIn: 3.5, cooldown: 2, blend: 1.5 };
-/** Types d'événements où le ballon suit exactement la timeline du moteur. */
-const ANCHOR_TYPES = new Set(["goal", "save", "shot", "overtime"]);
-const FIELD_RATIO = 1.55;
+/** Passe assez haute pour être dite « longue » (part de la hauteur du terrain). */
+const LONG_PASS_ARC = 0.2;
 
 const playerName = (id) => state.players[id]?.name ?? state.career?.retired?.[id]?.name ?? amateurPlayer(id)?.name ?? id;
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const smooth = (u) => u * u * (3 - 2 * u);
-const lerp = (a, b, u) => ({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u });
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const between = ([lo, hi]) => lo + Math.random() * (hi - lo);
+const personOf = (id) => state.players[id] ?? state.career?.retired?.[id] ?? amateurPlayer(id);
 
 /** "m:ss" pour un nombre de secondes. */
 export function clockText(sec) {
@@ -60,30 +53,27 @@ export function clockText(sec) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** Position du ballon à l'instant t, interpolée entre les images clés. */
-function ballAt(keys, t) {
-  if (!keys?.length) return { x: 0, y: 0 };
-  let lo = 0;
-  let hi = keys.length - 1;
-  if (t <= keys[0].t) return keys[0];
-  if (t >= keys[hi].t) return keys[hi];
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if (keys[mid].t <= t) lo = mid;
-    else hi = mid;
-  }
-  const a = keys[lo];
-  const b = keys[hi];
-  const u = smooth((t - a.t) / Math.max(0.001, b.t - a.t));
-  return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
-}
+const keyHTML = () => {
+  const item = (path, label) => `<span><svg viewBox="0 0 40 12" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round">${path}</svg>${label}</span>`;
+  return `<p class="live-key">${item('<path d="M3 6H37" stroke-width="4"/>', t("Pass"))}${item('<path d="M3 6H38" stroke-width="3" stroke-dasharray="1 7"/>', t("Run"))}${item('<path d="M4 6H36" stroke="var(--color-accent)" stroke-width="8"/>', t("Goal"))}${item('<path d="M20 9V1" stroke-width="3"/><ellipse cx="20" cy="9" rx="12" ry="2.5" stroke-width="2"/>', t("In the air, above their shadow"))}</p>`;
+};
 
-/** Positions de coup d'envoi (diagonales et arrière), côté gauche pour A. */
-const KICKOFF = [
-  { x: -0.55, y: -0.4 },
-  { x: -0.55, y: 0.4 },
-  { x: -0.88, y: 0 },
-];
+/** Étapes d'une action, dans l'ordre : passes, tir, arrêt. at : instant où l'étape commence. */
+function moveSteps(moves, chance) {
+  const list = moves.filter((m) => m.t0 >= chance.from - 0.001 && m.t1 <= chance.to + 0.001);
+  const passes = list.filter((m) => m.kind === "pass");
+  const shot = list.find((m) => m.kind === "shot");
+  const steps = passes.map((m, i) => {
+    const text = m === passes.at(-1) && chance.event.assistId === m.from ? "Assist to {player}" : m.arc > LONG_PASS_ARC ? "Long pass to {player}" : "Pass to {player}";
+    return { id: m.from, side: m.side, at: m.t0, n: i + 1, text: t(text, { player: esc(playerName(m.to)) }) };
+  });
+  if (!passes.length && list[0]?.kind === "carry") steps.push({ id: list[0].from, side: chance.side, at: chance.from, text: t("Goes alone") });
+  if (!shot) return steps;
+  const goal = chance.type === "goal";
+  steps.push({ id: shot.from, side: shot.side, at: shot.t0, n: passes.length + 1, goal, text: t(goal ? "Goal" : chance.type === "save" ? "Shot on target" : "Shot off target") });
+  if (chance.type === "save") steps.push({ id: chance.event.playerId, side: chance.event.side, at: chance.to, text: t("Save") });
+  return steps;
+}
 
 export class LiveSeriesView {
   /**
@@ -108,14 +98,12 @@ export class LiveSeriesView {
     this.wins = [0, 0];
     this.raf = 0;
     this.destroyed = false;
-    this.onResize = () => this.resize();
     this.build();
     this.loadGame(0);
     this.addFeed("", openingLine(series, liveView()), "is-section");
     this.showInterlude(this.introText(), BETWEEN_GAMES_MS * 0.6);
     this.lastFrame = performance.now();
     this.raf = requestAnimationFrame((now) => this.frame(now));
-    window.addEventListener("resize", this.onResize);
     // Clavier : espace met en pause, S change la vitesse (sauf dans un champ ou un bouton).
     this.onKey = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input, select, textarea, button, dialog")) return;
@@ -143,8 +131,9 @@ export class LiveSeriesView {
       <div class="live-series"><span>${esc(tr(s.label))} · Bo${s.bestOf}</span><ol data-k="pips"></ol></div>
       <section class="live-bench" data-k="bench" aria-live="polite" hidden></section>
       <div class="live-main">
-        <div class="live-pitch"><canvas aria-label="${t("Match field")}"></canvas><div class="live-overlay" data-k="overlay"></div></div>
+        <div><div class="live-pitch"><div data-k="board"></div><div class="live-overlay" data-k="overlay"></div></div>${keyHTML()}</div>
         <aside class="live-side">
+          <section class="live-move" data-k="move"></section>
           <h3>${t("Match feed")}</h3>
           <ol class="live-feed" data-k="feed" aria-live="polite"></ol>
         </aside>
@@ -159,18 +148,16 @@ export class LiveSeriesView {
       </div>
     </div>`;
     this.el = Object.fromEntries([...this.root.querySelectorAll("[data-k]")].map((e) => [e.dataset.k, e]));
-    this.canvas = this.root.querySelector("canvas");
-    this.ctx = this.canvas.getContext("2d");
+    this.board = new CoachBoard(this.el.board, { colors: SIDE_COLORS, nameOf: playerName, faceOf: (id) => faceSource(personOf(id)) });
     this.root.querySelector(".live-controls").addEventListener("click", (e) => {
       const act = e.target.closest("[data-act]")?.dataset.act;
       if (act) this[act]();
     });
-    this.el.bench.addEventListener("click", (e) => this.onBench(e.target.closest("button[data-bench], button[data-bench-next]")));
+    this.el.bench.addEventListener("click", (e) => this.onBench(e.target.closest("button[data-bench], button[data-bench-next], button[data-coach-all]")));
     this.el.bench.addEventListener("change", (e) => {
       if (e.target.matches("[data-bench-wait]")) this.setWait(e.target.checked);
-      else if (e.target.matches('select[data-bench="style"]')) this.onBench(e.target);
+      else if (e.target.matches('select[data-bench="style"], input[data-coach-job]')) this.onBench(e.target);
     });
-    this.resize();
   }
 
   // ---------- Entre deux manches ----------
@@ -178,7 +165,7 @@ export class LiveSeriesView {
   openBench(message = "") {
     const seen = this.gameIndex + 1;
     if (!canDecide(seen)) return;
-    this.waiting = this.waitBetween || Boolean(message);
+    this.waiting = (this.waitBetween && !coachRunsMatch()) || Boolean(message);
     this.el.bench.hidden = false;
     this.el.bench.innerHTML = `<div class="live-bench-head"><h3>${t("Before game {n}", { n: seen + 1 })}</h3>
         <label><input type="checkbox" data-bench-wait${this.waitBetween ? " checked" : ""}> ${t("Wait for me between games")}</label>
@@ -197,6 +184,7 @@ export class LiveSeriesView {
       this.hold = 1; // l'image suivante charge la manche
       return this.closeBench();
     }
+    if (el.matches("[data-coach-all], [data-coach-job]")) return this.onCoach(el);
     const choice = readBench(this.el.bench, el);
     const res = decideBetweenGames(this.gameIndex + 1, choice);
     if ("error" in res) return this.openBench(esc(tr(res.error)));
@@ -213,6 +201,14 @@ export class LiveSeriesView {
     this.openBench(done[choice.type]());
   }
 
+  /** Coaching confié au coach, ou repris, pendant le match. */
+  onCoach(el) {
+    for (const [job, on] of readCoachCharge(el)) handOverCoaching(job, on);
+    this.series = nextSeries();
+    this.onDecide?.();
+    this.openBench();
+  }
+
   setWait(on) {
     this.waitBetween = on;
     this.waiting = on;
@@ -221,20 +217,6 @@ export class LiveSeriesView {
     } catch {
       /* stockage bloqué : le réglage vaut pour ce match */
     }
-  }
-
-  resize() {
-    // Le terrain tient dans la largeur disponible et dans ~55 % de la hauteur de la fenêtre.
-    const box = this.canvas.parentElement.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    const h = Math.min(Math.max(240, box.width) / FIELD_RATIO, Math.max(200, window.innerHeight * 0.55));
-    const w = h * FIELD_RATIO;
-    this.canvas.style.width = `${w}px`;
-    this.canvas.style.height = `${h}px`;
-    this.canvas.width = Math.round(w * dpr);
-    this.canvas.height = Math.round(h * dpr);
-    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.size = { w, h };
   }
 
   introText() {
@@ -251,27 +233,19 @@ export class LiveSeriesView {
     this.evIndex = 0;
     this.score = [0, 0];
     this.lines = {};
-    this.dead = {};
-    this.positions = {};
-    this.effects = [];
-    this.poss = null;
-    this.anchors = this.game.events.filter((e) => ANCHOR_TYPES.has(e.type)).map((e) => e.t);
+    this.pace = PACE.rest;
+    this.moveKey = "";
+    this.plays = buildPlays(this.game);
+    this.board.setGame(this.game.rosters, this.plays);
     this.game.rosters.forEach((ids, side) => ids.forEach((id) => (this.lines[id] = { side, g: 0, a: 0, s: 0, d: 0 })));
-    this.resetKickoff();
     const timeout = this.series.timeouts?.find((x) => x.beforeGame === i);
     if (timeout) this.addTimeout(timeout);
+    for (const c of this.series.coachCalls ?? []) {
+      if (c.game === i && ["style", "sub", "allIn"].includes(c.type)) this.addFeed(t("Coach"), coachCallText(c), "is-timeout");
+    }
     this.addFeed(t("Game {n}", { n: i + 1 }), t("Kickoff"), "is-section");
     this.renderBoard();
     this.renderLines();
-  }
-
-  resetKickoff() {
-    this.game.rosters.forEach((ids, side) =>
-      ids.forEach((id, k) => {
-        const spot = KICKOFF[k % KICKOFF.length];
-        this.positions[id] = { x: spot.x * attackDir(/** @type {0|1} */ (side)), y: spot.y };
-      })
-    );
   }
 
   addTimeout({ side, chosen, kind, playerId }) {
@@ -297,34 +271,43 @@ export class LiveSeriesView {
       const assist = e.assistId ? `, ${t("assist")} ${name(e.assistId)}` : "";
       this.addFeed(when, `<b>${t("Goal {team}", { team })}</b> ${name(e.playerId)}${assist} <span class="live-feed-score">${e.scoreA}-${e.scoreB}</span> <em>${goalLine(e, { regulation: REGULATION_SEC })}</em>`, `is-goal is-side-${e.side}`);
       if (!quiet) {
-        this.flash(`<b style="color:${SIDE_COLORS[e.side]}">${t("Goal!")}</b><small>${name(e.playerId)} · ${team}</small>`);
-        this.hold = GOAL_PAUSE_MS;
+        this.flash(`<b style="color:${SIDE_COLORS[e.side]}">${t("Goal!")}</b><small>${name(e.playerId)} · ${team}</small>`, "is-goal");
+        this.freeze(e.t, GOAL_PAUSE_MS);
         playSound("goal");
       }
-      this.resetKickoff();
     } else if (e.type === "save") {
       if (!quiet) playSound("save");
       this.lines[e.playerId].s++;
       if (!quiet) this.addFeed(when, t("Save by {player} on {shooter}", { player: name(e.playerId), shooter: name(e.victimId) }), "is-minor");
+      if (!quiet) this.freezeShot(e);
+    } else if (e.type === "shot") {
+      if (!quiet) this.freezeShot(e);
     } else if (e.type === "demo") {
       this.lines[e.playerId].d++;
-      this.dead[e.victimId] = e.t + DEMO_RESPAWN_SEC;
-      const pos = this.positions[e.victimId];
       if (!quiet) playSound("demo");
-      if (!quiet && pos) this.effects.push({ x: pos.x, y: pos.y, born: performance.now() });
+      if (!quiet) this.board.blast(e.victimId, e.t);
       if (!quiet) this.addFeed(when, t("{player} demolishes {victim}", { player: name(e.playerId), victim: name(e.victimId) }), "is-minor");
     } else if (e.type === "overtime") {
       this.addFeed("5:00", t("<b>Overtime!</b> Next goal wins."), "is-section");
       if (!quiet) {
         this.flash(t("<b>Overtime</b><small>Next goal wins</small>"));
-        this.hold = GOAL_PAUSE_MS;
+        this.freeze(e.t, GOAL_PAUSE_MS);
       }
-      this.resetKickoff();
     } else if (e.type === "end") {
       this.endGame(quiet);
     }
     this.renderBoard();
     this.renderLines();
+  }
+
+  /** Arrête le chrono à l'instant exact de l'action, pour montrer son schéma complet. */
+  freeze(time, ms) {
+    this.t = time;
+    this.hold = ms;
+  }
+
+  freezeShot(e) {
+    if (this.plays.chances.some((c) => c.event === e)) this.freeze(e.t, SHOT_PAUSE_MS / SPEEDS[this.speedIndex]);
   }
 
   endGame(quiet) {
@@ -357,7 +340,7 @@ export class LiveSeriesView {
     const realDt = Math.min(0.1, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
     if (!this.paused) this.step(realDt);
-    this.draw();
+    if (!this.finished || this.hold > 0) this.draw();
     this.raf = requestAnimationFrame((n) => this.frame(n));
   }
 
@@ -377,202 +360,39 @@ export class LiveSeriesView {
       return;
     }
     if (this.finished) return this.complete();
-    const dt = realDt * GAME_SEC_PER_SEC * SPEEDS[this.speedIndex];
+    const hot = this.plays.chances.find((c) => this.t + PACE_LEAD >= c.from && this.t < c.to);
+    this.pace += ((hot ? PACE[hot.type] : PACE.rest) - this.pace) * Math.min(1, realDt * 8);
+    const dt = realDt * this.pace * SPEEDS[this.speedIndex];
     this.t = Math.min(this.game.duration, this.t + dt);
     const events = this.game.events;
     while (this.evIndex < events.length && events[this.evIndex].t <= this.t && !(this.hold > 0)) {
       this.fire(events[this.evIndex++]);
     }
-    this.moveCars(dt);
     this.el.clock.textContent = this.t > REGULATION_SEC ? `+${clockText(this.t - REGULATION_SEC)}` : clockText(REGULATION_SEC - this.t);
   }
 
-  /**
-   * Poids du jeu de passes (0 à 1) : nul autour des actions de la timeline (buts, arrêts, tirs),
-   * pour que le ballon rejoigne exactement la trajectoire du moteur à ces moments-là.
-   */
-  freeWeight() {
-    const next = this.anchors.find((a) => a > this.t);
-    const prev = [...this.anchors].reverse().find((a) => a <= this.t) ?? 0;
-    const before = next === undefined ? Infinity : next - this.t;
-    const after = this.t - prev;
-    const P = POSSESSION;
-    return clamp((before - P.leadIn) / P.blend, 0, 1) * clamp((after - P.cooldown) / P.blend, 0, 1);
-  }
-
-  isDead(id) {
-    return Boolean(this.dead[id] && this.t < this.dead[id]);
-  }
-
-  /** Porteur, passe, réception : purement visuel, le résultat ne change pas. */
-  updatePossession(dt, weight, fallbackBall) {
-    if (weight <= 0) return (this.poss = null);
-    const alive = Object.keys(this.positions).filter((id) => !this.isDead(id));
-    if (!this.poss || this.isDead(this.poss.carrierId) || (this.poss.toId && this.isDead(this.poss.toId))) {
-      const from = this.ball ?? fallbackBall;
-      const carrierId = alive.reduce((best, id) => (dist(this.positions[id], from) < dist(this.positions[best], from) ? id : best), alive[0]);
-      this.poss = { phase: "carry", carrierId, timer: between(POSSESSION.carry), ball: { ...from } };
-    }
-    const p = this.poss;
-    p.timer -= dt;
-    if (p.phase === "carry") {
-      const side = this.lines[p.carrierId].side;
-      const car = this.positions[p.carrierId];
-      p.ball = { x: car.x + attackDir(side) * 0.035, y: car.y };
-      if (p.timer > 0) return;
-      // Passe à un coéquipier, sinon le ballon est récupéré par l'adversaire le plus proche.
-      const mates = alive.filter((id) => id !== p.carrierId && this.lines[id].side === side);
-      const opps = alive.filter((id) => this.lines[id].side !== side);
-      const pool = mates.length && (Math.random() < POSSESSION.passChance || !opps.length) ? mates : opps;
-      if (!pool.length) return (p.timer = between(POSSESSION.carry));
-      const toId = pool === mates
-        ? pool[Math.floor(Math.random() * pool.length)]
-        : pool.reduce((best, id) => (dist(this.positions[id], car) < dist(this.positions[best], car) ? id : best), pool[0]);
-      const dur = 0.4 + dist(car, this.positions[toId]) / POSSESSION.passSpeed;
-      Object.assign(p, { phase: "pass", from: { ...p.ball }, toId, dur, timer: dur });
-    } else {
-      const u = clamp(1 - p.timer / p.dur, 0, 1);
-      p.ball = lerp(p.from, this.positions[p.toId], smooth(u));
-      if (p.timer <= 0) Object.assign(p, { phase: "carry", carrierId: p.toId, toId: null, timer: between(POSSESSION.carry) });
-    }
-  }
-
-  /** Rotation à trois : le premier va au ballon, le deuxième soutient, le troisième reste derrière. */
-  moveCars(dt) {
-    const engineBall = ballAt(this.game.ball, this.t);
-    const weight = this.freeWeight();
-    this.updatePossession(dt, weight, engineBall);
-    const ball = this.poss ? lerp(engineBall, this.poss.ball, weight) : engineBall;
-    const carrierId = this.poss?.phase === "carry" && weight > 0.5 ? this.poss.carrierId : null;
-    const receiverId = this.poss?.phase === "pass" ? this.poss.toId : null;
-    // Suivi doux : les voitures rejoignent leur cible en ~1 s de jeu, sans à-coups.
-    const follow = 1 - Math.exp(-dt * 1.2);
-    this.game.rosters.forEach((ids, side) => {
-      const dir = attackDir(/** @type {0|1} */ (side));
-      const shift = Math.floor(this.t / 12 + side * 1.5) % 3;
-      ids.forEach((id, k) => {
-        const p = this.positions[id];
-        if (this.isDead(id)) {
-          p.x = -dir * 0.95;
-          p.y = 0;
-          return;
-        }
-        const role = (k + shift) % 3;
-        const wobble = Math.sin(this.t * 0.6 + k * 2.1 + side) * 0.03;
-        let target;
-        if (id === carrierId) target = { x: p.x + dir * 0.12, y: p.y + wobble }; // conduit le ballon vers l'avant
-        else if (id === receiverId) target = { x: p.x + dir * 0.03, y: p.y }; // attend la passe
-        else if (role === 0) target = { x: ball.x - dir * 0.07, y: ball.y + wobble };
-        else if (role === 1) target = { x: ball.x - dir * 0.35, y: -ball.y * 0.5 + (k % 2 ? 0.3 : -0.3) + wobble };
-        else target = { x: -dir * 0.9 + (ball.x + dir * 0.9) * 0.3, y: ball.y * 0.3 + wobble };
-        p.x += (clamp(target.x, -0.96, 0.96) - p.x) * follow;
-        p.y += (clamp(target.y, -0.9, 0.9) - p.y) * follow;
-      });
-    });
-    this.ball = ball;
-  }
-
-  /** Explosion d'une démolition : flash, onde de choc et éclats, en temps réel. */
-  drawEffects(fx, fy) {
-    const { ctx } = this;
-    const now = performance.now();
-    this.effects = this.effects.filter((e) => now - e.born < DEMO_FX_MS);
-    for (const e of this.effects) {
-      const k = (now - e.born) / DEMO_FX_MS;
-      const x = fx(e.x);
-      const y = fy(e.y);
-      ctx.save();
-      ctx.globalAlpha = (1 - k) * 0.9;
-      ctx.fillStyle = "#ffd166";
-      ctx.beginPath();
-      ctx.arc(x, y, 6 + 10 * (1 - k), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#ff5a1f";
-      ctx.lineWidth = 3 * (1 - k) + 1;
-      ctx.beginPath();
-      ctx.arc(x, y, 8 + 30 * smooth(k), 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = "#ffe8a3";
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + 0.3;
-        const r1 = 10 + 18 * k;
-        const r2 = r1 + 8 * (1 - k);
-        ctx.beginPath();
-        ctx.moveTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1);
-        ctx.lineTo(x + Math.cos(a) * r2, y + Math.sin(a) * r2);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-  }
-
   // ---------- Dessin ----------
+  /** Action chaude à l'écran : de sa première touche à la fin du tir. */
+  chanceNow() {
+    return this.plays.chances.find((c) => this.t >= c.from && this.t <= c.to + 0.001) ?? null;
+  }
+
   draw() {
-    const { ctx } = this;
-    const { w, h } = this.size;
-    const pad = 18;
-    const fx = (x) => pad + ((x + 1) / 2) * (w - pad * 2);
-    const fy = (y) => pad + ((y + 1) / 2) * (h - pad * 2);
-    ctx.clearRect(0, 0, w, h);
+    const chance = this.chanceNow();
+    this.board.draw(this.t, chance);
+    this.renderMove(chance);
+  }
 
-    // Terrain : pelouse sombre, lignes, cages aux couleurs des équipes.
-    ctx.fillStyle = "#0f2a1f";
-    ctx.strokeStyle = "rgba(255,255,255,0.35)";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(pad, pad, w - pad * 2, h - pad * 2, 28);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(w / 2, pad);
-    ctx.lineTo(w / 2, h - pad);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(w / 2, h / 2, h * 0.14, 0, Math.PI * 2);
-    ctx.stroke();
-    const goalH = (h - pad * 2) * 0.26;
-    [0, 1].forEach((side) => {
-      const x = side === 0 ? pad - 10 : w - pad;
-      ctx.fillStyle = SIDE_COLORS[side];
-      ctx.globalAlpha = 0.85;
-      ctx.fillRect(x, h / 2 - goalH / 2, 10, goalH);
-      ctx.globalAlpha = 0.12;
-      const boxW = (w - pad * 2) * 0.12;
-      ctx.fillRect(side === 0 ? pad : w - pad - boxW, h / 2 - goalH, boxW, goalH * 2);
-      ctx.globalAlpha = 1;
-    });
-
-    // Joueurs : un point par voiture, nom en dessous.
-    ctx.font = "600 10px 'Albert Sans', sans-serif";
-    ctx.textAlign = "center";
-    for (const [id, p] of Object.entries(this.positions)) {
-      const side = this.lines[id]?.side ?? 0;
-      const dead = this.isDead(id);
-      ctx.globalAlpha = dead ? 0.25 : 1;
-      ctx.beginPath();
-      ctx.arc(fx(p.x), fy(p.y), 7, 0, Math.PI * 2);
-      ctx.fillStyle = SIDE_COLORS[side];
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = "#0b1220";
-      ctx.stroke();
-      ctx.fillStyle = "rgba(255,255,255,0.85)";
-      ctx.fillText(playerName(id), fx(p.x), fy(p.y) + 19);
-      ctx.globalAlpha = 1;
-    }
-
-    this.drawEffects(fx, fy);
-
-    // Ballon.
-    const b = this.ball ?? { x: 0, y: 0 };
-    ctx.beginPath();
-    ctx.arc(fx(b.x), fy(b.y), 5, 0, Math.PI * 2);
-    ctx.fillStyle = "#f4f4f0";
-    ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = "#0b1220";
-    ctx.stroke();
+  /** Étapes de l'action : les numéros sont ceux des flèches du terrain. La dernière action reste affichée. */
+  renderMove(chance) {
+    const shown = chance ?? this.plays.chances.filter((c) => c.to <= this.t).at(-1);
+    const steps = shown ? moveSteps(this.plays.moves, shown) : [];
+    const key = `${shown?.from ?? ""}|${steps.filter((x) => x.at <= this.t).length}`;
+    if (key === this.moveKey) return;
+    const rows = steps.map((x) => `<li class="${x.at > this.t ? "is-next" : ""}${x.goal ? " is-goal" : ""}" style="--c:${SIDE_COLORS[x.side]}">
+        <i>${x.n ?? ""}</i>${faceHTML(personOf(x.id))}<div><b>${esc(playerName(x.id))}</b><small>${x.text}</small></div></li>`).join("");
+    this.moveKey = key;
+    this.el.move.innerHTML = `<h3>${t("The play")}</h3><ol>${rows || `<li class="is-next"><i></i><span></span><small>${t("Waiting for the first chance.")}</small></li>`}</ol>`;
   }
 
   // ---------- Panneaux ----------
@@ -610,9 +430,9 @@ export class LiveSeriesView {
     this.el.feed.prepend(li);
   }
 
-  flash(html) {
+  flash(html, kind = "") {
     this.el.overlay.innerHTML = html;
-    this.el.overlay.classList.add("is-on");
+    this.el.overlay.className = `live-overlay is-on ${kind}`;
   }
 
   showInterlude(html, ms) {
@@ -681,7 +501,6 @@ export class LiveSeriesView {
   destroy() {
     this.destroyed = true;
     cancelAnimationFrame(this.raf);
-    window.removeEventListener("resize", this.onResize);
     document.removeEventListener("keydown", this.onKey);
     stopCrowd();
   }

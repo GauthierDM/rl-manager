@@ -1,0 +1,54 @@
+/* Tableau du coach du match en direct (ui/season/coachBoard.js) : terrain, vue de côté et étapes de l'action. */
+.live-board { border-radius: var(--radius-l); }
+.live-main { grid-template-columns: minmax(0, 1fr) 22rem; }
+.live-pitch { overflow: hidden; background: var(--color-paper-2); border-radius: var(--radius-l); }
+.coach-board { display: block; width: min(100%, max(26rem, calc((100vh - 25rem) * 1.297))); height: auto; margin-inline: auto; }
+.coach-board text { font-family: var(--font-body); font-weight: 700; fill: var(--color-ink); }
+.cb-grass { fill: var(--color-paper-3); }
+.cb-line, .cb-wall { stroke: var(--color-slot); stroke-width: 4; }
+.cb-line { fill: none; }
+.cb-net { stroke: var(--color-paper-2); stroke-width: 2; opacity: 0.55; }
+.cb-level { stroke: var(--color-slot); stroke-width: 2; stroke-dasharray: 4 12; }
+.coach-board .cb-note { font-size: 22px; fill: var(--color-muted); }
+.cb-locker { fill: var(--color-locker); }
+.cb-name { font-size: 25px; text-anchor: middle; stroke: var(--color-paper-2); stroke-width: 7px; paint-order: stroke; }
+.cb-stroke, .cb-shade, .cb-run { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.cb-shade { stroke: var(--color-paper); opacity: 0.45; }
+.cb-run { stroke: var(--color-ink-2); stroke-width: 4; stroke-dasharray: 3 15; opacity: 0.7; }
+.cb-shape { fill-opacity: 0.13; stroke-opacity: 0.2; stroke-width: 3; stroke-linejoin: round; }
+.cb-ground { fill: var(--color-paper); fill-opacity: 0.6; stroke-width: 3; }
+.cb-drop { stroke-width: 4; stroke-dasharray: 4 8; }
+.cb-ball { fill: var(--color-ink); stroke: var(--color-paper); stroke-width: 4; }
+.cb-badge { fill: var(--color-ink); stroke: var(--color-paper-3); stroke-width: 5; }
+.coach-board .cb-number { font-size: 26px; text-anchor: middle; fill: var(--color-paper); }
+
+/* But : l'annonce passe en haut, le schéma de l'action reste visible. */
+.live-overlay.is-goal { inset: 0 0 auto; padding: var(--space-xs) var(--space-md); display: flex; align-items: baseline; justify-content: center; gap: var(--space-sm); background: var(--color-paper); }
+.live-overlay.is-goal b { font-size: var(--text-xl); }
+
+.live-key { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-lg); margin: var(--space-xs) 0 0; padding: 0 var(--space-2xs); color: var(--color-ink-2); font-size: var(--text-sm); }
+.live-key span { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.live-key svg { width: 40px; height: 12px; }
+
+.live-side { display: flex; flex-direction: column; border-radius: var(--radius-l); }
+.live-feed { flex: 1; min-height: 9rem; max-height: 22rem; }
+.live-move { min-height: 20.5rem; }
+.live-move ol { list-style: none; margin: 0 0 var(--space-md); padding: 0; }
+.live-move li { display: grid; grid-template-columns: 26px 38px minmax(0, 1fr); align-items: center; gap: var(--space-xs); min-height: 52px; }
+.live-move li.is-next { opacity: 0.3; }
+.live-move i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--color-ink); color: var(--color-paper); font: 700 var(--text-sm)/1 var(--font-body); }
+.live-move i:empty { visibility: hidden; }
+.live-move .is-goal i { background: var(--color-accent); color: var(--color-accent-ink); }
+.live-move .face { width: 38px; height: 38px; border: 2px solid var(--c); border-radius: 50%; }
+.live-move b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.25; }
+.live-move small { display: block; color: var(--color-ink-2); font-size: var(--text-sm); line-height: 1.3; }
+
+@media (max-width: 900px) {
+  .live-main { grid-template-columns: minmax(0, 1fr); }
+  .live-move { min-height: 0; }
+}
+
+/* Pendant un match, terrain et vue de côté tiennent ensemble à l'écran : le calendrier de la saison attend la fin. */
+#season-flow.is-live .viewer-bar { display: none; }
+#season-flow.is-live .flow-body { gap: var(--space-sm); padding-top: var(--space-sm); }
+.live { gap: var(--space-sm); }

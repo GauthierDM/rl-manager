@@ -1,5 +1,12 @@
 # Journal
 
+## 25/12/2026 — Match en direct : le tableau du coach
+
+- Gauthier a choisi la maquette A parmi trois, avec la hauteur en plus. Terrain vu du dessus avec les visages, passes fléchées et numérotées, courses en pointillés ; un joueur en l'air monte au-dessus de son ombre, et une vue de côté compare les hauteurs (ui/season/coachBoard.js, styles/liveBoard.css).
+- Passes, déplacements et hauteurs sont déduits du compte rendu de la manche par domain/competition/match/matchPlays.js, avec un tirage à part. Buteurs, passeurs, arrêts, tirs et démos du moteur sont respectés. Résultats, sauvegardes et export 3D ne changent pas.
+- Les actions chaudes passent au ralenti et le reste défile : une manche dure environ 80 s à la vitesse x1, au lieu d'environ 55 s (`PACE`, ui/season/liveMatchView.js).
+- Test : tests/competition/matchPlays.test.js.
+
 ## 25/12/2026 — Coaching confié au coach et réponses sur les réseaux
 
 - Tactiques, temps morts et changements, entraînements : chacun géré par l'utilisateur ou par le coach (docs/design.md, section 23). Les choix du coach vivent dans le plan de la série (`coach: true`), rejoués avec la même graine. Test : tests/clubs/headCoach.test.js.

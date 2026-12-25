@@ -56,6 +56,14 @@ function sourceOf(/** @type {DOMStringMap} */ d) {
   return src;
 }
 
+/** Image d'un portrait sans fond, pour un dessin qui n'est pas du HTML (terrain du match). */
+export function faceSource(/** @type {any} */ p) {
+  const holder = document.createElement("template");
+  holder.innerHTML = faceHTML(p, "xl");
+  const face = /** @type {HTMLElement | null} */ (holder.content.firstElementChild);
+  return face ? sourceOf(face.dataset) : "";
+}
+
 if (typeof customElements !== "undefined" && !customElements.get("player-face")) {
   const seen = new IntersectionObserver((entries) => {
     for (const { isIntersecting, target } of entries) {
