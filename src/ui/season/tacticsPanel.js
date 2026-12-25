@@ -10,8 +10,9 @@ import { favouriteStyle, styleFit, styleEdge } from "../../domain/competition/ma
 import { seriesStats } from "../../domain/competition/match/seriesStats.js";
 import { hasStaff } from "../../domain/clubs/clubOffice.js";
 import { lineupIds } from "../../domain/clubs/lineup.js";
-import { userTactics, lineupNow, styleNow, allInNow, availableSubs, timeoutUsed, canGoAllIn } from "../../app/liveSeason.js";
+import { bossOf, tacticsNow, userTactics, lineupNow, styleNow, allInNow, availableSubs, timeoutUsed, canGoAllIn } from "../../app/liveSeason.js";
 import { playerNameHTML, playerNameByIdHTML } from "../components/flag.js";
+import { coachCallText, coachChargeHTML, coachReportHTML } from "../club/coachCharge.js";
 
 export const STYLE_LABEL = { balanced: "Balanced", aggressive: "Aggressive", counter: "Counter-attack", boostControl: "Boost control" };
 const STYLE_HELP = {
@@ -46,8 +47,19 @@ export function scoutReportHTML(opponent, team, exactStyle = null) {
     </ul></section>`;
 }
 
-/** Style de jeu et consignes, gardés d'un match à l'autre. */
-export function tacticsHTML(team) {
+/** Plan de jeu du coach, quand l'utilisateur lui laisse les tactiques. */
+function coachPlanHTML() {
+  const plan = tacticsNow();
+  const line = (label, value) => `<li><span>${t(label)}</span> <b>${value}</b></li>`;
+  const who = (id) => (id && personOf(id) ? playerNameHTML(personOf(id)) : t("No instruction"));
+  return `<section class="tac-report"><h3>${t("Your coach's game plan")}</h3><ul>${line("Play style", t(STYLE_LABEL[plan.style]))}
+      ${line("Takes the kickoff", who(plan.kickoff))}${line("Stays last man", who(plan.lastMan))}${line("Hunts demolitions", who(plan.demolisher))}</ul></section>`;
+}
+
+/** Plan de jeu avant un match : le tien (gardé d'un match à l'autre) ou celui du coach, et qui gère quoi. */
+export const tacticsHTML = (team) => `<div>${coachChargeHTML()}${bossOf("tactics") ? coachPlanHTML() : ownTacticsHTML(team)}</div>`;
+
+function ownTacticsHTML(team) {
   const tactics = userTactics();
   const trio = trioOf(team);
   const styles = STYLE_KEYS.map((k) => {
@@ -74,7 +86,10 @@ export function applyTactic(input) {
   tactics[input.dataset.tactic] = input.value || (input.dataset.tactic === "style" ? "balanced" : null);
 }
 
-/** Choix entre deux manches. seen : nombre de manches jouées. */
+/** Le coach gère tout le match : inutile d'attendre l'utilisateur entre deux manches. */
+export const coachRunsMatch = () => Boolean(bossOf("tactics") && bossOf("bench"));
+
+/** Choix entre deux manches : ceux de l'utilisateur, et ce que fait le coach sur ce qui lui est confié. seen : nombre de manches jouées. */
 export function benchHTML(series, seen) {
   const lineup = lineupNow(seen);
   const current = styleNow(seen);
@@ -83,16 +98,19 @@ export function benchHTML(series, seen) {
   const styles = STYLE_KEYS.map((k) => `<option value="${k}"${k === current ? " selected" : ""}>${t(STYLE_LABEL[k])}${styleEdge(k, theirs) > 0 ? ` · ${t("beats them")}` : styleEdge(k, theirs) < 0 ? ` · ${t("loses to them")}` : ""}</option>`).join("");
   const person = (id) => `<option value="${esc(id)}">${esc(personOf(id).name)} · ${Math.round(overall(personOf(id)))}</option>`;
   const subs = availableSubs(seen);
-  return `<div class="bench-grid">
-      <label>${t("They play: {style}. Your style", { style: t(STYLE_LABEL[theirs]) })} <select data-bench="style">${styles}</select></label>
-      <div class="bench-group"><span>${t(used ? "Timeout already used" : "Timeout (one per series)")}</span>
+  const mine = { tactics: !bossOf("tactics"), bench: !bossOf("bench") };
+  const calls = (series.coachCalls ?? []).filter((c) => c.game === seen).map(coachCallText);
+  const coach = mine.tactics && mine.bench ? "" : `<p class="coach-says"><b>${t("Coach")}</b> ${calls.length ? calls.join(" ") : t("No change, we carry on like this.")}</p>`;
+  return `${coach}<div class="bench-grid">
+      ${mine.tactics ? `<label>${t("They play: {style}. Your style", { style: t(STYLE_LABEL[theirs]) })} <select data-bench="style">${styles}</select></label>` : ""}
+      ${mine.bench ? `<div class="bench-group"><span>${t(used ? "Timeout already used" : "Timeout (one per series)")}</span>
         <button type="button" class="btn btn--secondary" data-bench="calm"${used ? " disabled" : ""} title="${esc(t("Breaks their momentum and steadies your team for the next game."))}">${t("Calm the team")}</button>
         <span class="bench-pair"><select data-bench-player aria-label="${t("Player to motivate")}"${used ? " disabled" : ""}>${lineup.map(person).join("")}</select>
-        <button type="button" class="btn btn--secondary" data-bench="motivate"${used ? " disabled" : ""} title="${esc(t("He plays above his level for the next {n} games.", { n: TACTICS.timeout.motivateGames }))}">${t("Motivate")}</button></span></div>
-      ${subs.length ? `<div class="bench-group"><span>${t("Substitution (−{cost} team rating, chemistry)", { cost: TACTICS.subCost })}</span><span class="bench-pair"><select data-bench-out aria-label="${t("Player going out")}">${lineup.map(person).join("")}</select>
+        <button type="button" class="btn btn--secondary" data-bench="motivate"${used ? " disabled" : ""} title="${esc(t("He plays above his level for the next {n} games.", { n: TACTICS.timeout.motivateGames }))}">${t("Motivate")}</button></span></div>` : ""}
+      ${mine.bench && subs.length ? `<div class="bench-group"><span>${t("Substitution (−{cost} team rating, chemistry)", { cost: TACTICS.subCost })}</span><span class="bench-pair"><select data-bench-out aria-label="${t("Player going out")}">${lineup.map(person).join("")}</select>
         <select data-bench-in aria-label="${t("Player coming in")}">${subs.map(person).join("")}</select><button type="button" class="btn btn--secondary" data-bench="sub">${t("Substitute")}</button></span></div>` : ""}
-      ${canGoAllIn(series, seen) ? `<div class="bench-group"><span>${t("Deciding game: ±{n} team rating, heads or tails", { n: TACTICS.allIn })}</span><button type="button" class="btn ${allInNow(seen) ? "btn--primary" : "btn--secondary"}" data-bench="allIn" aria-pressed="${allInNow(seen)}">${t(allInNow(seen) ? "All-in: on" : "Go all-in")}</button></div>` : ""}
-    </div>`;
+      ${mine.tactics && canGoAllIn(series, seen) ? `<div class="bench-group"><span>${t("Deciding game: ±{n} team rating, heads or tails", { n: TACTICS.allIn })}</span><button type="button" class="btn ${allInNow(seen) ? "btn--primary" : "btn--secondary"}" data-bench="allIn" aria-pressed="${allInNow(seen)}">${t(allInNow(seen) ? "All-in: on" : "Go all-in")}</button></div>` : ""}
+    </div>${coachChargeHTML({ jobs: ["tactics", "bench"], intro: false })}`;
 }
 
 /** Choix lu sur un bouton ou une liste du banc, prêt pour decideBetweenGames. */
@@ -121,14 +139,14 @@ function shotMapHTML(stats, names) {
 /** Statistiques de la série qui vient de se terminer (vide sans timeline). */
 export function seriesStatsHTML(series) {
   const stats = seriesStats(series.games);
-  if (!stats) return "";
+  if (!stats) return coachReportHTML(series);
   const names = [teamById(series.a)?.name ?? series.a, teamById(series.b)?.name ?? series.b];
   const [a, b] = stats.sides;
   const row = (label, va, vb, fmt = (v) => v) => {
     const share = va + vb ? (100 * va) / (va + vb) : 50;
     return `<tr><td class="num"><b>${fmt(va)}</b></td><th scope="row">${t(label)}<span class="stat-bar" aria-hidden="true"><i style="width:${share.toFixed(0)}%"></i></span></th><td class="num"><b>${fmt(vb)}</b></td></tr>`;
   };
-  return `<details class="series-stats" open><summary>${t("Match statistics")}</summary>
+  return `${coachReportHTML(series)}<details class="series-stats" open><summary>${t("Match statistics")}</summary>
     <div class="series-stats-body"><table><thead><tr><th>${esc(names[0])}</th><td></td><th>${esc(names[1])}</th></tr></thead><tbody>
       ${row("Expected goals", a.xg, b.xg, (v) => v.toFixed(1))}${row("Goals", a.goals, b.goals)}${row("Shots", a.shots, b.shots)}${row("Saves", a.saves, b.saves)}${row("Possession", a.possession, b.possession, (v) => `${v} %`)}${row("Demolitions", a.demos, b.demos)}
     </tbody></table>${shotMapHTML(stats, names)}</div>

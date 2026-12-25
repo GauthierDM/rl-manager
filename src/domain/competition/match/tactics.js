@@ -7,11 +7,11 @@ import { PLAY_STYLES, STYLE_KEYS, TACTICS } from "../../rules/matchRules.js";
 /** @typedef {{ id: string, name?: string, stats: Record<string, number> }} StyledPlayer */
 /** @typedef {{ style: StyleKey, kickoff?: string | null, lastMan?: string | null, demolisher?: string | null }} Tactics réglages gardés d'un match à l'autre */
 /**
- * @typedef {{ kind: "calm" | "motivate" | "style", beforeGame: number, playerId?: string }} Timeout
+ * @typedef {{ kind: "calm" | "motivate" | "style", beforeGame: number, playerId?: string, coach?: boolean }} Timeout
  * @typedef {{
- *   tactics: Tactics, styleFrom: { game: number, style: StyleKey }[], timeout: Timeout | null,
- *   subs: { beforeGame: number, outId: string, inId: string }[], allInGame: number | null
- * }} SeriesPlan décisions de l'utilisateur pour une série ; styleFrom : changements de style, par manche
+ *   tactics: Tactics, styleFrom: { game: number, style: StyleKey, coach?: boolean }[], timeout: Timeout | null,
+ *   subs: { beforeGame: number, outId: string, inId: string, coach?: boolean }[], allInGame: number | null, allInByCoach?: boolean
+ * }} SeriesPlan décisions de l'utilisateur pour une série ; styleFrom : changements de style, par manche ; coach : choix du coach (domain/clubs/headCoach.js)
  * @typedef {{ aWins: boolean }} PlayedGame
  */
 

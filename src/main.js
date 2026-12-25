@@ -18,8 +18,9 @@ import { renderPreContracts, initPreContracts, preContractAlertCount } from "./u
 import { renderWatchlist, watchAlertCount, markWatchRead } from "./ui/market/marketExtras.js";
 import { TRAIT_LABEL } from "./ui/market/marketView.js";
 import { enterViewer, exitViewer, goPage, closeViewer, initViewer } from "./ui/season/viewer.js";
-import { initSeasonFlow, enterSeasonFlow, closeSeasonFlow } from "./ui/season/seasonFlow.js";
-import { liveRun } from "./app/liveSeason.js";
+import { readCoachCharge } from "./ui/club/coachCharge.js";
+import { initSeasonFlow, enterSeasonFlow, closeSeasonFlow, renderFlow } from "./ui/season/seasonFlow.js";
+import { handOverCoaching, liveRun } from "./app/liveSeason.js";
 import { summaryHTML, leadersHTML, allPlayersHTML, clubFiguresHTML, initAllPlayersSort } from "./ui/club/homeView.js";
 import { logoHTML } from "./ui/components/logo.js";
 import { mountTeamPicker } from "./ui/club/teamPicker.js";
@@ -480,6 +481,22 @@ initTeamLife((kind, id, value) => {
   saveCareer();
   return res;
 }, drawSquad);
+
+// Coaching confié au coach (ui/club/coachCharge.js) : dans l'effectif et avant un match. Le direct gère son propre banc.
+const onCoachCharge = (/** @type {any} */ el) => {
+  if (!el || el.closest(".live-bench")) return;
+  const errors = readCoachCharge(el).map(([job, on]) => handOverCoaching(job, on));
+  if (!errors.length) return;
+  saveCareer();
+  const again = el.dataset.coachJob ? `[data-coach-job="${el.dataset.coachJob}"]` : "[data-coach-all]";
+  const panel = $("season-flow").contains(el) ? $("season-flow") : $("home");
+  if (panel === $("home")) render();
+  else renderFlow();
+  /** @type {HTMLElement | null} */ (panel.querySelector(again))?.focus();
+  if (errors[0]) alert(tr(errors[0]));
+};
+document.addEventListener("change", (e) => onCoachCharge(/** @type {Element} */ (e.target).closest("[data-coach-job]")));
+document.addEventListener("click", (e) => onCoachCharge(/** @type {Element} */ (e.target).closest("[data-coach-all]")));
 
 // Onglet Roster : listes des transferts et des prêts, offres et demandes de prêt reçues (accepter / refuser).
 const ROSTER_ACTIONS = {

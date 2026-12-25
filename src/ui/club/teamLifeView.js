@@ -9,6 +9,8 @@ import { TEAM_LIFE, TRAINING_STATS } from "../../domain/rules/teamLifeRules.js";
 import { teamLifeOf, fatigueOf, fatigueMalus, trainingOf, chemistryBonus, captainBonus, pairsOf, sharedLanguages } from "../../domain/clubs/teamLife.js";
 import { moraleOf } from "../../domain/players/morale.js";
 import { playerNameHTML } from "../components/flag.js";
+import { coachChargeHTML } from "./coachCharge.js";
+import { bossOf } from "../../app/liveSeason.js";
 
 const LOAD_LABEL = { rest: "Rest", normal: "Normal", hard: "Intense" };
 export const TRAINING_LABEL = { mechanics: "Mechanics", gameSpeed: "Game speed", attack: "Attack", defense: "Defense", goalkeeping: "Goalkeeping", mental: "Mental", pressure: "Pressure" };
@@ -44,13 +46,14 @@ export function playerLifeHTML(p) {
   const talked = teamLifeOf(state.career).talked.includes(p.id);
   const loads = Object.keys(TEAM_LIFE.loads).map((k) => `<option value="${k}"${k === load ? " selected" : ""}>${t(LOAD_LABEL[k])}</option>`).join("");
   const stats = TRAINING_STATS.map((k) => `<option value="${k}"${k === focus ? " selected" : ""}>${t(TRAINING_LABEL[k])} · ${Math.round(p.stats[k])}</option>`).join("");
+  const byCoach = bossOf("training") ? ` disabled title="${esc(t("Your coach runs the training."))}"` : "";
   const talks = Object.entries(TALKS).map(([k, label]) => `<option value="${k}">${t(label)}</option>`).join("");
   return {
     state: `<dl class="card-life"><div><dt>${t("Form")}</dt><dd>${formHTML(p)}</dd></div>
       <div><dt>${t("Morale")}</dt><dd>${gauge(moraleOf(p), moraleOf(p) < 35)}</dd></div>
       <div><dt>${t("Fatigue")}</dt><dd>${gauge(fatigueOf(p), malus > 0)}${malus ? `<small class="life-malus">${t("{value} rating", { value: `−${malus.toFixed(1)}` })}</small>` : ""}</dd></div></dl>`,
-    controls: `<label><span>${t("Training")}</span><select data-life="load" data-id="${id}" aria-label="${t("Training load of {name}", { name: esc(p.name) })}">${loads}</select></label>
-      <label><span>${t("Stat to work on")}</span><select data-life="focus" data-id="${id}" aria-label="${t("Stat worked on by {name}", { name: esc(p.name) })}"><option value="">${t("No focus")}</option>${stats}</select></label>
+    controls: `<label><span>${t("Training")}</span><select data-life="load" data-id="${id}"${byCoach} aria-label="${t("Training load of {name}", { name: esc(p.name) })}">${loads}</select></label>
+      <label><span>${t("Stat to work on")}</span><select data-life="focus" data-id="${id}"${byCoach} aria-label="${t("Stat worked on by {name}", { name: esc(p.name) })}"><option value="">${t("No focus")}</option>${stats}</select></label>
       <label class="is-wide"><span>${t("Talk")}</span>${talked ? `<select disabled><option>${t("Already talked")}</option></select>` : `<select data-life="talk" data-id="${id}" aria-label="${t("Talk to {name}", { name: esc(p.name) })}"><option value="">${t("Talk to him…")}</option>${talks}</select>`}</label>`,
   };
 }
@@ -64,6 +67,7 @@ function teamHTML(team, players) {
   const languages = sharedLanguages(trio);
   const promises = life.promises.map((x) => `<li>${esc(state.players[x.playerId]?.name ?? "")} : ${x.kind === "starter" ? t("starting place, {n} events left", { n: x.left }) : t("reach the next Major")}</li>`).join("");
   return `<div class="life-cards">
+      ${coachChargeHTML()}
       <section><h4>${t("Captain")}</h4><select data-life="captain" aria-label="${t("Captain")}"><option value="">${t("No captain")}</option>${options}</select>
         <p class="hint">${captain ? t("{value} team rating, twice that in Majors, LCQ and Worlds.", { value: signed(captainBonus(captain, 0)) }) : t("A player with a strong mental carries the others, above all under pressure.")}</p></section>
       <section><h4>${t("Trio chemistry")}</h4><p><b class="life-big">${signed(chemistryBonus(life, trio))}</b> ${t("team rating")}</p><ul class="life-list">${pairs}</ul>

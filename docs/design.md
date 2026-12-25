@@ -560,3 +560,14 @@ Onglet Compétitions, puis Hors circuit, à l'intersaison (domain/competition/of
 - **Format des matchs** partagé avec le projet 3D : docs/match-format.md, version 1 inchangée.
 - Pas fait : polices encore chargées chez Google.
 - `app/career.js` et `domain/academy/academy.js` sont des façades : le code est réparti par sujet dans les fichiers voisins.
+
+## 23. Coaching confié au coach (25/12/2026)
+
+Demande de Gauthier : pouvoir dire au coach de se débrouiller. Trois réglages séparés, dans n'importe quelle combinaison (`career.coachJobs`), dans l'effectif, avant un match et entre deux manches. Règles : domain/clubs/headCoach.js, réglages `HEAD_COACH` (domain/rules/teamLifeRules.js), interface : ui/club/coachCharge.js.
+
+- **Tactiques** : style et consignes avant chaque série, changement de style après une manche perdue, tout tenter en manche décisive de Major ou de Worlds.
+- **Temps morts et changements** : temps mort après deux manches perdues, ou dès la première si la série va lui échapper ; un changement au plus par série.
+- **Entraînements** : charge et stat de chaque joueur, avant chaque événement. À 80 de fatigue, n'importe quel coach donne du repos.
+- **Niveau** : ses choix sont bons (coaching − 30) / 65 du temps, de 25 à 95 %. Sinon il joue son style habituel, donne une consigne au hasard ou travaille une stat au hasard.
+- **Tempérament**, tiré de sa personnalité : fonceur (trophées), méthodique (équilibré), papa poule (fidèle), joueur de poker (argent). Il change le style, la charge, le type de temps mort et le goût du risque.
+- **Reprendre la main** : à tout moment. Une manche vue ne change jamais, ses choix pas encore vus sont effacés, les réglages de l'utilisateur sont gardés. Sans coach, l'utilisateur gère tout.

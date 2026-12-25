@@ -32,3 +32,26 @@ export const TEAM_LIFE = {
   recent: 5,
 };
 export const TRAINING_STATS = ["mechanics", "gameSpeed", "attack", "defense", "goalkeeping", "mental", "pressure"];
+
+/** Coaching confié au coach (domain/clubs/headCoach.js). */
+export const HEAD_COACH = {
+  /** Chance de faire le bon choix : (coaching − from) / per, entre min et max. */
+  goodCall: { from: 30, per: 65, min: 0.25, max: 0.95 },
+  /** Tempérament selon la personnalité (domain/players/personality.js). */
+  temperByTrait: /** @type {const} */ ({ trophies: "bold", balanced: "methodical", loyal: "protective", money: "gambler" }),
+  /**
+   * style : son style quand il lit mal l'adversaire ; hardBelow, restAbove : fatigue sous laquelle il fait travailler dur, au-dessus de
+   * laquelle il repose ; allInGap : il tente tout si notre note moins la leur est en dessous ; motivates : temps mort pour un joueur
+   * plutôt que pour calmer ; impatient : change parfois un joueur pour rien ; demos : envoie un joueur démolir.
+   */
+  tempers: {
+    bold: { style: "aggressive", hardBelow: 45, restAbove: 72, allInGap: 0, motivates: true, impatient: true, demos: true },
+    methodical: { style: "boostControl", hardBelow: 30, restAbove: 58, allInGap: -1.5, motivates: false, impatient: false, demos: false },
+    protective: { style: "counter", hardBelow: 15, restAbove: 45, allInGap: -3, motivates: false, impatient: false, demos: false },
+    gambler: { style: "aggressive", hardBelow: 40, restAbove: 65, allInGap: 3, motivates: true, impatient: true, demos: true },
+  },
+  hardWorker: 35, // hardBelow au-dessus duquel il fait travailler dur même sans y regarder
+  alwaysRest: 80, // fatigue que n'importe quel coach voit
+  styleGain: 0.5, // gain de note pour changer de style en cours de série
+  panicSubLoss: 2, // perte de note qu'un impatient accepte sans la voir
+};

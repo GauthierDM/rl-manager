@@ -1,8 +1,9 @@
 # Journal
 
-## 25/12/2026 — Réponses sur les réseaux
+## 25/12/2026 — Coaching confié au coach et réponses sur les réseaux
 
-- Réseaux sociaux : trois réponses possibles aux publications du dernier événement (docs/design.md, section 20).
+- Tactiques, temps morts et changements, entraînements : chacun géré par l'utilisateur ou par le coach (docs/design.md, section 23). Les choix du coach vivent dans le plan de la série (`coach: true`), rejoués avec la même graine. Test : tests/clubs/headCoach.test.js.
+- Réseaux sociaux : trois réponses possibles aux publications du dernier événement (section 20).
 
 ## 25/12/2026 — Maillot aux couleurs du club
 

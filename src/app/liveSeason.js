@@ -7,7 +7,7 @@
 //   series = matchs de l'équipe de l'utilisateur dans l'événement (avec le compte rendu de chaque manche)
 //   log = tous les matchs de cet événement, dans l'ordre où ils se jouent
 import { state, teamById } from "./state.js";
-import { isOrg } from "../domain/players/players.js";
+import { isOrg, ovrOf } from "../domain/players/players.js";
 import { rateTeam } from "../domain/clubs/rating.js";
 import { applySeason, openMidSeasonWindow, openWorldsWindow, mustHandleMarket, mustFinishMarket, closeCups, updatePreContracts, progressDuringSeason, finishUserWindow } from "./career.js";
 import { coachModifier } from "../domain/clubs/coachInfluence.js";
@@ -20,16 +20,17 @@ import { recordSeries } from "../domain/history/clubRecords.js";
 import { checkAfterEvent } from "../domain/career/challenges.js";
 import { isComeback } from "../domain/competition/match/seriesStats.js";
 import { refreshScouts } from "../domain/market/scouting.js";
-import { afterEvent, recordForm, restEveryone } from "../domain/clubs/teamLife.js";
+import { afterEvent, fatigueMalus, recordForm, restEveryone } from "../domain/clubs/teamLife.js";
 import { advanceInjuries, healAll, isInjured } from "../domain/players/injuries.js";
 import { academyAfterStep, endAcademyCallUps } from "../domain/academy/academy.js";
 import { seasonGoals } from "../domain/clubs/objectives.js";
 import { advanceAdaptation } from "../domain/players/adaptation.js";
 import { ADAPTATION } from "../domain/players/languages.js";
 import { makeGameRecorder, rerecord } from "../domain/competition/match/gameRecorder.js";
-import { styleEdge, gameBonus, opponentStyle, defaultTactics, newPlan, lineupAt, styleAt } from "../domain/competition/match/tactics.js";
+import { favouriteStyle, styleEdge, gameBonus, opponentStyle, defaultTactics, newPlan, lineupAt, styleAt } from "../domain/competition/match/tactics.js";
 import { amateurPlayer } from "../domain/competition/season/amateurs.js";
 import { TACTICS } from "../domain/rules/matchRules.js";
+import { COACH_JOBS, coachBeforeGame, coachCalls, coachDoing, coachTactics, coachTraining, undoCoachFrom } from "../domain/clubs/headCoach.js";
 import { mixSeed, seededRng, withRandom } from "../shared/random.js";
 import { seriesTimeouts } from "../domain/competition/match/matchEngine.js";
 import {
@@ -140,9 +141,17 @@ function simulateStep() {
     view.log.push(line);
     if (!line.mine) return;
     const k = view.series.length;
-    view.series.push({ ...line, logIndex: view.log.length - 1, games: s.games, timeouts: timeoutsOf(s.games, planOf(k), s.a.id === team.id ? 0 : 1), theirStyle: pending.styles[k] });
+    const plan = plans[k] ?? planOf(k);
+    view.series.push({
+      ...line, logIndex: view.log.length - 1, games: s.games, timeouts: timeoutsOf(s.games, plan, s.a.id === team.id ? 0 : 1), theirStyle: pending.styles[k],
+      coachCalls: coachCalls(plan).filter((c) => c.game < s.games.length),
+    });
   };
   pending.styles = [];
+  pending.coachTactics = []; // plan de jeu du coach pour chaque série, s'il a la main
+  const jobs = { tactics: Boolean(bossOf("tactics")), bench: Boolean(bossOf("bench")) };
+  const boss = bossOf("tactics") ?? bossOf("bench");
+  const plans = []; // plan suivi par chaque série, choix du coach compris
   let started = 0;
   // Série de l'utilisateur : manches déjà vues reprises telles quelles, les suivantes avec ses choix.
   const direct = (s) => {
@@ -153,12 +162,25 @@ function simulateStep() {
     const theirs = opponent.playerIds.map(personOf).filter(Boolean).slice(0, 3);
     const styleRng = seededRng(mixSeed(pending.seed, k + 1));
     const theirStyle = (pending.styles[k] = opponentStyle(opponent.amateur ? theirs : lineupIds(opponent, state.players).map(personOf), styleRng));
-    const plan = planOf(k);
+    const coachRng = (game) => seededRng(mixSeed(pending.seed, k + 1, 1000 + game));
+    if (boss && jobs.tactics) {
+      const known = hasStaff(state.career, "analyst") ? theirStyle : favouriteStyle(theirs);
+      pending.coachTactics[k] = coachTactics(boss, { trio: currentLineup().map(personOf), theirStyle: known, rng: coachRng(0) });
+    }
+    const plan = (plans[k] = planOf(k));
+    if (k === cursor) undoCoachFrom(plan, pending.seen); // manches pas encore vues : le coach les revoit
     return {
       stored: k < cursor ? previous.series[k].games : k === cursor && pending.seen ? previous.series[k].games.slice(0, pending.seen) : [],
       onStored: rerecord,
       isolate: (game, play) => withRandom(seededRng(mixSeed(pending.seed, k + 1, game + 1)), play),
       rate(games) {
+        if (boss) {
+          const before = lineupAt(plan.lineup, plan, games.length);
+          coachBeforeGame(boss, plan, {
+            games, side, bestOf: s.bestOf, big: ["major", "worlds"].includes(step.kind), trio: before.map(personOf), bench: benchOf(before).filter((id) => id !== boss.id).map(personOf),
+            level: (p) => ovrOf(p) - fatigueMalus(p), theirStyle, gap: () => rateTeam(team, s.pressure, before).avg - s.rate(opponent, s.pressure).avg, rng: coachRng(games.length), jobs,
+          });
+        }
         const lineup = lineupAt(plan.lineup, plan, games.length);
         const bonus = gameBonus({ plan: withCoachTimeout(plan, games, side), side, games, mine: lineup.map(personOf), theirs, theirStyle, rng: Math.random });
         const rated = rateTeam(team, s.pressure, lineup);
@@ -198,6 +220,8 @@ function completeStep() {
   if (step.kind !== "window") recordForm(state.players, state.seasonStats, before);
   const games = Object.fromEntries(team.playerIds.map((id) => [id, (state.seasonStats[id]?.games ?? 0) - (before[id]?.games ?? 0)]));
   const field = step.kind === "major" ? live.run.splits[step.split - 1].major?.field ?? null : null;
+  const boss = bossOf("training");
+  if (boss && step.kind !== "window") coachTraining(boss, team.playerIds.map((id) => state.players[id]).filter(Boolean));
   view.life = afterEvent(state.career, { teams: state.teams, players: state.players }, { kind: step.kind, field, games, lineup }, trainingEffects(state.career, step.id));
   refreshScouts(state.career);
   // Rivalités, succès et défi (domain/history/clubRecords.js, domain/career/challenges.js).
@@ -240,10 +264,35 @@ export const userTactics = () => (state.career.tactics ??= defaultTactics());
 
 const currentLineup = () => lineupIds(userTeam(), state.players);
 
-/** Plan d'une série : celui déjà fixé, sinon les réglages et le trio du moment. */
+/** Le coach si l'utilisateur lui confie ce travail (tactics, bench ou training), ou null. */
+export const bossOf = (/** @type {import("../domain/clubs/headCoach.js").CoachJob} */ job) => coachDoing(job, state.career, userTeam(), state.players);
+
+/** Plan de jeu du prochain match : celui du coach s'il a la main. */
+export const tacticsNow = () => (liveRun()?.pending && !viewDone() ? planOf(liveView().cursor).tactics : userTactics());
+
+/**
+ * Confie un travail au coach (ou tous, « all »), ou reprend la main. À tout moment : les manches déjà vues ne changent pas, la suite est rejouée.
+ * @returns {string | null} message d'erreur
+ */
+export function handOverCoaching(/** @type {import("../domain/clubs/headCoach.js").CoachJob | "all"} */ job, /** @type {boolean} */ on) {
+  const team = userTeam();
+  const coach = team.coachId ? state.players[team.coachId] : null;
+  if (on && !coach) return "Your team has no coach.";
+  const jobs = job === "all" ? COACH_JOBS : [job];
+  state.career.coachJobs = { ...state.career.coachJobs, ...Object.fromEntries(jobs.map((j) => [j, on])) };
+  if (on && jobs.includes("training")) coachTraining(coach, team.playerIds.map((id) => state.players[id]).filter(Boolean));
+  const { pending } = liveRun() ?? {};
+  if (pending && !viewDone() && job !== "training") {
+    if (!pending.seen) delete pending.plans[liveView().cursor]; // série pas commencée : nouveau plan de jeu
+    simulateStep();
+  }
+  return null;
+}
+
+/** Plan d'une série : celui déjà fixé, sinon le plan du coach s'il a la main, sinon les réglages ; et le trio du moment. */
 function planOf(k) {
-  const { plans } = liveRun().pending;
-  return plans[k] ?? { ...newPlan(userTactics()), lineup: currentLineup() };
+  const { plans, coachTactics: byCoach } = liveRun().pending;
+  return plans[k] ?? { ...newPlan(byCoach?.[k] ?? userTactics()), lineup: currentLineup() };
 }
 
 /** Le coach demande le temps mort à la place de l'utilisateur, après deux manches perdues, s'il ne l'a pas encore pris. */
@@ -330,8 +379,11 @@ export const allInNow = (seen) => planOf(liveView().cursor).allInGame === seen;
 
 /** Joueurs qui peuvent entrer : remplaçant, réserve et coach, valides et pas sur le terrain. */
 export function availableSubs(seen) {
+  return benchOf(lineupNow(seen));
+}
+
+function benchOf(on) {
   const team = userTeam();
-  const on = lineupNow(seen);
   return [...team.playerIds, ...(team.coachId ? [team.coachId] : [])].filter((id) => !on.includes(id) && state.players[id] && !isInjured(state.players[id]));
 }
 
