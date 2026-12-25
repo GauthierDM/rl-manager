@@ -172,13 +172,13 @@ export class CoachBoard {
       const color = colors[sideOf[g.dataset.id]];
       if (p.z > 0.03) stems += stemHTML(X(p.x), Y(p.y) + 30, p.z * LIFT + 30, color, 30);
       place(g, X(p.x), Y(p.y) - p.z * LIFT, zoom * (own ? 1 : 0.85) * (1 + p.z * 0.25));
-      g.lastElementChild.setAttribute("opacity", p.dead ? 0.2 : own ? 1 : 0.7);
+      g.lastElementChild.setAttribute("opacity", p.dead ? 0.2 : own || p.z > 0.1 ? 1 : 0.7);
     }
     for (const g of layer.sidePlayers.children) {
       const p = at[g.dataset.id];
       if (p.z > 0.03) sideUnder += `<path d="M${f1(X(p.x))} ${SIDE.floor}V${f1(sideY(p.z) - 25)}" stroke="${colors[sideOf[g.dataset.id]]}" class="cb-drop"/>`;
       place(g, X(p.x), sideY(p.z) - 29, zoom > 1 ? 1.3 : 0.95);
-      g.lastElementChild.setAttribute("opacity", p.dead ? 0.2 : sideOf[g.dataset.id] === side ? 1 : 0.7);
+      g.lastElementChild.setAttribute("opacity", p.dead ? 0.2 : sideOf[g.dataset.id] === side || p.z > 0.1 ? 1 : 0.7);
     }
     const ball = plays.ballAt(time);
     if (ball.z > 0.03) stems += stemHTML(X(ball.x), Y(ball.y), ball.z * LIFT, SHOT_COLOR, 14);

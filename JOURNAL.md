@@ -4,6 +4,7 @@
 
 - Gauthier a choisi la maquette A parmi trois, avec la hauteur en plus. Terrain vu du dessus avec les visages, passes fléchées et numérotées, courses en pointillés ; un joueur en l'air monte au-dessus de son ombre, et une vue de côté compare les hauteurs (ui/season/coachBoard.js, styles/liveBoard.css).
 - Passes, déplacements et hauteurs sont déduits du compte rendu de la manche par domain/competition/match/matchPlays.js, avec un tirage à part. Buteurs, passeurs, arrêts, tirs et démos du moteur sont respectés. Résultats, sauvegardes et export 3D ne changent pas.
+- Les défenseurs vont au duel, coupent les passes et sautent devant la cage (`challenges`, matchPlays.js), environ 40 fois par manche. Mise en scène seulement : ils ne touchent pas le ballon.
 - Les actions chaudes passent au ralenti et le reste défile : une manche dure environ 80 s à la vitesse x1, au lieu d'environ 55 s (`PACE`, ui/season/liveMatchView.js).
 - Test : tests/competition/matchPlays.test.js.
 

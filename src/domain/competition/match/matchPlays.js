@@ -11,7 +11,8 @@ import { REGULATION_SEC, attackDir } from "./matchEngine.js";
 /** @typedef {Point & { t: number, id: string | null, kind: "touch" | "shot" | "goal" | "save" | "miss" | "kickoff" }} Node touche de balle (id nul : but, tir à côté, engagement) */
 /** @typedef {{ t0: number, t1: number, kind: "carry" | "pass" | "shot" | "loose" | "reset", from: string | null, to: string | null, side: Side | null, a: Node, b: Node, bend: number, arc: number }} Move */
 /** @typedef {{ from: number, to: number, side: Side, type: "goal" | "save" | "shot", event: import("./matchEngine.js").GameEvent }} Chance action chaude : de la première touche à la fin du tir */
-/** @typedef {{ moves: Move[], chances: Chance[], playerAt: (id: string, t: number) => Point & { dead: boolean }, ballAt: (t: number) => Point, moveAt: (t: number) => Move }} Plays */
+/** @typedef {Point & { t: number, side: Side, keeper: boolean, id: string | null }} Challenge saut d'un défenseur qui ne touche pas le ballon ; id : le mieux placé, choisi pendant le jeu */
+/** @typedef {{ moves: Move[], challenges: Challenge[], chances: Chance[], playerAt: (id: string, t: number) => Point & { dead: boolean }, ballAt: (t: number) => Point, moveAt: (t: number) => Move }} Plays */
 
 /** Haut de la cage, en part de la hauteur du terrain. */
 export const GOAL_HEIGHT = 0.31;
@@ -21,6 +22,10 @@ const STEP = 0.1;
 const BUILD_UP = { goal: 5, save: 3.6, shot: 3.6 };
 /** Entre deux actions : passe à un coéquipier, balle gardée, sinon balle perdue. */
 const FREE_PLAY = { pass: 0.55, keep: 0.23 };
+/** Part des passes qu'un défenseur essaie de couper en sautant : dans une action chaude, puis dans le reste du jeu. */
+const CUT_CHANCE = { chance: 0.6, rest: 0.3 };
+/** Temps qu'un défenseur se donne pour aller contester (s). */
+const CHALLENGE_LEAD = 1.3;
 const KICKOFF_SEC = 1.5;
 const RESPAWN_SEC = 3;
 /** Distance du ballon au centre du joueur qui le conduit. */
@@ -171,6 +176,31 @@ export function buildPlays({ events, ball, rosters, duration }) {
     return moves[lo];
   };
 
+  // ---------- Défense ----------
+  // Les défenseurs vont au duel, coupent les passes et plongent devant la cage. Ils arrivent un peu tard, trop court ou
+  // à côté : le résultat reste celui du moteur.
+  /** @type {Challenge[]} */
+  const challenges = [];
+  const challenge = (/** @type {number} */ t, /** @type {Side} */ side, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, keeper = false) =>
+    challenges.push({ t, side, x: clamp(x, -0.95, 0.95), y: clamp(y, -0.84, 0.84), z: clamp(z, 0.12, 0.7), keeper, id: null });
+  for (const m of moves) {
+    if (m.side === null || (m.kind !== "pass" && m.kind !== "shot")) continue;
+    const rival = /** @type {Side} */ (1 - m.side);
+    const dir = attackDir(m.side);
+    if (m.kind === "shot") {
+      challenge(m.t0 + rnd(0, 0.15), rival, m.a.x + dir * rnd(0.08, 0.13), m.a.y + flip() * rnd(0.05, 0.12), m.a.z * rnd(0.6, 0.9) + rnd(0, 0.15));
+      // Le gardien battu : parti trop haut sur un ballon bas, trop bas sur un ballon haut, et décalé.
+      if (m.b.kind !== "save") challenge(m.t1 - rnd(0, 0.1), rival, dir * 0.93, clamp(m.b.y, -0.3, 0.3) + flip() * rnd(0.1, 0.18), m.b.z < 0.14 ? rnd(0.24, 0.36) : 0.12, true);
+    } else {
+      const hot = chances.some((c) => m.t0 >= c.from && m.t1 <= c.to);
+      if (rng() > (hot ? CUT_CHANCE.chance : CUT_CHANCE.rest)) continue;
+      const u = rnd(0.55, 0.85);
+      const p = alongMove(m, u);
+      challenge(mix(m.t0, m.t1, 1 - (1 - u) ** (1 / 1.35)) + rnd(-0.1, 0.15), rival, p.x + dir * rnd(0.05, 0.1), p.y + flip() * rnd(0.07, 0.14), p.z * rnd(0.55, 0.85) + rnd(0.03, 0.12));
+    }
+  }
+  challenges.sort((p, q) => p.t - q.t);
+
   // ---------- Déplacements ----------
   const ids = rosters.flat();
   /** @type {Record<string, Node[]>} */
@@ -191,6 +221,17 @@ export function buildPlays({ events, ball, rosters, duration }) {
   rosters.forEach((team, side) => team.forEach((id, k) => (now[id] = { ...line(/** @type {Side} */ (side), k), next: 0 })));
   let resetIndex = 0;
   let downIndex = 0;
+  let challengeIndex = 0;
+  /** Le défenseur le mieux placé y va, s'il n'a rien d'autre à faire à ce moment-là. */
+  const send = (/** @type {Challenge} */ c, /** @type {number} */ t) => {
+    const goal = { x: -attackDir(c.side) * 0.93, y: 0 };
+    const near = (/** @type {string} */ id) => dist(now[id], c.keeper ? goal : c);
+    const able = rosters[c.side].filter((id) => !touches[id].some((n) => n.t > t - 0.2 && n.t < c.t + 0.7)
+      && !downs.some((d) => (d.id === id || d.by === id) && d.t < c.t + 0.3 && d.until > t - 0.2)
+      && !challenges.some((o) => o !== c && o.id === id && Math.abs(o.t - c.t) < 0.7)
+      && near(id) < (c.t - t) * SPEED.max * 0.8);
+    c.id = able.sort((p, q) => near(p) - near(q))[0] ?? null;
+  };
 
   for (let i = 0; i < count; i++) {
     const t = i * STEP;
@@ -199,6 +240,10 @@ export function buildPlays({ events, ball, rosters, duration }) {
       resetIndex++;
     }
     while (downIndex < downs.length && downs[downIndex].until < t) downIndex++;
+    while (challengeIndex < challenges.length && challenges[challengeIndex].t - CHALLENGE_LEAD <= t) {
+      const c = challenges[challengeIndex++];
+      if (c.t > t) send(c, t);
+    }
     const m = moveAt(t);
     const u = clamp((t - m.t0) / Math.max(0.01, m.t1 - m.t0), 0, 1);
     const b = { x: mix(m.a.x, m.b.x, u), y: mix(m.a.y, m.b.y, u) };
@@ -228,6 +273,8 @@ export function buildPlays({ events, ball, rosters, duration }) {
         let date = list[p.next] ? { x: list[p.next].x - dir * REACH, y: list[p.next].y, t: list[p.next].t } : null;
         const hit = downs.slice(downIndex, downIndex + 8).find((d) => d.by === id && d.t >= t && d.t - t < 1.3);
         if (hit && (!date || date.t > hit.t)) date = { x: now[hit.id].x, y: now[hit.id].y, t: hit.t };
+        const duel = challenges.slice(Math.max(0, challengeIndex - 8), challengeIndex).find((c) => c.id === id && c.t >= t);
+        if (duel && (!date || date.t > duel.t)) date = duel;
         if (date && resets[resetIndex] !== undefined && date.t > resets[resetIndex]) date = null; // après le prochain engagement
         const left = date ? date.t - t : 0;
         let vx = 0;
@@ -262,12 +309,14 @@ export function buildPlays({ events, ball, rosters, duration }) {
     }
   }
 
-  /** Hauteur d'un joueur : il saute avant sa touche en l'air, puis retombe. */
+  /** @type {Record<string, { t: number, z: number }[]>} */
+  const jumps = Object.fromEntries(ids.map((id) => [id, [...touches[id], ...challenges.filter((c) => c.id === id)].filter((n) => n.z).sort((p, q) => p.t - q.t)]));
+  /** Hauteur d'un joueur : il saute avant sa touche en l'air ou son duel, puis retombe. */
   const heightAt = (/** @type {string} */ id, /** @type {number} */ t) => {
     let z = 0;
-    for (const n of touches[id]) {
+    for (const n of jumps[id]) {
       if (n.t > t + 0.8) break;
-      if (!n.z || n.t < t - 0.9) continue;
+      if (n.t < t - 0.9) continue;
       const u = t <= n.t ? (n.t - t) / (0.3 + n.z * 0.6) : (t - n.t) / (0.35 + n.z * 0.7);
       if (u < 1) z = Math.max(z, n.z * (1 - u * u));
     }
@@ -298,5 +347,5 @@ export function buildPlays({ events, ball, rosters, duration }) {
     return alongMove(m, travel(u));
   };
 
-  return { moves, chances, playerAt, ballAt, moveAt };
+  return { moves, challenges: challenges.filter((c) => c.id), chances, playerAt, ballAt, moveAt };
 }
