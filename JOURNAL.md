@@ -1,5 +1,11 @@
 # Journal
 
+## 25/12/2026 — Pseudos au style Pro
+
+- lib/pseudoGenerator est à jour avec le projet GenerateurdePseudo. Les nouveaux joueurs reçoivent un pseudo au style Pro (3 à 8 caractères), avec des prénoms de leur pays et des mots courts de leur région (domain/players/pseudos.js, regens.js).
+- MENA utilise les mots courts d'Europe : le générateur n'a pas de région MENA. Les prénoms restent arabes.
+- Les joueurs déjà créés gardent leur pseudo, dans les sauvegardes aussi.
+
 ## 25/12/2026 18:10 — Pré-contrats
 
 - Règle de docs/design.md, section 3, enfin dans le jeu (domain/market/preContracts.js, ui/market/preContractView.js) : après le Major 2, les joueurs en dernière saison d'une équipe éliminée de la course aux Worlds signent ailleurs sans indemnité et partent après les Worlds. L'utilisateur peut aussi prolonger ses joueurs en avance.

@@ -1,6 +1,6 @@
 // @ts-check
 // Pseudos des nouveaux joueurs (régens, cracks, remplaçants), via le générateur autonome lib/pseudoGenerator
-// (copie du dépôt pseudo-generator). Un seul générateur pour toute la partie : il retient les pseudos pris
+// (copie du dépôt GenerateurdePseudo). Un seul générateur pour toute la partie : il retient les pseudos pris
 // pour qu'un régen ne reprenne jamais le nom d'un joueur existant, d'un retraité ou d'un champion réel.
 import { createPseudoGenerator } from "../../lib/pseudoGenerator/index.js";
 import { REAL_WORLD_CHAMPIONS } from "../history/worldChampions.js";
@@ -36,17 +36,22 @@ export function newStarPseudo(rng, region) {
   return { name: pick.name, nationality: pick.nationality };
 }
 
+/** Région du générateur pour chaque région du jeu : elle choisit les mots courts du style Pro (Brabo, Dingo…). */
+const GENERATOR_REGION = /** @type {const} */ ({ EU: "EU", NA: "NA", SAM: "LATAM", MENA: "EU", OCE: "OCE", APAC: "ASIA", SSA: "AFR" });
+
 /** Marque comme pris les pseudos réservés portés par des joueurs existants (sauvegarde rechargée). */
 const markStars = (/** @type {Iterable<string>} */ names) => {
   for (const n of names) if (n && STAR_KEYS.has(starKey(n))) starUsed.add(starKey(n));
 };
 
 /**
- * Nouveau pseudo libre, aussitôt réservé.
+ * Nouveau pseudo libre au style Pro (3 à 8 caractères), aussitôt réservé.
  * @param {Rng} rng rng de la simulation
  * @param {string} [nationality] code ISO : oriente les prénoms utilisés
+ * @param {string} [region] région du jeu (EU, SAM…)
  */
-export const newPseudo = (rng, nationality) => generator.next({ rng, nationality });
+export const newPseudo = (rng, nationality, region) =>
+  generator.next({ rng, nationality, profile: "pro", region: GENERATOR_REGION[/** @type {keyof typeof GENERATOR_REGION} */ (region)] });
 
 /** Marque des pseudos comme pris (données de base, sauvegarde rechargée). */
 export const reservePseudos = (/** @type {Iterable<string>} */ names) => {

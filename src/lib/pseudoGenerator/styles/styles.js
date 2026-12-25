@@ -14,13 +14,17 @@ import { ESPORT_TEAMS } from "../data/esportTeams.js";
  * @typedef {object} StyleContext
  * @property {Rng} rng
  * @property {readonly string[]} firstNames Prénoms du groupe de langues du joueur (tous les groupes si inconnu).
+ * @property {readonly string[]} [lastNames] Noms de famille du même groupe (tous par défaut).
+ * @property {readonly string[]} [animeNames]
  */
 /** @typedef {(ctx: StyleContext) => string} PseudoStyle */
 
 const CONSONANTS = "bcdfghjklmnprstvwxz";
 const SYLLABLE_ONSETS = ["k", "z", "v", "r", "t", "n", "m", "l", "s", "j", "d", "x", "b", "p", "k", "z", "v", "r", "ky", "dr", "tr", "sh", "br", "gr"];
-const SYLLABLE_VOWELS = ["a", "a", "e", "i", "i", "o", "o", "u", "y", "ai", "ou"];
+const SYLLABLE_VOWELS = ["a", "a", "e", "e", "i", "i", "o", "o", "u"];
+const SIMPLE_ONSETS = SYLLABLE_ONSETS.filter((s) => s.length === 1);
 const SYLLABLE_CODAS = ["", "", "", "n", "x", "z", "r", "s", "k", "l", "th"];
+const SHORT_CODAS = SYLLABLE_CODAS.filter((s) => s.length < 2);
 
 /** Stylisation légère d'une base : suffixe, lettre doublée, lettres « gamer » ou préfixe. */
 function stylize(/** @type {Rng} */ rng, /** @type {string} */ base) {
@@ -43,25 +47,27 @@ export const plainFirstName = (/** @type {StyleContext} */ { rng, firstNames }) 
 };
 
 /** Raccourci sans voyelles d'un nom, d'un prénom ou d'un mot : Matzer → MTZR, Shadow → shdw. */
-export const noVowels = (/** @type {StyleContext} */ { rng, firstNames }) => {
-  const source = pick(rng, [LAST_NAMES, firstNames, SOLO_WORDS]);
-  // Quelques essais pour éviter les sources trop courtes (Ali → « al »).
+export const noVowels = (/** @type {StyleContext} */ { rng, firstNames, lastNames = LAST_NAMES }) => {
+  const source = pick(rng, [lastNames, firstNames, SOLO_WORDS]);
+  // Quelques essais pour éviter les sources trop courtes (Ali → « al ») ou trop longues (Alqahtani → « alqhtn »).
   let short = "";
-  for (let i = 0; i < 5 && short.length < 3; i++) short = devowel(pick(rng, source));
+  for (let i = 0; i < 8 && (short.length < 3 || short.length > 5); i++) short = devowel(pick(rng, source));
+  if (short.length > 5) return "";
   return applyCase(rng, short, { upper: 0.45, lower: 0.45 });
 };
 
 /** Sigle de 3-4 lettres : initiales (prénom, nom, mot), parfois lettre doublée comme CRR ou KNS. */
-export const acronym = (/** @type {StyleContext} */ { rng, firstNames }) => {
-  const letters = [pick(rng, firstNames), pick(rng, LAST_NAMES), pick(rng, SOLO_WORDS)].map((w) => clean(w)[0]);
+export const acronym = (/** @type {StyleContext} */ { rng, firstNames, lastNames = LAST_NAMES }) => {
+  const letters = [pick(rng, firstNames), pick(rng, lastNames), pick(rng, SOLO_WORDS)].map((w) => clean(w)[0]);
   if (chance(rng, 0.4)) letters[2] = letters[1]; // CRR, MTT
   else if (chance(rng, 0.3)) letters.push(CONSONANTS[randInt(rng, 0, CONSONANTS.length - 1)]);
+  if (/ss/i.test(letters.join(""))) return ""; // ESS, SSA
   return applyCase(rng, letters.join(""), { upper: 0.6, lower: 0.4 });
 };
 
 /** Personnage d'animé, tel quel ou retouché : Yoriichi, Kyotaro, Gojoo, Sukunaa, Itachii. */
-export const animeCharacter = (/** @type {StyleContext} */ { rng }) => {
-  const name = clean(pick(rng, ANIME_NAMES));
+export const animeCharacter = (/** @type {StyleContext} */ { rng, animeNames = ANIME_NAMES }) => {
+  const name = clean(pick(rng, animeNames));
   const r = rng();
   const styled = r < 0.55 ? name : r < 0.75 ? doubleLast(name) : r < 0.9 ? cutWord(rng, name) + pick(rng, ["", "o", "x", "z", "i"]) : swapLetters(rng, name);
   return applyCase(rng, styled, { lower: 0.3, upper: 0.03 });
@@ -88,13 +94,15 @@ export const favoriteTeam = (/** @type {StyleContext} */ { rng, firstNames }) =>
   return chance(rng, 0.85) ? tag + core : core + tag;
 };
 
-/** Nom inventé de 2-3 syllabes, sonorité pro (Vatira, Atow, Kairo, Zyrex). */
+/** Nom inventé de 2-3 syllabes simples, facile à lire (Vatira, Atow, Kairo, Zyrex). */
 export const inventedName = (/** @type {StyleContext} */ { rng }) => {
-  const count = chance(rng, 0.75) ? 2 : 3;
+  const count = chance(rng, 0.8) ? 2 : 3;
   let name = "";
   for (let i = 0; i < count; i++) {
-    const onset = i === 0 && chance(rng, 0.15) ? "" : pick(rng, SYLLABLE_ONSETS);
-    name += onset + pick(rng, SYLLABLE_VOWELS) + (i === count - 1 ? pick(rng, SYLLABLE_CODAS) : "");
+    // Groupes de consonnes (kr, sh) et voyelles doubles (ai, ou) seulement au début : « Kairo », pas « Grojyvail ».
+    const onset = i > 0 ? pick(rng, SIMPLE_ONSETS) : chance(rng, 0.15) ? "" : pick(rng, SYLLABLE_ONSETS.filter((s) => s !== "ky"));
+    const vowel = i === 0 && count === 2 && chance(rng, 0.2) ? pick(rng, ["ai", "ou", "y"]) : pick(rng, SYLLABLE_VOWELS);
+    name += onset + vowel + (i === count - 1 ? pick(rng, count === 2 ? SYLLABLE_CODAS : SHORT_CODAS) : "");
   }
   return applyCase(rng, name, { lower: 0.4, upper: 0.02 });
 };

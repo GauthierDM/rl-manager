@@ -3,7 +3,7 @@
 // INSEE, ONS, SSA, IBGE, Statistik Austria, CBS, etc. ; transcriptions latines usuelles pour l'arabe, le japonais, le coréen).
 // Ces prénoms servent de matière première : ils sont presque toujours coupés ou stylisés avant d'être utilisés.
 
-/** @typedef {"fr"|"en"|"es"|"pt"|"de"|"nl"|"nordic"|"it"|"east"|"ar"|"jp"|"kr"|"sea"} NameGroup */
+/** @typedef {"fr"|"en"|"es"|"pt"|"de"|"nl"|"nordic"|"it"|"east"|"ar"|"jp"|"kr"|"sea"|"afrwest"|"afreng"|"afreast"|"afrsouth"} NameGroup */
 
 /** @type {Record<NameGroup, string[]>} */
 export const FIRST_NAMES = {
@@ -82,6 +82,25 @@ export const FIRST_NAMES = {
     "Putra", "Rizky", "Fajar", "Dimas", "Bayu", "Arjun", "Rohan", "Aarav", "Kabir", "Vihaan", "Ishaan", "Kiet",
     "Minh", "Tuan", "Khoa", "Somchai", "Krit", "Nattapong", "Paolo", "Miguel", "Joshua", "Carlo", "Rafael",
   ],
+  // Afrique subsaharienne : francophone, Nigeria et Ghana, Est, Sud.
+  afrwest: [
+    "Moussa", "Mamadou", "Ousmane", "Ibrahima", "Cheikh", "Abdou", "Modou", "Sekou", "Issa", "Amadou", "Boubacar",
+    "Lamine", "Idrissa", "Souleymane", "Bakary", "Demba", "Alioune", "Junior", "Patrick", "Christian", "Emmanuel",
+    "Didier", "Serge", "Fabrice", "Landry", "Cedric", "Yannick", "Rodrigue", "Herve", "Pape", "Malick", "Salif",
+  ],
+  afreng: [
+    "Kofi", "Kwame", "Yaw", "Kojo", "Kwabena", "Kwesi", "Emeka", "Chidi", "Tunde", "Femi", "Segun", "Obinna", "Yakubu",
+    "Chinedu", "Ikenna", "Uche", "Dayo", "Tobi", "Kunle", "Musa", "Emmanuel", "Daniel", "Samuel", "David",
+  ],
+  afreast: [
+    "Kamau", "Otieno", "Juma", "Baraka", "Mwangi", "Barasa", "Hamisi", "Rashidi", "Kiprono", "Brian", "Kevin", "Dennis",
+    "Collins", "Omondi", "Kelvin", "Moses", "Salim", "Daudi", "Amani", "Jabari",
+  ],
+  afrsouth: [
+    "Sipho", "Thabo", "Lwazi", "Bongani", "Mandla", "Themba", "Sizwe", "Tumelo", "Lerato", "Tendai", "Farai", "Tatenda",
+    "Kagiso", "Tshepo", "Ayanda", "Liam", "Ethan", "Joshua", "Ruan", "Johan", "Pieter", "Dylan", "Keegan", "Ryan",
+    "Jaco", "Tristan", "Wian", "Reece",
+  ],
 };
 
 /**
@@ -91,7 +110,11 @@ export const FIRST_NAMES = {
 export const NATIONALITY_GROUP = {
   fr: "fr", be: "fr", ch: "fr", re: "fr", lu: "fr", mc: "fr",
   gb: "en", "gb-eng": "en", "gb-sct": "en", "gb-wls": "en", ie: "en", us: "en", ca: "en", au: "en", nz: "en",
-  za: "en", na: "en", zw: "en", ke: "en",
+  sn: "afrwest", ml: "afrwest", gn: "afrwest", ci: "afrwest", bf: "afrwest", ne: "afrwest", tg: "afrwest", bj: "afrwest",
+  cm: "afrwest", ga: "afrwest", cg: "afrwest", cd: "afrwest", td: "afrwest", cf: "afrwest",
+  ng: "afreng", gh: "afreng", sl: "afreng", lr: "afreng", gm: "afreng",
+  ke: "afreast", tz: "afreast", ug: "afreast", rw: "afreast", et: "afreast",
+  za: "afrsouth", na: "afrsouth", zw: "afrsouth", bw: "afrsouth", zm: "afrsouth", ls: "afrsouth", sz: "afrsouth",
   es: "es", mx: "es", ar: "es", cl: "es", pe: "es", co: "es", uy: "es", py: "es", pr: "es", ve: "es", ec: "es",
   br: "pt", pt: "pt",
   de: "de", at: "de",
@@ -100,6 +123,7 @@ export const NATIONALITY_GROUP = {
   it: "it",
   pl: "east", hu: "east", ro: "east", ru: "east", by: "east", ua: "east", cz: "east", sk: "east", rs: "east", hr: "east",
   sa: "ar", kw: "ar", ae: "ar", ma: "ar", eg: "ar", jo: "ar", dz: "ar", iq: "ar", qa: "ar", bh: "ar", om: "ar", tn: "ar",
+  ly: "ar", sd: "ar", mr: "ar",
   jp: "jp",
   kr: "kr",
   sg: "sea", my: "sea", th: "sea", ph: "sea", id: "sea", in: "sea", vn: "sea", hk: "sea", cn: "sea", pk: "sea", mv: "sea",

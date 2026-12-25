@@ -45,7 +45,7 @@ function makePlayer(rng, { id, region, age, ovr, potential, star = false }) {
   const nationality = reserved?.nationality ?? drawNationality(id, region);
   return {
     id,
-    name: reserved?.name ?? newPseudo(rng, nationality),
+    name: reserved?.name ?? newPseudo(rng, nationality, region),
     region,
     teamId: null,
     teamName: "",

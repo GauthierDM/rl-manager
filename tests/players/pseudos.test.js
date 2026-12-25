@@ -1,6 +1,6 @@
 // @ts-check
 // Run with: & "C:\Program Files\nodejs\node.exe" sim/testPseudos.js
-// Pseudos des régens (sim/pseudos.js + lib/pseudoGenerator) : 3-10 caractères, uniques, jamais un vrai joueur
+// Pseudos des régens (sim/pseudos.js + lib/pseudoGenerator) : style Pro, 3-8 caractères, uniques, jamais un vrai joueur
 // ni un champion réel, y compris avec le rng constant des tests.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -31,7 +31,7 @@ for (const r of stars) {
 }
 assert.ok(stars.length <= STAR_PSEUDOS.names.length, "chaque pseudo réservé ne sert qu'une fois");
 for (const r of regens.filter((x) => !starKeys.has(pseudoKey(x.name)))) {
-  assert.ok(r.name.length >= 3 && r.name.length <= 10, `longueur de ${r.name}`);
+  assert.ok(/^[A-Za-z0-9]{3,8}$/.test(r.name), `style Pro : ${r.name}`);
   assert.ok(!realKeys.has(pseudoKey(r.name)), `${r.name} n'est pas un vrai joueur`);
   assert.ok(!championKeys.has(pseudoKey(r.name)), `${r.name} n'est pas un champion réel`);
 }
