@@ -67,7 +67,10 @@ try {
       if (document.documentElement.scrollWidth > innerWidth + 1) throw new Error("déborde : " + b.dataset.tab); }`);
   await run("match en direct et banc", `const c = await import("/src/app/career.js"); c.finishUserWindow(); $("#sim").click(); await wait(200);
     (await until(() => $('[data-act="playStep"]'), "début de saison")).click(); (await until(() => $('[data-act="watch"]'), "match")).click();
-    await wait(300); $('[data-act="skipGame"]').click(); await until(() => !$(".live-bench").hidden, "banc"); $('[data-act="skipSeries"]').click();
+    await wait(300); $('[data-act="skipGame"]').click(); await until(() => !$(".live-bench").hidden, "banc");
+    const job = () => $('.live-bench [data-coach-job="bench"]'); job().click(); await wait(100);
+    if (!$(".live") || !job()?.checked || $('.live-bench [data-bench="calm"]')) throw new Error("coaching confié pendant le match"); job().click(); await wait(100);
+    $('[data-act="skipSeries"]').click();
     await until(() => $(".series-stats"), "statistiques");`);
   await run("saison complète", `const s = (await import("/src/app/state.js")).state, c = await import("/src/app/career.js"), l = await import("/src/app/liveSeason.js");
     l.skipStep(); for (let i = 0; i < 12 && !l.seasonFinished(); i++) { l.playNext(); l.skipStep(); for (const o of s.career.market?.offers ?? []) c.refuseTransfer(o.id); c.finishUserWindow(); }

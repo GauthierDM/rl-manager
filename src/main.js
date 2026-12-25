@@ -482,9 +482,11 @@ initTeamLife((kind, id, value) => {
   return res;
 }, drawSquad);
 
-// Coaching confié au coach (ui/club/coachCharge.js) : dans l'effectif et avant un match. Le direct gère son propre banc.
-const onCoachCharge = (/** @type {any} */ el) => {
-  if (!el || el.closest(".live-bench")) return;
+// Coaching confié au coach (ui/club/coachCharge.js) : dans l'effectif et avant un match. Le direct gère son propre banc,
+// déjà redessiné quand le clic arrive ici : c'est le chemin du clic qui dit d'où il vient.
+const onCoachCharge = (/** @type {Event} */ e, /** @type {string} */ selector) => {
+  const el = /** @type {any} */ (e.target).closest(selector);
+  if (!el || e.composedPath().some((x) => x instanceof Element && x.matches(".live-bench"))) return;
   const errors = readCoachCharge(el).map(([job, on]) => handOverCoaching(job, on));
   if (!errors.length) return;
   saveCareer();
@@ -495,8 +497,8 @@ const onCoachCharge = (/** @type {any} */ el) => {
   /** @type {HTMLElement | null} */ (panel.querySelector(again))?.focus();
   if (errors[0]) alert(tr(errors[0]));
 };
-document.addEventListener("change", (e) => onCoachCharge(/** @type {Element} */ (e.target).closest("[data-coach-job]")));
-document.addEventListener("click", (e) => onCoachCharge(/** @type {Element} */ (e.target).closest("[data-coach-all]")));
+document.addEventListener("change", (e) => onCoachCharge(e, "[data-coach-job]"));
+document.addEventListener("click", (e) => onCoachCharge(e, "[data-coach-all]"));
 
 // Onglet Roster : listes des transferts et des prêts, offres et demandes de prêt reçues (accepter / refuser).
 const ROSTER_ACTIONS = {
