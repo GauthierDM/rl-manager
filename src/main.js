@@ -9,7 +9,7 @@ import { loadData } from "./infra/persistence/loader.js";
 import { snapshotWorld, restoreWorld } from "./infra/persistence/careerStore.js";
 import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
-  answerPressQuestion, playCup, setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, nextDeadlineHour, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
+  answerPressQuestion, replyOnSocial, playCup, setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, nextDeadlineHour, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
   proposeContract, proposePreContract, releaseTeamCoach, changePosition, renewContract, letGo, changeSquadRole, loanPlayer,
   changeTraining, chooseCaptain, talkToPlayer, toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./app/career.js";
@@ -353,12 +353,12 @@ $("settings").onclick = showSettings;
 $("search").onclick = openSearch;
 initShortcuts({ onSettings: showSettings });
 // Messages : réponse à la presse. Tournois hors circuit. Accueil : jouer, fermer le guide. Bilan : image de la saison.
-initInbox((id, answer) => {
-  const error = answerPressQuestion(id, answer);
+const answered = (/** @type {string | null} */ error) => {
   saveCareer();
   render();
   if (error) alert(tr(error));
-});
+};
+initInbox((id, answer) => answered(answerPressQuestion(id, answer)), (id, tone) => answered(replyOnSocial(id, tone)));
 initOffCircuit((id, picks) => {
   const error = playCup(id, picks);
   saveCareer();

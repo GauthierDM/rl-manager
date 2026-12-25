@@ -57,6 +57,7 @@
 .mail p, .post p { margin: var(--space-2xs) 0; }
 .mail.is-new { padding-left: var(--space-sm); background: var(--color-paper-3); box-shadow: inset 3px 0 0 var(--color-accent); }
 .post small { color: var(--color-muted); }
+.post-reply { margin: var(--space-xs) 0 0 var(--space-md); padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-card); background: var(--color-paper-3); }
 .press-answers { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-sm) 0; }
 .press-said { color: var(--color-ink-2); font-style: italic; }
 .search-dialog { width: min(560px, calc(100vw - 32px)); margin-top: 12vh; padding: var(--space-md); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); color: var(--color-ink); }

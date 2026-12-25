@@ -544,7 +544,7 @@ Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, deal
 
 - **Accueil** : « À faire maintenant » liste les tâches du moment et mène au bon onglet (ui/club/todoView.js). Guide de première saison, masquable.
 - **Messages** (domain/career/inbox.js) : conseil, joueurs, sponsors, succès. **Conférences de presse** avant un grand événement, après un titre ou un échec : trois réponses, avec un effet sur le moral, les supporters et la note des deux équipes au prochain événement (0,5 au plus).
-- **Réseaux sociaux** inventés, qui réagissent aux résultats.
+- **Réseaux sociaux** inventés, qui réagissent aux résultats. On peut répondre une fois à chaque publication du dernier événement (`replyToPost`) : gentil (supporters +1, sans risque), blague (65 % : supporters +2 et moral +1, sinon supporters −1), provocation (50 %, 20 % après une défaite : +2 et +2, sinon −2 et −1). Sans org, seul le moral bouge.
 - **Commentaires** du direct selon le score, l'enjeu et la rivalité. **Cérémonie** pour un Major ou les Worlds gagnés. **Bilan de saison en image** à télécharger (onglet Bilan).
 - **Recherche** : Ctrl + K ou /. Touches 1 à 5 pour les menus.
 

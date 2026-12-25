@@ -10,7 +10,9 @@ import { isOrg } from "../players/players.js";
 
 /** @typedef {"board" | "player" | "press" | "sponsor" | "club" | "award"} Sender */
 /** @typedef {{ id: string, from: Sender, season: number, step: string, key: string, params: Record<string, string | number>, read: boolean, playerId?: string, tab?: string, question?: string, answer?: string }} Message tab : onglet où agir ; question : conférence de presse */
-/** @typedef {{ author: string, key: string, params: Record<string, string | number>, likes: number, season: number }} Post */
+/** @typedef {{ author: string, key: string, params: Record<string, string | number>, likes: number, season: number, id?: string, mood?: Mood, open?: boolean, reply?: { tone: Tone, key: string, back: string, effect: { fans: number, morale: number }, likes: number } }} Post open : réponse encore possible (dernier événement) ; back : ce que répondent les supporters */
+/** @typedef {"good" | "bad" | "other"} Mood */
+/** @typedef {"kind" | "joke" | "clash"} Tone */
 
 const MAX_MESSAGES = 40;
 const MAX_POSTS = 24;
@@ -68,8 +70,45 @@ const POSTS = {
 function post(/** @type {any} */ career, /** @type {keyof typeof POSTS} */ kind, /** @type {Record<string, string>} */ params, /** @type {() => number} */ rng) {
   const keys = POSTS[kind];
   const feed = /** @type {Post[]} */ (career.feed ??= []);
-  feed.unshift({ author: AUTHORS[Math.floor(rng() * AUTHORS.length)], key: keys[Math.floor(rng() * keys.length)], params, likes: Math.round(20 * 10 ** (rng() * 2.5)), season: career.season });
+  career.feedSeq = (career.feedSeq ?? 0) + 1;
+  feed.unshift({ id: `p${career.feedSeq}`, mood: kind === "win" || kind === "deep" ? "good" : kind === "other" ? "other" : "bad", open: true, author: AUTHORS[Math.floor(rng() * AUTHORS.length)], key: keys[Math.floor(rng() * keys.length)], params, likes: Math.round(20 * 10 ** (rng() * 2.5)), season: career.season });
   feed.length = Math.min(feed.length, MAX_POSTS);
+}
+
+/** Réponses possibles à une publication, selon son humeur. */
+export const REPLIES = /** @type {Record<Mood, Record<Tone, string>>} */ ({
+  good: { kind: "Thank you all, this one is for you.", joke: "We only came for the free food.", clash: "Screenshot this. We are not done." },
+  bad: { kind: "You deserve better. We are working on it.", joke: "We are letting the others win, it is called manners.", clash: "Go on, show us how it is done." },
+  other: { kind: "Well played to them, see you next time.", joke: "We lent them our luck. We want it back.", clash: "Enjoy the trophy while it lasts." },
+});
+/** Effet d'une réponse quand elle passe, quand elle tombe à plat, et chance qu'elle passe. */
+const REPLY_EFFECT = /** @type {Record<Tone, { good: number, win: { fans: number, morale: number }, flop: { fans: number, morale: number } }>} */ ({
+  kind: { good: 1, win: { fans: 1, morale: 0 }, flop: { fans: 0, morale: 0 } },
+  joke: { good: 0.65, win: { fans: 2, morale: 1 }, flop: { fans: -1, morale: 0 } },
+  clash: { good: 0.5, win: { fans: 2, morale: 2 }, flop: { fans: -2, morale: -1 } },
+});
+const BACK = {
+  win: ["Okay, that was a good one.", "This account is the best signing of the season.", "And that is why I support this team."],
+  flop: ["Someone take the phone away from them.", "Delete this.", "Less posting, more training."],
+};
+
+/**
+ * Répond à une publication du dernier événement, une fois. Provoquer passe mal après une défaite.
+ * @param {any} career @param {string} id @param {string} tone
+ * @param {{ team: any, players: Record<string, any> }} world
+ * @param {() => number} [rng]
+ */
+export function replyToPost(career, id, tone, { team, players }, rng = Math.random) {
+  const p = /** @type {Post | undefined} */ ((career.feed ?? []).find((/** @type {Post} */ x) => x.id === id));
+  const rule = REPLY_EFFECT[/** @type {Tone} */ (tone)];
+  if (!p?.open || p.reply || !p.mood || !rule) return { error: "This conversation is over." };
+  const good = rng() < rule.good - (tone === "clash" && p.mood === "bad" ? 0.3 : 0);
+  const effect = { ...(good ? rule.win : rule.flop) };
+  if (isOrg(team)) officeOf(career).fans = Math.max(0, Math.min(100, officeOf(career).fans + effect.fans));
+  else effect.fans = 0;
+  for (const pid of team.playerIds) if (players[pid]) players[pid].morale = Math.max(0, Math.min(100, moraleOf(players[pid]) + effect.morale));
+  p.reply = { tone: /** @type {Tone} */ (tone), key: REPLIES[p.mood][/** @type {Tone} */ (tone)], back: pickByWeight(rng, BACK[good ? "win" : "flop"], () => 1), effect, likes: Math.round(p.likes * (good ? 1.5 + rng() * 3 : 0.1 + rng() * 0.4)) };
+  return null;
 }
 
 const QUESTIONS = {
@@ -93,6 +132,7 @@ export function eventNews(career, ctx, rng = Math.random) {
   const won = place === 1;
   const params = { team: team.name, event: title, player: star, winner };
   awardNews(career, step);
+  for (const p of /** @type {Post[]} */ (career.feed ?? [])) delete p.open; // on ne répond qu'au dernier événement
   if (kind === "lcq" && !played) return; // déjà qualifiée ou éliminée : rien à raconter
   post(career, won ? "win" : place && place <= 4 ? "deep" : played ? "out" : "absent", params, rng);
   if (!won && winner) post(career, "other", params, rng);

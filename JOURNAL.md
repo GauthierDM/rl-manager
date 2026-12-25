@@ -1,5 +1,9 @@
 # Journal
 
+## 25/12/2026 — Réponses sur les réseaux
+
+- Réseaux sociaux : trois réponses possibles aux publications du dernier événement (docs/design.md, section 20).
+
 ## 25/12/2026 — Maillot aux couleurs du club
 
 - Chaque portrait porte le maillot de son club actuel et en change dès le transfert (ui/components/teamKit.js). Avant, 107 clubs sur 112 avaient un maillot gris, faute de couleur.
