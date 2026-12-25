@@ -51,6 +51,7 @@
       </nav>
       <div class="topbar-tools">
         <select id="lang" class="lang-select" aria-label="Language" data-i18n-attr="aria-label"></select>
+        <button type="button" id="search" class="btn btn--quiet" title="Ctrl + K" data-i18n>Search</button>
         <button type="button" id="careers" class="btn btn--quiet" data-i18n>My careers</button>
         <button type="button" id="editor" class="btn btn--quiet" data-i18n hidden>Editor</button>
         <button type="button" id="settings" class="btn btn--quiet" data-i18n>Settings</button>
@@ -62,6 +63,7 @@
   <nav id="sub-nav" class="sub-nav" aria-label="Club sections" data-i18n-attr="aria-label" hidden>
     <div class="container sub-nav-list" role="tablist">
       <button type="button" role="tab" data-tab="overview" data-i18n>Overview</button>
+      <button type="button" role="tab" data-tab="inbox" data-i18n>Messages</button>
       <button type="button" role="tab" data-tab="office" data-i18n>Office</button>
       <button type="button" role="tab" data-tab="records" data-i18n>Hall of fame</button>
       <button type="button" role="tab" data-tab="summary" data-i18n>Season summary</button>
@@ -71,6 +73,7 @@
       <button type="button" role="tab" data-tab="academyTransfers" data-i18n>Academy transfers</button>
       <button type="button" role="tab" data-tab="qualification" data-i18n>Qualification</button>
       <button type="button" role="tab" data-tab="leaders" data-i18n>Leaders</button>
+      <button type="button" role="tab" data-tab="offCircuit" data-i18n>Off circuit</button>
       <button type="button" role="tab" data-tab="players" data-i18n>All players</button>
       <button type="button" role="tab" data-tab="rosters" data-i18n>All rosters</button>
     </div>
@@ -189,6 +192,15 @@
             </div>
           </details>
         </div>
+
+        <!-- Messages, presse, réseaux : ui/club/inboxView.js -->
+        <div id="inbox" class="inbox" data-tab-panel="inbox" hidden></div>
+
+        <!-- Tournois d'intersaison : ui/season/offCircuitView.js -->
+        <section class="panel" data-tab-panel="offCircuit" hidden>
+          <h2 data-i18n>Off circuit</h2>
+          <div id="off-circuit"></div>
+        </section>
 
         <!-- Défi, succès, maillots retirés, records, rivalités : rempli par ui/club/recordsView.js -->
         <div id="records" class="records" data-tab-panel="records" hidden></div>

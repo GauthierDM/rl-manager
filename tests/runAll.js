@@ -11,8 +11,8 @@ import { fileURLToPath } from "node:url";
 const testsDir = path.dirname(fileURLToPath(import.meta.url));
 const seedModule = new URL("./seed.js", import.meta.url).href;
 const filter = process.argv[2] ?? "";
-/** La moitié des cœurs : le PC reste utilisable pendant les tests. */
-const WORKERS = Math.max(1, Math.floor(os.cpus().length / 2));
+/** La moitié des cœurs : le PC reste utilisable pendant les tests. TEST_WORKERS=2 npm test en prend moins (jeu lancé à côté). */
+const WORKERS = Number(process.env.TEST_WORKERS) || Math.max(1, Math.floor(os.cpus().length / 2));
 
 /** @returns {string[]} */
 function findTests(/** @type {string} */ dir) {

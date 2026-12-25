@@ -3,15 +3,15 @@
 // puis les onglets du groupe ouvert juste en dessous. Chaque onglet montre un seul [data-tab-panel] ; l'onglet choisi est
 // gardé dans le navigateur, et chaque groupe rouvre son dernier onglet.
 
-/** @typedef {"overview" | "office" | "summary" | "roster" | "academy" | "market" | "academyTransfers" | "qualification" | "leaders" | "players" | "rosters" | "records"} TabId */
+/** @typedef {"overview" | "office" | "summary" | "roster" | "academy" | "market" | "academyTransfers" | "qualification" | "leaders" | "players" | "rosters" | "records" | "inbox" | "offCircuit"} TabId */
 /** @typedef {"club" | "squad" | "transfers" | "competitions" | "world"} GroupId */
 
 /** @type {Record<GroupId, TabId[]>} Onglets de chaque groupe, dans l'ordre d'affichage. */
 export const TAB_GROUPS = {
-  club: ["overview", "office", "records", "summary"],
+  club: ["overview", "inbox", "office", "records", "summary"],
   squad: ["roster", "academy"],
   transfers: ["market", "academyTransfers"],
-  competitions: ["qualification", "leaders"],
+  competitions: ["qualification", "leaders", "offCircuit"],
   world: ["players", "rosters"],
 };
 export const TAB_IDS = /** @type {readonly TabId[]} */ (Object.freeze(Object.values(TAB_GROUPS).flat()));

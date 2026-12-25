@@ -9,7 +9,7 @@ import { loadData } from "./infra/persistence/loader.js";
 import { snapshotWorld, restoreWorld } from "./infra/persistence/careerStore.js";
 import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
-  setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, nextDeadlineHour, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
+  answerPressQuestion, playCup, setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, nextDeadlineHour, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
   proposeContract, proposePreContract, releaseTeamCoach, changePosition, renewContract, letGo, changeSquadRole, loanPlayer,
   changeTraining, chooseCaptain, talkToPlayer, toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./app/career.js";
@@ -60,6 +60,11 @@ import { exportPack } from "./domain/career/customDatabase.js";
 import { initCareers, openCareers, confirmStrong } from "./ui/club/careersDialog.js";
 import { openSettings } from "./ui/club/settingsDialog.js";
 import { openDatabase } from "./ui/club/databaseDialog.js";
+import { renderInbox, initInbox } from "./ui/club/inboxView.js";
+import { unreadCount, markAllRead } from "./domain/career/inbox.js";
+import { renderOffCircuit, initOffCircuit, openCups } from "./ui/season/offCircuitView.js";
+import { openSearch, initShortcuts } from "./ui/components/searchDialog.js";
+import { seasonPoster } from "./ui/season/seasonPoster.js";
 import { renderRecords } from "./ui/club/recordsView.js";
 import { renderManagerSetup, readManagerSetup, readCareerOptions } from "./ui/club/managerSetup.js";
 import { adoptAmateurTeam, adoptedRecord, dropAdoptedAmateur } from "./domain/clubs/amateurClub.js";
@@ -131,6 +136,8 @@ function render() {
   setTabBadge("roster", pendingBonusCount() > 0 || rosterAlertCount() > 0);
   setTabBadge("academy", academyAlertCount() > 0);
   setTabBadge("office", officeAlert());
+  setTabBadge("inbox", unreadCount(state.career) > 0);
+  setTabBadge("offCircuit", openCups() > 0);
   if (state.career.fired) openJobs(chooseJob); // remercié : il faut un nouveau club avant toute chose
   // Seul l'onglet affiché est redessiné ; les autres le seront à leur ouverture.
   stalePanels = new Set(Object.keys(PANELS));
@@ -142,11 +149,11 @@ function render() {
  * @type {Record<string, (team: any) => void>}
  */
 const PANELS = {
-  overview: (team) => ($("overview").innerHTML = overviewHTML(team, { marketOpen: mustHandleMarket() })),
+  overview: (team) => ($("overview").innerHTML = overviewHTML(team)),
   qualification: (team) => ($("qualification").innerHTML = qualificationHTML(team, lastSeason())),
   summary: (team) => {
     const last = lastSeason();
-    $("summary").innerHTML = last ? summaryHTML(last, team) : `<p class="summary-why">${t("No season played yet.")}</p>`;
+    $("summary").innerHTML = last ? `<div class="actions poster-action"><button type="button" class="btn btn--secondary" data-poster>${t("Download the season as an image")}</button></div>${summaryHTML(last, team)}` : `<p class="summary-why">${t("No season played yet.")}</p>`;
   },
   // Roster et primes de performance en dessous.
   roster: (team) => {
@@ -158,6 +165,8 @@ const PANELS = {
   // Académie (circuit complet en bas de l'onglet) ; recrutement dans l'onglet Transferts académiques (04/12/2026).
   office: () => renderOffice(),
   records: () => renderRecords(),
+  inbox: () => renderInbox(),
+  offCircuit: () => renderOffCircuit(),
   academy: () => {
     renderAcademy();
     renderCircuit();
@@ -290,8 +299,8 @@ async function switchTo(career) {
   render();
 }
 /** Propose un fichier au téléchargement. */
-function download(name, text) {
-  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+function download(name, content, type = "application/json") {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const a = Object.assign(document.createElement("a"), { href: url, download: name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -324,9 +333,37 @@ initCareers({
   },
 });
 $("careers").onclick = () => openCareers();
-$("settings").onclick = () => openSettings((change) => {
+const showSettings = () => openSettings((change) => {
   state.career.settings = { ...state.career.settings, ...change };
   saveCareer();
+});
+$("settings").onclick = showSettings;
+$("search").onclick = openSearch;
+initShortcuts({ onSettings: showSettings });
+// Messages : réponse à la presse. Tournois hors circuit. Accueil : jouer, fermer le guide. Bilan : image de la saison.
+initInbox((id, answer) => {
+  const error = answerPressQuestion(id, answer);
+  saveCareer();
+  render();
+  if (error) alert(tr(error));
+});
+initOffCircuit((id, picks) => {
+  const error = playCup(id, picks);
+  saveCareer();
+  render();
+  return error;
+});
+$("overview").addEventListener("click", (e) => {
+  if (e.target.closest("[data-play]")) $("sim").click();
+  if (!e.target.closest("[data-close-tutorial]")) return;
+  state.career.tutorialClosed = true;
+  saveCareer();
+  render();
+});
+$("summary").addEventListener("click", async (e) => {
+  if (!e.target.closest("[data-poster]")) return;
+  const blob = await seasonPoster(lastSeason());
+  if (blob) download(`rl-manager-${seasonYear(lastSeason().season)}.png`, blob, "image/png");
 });
 $("editor").onclick = () => openDatabase({
   onApply: (pack) => {
@@ -591,6 +628,10 @@ $("watchlist").addEventListener("click", (e) => {
 });
 let tabBefore = currentTab();
 onTabSelect((id) => {
+  if (tabBefore === "inbox" && id !== "inbox" && unreadCount(state.career)) {
+    markAllRead(state.career);
+    saveCareer();
+  }
   if (tabBefore === "market" && id !== "market" && watchAlertCount()) {
     markWatchRead();
     saveCareer();

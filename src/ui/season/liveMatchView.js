@@ -11,6 +11,8 @@ import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameByIdHTML } from "../components/flag.js";
 import { getPrefs, sideColors } from "../../shared/prefs.js";
 import { playSound, startCrowd, stopCrowd } from "../components/sound.js";
+import { goalLine, openingLine } from "./commentary.js";
+import { liveView } from "../../app/liveSeason.js";
 import { benchHTML, readBench, STYLE_LABEL } from "./tacticsPanel.js";
 import { decideBetweenGames, markGameSeen, canDecide } from "../../app/liveSeason.js";
 import { REGULATION_SEC, attackDir } from "../../domain/competition/match/matchEngine.js";
@@ -109,6 +111,7 @@ export class LiveSeriesView {
     this.onResize = () => this.resize();
     this.build();
     this.loadGame(0);
+    this.addFeed("", openingLine(series, liveView()), "is-section");
     this.showInterlude(this.introText(), BETWEEN_GAMES_MS * 0.6);
     this.lastFrame = performance.now();
     this.raf = requestAnimationFrame((now) => this.frame(now));
@@ -292,7 +295,7 @@ export class LiveSeriesView {
       if (e.assistId) this.lines[e.assistId].a++;
       const team = esc(this.teams[e.side].name);
       const assist = e.assistId ? `, ${t("assist")} ${name(e.assistId)}` : "";
-      this.addFeed(when, `<b>${t("Goal {team}", { team })}</b> ${name(e.playerId)}${assist} <span class="live-feed-score">${e.scoreA}-${e.scoreB}</span>`, `is-goal is-side-${e.side}`);
+      this.addFeed(when, `<b>${t("Goal {team}", { team })}</b> ${name(e.playerId)}${assist} <span class="live-feed-score">${e.scoreA}-${e.scoreB}</span> <em>${goalLine(e, { regulation: REGULATION_SEC })}</em>`, `is-goal is-side-${e.side}`);
       if (!quiet) {
         this.flash(`<b style="color:${SIDE_COLORS[e.side]}">${t("Goal!")}</b><small>${name(e.playerId)} · ${team}</small>`);
         this.hold = GOAL_PAUSE_MS;

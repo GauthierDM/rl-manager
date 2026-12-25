@@ -24,6 +24,7 @@ import { showClubEvents } from "../club/clubEventModal.js";
 import { confirmFinishMarket } from "../market/finishMarketDialog.js";
 import { openTransferBoard } from "../market/transferBoard.js";
 import { preContractAlertCount } from "../market/preContractView.js";
+import { showTitle } from "./titleModal.js";
 import { lifeReportHTML } from "../club/teamLifeView.js";
 import { selectTab } from "../components/tabs.js";
 import { assignedPosition } from "../../domain/players/positions.js";
@@ -196,6 +197,7 @@ export function renderFlow() {
   if (!view) renderIntro();
   else if (!viewDone(view)) renderPreview(view);
   else renderEventEnd(view);
+  if (view && viewDone(view)) showTitle(view, eventData(view)?.ranking?.[0]); // Major ou Worlds gagné : cérémonie, une fois
   showClubEvents(); // maladie longue d'un de ses joueurs : fenêtre d'événement (une fois)
 }
 

@@ -1,5 +1,12 @@
 # Journal
 
+## 25/12/2026 23:00 — Ambiance, accueil et tournois hors circuit
+
+- Messages, presse, réseaux inventés, commentaires, cérémonies, bilan en image, accueil « à faire maintenant », guide de première saison, recherche et raccourcis, tournois hors circuit (docs/design.md, sections 20 et 21).
+- Sauvegarde : `career.inbox`, `feed`, `press`, `offCircuit`, `titlesSeen`. Absents des anciennes sauvegardes.
+- `TEST_WORKERS=2 npm test` lance les tests en prenant moins de place sur le PC.
+- Tests : tests/career/inbox.test.js, tests/competition/offCircuit.test.js.
+
 ## 25/12/2026 22:10 — Carrières, défis, éditeur, réglages et sons
 
 - Plusieurs carrières, copies automatiques, fichiers de sauvegarde, difficulté, défis, succès, panthéon, éditeur, base inventée, réglages, sons, mot de passe oublié et suppression de compte (docs/design.md, section 19).

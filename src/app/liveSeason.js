@@ -9,12 +9,13 @@
 import { state, teamById } from "./state.js";
 import { isOrg } from "../domain/players/players.js";
 import { rateTeam } from "../domain/clubs/rating.js";
-import { applySeason, openMidSeasonWindow, openWorldsWindow, mustHandleMarket, mustFinishMarket, updatePreContracts, progressDuringSeason, finishUserWindow } from "./career.js";
+import { applySeason, openMidSeasonWindow, openWorldsWindow, mustHandleMarket, mustFinishMarket, closeCups, updatePreContracts, progressDuringSeason, finishUserWindow } from "./career.js";
 import { coachModifier } from "../domain/clubs/coachInfluence.js";
 import { lineupIds, teamRating, rememberStarters } from "../domain/clubs/lineup.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { officeAfterEvent, trainingEffects, hasStaff } from "../domain/clubs/clubOffice.js";
 import { OFFICE } from "../domain/rules/officeRules.js";
+import { eventNews, pressEffect } from "../domain/career/inbox.js";
 import { recordSeries } from "../domain/history/clubRecords.js";
 import { checkAfterEvent } from "../domain/career/challenges.js";
 import { isComeback } from "../domain/competition/match/seriesStats.js";
@@ -44,6 +45,7 @@ export const liveView = () => liveRun()?.view ?? null;
 export function ensureSeason() {
   const career = state.career;
   if (!career.currentRun) {
+    closeCups(); // tournois d'intersaison pas joués : ils se jouent sans l'utilisateur
     state.seasonStats = {};
     seasonGoals(career, state.teams, state.players); // objectifs de la saison, sur les rosters du premier match
     rememberStarters(state.teams, state.players); // titulaires du premier match : ils gardent leur place (sim/lineup.js)
@@ -163,8 +165,8 @@ function simulateStep() {
         const analyst = hasStaff(state.career, "analyst") && styleEdge(styleAt(plan, games.length), theirStyle) > 0 ? OFFICE.effects.analystEdge : 0;
         const other = s.rate(opponent, s.pressure);
         const ratings = rated.ratings.map((x) => (x.id === bonus.motivated ? { ...x, r: x.r + TACTICS.timeout.motivate } : x));
-        const mine = { ...rated, ratings, avg: rated.avg + bonus.mine + analyst + (bonus.motivated ? TACTICS.timeout.motivate / ratings.length : 0) };
-        const their = { ...other, avg: other.avg + bonus.theirs };
+        const mine = { ...rated, ratings, avg: rated.avg + bonus.mine + analyst + pressEffect(state.career).mine + (bonus.motivated ? TACTICS.timeout.motivate / ratings.length : 0) };
+        const their = { ...other, avg: other.avg + bonus.theirs + pressEffect(state.career).theirs };
         return { ra: side === 0 ? mine : their, rb: side === 0 ? their : mine, demolisher: plan.tactics.demolisher ?? null };
       },
     };
@@ -211,6 +213,17 @@ function completeStep() {
   // Blessures : la fenêtre entre les splits ne fait que reposer les blessés ; après les Worlds, l'intersaison soigne tout.
   const injured = advanceInjuries(state.teams, state.players, { rollNew: step.kind !== "window" && step.kind !== "worlds" });
   view.injuries = injured.filter((id) => team.playerIds.includes(id));
+  // Messages, presse et réseaux (domain/career/inbox.js).
+  if (step.kind !== "window") {
+    const ranking = eventData(view)?.ranking ?? [];
+    const next = currentStep(live.run);
+    const best = [...team.playerIds].sort((a, b) => (state.players[b]?.recent?.at(-1) ?? 0) - (state.players[a]?.recent?.at(-1) ?? 0))[0];
+    eventNews(state.career, {
+      kind: step.kind, title: step.title, next, place: ranking.indexOf(team.id) + 1 || null, played: view.series.length > 0,
+      winner: teamById(ranking[0] ?? eventData(view)?.winnerId)?.name ?? "", team, players: state.players, star: state.players[best]?.name ?? "",
+      life: view.life, injuries: view.injuries, debuts: team.playerIds.filter((id) => !before[id]?.games && games[id] > 0 && state.players[id]?.proYears === 0 && state.players[id].recent?.length === 1),
+    });
+  }
   // Académies : retour des jeunes appelés si le blessé est guéri, appels des équipes IA, événement du circuit académique.
   academyAfterStep(step);
   rememberStarters(state.teams, state.players); // titulaires de l'événement suivant (après blessures et mercato)

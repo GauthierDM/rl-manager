@@ -536,3 +536,15 @@ Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, deal
 - **Réglages** (shared/prefs.js, dans le navigateur) : volume, vitesse de départ, animations, taille du texte, couleurs pour daltoniens. **Sons** fabriqués par le navigateur (ui/components/sound.js), sans fichier.
 - **Compte** : mot de passe oublié, 8 caractères au moins, suppression du compte (fonction `delete_my_account`, docs/supabase.sql).
 - Pas fait : départ dans une saison passée. Le jeu n'a pas les rosters complets des anciennes saisons.
+
+## 20. Ambiance et accueil (25/12/2026)
+
+- **Accueil** : « À faire maintenant » liste les tâches du moment et mène au bon onglet (ui/club/todoView.js). Guide de première saison, masquable.
+- **Messages** (domain/career/inbox.js) : conseil, joueurs, sponsors, succès. **Conférences de presse** avant un grand événement, après un titre ou un échec : trois réponses, avec un effet sur le moral, les supporters et la note des deux équipes au prochain événement (0,5 au plus).
+- **Réseaux sociaux** inventés, qui réagissent aux résultats.
+- **Commentaires** du direct selon le score, l'enjeu et la rivalité. **Cérémonie** pour un Major ou les Worlds gagnés. **Bilan de saison en image** à télécharger (onglet Bilan).
+- **Recherche** : Ctrl + K ou /. Touches 1 à 5 pour les menus.
+
+## 21. Tournois hors circuit (25/12/2026)
+
+Onglet Compétitions, puis Hors circuit, à l'intersaison (domain/competition/offCircuit.js) : 1v1 et 2v2 à 16, Coupe d'été à 8 clubs invités, Coupe des nations à 16 une saison sur deux. De l'argent et des supporters, mais 5 à 10 de fatigue pour les joueurs engagés. La Coupe d'été invite les 12 premiers des Worlds et les clubs à 60 de popularité. Un tournoi pas joué avant la saison se joue sans l'utilisateur.

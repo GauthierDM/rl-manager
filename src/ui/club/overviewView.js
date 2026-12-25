@@ -5,6 +5,8 @@ import { esc } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { playerName } from "../../infra/persistence/careerStore.js";
 import { championHistory, championOrgs, seasonYear } from "../../domain/history/honours.js";
+import { todoHTML, tutorialHTML } from "./todoView.js";
+import { scenarioHTML } from "./recordsView.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { personRefHTML } from "../components/flag.js";
@@ -89,12 +91,9 @@ function championsHTML() {
     <p class="hint">${t("Real results from Liquipedia. Season 9 (2020) was cancelled and RLCS X had no World Championship. Titles won in your career are saved with your career only.")}</p>`;
 }
 
-/** Contenu complet de l'onglet d'accueil. marketOpen : la fenêtre de transferts attend des décisions. */
-export function overviewHTML(team, { marketOpen = false } = {}) {
-  const callout = marketOpen
-    ? `<div class="callout"><p>${t("The transfer window is open.")}</p><button type="button" class="btn btn--primary" data-goto-tab="market">${t("Open the transfer window")}</button></div>`
-    : "";
-  return `${callout}
+/** Contenu complet de l'onglet d'accueil. */
+export function overviewHTML(team) {
+  return `<div class="home-now">${todoHTML(team)}${tutorialHTML(team)}${scenarioHTML()}</div>
     <div class="overview-grid">
       <section class="panel overview-recent"><h2>${t("Latest tournaments")}</h2>${recentHTML(team)}</section>
       <section class="panel overview-orgs"><h2>${t("Most titled organizations")}</h2>${orgsHTML()}</section>

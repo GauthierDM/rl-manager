@@ -33,6 +33,8 @@ import {
 } from "../domain/clubs/clubOffice.js";
 import { drawJobOffers, takeJob } from "../domain/clubs/managerJobs.js";
 import { managerReputation, recordManagedPlayers } from "../domain/clubs/reputation.js";
+import { openOffCircuit, playOffCircuit, closeOffCircuit } from "../domain/competition/offCircuit.js";
+import { seasonNews, answerPress } from "../domain/career/inbox.js";
 import { startChallenge, checkSeasonEnd } from "../domain/career/challenges.js";
 import { inventEverything, applyPack } from "../domain/career/customDatabase.js";
 import { retireShirts } from "../domain/history/clubRecords.js";
@@ -232,6 +234,16 @@ export function openWorldsWindow(field) {
   openWindow("worlds", field);
   snapshotWorld(state.career);
 }
+
+/** Conférence de presse (domain/career/inbox.js) et tournois hors circuit (domain/competition/offCircuit.js). */
+export const answerPressQuestion = (id, answer) => answerPress(state.career, id, answer, { team: state.teams.find((t) => t.id === state.career.userTeamId), players: state.players })?.error ?? null;
+export function playCup(id, picks) {
+  if (state.career.currentRun) return "The season has started: this tournament is over.";
+  const res = playOffCircuit(state.career, liveWorld(), id, picks);
+  snapshotWorld(state.career);
+  return "error" in res ? res.error : null;
+}
+export const closeCups = () => closeOffCircuit(state.career, liveWorld());
 
 /**
  * Options choisies à la création : difficulté, défi, base inventée. À appeler avant startCareer.
@@ -939,6 +951,8 @@ export function applySeason(result) {
   // Fenêtre d'après-Worlds : offres pour les joueurs de l'utilisateur, recrues s'il manque du monde.
   openWindow("postWorlds");
   renewOfficeOffers(career);
+  openOffCircuit(career, result.worlds.ranking);
+  seasonNews(career, { team: state.teams.find((t) => t.id === career.userTeamId), goalMet: objectives.met[career.userTeamId] });
   career.market.aiTransfers.unshift(...preMoves.map((m) => ({ ...m, phase: 1 })));
   snapshotWorld(career);
   // Une nouvelle saison ne se simule qu'après avoir été regardée.

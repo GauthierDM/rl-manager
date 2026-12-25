@@ -39,3 +39,36 @@
 .shot-map .shot--1 { stroke: var(--side-b); }
 .shot-map .shot--0.is-goal { fill: var(--side-a); }
 .shot-map .shot--1.is-goal { fill: var(--side-b); }
+
+/* Accueil, messages, recherche, tournois hors circuit et cérémonie. */
+.home-now { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--space-lg); margin-bottom: var(--space-lg); }
+.todo { border-top-color: var(--color-accent); }
+.todo-list { list-style: none; margin: 0; padding: 0; }
+.todo-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); padding: var(--space-sm) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.todo-list li > span:last-of-type { flex: 1 1 12rem; }
+.todo-list .is-urgent span { font-weight: 700; }
+.todo-list .is-urgent span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--color-error); }
+.todo-list .is-done { color: var(--color-muted); }
+.inbox { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-lg); align-items: start; }
+.mails { list-style: none; margin: 0; padding: 0; }
+.mail, .post { padding: var(--space-md) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.mail p, .post p { margin: var(--space-2xs) 0; }
+.mail.is-new { padding-left: var(--space-sm); background: var(--color-paper-3); box-shadow: inset 3px 0 0 var(--color-accent); }
+.post small { color: var(--color-muted); }
+.press-answers { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-sm) 0; }
+.press-said { color: var(--color-ink-2); font-style: italic; }
+.search-dialog { width: min(560px, calc(100vw - 32px)); margin-top: 12vh; padding: var(--space-md); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); color: var(--color-ink); }
+.search-dialog::backdrop { background: rgb(5 9 18 / 0.75); }
+.search-dialog input { width: 100%; }
+.search-dialog ul { list-style: none; margin: var(--space-xs) 0 0; padding: 0; max-height: 50vh; overflow-y: auto; }
+.search-dialog button { display: flex; justify-content: space-between; gap: var(--space-md); width: 100%; min-height: 44px; padding: var(--space-xs) var(--space-sm); background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; align-items: center; }
+.search-dialog button:hover, .search-dialog button:focus-visible { background: var(--color-accent-wash); outline: none; }
+.search-dialog small { color: var(--color-muted); }
+.cup-ranking { grid-template-columns: 1fr; }
+.office-card select[data-cup-pick] { width: auto; }
+.poster-action { margin-bottom: var(--space-md); }
+.title-cup svg { width: 150px; fill: var(--tone, #f5b942); stroke: var(--tone, #f5b942); stroke-width: 5; stroke-linejoin: round; }
+.title-dialog .rm-name .logo { width: 36px; height: 36px; vertical-align: middle; }
+.live-feed em { display: block; color: var(--color-ink-2); }
+@media (max-width: 900px) { .inbox { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .topbar-tools { flex-wrap: wrap; gap: var(--space-2xs); } .topbar-tools .btn { padding: 0 var(--space-xs); font-size: 0.8rem; } }
