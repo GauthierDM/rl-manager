@@ -2,13 +2,6 @@
 export const REGIONS = ["EU", "NA", "SAM", "OCE", "APAC", "MENA", "SSA"];
 export const REGION_ORDER = ["EU", "NA", "MENA", "SAM", "OCE", "APAC", "SSA"];
 export const REGION_LEVEL = { EU: 72, NA: 68, SAM: 64, OCE: 62, APAC: 58, MENA: 60, SSA: 58 };
-export const REGION_BUDGET = { EU: 1000, NA: 900, SAM: 700, OCE: 600, APAC: 600, MENA: 700, SSA: 600 };
-
-// Économie.
-export const SPONSOR_RATE = 0.3;
-
-// Affichage.
-export const PLACE_MEDALS = ["🏆", "🥈", "🥉", "🥉"];
 
 // Statistiques des joueurs et leur poids dans la note globale.
 // La réactivité n'est pas dans STATS : elle dépend de l'âge et se calcule à part (data/players.js, setReactivityForAge).

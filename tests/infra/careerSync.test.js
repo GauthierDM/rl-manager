@@ -152,3 +152,34 @@ const save = async (/** @type {any} */ t) => (t.sync.request(), t.sync.flush());
   assert.equal(career.history.length, 11, "la carrière en mémoire garde tout");
 }
 console.log("OK : synchronisation de la carrière.");
+
+// Hors connexion : la copie du navigateur se joue, puis part en ligne si personne d'autre n'a joué entre-temps.
+{
+  const meta = { id: "v1", writer: "w", at: "" };
+  let online = false;
+  /** @type {any} */
+  let cloud = { userTeamId: "a", season: 1, saveMeta: meta };
+  const make = (/** @type {any} */ copy, isOffline = () => true) => createCareerSync({
+    remote: {
+      read: async () => { if (!online) throw new Error("Failed to fetch"); return cloud; },
+      readMeta: async () => cloud.saveMeta,
+      replace: async (p, base) => { if (!online) throw new Error("Failed to fetch"); if (cloud.saveMeta.id !== base) return false; cloud = p; return true; },
+      overwrite: async (p) => void (cloud = p),
+    },
+    local: { get: async () => copy, put: async () => {} }, getCareer: () => ({ userTeamId: "a", season: 2 }), isOffline, delays: [5],
+  });
+  const copy = { baseId: null, synced: true, payload: { userTeamId: "a", season: 1, saveMeta: meta } };
+  const sync = make(copy);
+  const loaded = await sync.load(async () => "cloud");
+  assert.equal(loaded.career.season, 1);
+  assert.equal(loaded.fromLocal, false);
+  sync.open();
+  online = true;
+  sync.request();
+  assert.equal(await sync.flush(), true);
+  assert.equal(cloud.season, 2, "envoyée au retour du réseau");
+  online = false;
+  await assert.rejects(() => make(null).load(async () => "cloud"), /fetch/, "aucune copie : écran de panne");
+  await assert.rejects(() => make(copy, () => false).load(async () => "cloud"), /fetch/, "erreur du serveur : pas de jeu sur une copie");
+}
+console.log("OK : jeu hors connexion.");

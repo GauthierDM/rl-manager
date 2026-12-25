@@ -7,7 +7,11 @@
   <meta name="description" content="Rocket League esports management game: run a club through a full RLCS season." data-i18n-attr="content">
   <!-- Fond sombre dès le premier rendu, avant le chargement de styles.css (même valeur que --color-paper) -->
   <style>:root { --color-paper: #0b1220; } html, body { background: var(--color-paper); }</style>
+  <!-- Seules les origines utiles au jeu : lui-même, la bibliothèque Supabase (esm.sh), les polices et la base de données -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' blob: https://mxxxfyekahxblovscgqw.supabase.co https://esm.sh https://fonts.googleapis.com https://fonts.gstatic.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>RL Manager</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0b1220">
   <!-- Logo du jeu (assets/brand/) : icône d'onglet et écran d'accueil -->
   <link rel="icon" href="assets/brand/rlm-icon-32.png" type="image/png" sizes="32x32">
   <link rel="icon" href="assets/brand/rlm-icon-16.png" type="image/png" sizes="16x16">

@@ -54,6 +54,8 @@ import { showRetirements } from "./ui/players/retirementModal.js";
 import { showOutbids, initOutbidCounter } from "./ui/market/outbidModal.js";
 import { showDeals } from "./ui/market/dealModal.js";
 import { showTalksFailures } from "./ui/market/talksFailedModal.js";
+import { initOffline } from "./infra/pwa.js";
+import { worldIssues } from "./domain/career/worldCheck.js";
 import { applyPrefs } from "./shared/prefs.js";
 import { toSaveFile, fromSaveFile } from "./infra/persistence/saveFile.js";
 import { exportPack } from "./domain/career/customDatabase.js";
@@ -99,6 +101,9 @@ function render() {
     });
     return;
   }
+  // Contrôle après chaque action (render suit chacune d'elles) : une incohérence se voit tout de suite dans la console.
+  const issues = worldIssues(state);
+  if (issues.length) console.error("Incohérence dans la carrière", issues);
   show("game");
   $("editor").hidden = false;
   const team = teamById(state.career.userTeamId);
@@ -659,4 +664,4 @@ initSeasonFlow({
   // Fin de saison : copie automatique (les trois dernières sont gardées). Un échec ne bloque pas le jeu.
   onSeasonEnd: () => saveSlots.backup(state.career, userTeamName()).catch((e) => console.warn("Copie de fin de saison impossible", e)),
 });
-start();
+start().then(initOffline);

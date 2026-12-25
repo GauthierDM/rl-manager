@@ -1,0 +1,89 @@
+// Parcours du jeu dans un vrai navigateur, sans fenêtre : npm run test:browser (Chrome ou Edge installé, aucun paquet à ajouter).
+// Nouvelle carrière, tous les onglets, un match en direct, une saison, rechargement. Échoue à la première erreur de la page.
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+process.env.PORT ??= "5179"; // pas celui du serveur lancé à la main
+const { port } = await import("./server.mjs");
+
+const exe = [
+  process.env.CHROME_PATH, "/usr/bin/google-chrome", "/usr/bin/chromium", "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+].find((p) => p && existsSync(p));
+if (!exe) throw new Error("Chrome ou Edge introuvable : indique son chemin dans CHROME_PATH.");
+const browser = spawn(exe, ["--headless=new", "--disable-gpu", "--mute-audio", "--no-first-run", "--no-sandbox", "--remote-debugging-port=0", `--user-data-dir=${mkdtempSync(join(tmpdir(), "rlm-"))}`, "about:blank"], { windowsHide: true });
+const endpoint = await new Promise((ok, ko) => {
+  browser.stderr.on("data", (d) => {
+    const m = /ws:\/\/\S+/.exec(d);
+    if (m) ok(m[0]);
+  });
+  setTimeout(() => ko(new Error("Le navigateur ne démarre pas.")), 20000);
+});
+const ws = new WebSocket(endpoint);
+await new Promise((ok) => (ws.onopen = ok));
+let seq = 0;
+const waiting = new Map();
+const errors = [];
+ws.onmessage = ({ data }) => {
+  const m = JSON.parse(data);
+  waiting.get(m.id)?.(m);
+  waiting.delete(m.id);
+  if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+  if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") errors.push(m.params.args.map((a) => a.value ?? a.description).join(" "));
+};
+const send = (method, params = {}, sessionId = undefined) => new Promise((ok) => {
+  waiting.set(++seq, ok);
+  ws.send(JSON.stringify({ id: seq, method, params, sessionId }));
+});
+
+let failed = false;
+try {
+  const { result: { targetId } } = await send("Target.createTarget", { url: "about:blank" });
+  const { result: { sessionId } } = await send("Target.attachToTarget", { targetId, flatten: true });
+  await send("Runtime.enable", {}, sessionId);
+  await send("Page.enable", {}, sessionId);
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true }, sessionId);
+  const run = async (name, body) => {
+    const expression = `(async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const until = async (test, what) => { for (let i = 0; i < 100; i++) { const v = test(); if (v) return v; await wait(100); } throw new Error("attente : " + what); };
+      const $ = (s) => document.querySelector(s);
+      const closeAll = async () => { for (let i = 0; i < 40 && $("dialog[open]"); i++) { const d = $("dialog[open]"); (d.querySelector("button.btn--primary") ?? d.querySelector("button")).click(); await wait(60); } };
+      ${body}
+    })()`;
+    const { result } = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, sessionId);
+    if (result.exceptionDetails) throw new Error(`${name} : ${result.exceptionDetails.exception?.description ?? result.exceptionDetails.text}`);
+    if (errors.length) throw new Error(`${name} : ${errors.join("\n")}`);
+    console.log(`OK    ${name}`);
+    return result.result.value;
+  };
+  await send("Page.navigate", { url: `http://localhost:${port}/` }, sessionId);
+  await run("nouvelle carrière", `(await until(() => $("#setup")?.style.display === "block" && $("#new-career"), "écran de départ")).click();
+    await until(() => $("#game").style.display === "block", "écran du club"); await wait(300); await closeAll();`);
+  await run("tous les onglets, sans débordement sur mobile", `for (const b of document.querySelectorAll("#sub-nav [data-tab]")) { b.click(); await wait(60); await closeAll();
+      const panel = $('[data-tab-panel="' + b.dataset.tab + '"]');
+      if (panel.hidden || !panel.textContent.trim()) throw new Error("onglet vide : " + b.dataset.tab);
+      if (document.documentElement.scrollWidth > innerWidth + 1) throw new Error("déborde : " + b.dataset.tab); }`);
+  await run("match en direct et banc", `const c = await import("/src/app/career.js"); c.finishUserWindow(); $("#sim").click(); await wait(200);
+    (await until(() => $('[data-act="playStep"]'), "début de saison")).click(); (await until(() => $('[data-act="watch"]'), "match")).click();
+    await wait(300); $('[data-act="skipGame"]').click(); await until(() => !$(".live-bench").hidden, "banc"); $('[data-act="skipSeries"]').click();
+    await until(() => $(".series-stats"), "statistiques");`);
+  await run("saison complète", `const s = (await import("/src/app/state.js")).state, c = await import("/src/app/career.js"), l = await import("/src/app/liveSeason.js");
+    l.skipStep(); for (let i = 0; i < 12 && !l.seasonFinished(); i++) { l.playNext(); l.skipStep(); for (const o of s.career.market?.offers ?? []) c.refuseTransfer(o.id); c.finishUserWindow(); }
+    (await import("/src/ui/season/seasonFlow.js")).renderFlow(); await closeAll(); $('[data-act="finish"]').click(); await wait(500); await closeAll();
+    if (s.career.season !== 2) throw new Error("saison " + s.career.season);`);
+  await run("sauvegarde enregistrée", `const a = await import("/src/infra/supabase/auth.js"); if (!(await a.flushSaves())) throw new Error("pas enregistrée");`);
+  await send("Page.reload", {}, sessionId);
+  await new Promise((r) => setTimeout(r, 1000));
+  await run("rechargement", `await until(() => $("#game")?.style.display === "block", "carrière rechargée"); const s = (await import("/src/app/state.js")).state;
+    if (s.career.season !== 2) throw new Error("saison " + s.career.season);
+    const issues = (await import("/src/domain/career/worldCheck.js")).worldIssues({ ...s, career: s.career }); if (issues.length) throw new Error(issues.join("\\n"));`);
+} catch (e) {
+  failed = true;
+  console.error(`ÉCHEC ${e.message}`);
+} finally {
+  await Promise.race([send("Browser.close"), new Promise((r) => setTimeout(r, 2000))]);
+  browser.kill();
+}
+process.exit(failed ? 1 : 0);

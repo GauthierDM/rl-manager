@@ -1,5 +1,12 @@
 # Journal
 
+## 25/12/2026 23:50 — Hors connexion, GitHub et contrôles automatiques
+
+- Jeu installable et jouable hors connexion, tests à chaque envoi sur GitHub, parcours dans un navigateur sans fenêtre (`npm run test:browser`), contrôle des exports inutilisés et de la cohérence des équipes, CSP, format des matchs décrit (docs/design.md, section 22 ; docs/match-format.md).
+- Constantes jamais utilisées retirées (REGION_BUDGET, SPONSOR_RATE, PLACE_MEDALS, GROWTH_END_AGE, haveMet).
+- Équilibrage relu sur une carrière de 12 saisons : 7 champions différents, argent stable, deux premiers clubs à 58 % des Worlds.
+- Pas testé : la vraie connexion Supabase, l'installation sur un téléphone, le premier passage des tests sur GitHub.
+
 ## 25/12/2026 23:00 — Ambiance, accueil et tournois hors circuit
 
 - Messages, presse, réseaux inventés, commentaires, cérémonies, bilan en image, accueil « à faire maintenant », guide de première saison, recherche et raccourcis, tournois hors circuit (docs/design.md, sections 20 et 21).

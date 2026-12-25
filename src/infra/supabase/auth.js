@@ -31,7 +31,8 @@ let onStatus = () => {};
 export const onSaveStatus = (callback) => (onStatus = callback);
 
 const sync = createCareerSync({
-  remote, local: createLocalCopy(userId), getCareer: () => state.career, onStatus: (status, error) => onStatus(status, error),
+  remote, local: createLocalCopy(userId), getCareer: () => state.career,
+  isOffline: (e) => !navigator.onLine || /failed to fetch|networkerror|load failed/i.test(e?.message ?? ""), onStatus: (status, error) => onStatus(status, error),
 });
 
 /** Table « save_slots » (docs/supabase.sql) : les autres carrières et les copies automatiques. */

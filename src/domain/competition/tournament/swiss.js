@@ -87,6 +87,3 @@ export class SwissStage {
 }
 
 import { standingsOf as standingsOfSwiss } from "./core.js";
-
-/** Vrai si a et b se sont déjà affrontés dans ces matchs. */
-export const haveMet = (matches, a, b) => matches.some((m) => (m.teamA === a && m.teamB === b) || (m.teamA === b && m.teamB === a));

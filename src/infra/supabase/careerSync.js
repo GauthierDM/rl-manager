@@ -31,9 +31,10 @@ const toCareer = async (/** @type {Payload | null} */ payload) => (checkFormat(p
 
 /**
  * @param {{ remote: Remote, local: Local, getCareer: () => any, writerId?: string,
+ *   isOffline?: (error: unknown) => boolean,
  *   onStatus?: (status: import("./saveQueue.js").SaveStatus, error?: unknown) => void, delays?: number[] }} deps
  */
-export function createCareerSync({ remote, local, getCareer, writerId = crypto.randomUUID(), onStatus, delays }) {
+export function createCareerSync({ remote, local, getCareer, writerId = crypto.randomUUID(), onStatus, delays, isOffline = () => false }) {
   let opened = false;
   let force = false;
   /** @type {string | null} */
@@ -67,8 +68,17 @@ export function createCareerSync({ remote, local, getCareer, writerId = crypto.r
      * @returns {Promise<{ career: any, fromLocal: boolean }>} fromLocal : à renvoyer en ligne après open()
      */
     async load(choose) {
-      const cloud = await remote.read();
       const copy = await local.get().catch(() => null);
+      let cloud;
+      try {
+        cloud = await remote.read();
+      } catch (e) {
+        // Hors connexion : on joue sur la copie de ce navigateur. Au retour du réseau, l'envoi vérifie que la version en
+        // ligne est bien celle d'où elle part ; sinon l'utilisateur choisit (SaveConflictError).
+        if (!copy?.payload.userTeamId || !isOffline(e)) throw e;
+        baseId = copy.synced ? copy.payload.saveMeta?.id ?? null : copy.baseId;
+        return { career: await toCareer(copy.payload), fromLocal: !copy.synced };
+      }
       baseId = cloud?.saveMeta?.id ?? null;
       const unsent = copy && !copy.synced && copy.payload.saveMeta?.id !== baseId ? copy : null;
       const useLocal = unsent && (unsent.baseId === baseId || (await choose({ cloud, local: unsent.payload })) === "local");

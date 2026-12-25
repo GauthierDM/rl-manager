@@ -5,6 +5,7 @@
   "description": "Jeu de gestion d'équipe Rocket League dans le navigateur (JS vanilla, modules ES, sans build).",
   "scripts": {
     "test": "node tests/runAll.js",
+    "test:browser": "node tests/browser/smoke.mjs",
     "typecheck": "tsc -p jsconfig.json && tsc -p tests/jsconfig.json"
   },
   "devDependencies": {

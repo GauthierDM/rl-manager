@@ -548,3 +548,11 @@ Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, deal
 ## 21. Tournois hors circuit (25/12/2026)
 
 Onglet Compétitions, puis Hors circuit, à l'intersaison (domain/competition/offCircuit.js) : 1v1 et 2v2 à 16, Coupe d'été à 8 clubs invités, Coupe des nations à 16 une saison sur deux. De l'argent et des supporters, mais 5 à 10 de fatigue pour les joueurs engagés. La Coupe d'été invite les 12 premiers des Worlds et les clubs à 60 de popularité. Un tournoi pas joué avant la saison se joue sans l'utilisateur.
+
+## 22. Technique (25/12/2026)
+
+- **Hors connexion** : le jeu s'installe (manifest.webmanifest) et garde ses fichiers (sw.js, réseau d'abord). Sans réseau, on joue sur la copie du navigateur ; au retour, elle part en ligne, sauf si un autre appareil a joué entre-temps : l'utilisateur choisit alors.
+- **Contrôles automatiques** : à chaque envoi sur GitHub, types, tests et parcours dans un navigateur. Aucun export inutilisé (tests/unusedExports.test.js), aucun texte sans traduction, un joueur dans une seule équipe après chaque action (domain/career/worldCheck.js).
+- **Sécurité** : politique de contenu (CSP) dans index.html. Une nouvelle adresse externe doit y être ajoutée.
+- **Format des matchs** partagé avec le projet 3D : docs/match-format.md, version 1 inchangée.
+- Pas fait : polices encore chargées chez Google, découpage de academy.js et career.js.

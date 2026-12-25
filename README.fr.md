@@ -20,6 +20,10 @@ Interface en anglais par défaut, français au choix.
 - **Académie** : jeunes, circuit académique, promotions, déménagement dans une autre région, jeunes pros d'autres clubs,
   académies des clubs IA.
 - **Club** : budget, salaires, sponsors, cash prizes, événements financiers, ambitions et objectifs selon le niveau, coachs.
+- **En match** : styles de jeu, consignes, temps mort, changements, statistiques d'après-match.
+- **Vie de l'équipe** : entraînement, fatigue, entente, capitaine, promesses.
+- **Carrière** : plusieurs sauvegardes, difficulté, défis, succès, éditeur, base inventée, changement de club.
+- **Hors circuit** : 1v1, 2v2, Coupe d'été, Coupe des nations.
 - **Monde vivant** : les clubs IA recrutent, des orgs arrivent, d'autres se retirent pour un an.
 
 Les règles détaillées sont dans [docs/design.md](docs/design.md), l'historique des changements dans [JOURNAL.md](JOURNAL.md).
@@ -36,7 +40,8 @@ python -m http.server 8000  # puis ouvrir http://localhost:8000
 
 Ou l'extension **Live Server** de VS Code (clic droit sur `index.html` → « Open with Live Server »).
 
-La connexion et la sauvegarde passent par Supabase (`src/infra/supabase/config.js`).
+La connexion et la sauvegarde passent par Supabase (`src/infra/supabase/config.js`). Tables et règles d'accès : `docs/supabase.sql`.
+Le jeu s'installe depuis le navigateur et reste jouable hors connexion (`sw.js`).
 
 ## Tests
 
@@ -47,6 +52,14 @@ npm test                  # tous les fichiers tests/**/*.test.js
 npm test -- market        # seulement ceux dont le chemin contient « market »
 node tests/market/mercato.test.js   # un seul fichier
 ```
+
+```powershell
+npm run test:browser      # parcours du jeu dans Chrome ou Edge, sans fenêtre
+$env:TEST_WORKERS=2; npm test   # moins de place prise sur le PC
+node tests/browser/server.mjs   # essayer le jeu avec un faux compte : http://localhost:5178
+```
+
+Ces contrôles tournent aussi à chaque envoi sur GitHub (`.github/workflows/tests.yml`).
 
 Vérification des types (JSDoc + `// @ts-check`, sans build) : `npm install` une fois, puis `npm run typecheck`.
 

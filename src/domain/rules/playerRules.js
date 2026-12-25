@@ -3,8 +3,6 @@
 
 /** Âge minimum pour jouer en pro (limite Psyonix). */
 export const PRO_MIN_AGE = 13;
-/** Fin de la phase de forte progression. */
-export const GROWTH_END_AGE = 18;
 
 /** Stats techniques : elles progressent avec l'entraînement et les résultats. */
 export const TECHNICAL_STATS = ["mechanics", "gameSpeed", "attack", "defense", "goalkeeping"];
