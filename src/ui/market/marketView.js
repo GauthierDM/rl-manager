@@ -25,6 +25,9 @@ import { openContract } from "./contractModal.js";
 import { openRetirementBoard, lastRetirementRecap, retirementCount, fateText } from "../players/retirementBoard.js";
 import { userRetirements } from "../../domain/players/retirements.js";
 import { isListed, moraleOf, pendingExitRequests, inContractTalks } from "../../domain/players/morale.js";
+import { potText } from "../components/potential.js";
+import { deal, currentDeal, dealHTML, dealText, forecastHTML, rumoursHTML, deadlineHTML } from "./marketExtras.js";
+import { upfront } from "../../domain/market/transfers.js";
 import { CLUB_EVENT_TEXT, clubEventKey, clubEventParams, isArrival } from "./clubEventText.js";
 
 const WINDOW_LABEL = {
@@ -85,7 +88,7 @@ function panel() {
 const playerLine = (p) =>
   p.role === "coach"
     ? `<b>${playerNameHTML(p)}</b> <span class="role">${t("Coach · {age} y.o. · Coaching {coaching} · Pot. {pot}", { age: p.age, coaching: Math.round(coachingOf(p)), pot: p.coachPotential ?? "-" })}</span>`
-    : `<b>${playerNameHTML(p)}</b> <span class="role">${t("{age} y.o. · {pos} man · OVR {ovr} · Pot. {pot}", { age: p.age, pos: t(POSITIONS.short[positionOf(p)]), ovr: Math.round(overall(p)), pot: p.potential })} · ${traitHTML(p)}</span>${moodHTML(p)}`;
+    : `<b>${playerNameHTML(p)}</b> <span class="role">${t("{age} y.o. · {pos} man · OVR {ovr} · Pot. {pot}", { age: p.age, pos: t(POSITIONS.short[positionOf(p)]), ovr: Math.round(overall(p)), pot: potText(p) })} · ${traitHTML(p)}</span>${moodHTML(p)}`;
 // Liste des transferts et demande de départ (sim/morale.js).
 const moodHTML = (p) =>
   (isListed(p) ? `<span class="role" title="${esc(t("His club accepts to sell him: cheaper fee, more offers."))}"> · <b>${t("Transfer-listed")}</b></span>` : "") +
@@ -129,7 +132,7 @@ function offersHTML(market) {
       const p = state.players[o.playerId] ?? { name: o.playerId, age: "-", potential: "-", stats: {} };
       const actions =
         o.status === "pending"
-          ? `${button("accept", o.id, t("Accept"), "btn--primary")} ${forced ? `<span class="role">${t("In debt: cannot refuse")}</span>` : button("refuse", o.id, t("Refuse"))}`
+          ? `${button("accept", o.id, t("Accept"), "btn--primary")} ${o.clause ? `<span class="role">${t("Release clause paid: cannot refuse")}</span>` : forced ? `<span class="role">${t("In debt: cannot refuse")}</span>` : button("refuse", o.id, t("Refuse"))}`
           : `<span class="role">${t(STATUS_LABEL[o.status])}</span>`;
       return `<tr><td>${o.status === "accepted" ? `<b>${playerNameHTML(p)}</b>` : playerLine(p)}</td><td>${teamLinkHTML(o.toTeamId, { region: true })}</td>
         <td class="num">${o.fee}</td><td class="num">${o.salaryLeft}</td><td class="num"><b>${o.total}</b></td><td>${actions}</td></tr>`;
@@ -262,7 +265,7 @@ function bidsHTML(market) {
         : b.status === "pitch" ? pitchButton(b, p)
         : b.status === "agreed" ? `<span class="actions"><span class="contract-end-tag contract-end-tag--ok">${t("Club agreed")}</span>${button("contractOpen", b.id, t("Negotiate contract"), "btn--primary")}</span>`
         : `<span class="role">${t(STATUS_LABEL[b.status] ?? b.status)}</span>`;
-      return `<tr><td>${b.status === "signed" ? `<b>${playerNameHTML(p)}</b>` : playerLine(p)}</td><td>${b.fromTeamId ? teamLinkHTML(b.fromTeamId, { fallback: t("Free") }) : esc(t("Free"))}</td><td class="num">${b.fee}</td><td class="num">${b.asking}</td><td>${action}</td></tr>`;
+      return `<tr><td>${b.status === "signed" ? `<b>${playerNameHTML(p)}</b>` : playerLine(p)}</td><td>${b.fromTeamId ? teamLinkHTML(b.fromTeamId, { fallback: t("Free") }) : esc(t("Free"))}</td><td class="num">${b.fee}${b.deal ? `<br><small class="dim">${esc(dealText(b.deal))}</small>` : ""}</td><td class="num">${b.asking}</td><td>${action}</td></tr>`;
     })
     .join("");
   return `<h3>${t("Your offers")}</h3>
@@ -301,7 +304,7 @@ function targetsHTML(market) {
       ${coaches ? "" : `<select data-search="listed" aria-label="${t("Transfer list")}" style="width:auto"><option value="">${t("All players")}</option><option value="1"${search.listed ? " selected" : ""}>${t("Transfer-listed only")}</option></select>`}
       <input type="search" data-search="query" value="${esc(search.query)}" placeholder="${t("Name or team")}" style="width:auto">
       ${button("search", "", t("Search"))}
-    </div>${openHint}` +
+    </div>${dealHTML(teamById(market.userTeamId))}${openHint}` +
     table(`<th>${t(coaches ? "Coach" : "Player")}</th>${coaches ? "" : POSITIONS.list.map((pos) => `<th class="num${open.includes(pos) ? " pos-open" : ""}" title="${t(POSITIONS.label[pos])}">${t(POSITIONS.short[pos])}</th>`).join("")}<th>${t("Club")}</th><th class="num">${t("Asking fee ($K)")}</th><th class="num">${t("Salary left ($K)")}</th><th>${t("Your fee ($K)")}</th><th></th>`, rows || `<tr><td colspan="${coaches ? 6 : 9}" class="dim">${t("Nothing found.")}</td></tr>`);
 }
 
@@ -428,7 +431,7 @@ export function renderMarket() {
   el.innerHTML = `<h2>${t(WINDOW_LABEL[market.window])}</h2>${debtBannerHTML(market)}${worldsHint}
     ${todo ? `<p class="hint">${t("Answer every offer, settle ending contracts and complete your roster before the next matches.")}</p>` : ""}
     ${notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : ""}
-    ${phasesHTML(market, todo)}
+    ${phasesHTML(market, todo)}${forecastHTML(team)}${deadlineHTML(market)}${rumoursHTML(market)}
     ${retiredHTML(market)}${clubNewsHTML(market)}${aiTransfersHTML(market)}${exitRequestsHTML(market)}${renewalsHTML(market)}${offersHTML(market)}${candidatesHTML(market)}${coachesHTML(market)}${bidsHTML(market)}${targetsHTML(market)}${releaseHTML(team, market)}`;
 }
 
@@ -444,10 +447,10 @@ function moneyShortfall(kind, id, value) {
   const salaryLeftOf = (playerId) => askingPrice(world, findPerson(playerId), market).salaryLeft;
   const bid = market.bids?.find((b) => b.id === id);
   const money = (need) => (budget < need ? { type: "money", missing: need - budget, need, budget } : null);
-  if (kind === "bid") return money(Math.max(0, Math.round(value)) + salaryLeftOf(id));
-  if (kind === "counter" && bid) return money(bid.asking + salaryLeftOf(bid.playerId));
+  if (kind === "bid") return money(upfront(Math.max(0, Math.round(value.fee)) + salaryLeftOf(id), value.deal));
+  if (kind === "counter" && bid) return bid.deal ? null : money(bid.asking + salaryLeftOf(bid.playerId)); // montage : vérifié par placeBid
   if (kind === "contract" && bid) {
-    const buyout = bid.fee + salaryLeftOf(bid.playerId);
+    const buyout = upfront(bid.fee + salaryLeftOf(bid.playerId), bid.deal);
     const salary = isOrg(user) ? Math.max(0, Math.round(value.salary)) : 0;
     return money(buyout) ?? (budget - buyout < salary ? { type: "salary", missing: buyout + salary - budget, need: buyout + salary, budget, buyout, salary } : null);
   }
@@ -479,6 +482,10 @@ export function initMarket(onAction) {
     renderMarket();
   };
   el.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-deadline]")) {
+      notice = (await onAction("deadline")) ?? "";
+      return renderMarket();
+    }
     const btn = e.target.closest("button[data-market]");
     if (!btn) return;
     const kind = btn.dataset.market;
@@ -496,7 +503,9 @@ export function initMarket(onAction) {
         ? { seasons: Number(field("seasons")), salary: Number(field("salary") ?? 0), position: field("position"), bench }
         : kind === "loan"
           ? el.querySelector(`[data-loan-host-for="${CSS.escape(id)}"]`)?.value ?? ""
-          : Number(el.querySelector(`[data-fee-for="${CSS.escape(id)}"]`)?.value ?? 0);
+          : kind === "bid"
+            ? { fee: Number(el.querySelector(`[data-fee-for="${CSS.escape(id)}"]`)?.value ?? 0), deal: currentDeal() }
+            : 0;
     // Pas assez d'argent : pop-up rouge avec le montant qui manque, l'offre n'est pas envoyée.
     const short = moneyShortfall(kind, id, value);
     if (short) {
@@ -512,6 +521,11 @@ export function initMarket(onAction) {
   el.addEventListener("change", async (e) => {
     // Les listes de la recherche (type, région, poste, tri) s'appliquent tout de suite.
     if (e.target.matches?.("select[data-search]")) return applySearch();
+    if (e.target.matches?.("[data-deal]")) {
+      const key = e.target.dataset.deal;
+      deal[key] = e.target.type === "checkbox" ? e.target.checked : key === "bonus" ? Math.max(0, Number(e.target.value) || 0) : e.target.value;
+      return;
+    }
     const select = e.target.closest?.("select[data-position-for]");
     if (!select) return;
     notice = (await onAction("position", select.dataset.positionFor, select.value)) ?? "";

@@ -20,11 +20,15 @@ import { coachingOf } from "../../domain/clubs/coachInfluence.js";
 import { positionOf, assignedPosition } from "../../domain/players/positions.js";
 import { traitOf, isHomeClub } from "../../domain/players/personality.js";
 import { homegrownDemand } from "../../domain/academy/homegrownPay.js";
+import { agentOf, clauseAmount } from "../../domain/market/transfers.js";
+import { DEALS } from "../../domain/rules/dealRules.js";
+import { budgetForecast } from "./marketExtras.js";
+import { potText } from "../components/potential.js";
 import { playerNameHTML } from "../components/flag.js";
 import { TRAIT_LABEL, TRAIT_HELP } from "./marketView.js";
 
 /** @typedef {"renew" | "recruit" | "promote" | "extend" | "preContract"} Mode extend, preContract : pour la saison suivante (preContractView.js) */
-/** @typedef {{ seasons: number, salary: number, position?: string, bench: boolean }} Terms */
+/** @typedef {{ seasons: number, salary: number, position?: string, bench: boolean, clause?: boolean }} Terms */
 /** @typedef {(action: string, terms: Terms | null) => Promise<void> | void} ContractAction */
 
 /** @type {HTMLDialogElement | null} */
@@ -50,6 +54,14 @@ export function offerVerdict(offer, demand) {
 /** Prolongation d'un joueur du club, en fin de contrat ou en avance. */
 const isRenewal = (/** @type {Mode} */ mode) => mode === "renew" || mode === "extend";
 
+const AGENT_LABEL = /** @type {Record<string, string>} */ ({ friendly: "easy-going", patient: "patient", greedy: "greedy", showman: "showman" });
+const AGENT_HELP = /** @type {Record<string, string>} */ ({
+  friendly: "He keeps the talks simple and asks for a little less.",
+  patient: "He takes his time and sticks to the market price.",
+  greedy: "He asks for more, and sometimes brings up another club.",
+  showman: "He loves to talk about rival offers, true or not.",
+});
+
 /** Textes propres à chaque usage : étiquette, boutons, réponse quand il part. */
 const MODES = {
   renew: { tag: "Contract ending", main: ["renew", "Extend"], second: ["letGo", "Let him go"] },
@@ -68,11 +80,12 @@ function cardHTML(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {str
     : `<b class="rn-ovr">${Math.round(overall(p))}</b><span class="rn-label">OVR</span>`;
   const line = isCoachP(p)
     ? t("Coach · {age} y.o.", { age: p.age })
-    : t("{age} y.o. · Pot. {pot} · {pos}", { age: p.age, pot: p.potential, pos: t(POSITIONS.short[positionOf(p)]) });
+    : t("{age} y.o. · Pot. {pot} · {pos}", { age: p.age, pot: potText(p), pos: t(POSITIONS.short[positionOf(p)]) });
   return `<div class="rn-player">
     ${main}
     <p class="rn-name">${playerNameHTML(p, { link: false })}</p>
     <p class="rn-line">${esc(line)}</p>
+    ${isCoachP(p) ? "" : `<p class="rn-line" title="${esc(t(AGENT_HELP[agentOf(p)]))}">${t("Agent: {kind}", { kind: t(AGENT_LABEL[agentOf(p)]) })}</p>`}
     <p class="rn-trait" title="${esc(t(TRAIT_HELP[trait]))}">${esc(t(TRAIT_LABEL[trait]))}${home}</p>
   </div>`;
 }
@@ -89,7 +102,10 @@ function termsHTML(/** @type {any} */ p, /** @type {Mode} */ mode) {
   const bench = isCoachP(p)
     ? ""
     : `<label class="rn-check bench-clause" title="${esc(t("He only plays when a starter is injured and asks {pct} % less. A player who would start in your team refuses it.", { pct }))}"><input type="checkbox" data-rn="bench"${checked ? " checked" : ""}> ${t("Bench clause (−{pct} %)", { pct })}</label>`;
-  return `<div class="rn-terms"><label>${t("Contract length")} <select data-rn="seasons">${seasons}</select></label>${position}${bench}</div>`;
+  const clause = isCoachP(p) || !isOrg(userTeam())
+    ? ""
+    : `<label class="rn-check" title="${esc(t("Any club that pays {amount} can take him, and you cannot refuse.", { amount: formatMoney(clauseAmount(p)) }))}"><input type="checkbox" data-rn="clause"${p.contract?.clause && isRenewal(mode) ? " checked" : ""}> ${t("Release clause {amount} (−{pct} %)", { amount: formatMoney(clauseAmount(p)), pct: Math.round(100 * (1 - DEALS.clause.salaryFactor)) })}</label>`;
+  return `<div class="rn-terms"><label>${t("Contract length")} <select data-rn="seasons">${seasons}</select></label>${position}${bench}${clause}</div>`;
 }
 
 /** Ligne de repères au-dessus du duel : salaire actuel ou indemnité, salaire habituel à son niveau. */
@@ -118,6 +134,7 @@ function talksHTML(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {nu
     </div>
     <div class="rn-gauge" aria-hidden="true"><i data-rn-out="bar"></i><span class="rn-mark"></span></div>
     <p class="rn-verdict" data-rn-out="verdict" role="status"></p>
+    <p class="hint" data-rn-out="forecast"></p>
     <div class="rn-offer">
       <button type="button" class="btn btn--secondary" data-rn-step="-5">− 5K</button>
       <label>${t("Salary per season ($K)")} <input type="number" min="0" step="1" inputmode="numeric" data-rn="salary"></label>
@@ -182,7 +199,7 @@ export function contractHTML(p, mode, extra = {}) {
 function readTerms(/** @type {HTMLElement} */ d) {
   const val = (/** @type {string} */ name) => /** @type {HTMLInputElement | HTMLSelectElement | null} */ (d.querySelector(`[data-rn="${name}"]`))?.value;
   const bench = /** @type {HTMLInputElement | null} */ (d.querySelector('[data-rn="bench"]'))?.checked ?? false;
-  return { seasons: Number(val("seasons")), salary: Math.max(0, Math.round(Number(val("salary") ?? 0))), position: val("position") || undefined, bench };
+  return { seasons: Number(val("seasons")), salary: Math.max(0, Math.round(Number(val("salary") ?? 0))), position: val("position") || undefined, bench, clause: /** @type {HTMLInputElement | null} */ (d.querySelector('[data-rn="clause"]'))?.checked ?? false };
 }
 
 /** Prétention pour ces conditions : renouvellement ou recrue. */
@@ -204,6 +221,11 @@ function refresh(/** @type {HTMLElement} */ d, /** @type {any} */ p, /** @type {
   out("verdict").textContent = benchRefused
     ? t("He is one of your 3 best players: he refuses the bench clause. Offer a contract without it.")
     : t(v.text, { pct });
+  // Projection : ce qu'il reste en fin de saison si l'offre est acceptée (la prolongation remplace l'ancien salaire).
+  const later = mode === "preContract" || mode === "extend";
+  const cost = mode === "recruit" ? { upfront: Number(d.dataset.fee ?? 0), salary: terms.salary } : mode === "renew" ? { salary: terms.salary - (p.contract?.salary ?? 0) } : {};
+  const end = budgetForecast(cost);
+  out("forecast").textContent = later || !isOrg(userTeam()) ? "" : t("If he signs, your budget at the end of the season: about {amount}, before cash prizes.", { amount: formatMoney(end) });
   return demand;
 }
 
@@ -223,6 +245,7 @@ export function openContract(p, mode, onAction, extra = {}) {
     document.body.append(dialog);
   }
   const d = dialog;
+  d.dataset.fee = String(extra.fee ?? 0);
   d.innerHTML = contractHTML(p, mode, extra);
   if (extra.terms) keepTerms(d, extra.terms);
   const salary = /** @type {HTMLInputElement | null} */ (d.querySelector('[data-rn="salary"]'));
@@ -267,4 +290,6 @@ function keepTerms(/** @type {HTMLElement} */ d, /** @type {Terms} */ terms) {
   if (position && terms.position) position.value = terms.position;
   const bench = /** @type {HTMLInputElement | null} */ (field("bench"));
   if (bench) bench.checked = Boolean(terms.bench);
+  const clause = /** @type {HTMLInputElement | null} */ (field("clause"));
+  if (clause) clause.checked = Boolean(terms.clause);
 }

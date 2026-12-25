@@ -6,6 +6,7 @@ import { state, teamById } from "../../app/state.js";
 import { esc, formatMoney } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { logoHTML } from "../components/logo.js";
+import { potPill } from "../components/potential.js";
 import { lineupIds, teamRating, squadOf } from "../../domain/clubs/lineup.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { coachingOf } from "../../domain/clubs/coachInfluence.js";
@@ -68,7 +69,7 @@ function injuryTag(/** @type {any} */ p) {
 function memberRow(/** @type {any} */ p, /** @type {string} */ role, /** @type {any} */ sp, coach = false) {
   return `<tr><td><b>${playerNameHTML(p)}</b>${injuryTag(p)}</td><td><span class="role${role === "starter" ? " role--starter" : ""}">${
     coach ? t("Coach · {value} coaching", { value: Math.round(coachingOf(p)) }) : `${t(/** @type {Record<string, string>} */ (ROLE_LABEL)[role] ?? "Bench")} · ${posShort(p)}${loanTag(p)}`
-  }</span></td><td class="num">${p.age ?? "-"}</td><td class="num">${coach ? `<span class="dim">–</span>` : ratingPill(overall(p))}</td><td class="num">${ratingPill(coach ? p.coachPotential : p.potential)}</td><td class="num">${p.contract?.seasonsLeft ?? "-"}</td><td class="num">${realMajorTitles(p.name) + titlesOf(p.id).majors || `<span class="dim">0</span>`}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`;
+  }</span></td><td class="num">${p.age ?? "-"}</td><td class="num">${coach ? `<span class="dim">–</span>` : ratingPill(overall(p))}</td><td class="num">${coach ? ratingPill(p.coachPotential) : potPill(p)}</td><td class="num">${p.contract?.seasonsLeft ?? "-"}</td><td class="num">${realMajorTitles(p.name) + titlesOf(p.id).majors || `<span class="dim">0</span>`}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`;
 }
 
 /** Contenu de la fiche d'une équipe. */

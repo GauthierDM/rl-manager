@@ -13,6 +13,8 @@ import { isListed, listedPriceFactor, clearMood } from "../players/morale.js";
 import { state } from "../../app/state.js";
 import { teamDebtLevel, fireSaleFactor, debtRefusalBlocker } from "../economy/debt.js";
 import { closePlayerTalks, refreshCandidates, teamOf, transferFee } from "./marketShared.js";
+import { paySellOn, clauseAmount } from "./dealTerms.js";
+import { DEALS } from "../rules/dealRules.js";
 import { salaryIn } from "./aiMarket.js";
 import { expiredContracts } from "./renewals.js";
 import { loanRequestFor } from "./squadRoles.js";
@@ -59,8 +61,18 @@ export function generateOffers(world, ctx, rng) {
   const offers = [];
   const debt = teamDebtLevel(ctx.budgets, user.id);
   const max = debt === "none" ? AI_OFFERS.maxPerWindow : DEBT.maxOffers[debt];
+  // Clause de départ : un club la paie, l'offre s'ajoute aux autres et ne se refuse pas.
   for (const playerId of user.playerIds) {
-    if (offers.length >= max) break;
+    const p = world.players[playerId];
+    if (!(/** @type {any} */ (p?.contract)?.clause) || p.contract.seasonsLeft <= 0 || rng() >= DEALS.clause.chance) continue;
+    const fee = clauseAmount(p);
+    const buyers = world.teams.filter((t) => t.id !== user.id && isOrg(t) && (ctx.budgets[t.id] ?? 0) >= fee && ovrOf(p) - weakestStarter(t, world) >= AI_OFFERS.minUpgrade);
+    if (buyers.length) offers.push({ id: `clause-${ctx.season}-${ctx.window}-${playerId}`, playerId, toTeamId: pickByWeight(rng, buyers, (t) => Math.sqrt(ctx.budgets[t.id] ?? 0)).id, fee, salaryLeft: 0, total: fee, status: "pending", clause: true });
+  }
+  const taken = new Set(offers.map((o) => o.playerId));
+  for (const playerId of user.playerIds) {
+    if (taken.has(playerId)) continue;
+    if (offers.length >= max + taken.size) break;
     const offer = offerFor(world, ctx, world.players[playerId], `offer-${ctx.season}-${ctx.window}-${offers.length + 1}`, rng);
     if (offer) offers.push(offer);
   }
@@ -185,6 +197,7 @@ export function acceptOffer(world, market, offerId, budgets, rng = Math.random) 
 
   budgets[buyer.id] -= offer.total;
   budgets[seller.id] += offer.total;
+  paySellOn(p, offer.fee, seller.id, budgets);
   seller.playerIds = seller.playerIds.filter((id) => id !== p.id);
   buyer.playerIds.push(p.id);
   p.teamId = buyer.id;
@@ -213,6 +226,7 @@ export function acceptOffer(world, market, offerId, budgets, rng = Math.random) 
 export function refuseOffer(market, offerId, budgets = state.career?.budgets ?? {}) {
   const offer = market.offers.find((o) => o.id === offerId && o.status === "pending");
   if (!offer) return null;
+  if (offer.clause) return { error: "His release clause has been paid: you cannot refuse." };
   const blocker = debtRefusalBlocker(teamDebtLevel(budgets, market.userTeamId));
   if (blocker) return { error: blocker };
   offer.status = "refused";

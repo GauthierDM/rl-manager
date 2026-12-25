@@ -15,7 +15,7 @@ import { rollDonation } from "../economy/donation.js";
 import { AI_MARKET, RECRUIT_TRIGGERS, MERCATO_PHASES, ROSTER_ROTATION, NEW_ORG_TARGET, DEBT } from "../rules/economy.js";
 import { PRO_MIN_AGE, PERSONALITY } from "../rules/playerRules.js";
 import { lineupIds, teamRating, recordSigningFee } from "../clubs/lineup.js";
-import { askingPrice, releaseSurplus, pitchChance } from "./transfers.js";
+import { askingPrice, releaseSurplus, pitchChance, paySellOn } from "./transfers.js";
 import { fillRoster } from "./offseason.js";
 import { styleOf, styleKeyOf, recruitValue, fitsProject, recruitNeed, weakLinks } from "./recruiting.js";
 import { clubOf, clubRevenue } from "../clubs/clubs.js";
@@ -229,6 +229,7 @@ function makeMove(world, budgets, buyer, pick, { closed, sales, index, nextId, r
   }
   if (price.total) budgets[buyer.id] -= price.total;
   if (seller) budgets[seller.id] = (budgets[seller.id] ?? 0) + (isOrg(seller) ? price.total : price.fee);
+  if (seller && isOrg(seller)) paySellOn(p, price.fee, seller.id, budgets);
   if (seller) seller.playerIds = seller.playerIds.filter((id) => id !== p.id);
   else world.prospects = world.prospects.filter((x) => x.id !== p.id);
   world.players[p.id] = p;

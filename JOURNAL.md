@@ -1,5 +1,12 @@
 # Journal
 
+## 25/12/2026 21:20 — Mercato avancé
+
+- Potentiel en fourchette pour les joueurs peu connus, recruteur, essais, joueurs suivis, comparateur, courbe d'évolution, échanges, paiement en deux fois, primes, pourcentage à la revente, clause de départ, agents, rumeurs, dernier jour, projection du budget (docs/design.md, section 18).
+- Changement visible dans une carrière en cours : le potentiel exact des joueurs peu connus n'est plus affiché.
+- Sauvegarde : `career.scouting`, `watchlist`, `dues`, `market.deadline`, `market.rumours`, et `track`, `sellOn`, `contract.clause` sur les joueurs.
+- Test : tests/market/dealTerms.test.js.
+
 ## 25/12/2026 20:30 — Bureau du club, changement de club et navigation
 
 - Conseil de direction avec licenciement possible, supporters, sponsors au choix, installations, staff, stages, comptes en graphique, offres d'autres clubs au manager (docs/design.md, section 16).

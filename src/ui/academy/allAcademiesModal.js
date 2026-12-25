@@ -10,6 +10,7 @@ import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { positionOf } from "../../domain/players/positions.js";
 import { academyOf, aiAcademies } from "../../domain/academy/academy.js";
 import { playerNameHTML } from "../components/flag.js";
+import { potText, potSort } from "../components/potential.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 
 /** @typedef {import("../../domain/players/players.js").Player} Player */
@@ -29,8 +30,8 @@ export function allAcademyPlayers(/** @type {SortKey} */ key = "potential") {
   const list = [];
   for (const p of academyOf()?.players ?? []) list.push({ p, teamId: userId, mine: true });
   for (const [teamId, academy] of Object.entries(aiAcademies())) for (const p of academy.players) list.push({ p, teamId, mine: false });
-  const value = (/** @type {Player} */ p) => (key === "potential" ? p.potential : key === "ovr" ? overall(p) : -p.age);
-  return list.sort((a, b) => value(b.p) - value(a.p) || b.p.potential - a.p.potential);
+  const value = (/** @type {Player} */ p) => (key === "potential" ? potSort(p) : key === "ovr" ? overall(p) : -p.age);
+  return list.sort((a, b) => value(b.p) - value(a.p) || potSort(b.p) - potSort(a.p));
 }
 
 /** Contenu de la pop-up (exporté pour les tests). */
@@ -40,7 +41,7 @@ export function allAcademiesHTML(/** @type {SortKey} */ key = sortKey) {
     .map(({ p, teamId, mine }, i) => {
       const team = teamById(teamId);
       const club = team ? teamLinkHTML(team, { region: true }) : esc(teamId);
-      return `<tr${mine ? ' class="is-user"' : ""}><td class="num">${i + 1}</td><td><b>${playerNameHTML(p)}</b></td><td>${club}</td><td class="num">${p.age}</td><td>${t(POSITIONS.short[positionOf(p)])}</td><td class="num">${Math.round(overall(p))}</td><td class="num"><b>${p.potential}</b></td></tr>`;
+      return `<tr${mine ? ' class="is-user"' : ""}><td class="num">${i + 1}</td><td><b>${playerNameHTML(p)}</b></td><td>${club}</td><td class="num">${p.age}</td><td>${t(POSITIONS.short[positionOf(p)])}</td><td class="num">${Math.round(overall(p))}</td><td class="num"><b>${potText(p)}</b></td></tr>`;
     })
     .join("");
   const sorts = SORTS.map(([k, label]) => `<button type="button" class="btn ${k === key ? "btn--primary" : "btn--secondary"}" data-academy-sort="${k}" aria-pressed="${k === key}">${t(label)}</button>`).join(" ");

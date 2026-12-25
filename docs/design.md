@@ -508,3 +508,18 @@ Onglet Club, puis Bureau, pour une org. Réglages : domain/rules/officeRules.js 
 ## 17. Navigation (25/12/2026)
 
 Les onglets sont regroupés en 5 menus (ui/components/tabs.js) : Club (Accueil, Bureau, Bilan), Effectif (Effectif, Académie), Mercato (Mercato, Transferts académiques), Compétitions (Qualification, Leaders), Monde (Tous les joueurs, Tous les rosters). Sur mobile, le menu est fixé en bas de l'écran.
+
+## 18. Mercato avancé (25/12/2026)
+
+Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, dealTerms.js, deadline.js.
+
+- **Potentiel estimé** : exact pour ses joueurs et ceux qui ont 4 ans de pro. Pour les autres, une fourchette de 6 à 10 points, plus large pour une autre région, qui contient toujours la vraie valeur. Un recruteur dans le staff la réduit de 40 % ; il fait 3 observations par événement, et deux suffisent pour tout savoir.
+- **Essai** d'un joueur libre : 10 K$, 2 par fenêtre. Il donne une note, le potentiel exact et la personnalité.
+- **Joueurs suivis** : liste dans l'onglet Mercato avec les alertes (fin de contrat, blessure, mise en vente, départ). Pastille sur l'onglet quand il y a du nouveau.
+- **Comparateur** de deux joueurs et **courbe d'évolution** saison par saison (`p.track`), dans la fiche joueur.
+- **Montage d'une offre** : payer en deux fois (+10 % sur le prix demandé), laisser 20 % d'une future vente (−10 %), prime versée si le club joue les Worlds (comptée pour moitié), joueur donné en échange (85 % de sa valeur). Sommes dues dans `career.dues`, soldées en fin de saison.
+- **Clause de départ** : le joueur demande 10 % de moins, mais un club peut payer 1,6 fois son indemnité (12 % de chances par fenêtre) et l'offre ne se refuse pas.
+- **Agents** : quatre caractères, fixes par joueur. Ils changent un peu la demande, et certains font monter les enchères une fois après une contre-offre.
+- **Rumeurs** à chaque fenêtre, certaines vraies.
+- **Dernier jour** facultatif : 6 heures, avec des offres de dernière minute et des rabais de 30 % valables une heure.
+- **Projection du budget** en fin de saison, dans le panneau du mercato et dans la pop-up de contrat.

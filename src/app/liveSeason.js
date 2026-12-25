@@ -15,6 +15,7 @@ import { lineupIds, teamRating, rememberStarters } from "../domain/clubs/lineup.
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { officeAfterEvent, trainingEffects, hasStaff } from "../domain/clubs/clubOffice.js";
 import { OFFICE } from "../domain/rules/officeRules.js";
+import { refreshScouts } from "../domain/market/scouting.js";
 import { afterEvent, recordForm, restEveryone } from "../domain/clubs/teamLife.js";
 import { advanceInjuries, healAll, isInjured } from "../domain/players/injuries.js";
 import { academyAfterStep, endAcademyCallUps } from "../domain/academy/academy.js";
@@ -193,6 +194,7 @@ function completeStep() {
   const games = Object.fromEntries(team.playerIds.map((id) => [id, (state.seasonStats[id]?.games ?? 0) - (before[id]?.games ?? 0)]));
   const field = step.kind === "major" ? live.run.splits[step.split - 1].major?.field ?? null : null;
   view.life = afterEvent(state.career, { teams: state.teams, players: state.players }, { kind: step.kind, field, games, lineup }, trainingEffects(state.career, step.id));
+  refreshScouts(state.career);
   // Supporters, conseil et sponsor de l'org de l'utilisateur.
   if (step.kind !== "window" && isOrg(team)) {
     const event = eventData(view);

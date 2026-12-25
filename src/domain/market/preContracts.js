@@ -25,7 +25,7 @@ import { isCoach, wouldStart } from "./marketShared.js";
 /** @typedef {import("./offseason.js").World} World */
 /** @typedef {import("./offseason.js").Team} Team */
 /** @typedef {import("./transfers.js").Terms} Terms */
-/** @typedef {{ teamId: string, salary: number, seasons: number, position?: string, bench?: boolean }} PreContract */
+/** @typedef {{ teamId: string, salary: number, seasons: number, position?: string, bench?: boolean, clause?: boolean }} PreContract */
 /** @typedef {import("../players/players.js").Player & { preContract?: PreContract }} PrePlayer */
 /**
  * @typedef {{ season: number, outIds: string[], refused: string[], demands: Record<string, number>, aiRounds: string[] }} PreContractPeriod
@@ -97,7 +97,7 @@ export function offerPreContract(world, career, playerId, terms, rng = Math.rand
   if (own && /** @type {any} */ (p).wantsOut) return { error: "He wants to leave: he will not extend his contract." };
   const seasons = CONTRACT_TALKS.seasons.includes(terms.seasons) ? terms.seasons : CONTRACT_TALKS.seasons[0];
   const position = isCoach(p) ? undefined : POSITIONS.list.includes(terms.position ?? "") ? terms.position : positionOf(p);
-  const clean = { seasons, salary: Math.max(0, Math.round(terms.salary)), position, bench: !isCoach(p) && Boolean(terms.bench) };
+  const clean = { seasons, salary: Math.max(0, Math.round(terms.salary)), position, bench: !isCoach(p) && Boolean(terms.bench), clause: !isCoach(p) && Boolean(terms.clause) };
   if (clean.bench && wouldStart(world, team, p)) return { status: "refusesBench", demand: 0 };
   if (!own && clean.salary > (career.budgets[team.id] ?? 0) + clubRevenue(team)) return { error: "Not enough salary room." };
   const demand = own ? renewalDemand(world, p, team, clean) : contractDemand(world, p, team, clean);
@@ -187,7 +187,7 @@ export function applyPreContracts(world, career, rng = Math.random) {
     const seller = world.teams.find((t) => t.playerIds.includes(p.id) || t.coachId === p.id);
     if (!buyer || !isOrg(buyer) || !seller) continue;
     const role = deal.bench ? { role: "bench", benchClause: true } : {};
-    p.contract = { teamId: buyer.id, salary: deal.salary, seasonsLeft: deal.seasons, ...(deal.position ? { position: deal.position } : {}), ...role };
+    p.contract = { teamId: buyer.id, salary: deal.salary, seasonsLeft: deal.seasons, ...(deal.position ? { position: deal.position } : {}), ...role, ...(deal.clause ? { clause: true } : {}) };
     if (seller === buyer) continue;
     seller.playerIds = seller.playerIds.filter((id) => id !== p.id);
     buyer.playerIds.push(p.id);
@@ -195,6 +195,7 @@ export function applyPreContracts(world, career, rng = Math.random) {
     p.teamName = buyer.name;
     clearMood(p);
     recordSigningFee(p, buyer.id, 0);
+    delete /** @type {any} */ (p).sellOn; // parti libre : rien à partager
     sellers.add(seller);
     buyers.add(buyer);
     moves.push({

@@ -8,12 +8,14 @@ import { loadData } from "./infra/persistence/loader.js";
 import { snapshotWorld, restoreWorld } from "./infra/persistence/careerStore.js";
 import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
-  officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
+  watchPlayer, observePlayer, trialPlayer, nextDeadlineHour, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
   proposeContract, proposePreContract, releaseTeamCoach, changePosition, renewContract, letGo, changeSquadRole, loanPlayer,
   changeTraining, chooseCaptain, talkToPlayer, toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./app/career.js";
 import { renderMarket, initMarket } from "./ui/market/marketView.js";
 import { renderPreContracts, initPreContracts, preContractAlertCount } from "./ui/market/preContractView.js";
+import { renderWatchlist, watchAlertCount, markWatchRead } from "./ui/market/marketExtras.js";
+import { TRAIT_LABEL } from "./ui/market/marketView.js";
 import { enterViewer, exitViewer, goPage, closeViewer, initViewer } from "./ui/season/viewer.js";
 import { initSeasonFlow, enterSeasonFlow, closeSeasonFlow } from "./ui/season/seasonFlow.js";
 import { liveRun } from "./app/liveSeason.js";
@@ -44,7 +46,7 @@ import { RANKED_POOL } from "./domain/rules/playerRules.js";
 import { REGIONS } from "./domain/rules/constants.js";
 import { startMyTeam } from "./domain/clubs/myTeam.js";
 import { initTeamLinks } from "./ui/club/teamSheet.js";
-import { initPlayerLinks } from "./ui/players/playerSheet.js";
+import { initPlayerLinks, initSheetActions } from "./ui/players/playerSheet.js";
 import { showClubEvents } from "./ui/club/clubEventModal.js";
 import { showLegends } from "./ui/players/legendModal.js";
 import { showRetirements } from "./ui/players/retirementModal.js";
@@ -104,6 +106,7 @@ function render() {
   $("sim").textContent = t(liveRun() ? "Continue season" : "Play season");
   renderMarket();
   renderPreContracts();
+  renderWatchlist();
   showClubEvents(); // fenêtre des événements de club de l'intersaison, une fois
   showLegends(); // 2e ou 3e titre mondial d'un joueur du club, une fois par intersaison (avant les adieux)
   showRetirements(); // adieux des joueurs et du coach du club partis à la retraite, une fois (après les événements)
@@ -114,7 +117,7 @@ function render() {
   // Onglet Transfer window : panneau du marché si la fenêtre est ouverte, sinon message "fermée".
   const marketOpen = $("market").style.display !== "none" && $("market").innerHTML !== "";
   $("market-closed").hidden = marketOpen;
-  setTabBadge("market", marketOpen || preContractAlertCount() > 0);
+  setTabBadge("market", marketOpen || preContractAlertCount() > 0 || watchAlertCount() > 0);
   // Pastilles des onglets Roster (prime, offre ou demande de prêt en attente) et Academy, calculées sans dessiner les onglets.
   setTabBadge("roster", pendingBonusCount() > 0 || rosterAlertCount() > 0);
   setTabBadge("academy", academyAlertCount() > 0);
@@ -275,6 +278,7 @@ const MARKET_ACTIONS = {
   letGo,
   // Mercato en 3 phases et liste des transferts (sim/morale.js).
   list: toggleListed,
+  deadline: nextDeadlineHour,
   exitAccept: (id) => answerExit(id, true),
   exitRefuse: (id) => answerExit(id, false),
   finish: () => (finishUserWindow() ? null : "Answer every offer, settle ending contracts and complete your roster before the next matches."),
@@ -469,6 +473,31 @@ initAcademyGuide(async (region) => {
 initTeamLinks();
 // Pseudos cliquables partout -> fiche joueur avec bouton Négocier (ui/playerSheet.js).
 initPlayerLinks();
+// Fiche joueur : suivre, observer, essai. Renvoie le message affiché dans la fiche.
+initSheetActions((kind, id) => {
+  const res = kind === "trial" ? trialPlayer(id) : { error: kind === "watch" ? watchPlayer(id) : observePlayer(id) };
+  saveCareer();
+  render();
+  if (res.error) return tr(res.error);
+  if (kind === "trial") return t("Trial: {note} / 10. Personality: {trait}.", { note: res.note, trait: t(TRAIT_LABEL[res.trait]) });
+  return kind === "scout" ? t("Your scout sends his report.") : "";
+});
+// Joueurs suivis : retirer de la liste ; quitter l'onglet marque les nouvelles comme lues.
+$("watchlist").addEventListener("click", (e) => {
+  const id = e.target.closest("[data-unwatch]")?.dataset.unwatch;
+  if (!id) return;
+  watchPlayer(id);
+  saveCareer();
+  render();
+});
+let tabBefore = currentTab();
+onTabSelect((id) => {
+  if (tabBefore === "market" && id !== "market" && watchAlertCount()) {
+    markWatchRead();
+    saveCareer();
+  }
+  tabBefore = id;
+});
 // Onglet ouvert : dessiné à ce moment s'il a changé depuis le dernier rendu.
 onTabSelect((id) => renderPanel(id));
 // Fermeture de l'onglet du navigateur avec une action pas encore enregistrée : le navigateur demande confirmation.

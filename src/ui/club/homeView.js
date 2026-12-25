@@ -10,6 +10,7 @@ import { t, tr } from "../../shared/i18n/i18n.js";
 import { realMajorTitles, realWorldTitles, seasonYear } from "../../domain/history/honours.js";
 import { injuryEventsLeft, absenceLabel } from "../../domain/players/injuries.js";
 import { teamLinkHTML } from "../components/teamLink.js";
+import { potPill, potSort } from "../components/potential.js";
 import { playerNameHTML, playerNameByIdHTML } from "../components/flag.js";
 
 // Worlds affichés : titres réels (données de référence) + titres gagnés dans cette carrière (sauvegarde).
@@ -37,7 +38,6 @@ export function ratingHTML(value) {
 const ovrHTML = ratingHTML;
 
 // Potentiel affiché : celui de coach pour un coach, sinon celui de joueur.
-const potentialOf = (p) => (p.role === "coach" ? p.coachPotential : p.potential);
 
 // Libellé "Top N" d'une équipe dans un classement (1er en premier). rank = 0 si absente.
 export function placement(ranking, id) {
@@ -177,7 +177,7 @@ const SORT_COLUMNS = {
   region: { label: "Region", firstDir: 1, value: (p) => (p.region ?? "").toLowerCase() },
   age: { label: "Age", firstDir: 1, num: true, value: (p) => p.age },
   ovr: { label: "OVR", firstDir: -1, num: true, value: (p) => overall(p) },
-  pot: { label: "Pot.", firstDir: -1, num: true, value: (p) => potentialOf(p) ?? 0 },
+  pot: { label: "Pot.", firstDir: -1, num: true, value: (p) => potSort(p) },
   worlds: { label: "Worlds won", firstDir: -1, num: true, value: (p) => worldTitlesOf(p) },
   majors: { label: "Majors won", firstDir: -1, num: true, value: (p) => majorTitlesOf(p) },
   awards: { label: "Awards", firstDir: -1, num: true, value: (p) => awardCount(p.id) },
@@ -216,7 +216,7 @@ export function allPlayersHTML(sp, team) {
   };
   const head = `<thead><tr>${Object.keys(SORT_COLUMNS).map(th).join("")}</tr></thead>`;
   const rows = list
-    .map((p) => `<tr${mine.has(p.id) ? ` class="mine"` : ""}><td>${playerNameHTML(p)}</td><td class="dim">${teamLinkHTML(p.teamId || p.teamName || "", { fallback: p.teamName ?? "" })}</td><td class="dim">${esc(p.region ?? "")}</td><td class="num">${p.age}</td><td class="num">${ovrHTML(overall(p))}</td><td class="num">${ratingHTML(potentialOf(p))}</td><td class="num">${worldTitlesOf(p)}</td><td class="num">${majorTitlesOf(p)}</td>${awardsCell(p.id)}<td class="num">${formatMoney(p.careerEarnings ?? 0)}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`)
+    .map((p) => `<tr${mine.has(p.id) ? ` class="mine"` : ""}><td>${playerNameHTML(p)}</td><td class="dim">${teamLinkHTML(p.teamId || p.teamName || "", { fallback: p.teamName ?? "" })}</td><td class="dim">${esc(p.region ?? "")}</td><td class="num">${p.age}</td><td class="num">${ovrHTML(overall(p))}</td><td class="num">${potPill(p)}</td><td class="num">${worldTitlesOf(p)}</td><td class="num">${majorTitlesOf(p)}</td>${awardsCell(p.id)}<td class="num">${formatMoney(p.careerEarnings ?? 0)}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`)
     .join("");
   return `${head}<tbody>${rows}</tbody>`;
 }

@@ -28,6 +28,12 @@ import { logoHTML } from "../components/logo.js";
 import { ratingPill, teamLinkHTML } from "../components/teamLink.js";
 import { formHTML, languageName } from "../club/teamLifeView.js";
 import { languagesOf } from "../../domain/clubs/teamLife.js";
+import { potPill, potKnown } from "../components/potential.js";
+import { openCompare } from "./compareModal.js";
+import { isWatched, scoutingOf } from "../../domain/market/scouting.js";
+import { hasStaff } from "../../domain/clubs/clubOffice.js";
+import { clauseAmount } from "../../domain/market/transfers.js";
+import { TRIAL } from "../../domain/rules/dealRules.js";
 import { traitHTML, canTarget, focusMarketOn, focusRenewal } from "../market/marketView.js";
 
 /** Libellés des stats (mêmes clés que data/constants.js). */
@@ -110,6 +116,8 @@ function contractHTML(/** @type {any} */ p, /** @type {any} */ team) {
     ...(c && team ? [
       [t("Salary per season ($K)"), String(c.salary ?? 0)],
       [t("Seasons left"), String(c.seasonsLeft ?? 0)],
+      ...(c.clause ? [[t("Release clause"), formatMoney(clauseAmount(p))]] : []),
+      ...(p.sellOn ? [[t("Share of a future sale"), `${Math.round(100 * p.sellOn.share)} % · ${teamLinkHTML(p.sellOn.teamId)}`]] : []),
       ...(p.role === "coach" ? [] : [[t("Position held"), esc(t(POSITIONS.label[assignedPosition(p)]))]]),
       ...(p.role === "coach" || !team.region ? [] : [[t("Adaptation ({region})", { region: team.region }), adaptationText(p, team)]]),
     ] : []),
@@ -244,6 +252,43 @@ function actionHTML(/** @type {any} */ p, /** @type {any} */ team, /** @type {bo
   return `<button type="button" class="btn btn--primary" data-ps-action="negotiate" data-id="${esc(p.id)}">${t(team ? "Negotiate" : "Recruit")}</button>`;
 }
 
+/** Message de la dernière action faite depuis la fiche (suivre, observer, essai). */
+let sheetNotice = "";
+/** @type {((kind: string, id: string) => string) | null} Action branchée par main.js ; renvoie le message à afficher. */
+let sheetAction = null;
+export const initSheetActions = (/** @type {(kind: string, id: string) => string} */ fn) => void (sheetAction = fn);
+
+/** Suivre, comparer, observer, faire venir à l'essai. */
+function toolsHTML(/** @type {any} */ p, /** @type {any} */ team) {
+  if (!state.career) return "";
+  const btn = (/** @type {string} */ kind, /** @type {string} */ label, off = false) => `<button type="button" class="btn btn--quiet" data-ps-tool="${kind}" data-id="${esc(p.id)}"${off ? " disabled" : ""}>${label}</button>`;
+  const mine = team?.id === state.career.userTeamId || inAcademy(p.id);
+  const scout = !mine && !potKnown(p) && hasStaff(state.career, "scout");
+  const trial = !mine && !team && windowIsOpen() && state.career.prospects?.some((/** @type {any} */ x) => x.id === p.id);
+  return [
+    mine ? "" : btn("watch", t(isWatched(state.career, p.id) ? "Stop following" : "Follow")),
+    btn("compare", t("Compare")),
+    scout ? btn("scout", t("Send the scout ({n} left)", { n: scoutingOf(state.career).left }), scoutingOf(state.career).left <= 0) : "",
+    trial ? btn("trial", t("Trial ({cost})", { cost: formatMoney(TRIAL.cost) })) : "",
+  ].join("");
+}
+
+/** Courbe d'évolution : OVR à la fin de chaque saison de la carrière, puis aujourd'hui. */
+function trackHTML(/** @type {any} */ p) {
+  /** @type {[number, number][]} */
+  const track = p.track ?? [];
+  if (!track.length || p.role === "coach") return "";
+  const points = [...track.map(([season, ovr]) => ({ label: String(seasonYear(season)), ovr })), { label: t("Now"), ovr: Math.round(overall(p)) }];
+  const W = 560;
+  const H = 130;
+  const lo = Math.min(...points.map((x) => x.ovr)) - 2;
+  const hi = Math.max(...points.map((x) => x.ovr)) + 2;
+  const x = (/** @type {number} */ i) => 24 + (i * (W - 48)) / (points.length - 1);
+  const y = (/** @type {number} */ v) => 24 + ((hi - v) * (H - 52)) / (hi - lo);
+  const dots = points.map((q, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(q.ovr).toFixed(1)}" r="4"/><text x="${x(i).toFixed(1)}" y="${(y(q.ovr) - 9).toFixed(1)}" text-anchor="middle" class="is-value">${q.ovr}</text><text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(q.label)}</text>`).join("");
+  return `<section class="ps-block ps-block--wide"><h3>${t("Progress")}</h3><svg class="ps-track" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(points.map((q) => `${q.label} : ${q.ovr}`).join(", "))}"><polyline points="${points.map((q, i) => `${x(i).toFixed(1)},${y(q.ovr).toFixed(1)}`).join(" ")}"/>${dots}</svg></section>`;
+}
+
 /** Contenu de la fiche d'un joueur ou d'un coach. */
 export function playerSheetHTML(/** @type {string} */ id) {
   const found = findPerson(id);
@@ -260,7 +305,7 @@ export function playerSheetHTML(/** @type {string} */ id) {
   ].filter(Boolean).join(" · ");
   const figures = retired ? "" : `<dl class="summary-figures ps-figures">
       ${coach ? fig(t("Coaching"), ratingPill(coachingOf(p))) : fig("OVR", ratingPill(overall(p)))}
-      ${fig(t("Potential"), ratingPill(coach ? p.coachPotential : p.potential))}
+      ${fig(t("Potential"), coach ? ratingPill(p.coachPotential) : potPill(p))}
       ${coach ? "" : fig(t("Market value ($K)"), String(transferFee(p)))}
       ${hurt ? fig(t("Injured"), `<span class="injury">${t("{n} events", { n: hurt })}</span>`) : ""}
     </dl>`;
@@ -270,11 +315,12 @@ export function playerSheetHTML(/** @type {string} */ id) {
         <h2>${playerNameHTML(p, { link: false })}${team?.id === state.career?.userTeamId ? ` <span class="tag">${t("Your club")}</span>` : ""}</h2>
         <p class="dim">${sub}</p>
         ${figures}
-        <div class="actions ps-actions">${actionHTML(p, team, retired)}</div>
+        <div class="actions ps-actions">${actionHTML(p, team, retired)}${retired || coach ? "" : toolsHTML(p, team)}</div>
+        ${sheetNotice ? `<p class="summary-why" role="status">${esc(sheetNotice)}</p>` : ""}
       </div>
       <button type="button" class="btn btn--quiet ts-close" data-close autofocus aria-label="${t("Close")}">✕</button>
     </header>
-    ${retired ? historyHTML(p) : `<div class="ps-grid">${coach ? "" : statsHTML(p)}${contractHTML(p, team)}${moraleHTML(p, team)}${historyHTML(p)}</div>`}`;
+    ${retired ? historyHTML(p) : `<div class="ps-grid">${coach ? "" : statsHTML(p)}${contractHTML(p, team)}${moraleHTML(p, team)}${trackHTML(p)}${historyHTML(p)}</div>`}`;
 }
 
 // ---------- Modale ----------
@@ -302,6 +348,13 @@ function ensureDialog() {
     if (el === dialog || el.closest?.("[data-close]")) return dialog?.close();
     const btn = /** @type {HTMLElement | null} */ (el.closest?.("[data-ps-action]"));
     if (btn) return goNegotiate(/** @type {string} */ (btn.dataset.psAction), /** @type {string} */ (btn.dataset.id));
+    const tool = /** @type {HTMLElement | null} */ (el.closest?.("[data-ps-tool]"));
+    if (tool) {
+      const { psTool = "", id = "" } = tool.dataset;
+      if (psTool === "compare") return openCompare(id);
+      sheetNotice = sheetAction?.(psTool, id) ?? "";
+      return openPlayerSheet(id, true);
+    }
     // Nom d'équipe dans la fiche : la fiche équipe doit passer devant, on ferme donc celle-ci.
     if (el.closest?.("[data-team-id]")) dialog?.close();
   });
@@ -310,7 +363,8 @@ function ensureDialog() {
 }
 
 /** Ouvre la fiche d'un joueur ou d'un coach (par id). */
-export function openPlayerSheet(/** @type {string} */ id) {
+export function openPlayerSheet(/** @type {string} */ id, keepNotice = false) {
+  if (!keepNotice) sheetNotice = "";
   const html = playerSheetHTML(id);
   if (!html) return;
   const d = ensureDialog();

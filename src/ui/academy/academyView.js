@@ -27,6 +27,7 @@ import { coachSalary } from "../../domain/clubs/coaches.js";
 import { windowIsOpen } from "../../app/career.js";
 import { openAcademyGuide } from "./academyGuide.js";
 import { playerNameHTML } from "../components/flag.js";
+import { potText } from "../components/potential.js";
 import { findPerson } from "../players/playerSheet.js";
 import { selectTab } from "../components/tabs.js";
 import { homegrownDemand } from "../../domain/academy/homegrownPay.js";
@@ -210,7 +211,7 @@ const rankedSince = (/** @type {Player} */ p) =>
 // Tableaux de recrutement côte à côte (Gauthier 03/12/2026) : colonnes resserrées, détails sous le pseudo.
 const recruitHead = `<th>${t("Player")}</th><th class="num">${t("Age")}</th><th>${t("Pos.")}</th><th class="num">OVR</th><th class="num">${t("Pot.")}</th>`;
 const recruitCells = (/** @type {Player} */ p, /** @type {string} */ detail) =>
-  `<td><b>${playerNameHTML(p)}</b><br><small class="dim">${detail}</small></td><td class="num">${p.age}</td><td>${t(POSITIONS.short[positionOf(p)])}</td><td class="num">${ovr(p)}</td><td class="num">${p.potential}</td>`;
+  `<td><b>${playerNameHTML(p)}</b><br><small class="dim">${detail}</small></td><td class="num">${p.age}</td><td>${t(POSITIONS.short[positionOf(p)])}</td><td class="num">${ovr(p)}</td><td class="num">${potText(p)}</td>`;
 const scoutTable = (/** @type {Player[]} */ list, /** @type {boolean} */ canBid) =>
   table(
     `${recruitHead}<th>${t("Offer")}</th>`,

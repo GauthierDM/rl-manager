@@ -21,7 +21,7 @@ import {
   openTransferWindow, acceptOffer, refuseOffer, signCandidate, marketIsBlocking,
   placeBid, acceptCounter, offerContract, pitchProject, releasePlayer, releaseCoach, setPosition, hireCoach,
   offerRenewal, letContractExpire, setSquadRole, loanOut,
-  openPreContracts, runAiPreContracts, applyPreContracts, offerPreContract,
+  settleDues, advanceDeadline, openPreContracts, runAiPreContracts, applyPreContracts, offerPreContract,
   scoutListedPlayer, toggleLoanList, setLinePosition, acceptLoanOffer, refuseLoanOffer,
 } from "../domain/market/transfers.js";
 import { hireMissingCoaches, upgradeCoaches } from "../domain/clubs/coaches.js";
@@ -33,6 +33,7 @@ import {
 } from "../domain/clubs/clubOffice.js";
 import { drawJobOffers, takeJob } from "../domain/clubs/managerJobs.js";
 import { managerReputation, recordManagedPlayers } from "../domain/clubs/reputation.js";
+import { drawRumours, scoutPlayer, tryOut, toggleWatch } from "../domain/market/scouting.js";
 import { setTraining, teamLifeOf, talkTo } from "../domain/clubs/teamLife.js";
 import { clubRevenue, initClubs, expireClubEffects } from "../domain/clubs/clubs.js";
 import { reinvested, wearChampions } from "../domain/clubs/dynasty.js";
@@ -127,6 +128,7 @@ function openWindow(window, worldsField = []) {
   career.market = openTransferWindow(world, { window, season: career.season, userTeamId, budgets: career.budgets, worldsField });
   career.market.aiTransfers = aiTransfers;
   career.market.phase = 2;
+  career.market.rumours = drawRumours(world);
   // Équipes qui ont vendu en phase 1 : elles pourront aussi réagir en phase 3.
   career.market.losses = aiTransfers.filter((m) => m.kind === "player" && m.fromTeamId).map((m) => m.fromTeamId);
   keepLists(world);
@@ -311,9 +313,11 @@ const guarded = (action) => {
   return message;
 };
 const budgets = () => state.career.budgets;
-export const bidForPlayer = (playerId, fee) =>
+/** value : indemnité, ou { fee, deal } avec un montage (domain/market/dealTerms.js). */
+export const bidForPlayer = (playerId, value) =>
   guarded((w, m) => {
-    const res = placeBid(w, m, playerId, fee, budgets());
+    const { fee, deal } = typeof value === "object" ? value : { fee: value, deal: null };
+    const res = placeBid(w, m, playerId, fee, budgets(), deal);
     if ("error" in res) return res;
     const name = w.players[playerId]?.name ?? w.prospects.find((p) => p.id === playerId)?.name ?? w.coachPool.find((c) => c.id === playerId)?.name;
     if (res.status === "signed") return { error: `${name} joins your amateur team, without a contract.` };
@@ -369,6 +373,7 @@ export const proposeContract = (bidId, terms) =>
       return { error: "Contract signed. Welcome to the team!" };
     }
     if (res.status === "refusesBench") return { error: "He would be a starter in your team: he refuses the bench clause. Offer a contract without it." };
+    if (res.bluff) return { error: `His agent says another club offers more: he now wants ${res.demand}K per season.` };
     if (res.status === "countered") return { error: `Not enough: asks for ${res.demand}K per season.` };
     if (res.status === "tooLow") return { error: "Far from what he expects. Raise your offer (or change the terms)." };
     return { error: "Offer too low: talks are over for this window." };
@@ -438,6 +443,24 @@ export function talkToPlayer(playerId, kind) {
   const p = ownPlayer(playerId);
   return p ? talkTo(state.career, p, kind) : { error: "This player is not in your team." };
 }
+// Recruteurs, joueurs suivis, essais et dernier jour du mercato (domain/market/scouting.js, deadline.js).
+const anyone = (id) => state.players[id] ?? state.career.prospects?.find((p) => p.id === id) ?? null;
+export function watchPlayer(id) {
+  const p = anyone(id) ?? state.career.watchlist?.find((w) => w.id === id);
+  if (p) toggleWatch(state.career, p);
+  return null;
+}
+export const observePlayer = (id) => {
+  const p = anyone(id);
+  return p ? scoutPlayer(state.career, p)?.error ?? null : "Unknown player.";
+};
+/** Essai d'un joueur libre : { error } ou { note, trait }. */
+export function trialPlayer(id) {
+  if (!windowIsOpen()) return { error: "The transfer window is closed." };
+  const p = anyone(id);
+  return p ? tryOut(state.career, p, { org: isOrg(state.teams.find((t) => t.id === state.career.userTeamId)) }) : { error: "Unknown player." };
+}
+export const nextDeadlineHour = () => guarded((w, m) => void advanceDeadline(w, m, budgets()));
 export const letGo = (playerId) => guarded((w, m) => letContractExpire(w, m, playerId));
 
 // ---------- Académie et primes de performance (sim/academy.js, sim/bonuses.js) ----------
@@ -737,6 +760,7 @@ export function acceptJob(teamId) {
   if (!windowIsOpen() || state.career.market.window !== "postWorlds") return "You can only change clubs during the post-Worlds window.";
   const career = state.career;
   const world = liveWorld();
+  if (career.jobOffers?.includes(teamId)) settleDues(career, false); // l'ancien club solde ses transferts
   const error = takeJob(career, world, teamId)?.error ?? null;
   if (error) return error;
   const { aiTransfers, losses } = career.market;
@@ -785,6 +809,7 @@ export function applySeason(result) {
     career.budgets[t.id] -= amount;
     if (t.id === career.userTeamId) userReinvested = amount;
   }
+  settleDues(career, Boolean(result.worlds?.field?.includes(career.userTeamId))); // transferts payés en deux fois, primes promises
   closeAccounts(career, { ...userMoney, reinvested: -userReinvested });
   // Org vendue et retirée de l'esport : un Major ou les Worlds gagnés sans org la font revenir (cash prizes déjà versés).
   const ceoReturns = returnWithdrawnOrgs(liveWorld(), career.budgets, { result, withdrawn: (career.withdrawnOrgs ??= {}), userTeamId: career.userTeamId });
@@ -884,6 +909,8 @@ export function applySeason(result) {
   if (isReviewSeason(career.season)) career.history.at(-1).regionReview = runRegionReview(career);
   // Sauvegarde légère : seule la saison qui vient de se jouer garde le détail des matchs (data/historyArchive.js).
   archiveOldSeasons(career.history);
+  // Niveau de chaque joueur à la fin de la saison : courbe d'évolution de sa fiche.
+  for (const p of Object.values(state.players)) if (p.role !== "coach") p.track = [...(p.track ?? []), [career.season, Math.round(ovrOf(p))]].slice(-15);
   career.season++;
   expireClubEffects(career.season);
   expireBonuses(career.season);

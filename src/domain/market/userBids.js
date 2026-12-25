@@ -17,6 +17,9 @@ import { talksFactor, pitchModifier, markFirstClub } from "../players/personalit
 import { isListed, listedPriceFactor, clearMood } from "../players/morale.js";
 import { state } from "../../app/state.js";
 import { teamDebtLevel, fireSaleFactor } from "../economy/debt.js";
+import { bargainFactor } from "./deadline.js";
+import { agentOf, agentDemand, askingWith, offerValue, upfront, recordDues, paySellOn } from "./dealTerms.js";
+import { DEALS, AGENTS } from "../rules/dealRules.js";
 import { closePlayerTalks, isCoach, refreshCandidates, salaryLeft, teamOf, transferFee, wouldStart } from "./marketShared.js";
 
 /** @typedef {import("./transfers.js").Bid} Bid */
@@ -74,7 +77,7 @@ export function askingPrice(world, p, market = null, budgets = state.career?.bud
   // Pendant les Worlds, un joueur en fin de contrat d'une équipe non qualifiée part gratuitement.
   if (market?.window === "worlds" && p.contract.seasonsLeft <= 1 && !market.worldsField?.includes(seller.id)) return { fee: 0, salaryLeft: 0, total: 0 };
   const left = salaryLeft(p);
-  const sale = fireSaleFactor(teamDebtLevel(budgets, seller.id));
+  const sale = fireSaleFactor(teamDebtLevel(budgets, seller.id)) * bargainFactor(market, p.id);
   if (isCoach(p)) {
     const fee = Math.round((COACH_HIRING.buyoutByCoaching.find((t) => coachingOf(p) >= t.minCoaching)?.fee ?? 0) * sale);
     return { fee, salaryLeft: left, total: fee + left };
@@ -157,6 +160,8 @@ export function contractDemand(world, p, team, terms) {
   let demand = proSalaryFor(p, team.region); // jeune formé en académie : prix du marché du club (players.js)
   if (terms.position && terms.position !== positionOf(p)) demand *= T.wrongPositionFactor;
   if (terms.bench) demand *= T.benchFactor;
+  if (terms.clause) demand *= DEALS.clause.salaryFactor;
+  demand *= agentDemand(p);
   if (weaker) demand *= T.weakerTeamFactor;
   // Personnalité (sim/personality.js) : l'argent, la fidélité à son club, l'envie de gagner.
   const ratingGap = current ? teamRating(team, world.players) - teamRating(current, world.players) : 0;
@@ -178,9 +183,10 @@ export function contractDemand(world, p, team, terms) {
  * @param {string} playerId joueur ou coach
  * @param {number} fee indemnité proposée ($K), hors salaire restant
  * @param {Record<string, number>} budgets
+ * @param {import("./dealTerms.js").Deal | null} [deal] montage : échange, deux fois, prime, pourcentage à la revente
  * @returns {Bid | { error: string }}
  */
-export function placeBid(world, market, playerId, fee, budgets) {
+export function placeBid(world, market, playerId, fee, budgets, deal = null) {
   const p = findTarget(world, playerId);
   if (!p || p.teamId === market.userTeamId) return { error: "Unknown player." };
   market.bids ??= [];
@@ -204,12 +210,19 @@ export function placeBid(world, market, playerId, fee, budgets) {
   if (isRankedTeam(market.userTeamId)) return joinAmateurTeam(world, market, p, kind, budgets);
   const price = askingPrice(world, p, market, budgets);
   const offered = Math.max(0, Math.round(fee));
-  const blocker = bidBlocker(world, market, offered + price.salaryLeft, budgets, kind);
+  // Montage d'offre : seulement pour un joueur sous contrat avec une org (rien à racheter sinon).
+  const user = teamOf(world, market.userTeamId);
+  const terms = price.total > 0 && kind === "player" && deal ? { ...deal, bonus: Math.max(0, Math.round(deal.bonus ?? 0)) } : null;
+  const swap = terms?.swapId ? world.players[terms.swapId] : undefined;
+  if (terms?.swapId && (!swap || !user.playerIds.includes(swap.id) || isOnLoan(swap) || swap.contract.seasonsLeft <= 0)) return { error: "This player cannot be part of a swap." };
+  const asking = askingWith(price.fee, terms);
+  const blocker = bidBlocker(world, market, upfront(offered + price.salaryLeft, terms), budgets, kind);
   if (blocker) return { error: blocker };
   /** @type {Bid} */
-  const bid = { id: `bid-${market.season}-${market.window}-${++market.seq}`, kind, playerId, fromTeamId: p.teamId, fee: offered, asking: price.fee, status: "refused" };
-  if (offered >= price.fee) bid.status = trioOf(world, p) ? "pitch" : "agreed";
-  else if (offered >= price.fee * USER_BIDS.counterFrom) bid.status = "countered";
+  const bid = { id: `bid-${market.season}-${market.window}-${++market.seq}`, kind, playerId, fromTeamId: p.teamId, fee: offered, asking, status: "refused", ...(terms ? { deal: terms } : {}) };
+  const value = offerValue(offered, terms, swap);
+  if (value >= asking) bid.status = trioOf(world, p) ? "pitch" : "agreed";
+  else if (value >= asking * USER_BIDS.counterFrom) bid.status = "countered";
   market.bids = market.bids.filter((b) => b.playerId !== playerId || b.status === "signed");
   market.bids.push(bid);
   return bid;
@@ -262,7 +275,9 @@ export function pitchProject(world, market, bidId, rng = Math.random) {
 export function acceptCounter(/** @type {World} */ world, /** @type {Market} */ market, /** @type {string} */ bidId, /** @type {Record<string, number>} */ budgets) {
   const bid = market.bids?.find((b) => b.id === bidId && b.status === "countered");
   if (!bid) return { error: "No counter-offer to accept." };
-  return placeBid(world, market, bid.playerId, bid.asking, budgets);
+  // Il veut le prix demandé : l'argent complète ce que valent déjà le joueur échangé et la prime.
+  const extra = offerValue(0, bid.deal, bid.deal?.swapId ? world.players[bid.deal.swapId] : undefined);
+  return placeBid(world, market, bid.playerId, Math.max(0, bid.asking - extra), budgets, bid.deal ?? null);
 }
 
 /**
@@ -275,7 +290,8 @@ export function acceptCounter(/** @type {World} */ world, /** @type {Market} */ 
  * @param {Terms} terms
  * @param {Record<string, number>} budgets
  * @param {Rng} [rng]
- * @returns {{ status: "signed" | "countered" | "tooLow" | "walkedAway" | "refusesBench", demand: number } | { error: string }}
+ * @returns {{ status: "signed" | "countered" | "tooLow" | "walkedAway" | "refusesBench", demand: number, bluff?: boolean } | { error: string }}
+ *   bluff : son agent a parlé d'une offre rivale ;
  *   refusesBench : il serait titulaire chez toi, il refuse la clause Remplaçant (rien n'est rompu, propose sans la clause)
  */
 export function offerContract(world, market, bidId, terms, budgets, rng = Math.random) {
@@ -286,23 +302,28 @@ export function offerContract(world, market, bidId, terms, budgets, rng = Math.r
   const seasons = CONTRACT_TALKS.seasons.includes(terms.seasons) ? terms.seasons : CONTRACT_TALKS.seasons[0];
   const position = bid.kind === "player" && POSITIONS.list.includes(terms.position ?? "") ? terms.position : positionOf(p);
   const bench = bid.kind === "player" && Boolean(terms.bench);
-  const clean = { seasons, salary: isOrg(user) ? Math.max(0, Math.round(terms.salary)) : 0, position, bench };
+  const clean = { seasons, salary: isOrg(user) ? Math.max(0, Math.round(terms.salary)) : 0, position, bench, clause: bid.kind === "player" && isOrg(user) && Boolean(terms.clause) };
   if (bench && wouldStart(world, user, p)) return { status: "refusesBench", demand: 0 };
   const total = bid.fee + askingPrice(world, p, market, budgets).salaryLeft;
-  const blocker = bidBlocker(world, market, total, budgets, bid.kind);
+  const now = upfront(total, bid.deal);
+  if (bid.deal?.swapId && !user.playerIds.includes(bid.deal.swapId)) return { error: "This player cannot be part of a swap." };
+  const blocker = bidBlocker(world, market, now, budgets, bid.kind);
   if (blocker) return { error: blocker };
   // Marge salariale : après le buyout, le budget doit encore couvrir une saison du salaire proposé.
-  if ((budgets[user.id] ?? 0) - total < clean.salary) return { error: "Not enough salary room." };
+  if ((budgets[user.id] ?? 0) - now < clean.salary) return { error: "Not enough salary room." };
   const demand = contractDemand(world, p, user, clean);
   if (acceptsOffer(clean.salary, demand, rng)) {
     bid.status = "signed";
     if (bid.kind === "coach") completeCoachTransfer(world, market, p, total, clean, budgets, rng);
-    else completeTransfer(world, market, p, total, clean, budgets, rng);
+    else completeTransfer(world, market, p, total, clean, budgets, rng, bid.deal);
     return { status: "signed", demand };
   }
   if (clean.salary >= demand * CONTRACT_TALKS.counterFrom) {
-    bid.demand = demand;
-    return { status: "countered", demand };
+    // L'agent joue la concurrence : il fait monter la demande une fois.
+    const bluff = !bid.bluffed && rng() < AGENTS[agentOf(p)].bluff;
+    if (bluff) bid.bluffed = true;
+    bid.demand = bluff ? Math.round(demand * 1.05) : demand;
+    return { status: "countered", demand: bid.demand, ...(bluff ? { bluff: true } : {}) };
   }
   if (clean.salary >= demand * CONTRACT_TALKS.walkAwayBelow) return { status: "tooLow", demand };
   bid.status = "walkedAway";
@@ -312,15 +333,20 @@ export function offerContract(world, market, bidId, terms, budgets, rng = Math.r
 /** Fait venir le joueur chez l'utilisateur avec le contrat signé ; le vendeur IA complète son roster. */
 function completeTransfer(
   /** @type {World} */ world, /** @type {Market} */ market, /** @type {Player} */ p, /** @type {number} */ total,
-  /** @type {Terms} */ terms, /** @type {Record<string, number>} */ budgets, /** @type {Rng} */ rng
+  /** @type {Terms} */ terms, /** @type {Record<string, number>} */ budgets, /** @type {Rng} */ rng,
+  /** @type {import("./dealTerms.js").Deal | null | undefined} */ deal = null
 ) {
   const user = teamOf(world, market.userTeamId);
   const seller = teamOfPlayer(world, p);
   const fee = seller ? Math.max(0, total - askingPrice(world, p, market, budgets).salaryLeft) : 0; // indemnité, hors salaire restant
-  budgets[user.id] -= total;
+  const now = upfront(total, deal);
+  budgets[user.id] -= now;
   if (seller) {
-    budgets[seller.id] = (budgets[seller.id] ?? 0) + total;
+    budgets[seller.id] = (budgets[seller.id] ?? 0) + now;
+    if (state.career) recordDues(state.career, seller.id, p.name, total, deal);
+    paySellOn(p, fee, seller.id, budgets);
     seller.playerIds = seller.playerIds.filter((id) => id !== p.id);
+    if (deal?.swapId) sendInSwap(world, market, user, seller, deal.swapId);
     fillRoster(world, seller, () => `rec-${market.season}-${market.window}-${++market.seq}`, rng);
     (market.losses ??= []).push(seller.id); // phase 3 : le vendeur cherchera un vrai remplaçant
   } else {
@@ -328,14 +354,28 @@ function completeTransfer(
   }
   world.players[p.id] = {
     ...p, teamId: user.id, teamName: user.name,
-    contract: { teamId: user.id, salary: terms.salary, seasonsLeft: terms.seasons, position: terms.position, ...(terms.bench ? { role: "bench", benchClause: true } : {}) },
+    contract: { teamId: user.id, salary: terms.salary, seasonsLeft: terms.seasons, position: terms.position, ...(terms.bench ? { role: "bench", benchClause: true } : {}), ...(terms.clause ? { clause: true } : {}) },
   };
+  if (seller && deal?.sellOn) /** @type {any} */ (world.players[p.id]).sellOn = { teamId: seller.id, share: DEALS.sellOn.share };
   clearMood(world.players[p.id]); // nouveau club : plus de liste ni de demande de départ
   recordSigningFee(world.players[p.id], user.id, fee);
   if (!seller) markFirstClub(world.players[p.id], user.id, rng); // jeune agent libre : ton équipe devient son club formateur
   user.playerIds.push(p.id);
   user.rating = teamRating(user, world.players);
   refreshCandidates(world, market, rng);
+}
+
+/** Le joueur donné en échange rejoint le vendeur, avec son contrat en cours. */
+function sendInSwap(/** @type {World} */ world, /** @type {Market} */ market, /** @type {Team} */ user, /** @type {Team} */ seller, /** @type {string} */ id) {
+  const p = world.players[id];
+  user.playerIds = user.playerIds.filter((x) => x !== id);
+  seller.playerIds.push(id);
+  p.teamId = seller.id;
+  p.teamName = seller.name;
+  p.contract = { teamId: seller.id, salary: p.contract.salary, seasonsLeft: p.contract.seasonsLeft, position: p.contract.position };
+  clearMood(p);
+  recordSigningFee(p, seller.id, 0);
+  closePlayerTalks(market, id);
 }
 
 /** Fait venir le coach chez l'utilisateur. */

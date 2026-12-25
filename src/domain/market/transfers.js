@@ -9,6 +9,8 @@ export * from "./userBids.js";
 export * from "./renewals.js";
 export * from "./squadRoles.js";
 export * from "./preContracts.js";
+export * from "./dealTerms.js";
+export * from "./deadline.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
 /** @typedef {import("./offseason.js").World} World */
@@ -23,13 +25,15 @@ export * from "./preContracts.js";
  * @typedef {{
  *   id: string, playerId: string, toTeamId: string,
  *   fee: number, salaryLeft: number, total: number,
- *   status: "pending" | "accepted" | "refused"
- * }} Offer
- * @typedef {{ seasons: number, salary: number, position?: string, bench?: boolean }} Terms contrat proposé au joueur ou au coach ;
+ *   status: "pending" | "accepted" | "refused", clause?: boolean, deadline?: boolean
+ * }} Offer clause : clause de départ payée, impossible à refuser ; deadline : offre du dernier jour, valable une heure
+ * @typedef {{ seasons: number, salary: number, position?: string, bench?: boolean, clause?: boolean }} Terms contrat proposé au joueur ou au coach ;
+ *   clause : clause de départ (salaire réduit, un club peut la payer sans son accord) ;
  *   bench : clause Remplaçant (il ne joue que si un titulaire est blessé, salaire réduit)
  * @typedef {{
  *   id: string, kind: "player" | "coach", playerId: string, fromTeamId: string | null, fee: number, asking: number,
- *   status: "pitch" | "agreed" | "refused" | "countered" | "signed" | "walkedAway" | "stays", demand?: number
+ *   status: "pitch" | "agreed" | "refused" | "countered" | "signed" | "walkedAway" | "stays", demand?: number,
+ *   deal?: import("./dealTerms.js").Deal, bluffed?: boolean
  * }} Bid offre de l'utilisateur pour un joueur ou un coach d'une autre équipe (ou libre).
  *   pitch : joueur d'un trio sans org, à convaincre de quitter son projet avant le contrat ; stays : il reste avec son trio.
  *   countered : le club veut le prix demandé ; agreed : le club est d'accord, reste le contrat avec le joueur
@@ -43,7 +47,8 @@ export * from "./preContracts.js";
  *   offers: Offer[], candidates: Player[], seq: number,
  *   bids?: Bid[], coachCandidates?: Player[], released?: string[],
  *   renewals?: Renewal[], worldsField?: string[], aiTransfers?: import("./aiMarket.js").AiTransfer[],
- *   phase?: 2 | 3, losses?: string[], loanOffers?: LoanOffer[], scouted?: string[]
+ *   phase?: 2 | 3, losses?: string[], loanOffers?: LoanOffer[], scouted?: string[],
+ *   deadline?: import("./deadline.js").Deadline
  * }} Market phase : 2 pendant le mercato de l'utilisateur, 3 une fois que les IA ont réagi (fenêtre close) ;
  *   losses : équipes IA qui ont perdu un joueur pendant la fenêtre (elles réagissent en phase 3) ;
  *   scouted : joueurs listés pendant la fenêtre déjà regardés par les IA (scoutListedPlayer)

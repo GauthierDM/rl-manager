@@ -15,6 +15,8 @@ import { lastGoalResults } from "../clubs/objectives.js";
 import { state } from "../../app/state.js";
 import { teamDebtLevel, debtRenewalBlocker } from "../economy/debt.js";
 import { isCoach, refreshCandidates, teamOf, wouldStart } from "./marketShared.js";
+import { agentDemand } from "./dealTerms.js";
+import { DEALS } from "../rules/dealRules.js";
 import { isRankedTeam } from "../clubs/myTeam.js";
 
 /** @typedef {import("./transfers.js").Market} Market */
@@ -45,6 +47,8 @@ export function renewalDemand(/** @type {World} */ world, /** @type {Player} */ 
   let demand = isHomegrownAt(p, team) ? homegrownBaseSalary(p, team) : proSalaryFor(p, team.region);
   if (terms.position && terms.position !== positionOf(p)) demand *= T.wrongPositionFactor;
   if (terms.bench) demand *= T.benchFactor;
+  if (terms.clause) demand *= DEALS.clause.salaryFactor;
+  demand *= agentDemand(p);
   if (p.age >= T.veteranAge && terms.seasons === 1) demand *= T.shortDealFactor;
   if (p.age <= T.prospectAge && p.potential - ovrOf(p) >= T.prospectGap && terms.seasons === 3) demand *= T.longDealFactor;
   // Fidélité gagnée avec les primes de performance (sim/bonuses.js) : il demande moins pour rester.
@@ -102,13 +106,13 @@ export function offerRenewal(world, market, playerId, terms, rng = Math.random) 
   const seasons = CONTRACT_TALKS.seasons.includes(terms.seasons) ? terms.seasons : CONTRACT_TALKS.seasons[0];
   const position = isCoach(p) ? undefined : POSITIONS.list.includes(terms.position ?? "") ? terms.position : assignedOrPreferred(p);
   const bench = !isCoach(p) && Boolean(terms.bench);
-  const clean = { seasons, salary: isOrg(team) ? Math.max(0, Math.round(terms.salary)) : 0, position, bench };
+  const clean = { seasons, salary: isOrg(team) ? Math.max(0, Math.round(terms.salary)) : 0, position, bench, clause: !isCoach(p) && Boolean(terms.clause) };
   if (bench && wouldStart(world, team, p)) return { status: "refusesBench", demand: 0 };
   const demand = renewalDemand(world, p, team, clean);
   if (acceptsOffer(clean.salary, demand, rng)) {
     // Sans clause, il garde le rôle choisi par l'utilisateur (titulaire, remplaçant, réserve).
     const role = bench ? { role: "bench", benchClause: true } : p.contract.role && !p.contract.benchClause ? { role: p.contract.role } : {};
-    p.contract = { teamId: team.id, salary: clean.salary, seasonsLeft: seasons, ...(position ? { position } : {}), ...role };
+    p.contract = { teamId: team.id, salary: clean.salary, seasonsLeft: seasons, ...(position ? { position } : {}), ...role, ...(clean.clause ? { clause: true } : {}) };
     renewal.status = "renewed";
     team.rating = teamRating(team, world.players);
     return { status: "signed", demand };
