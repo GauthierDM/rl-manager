@@ -59,6 +59,14 @@ try {
     return result.result.value;
   };
   await send("Page.navigate", { url: `http://localhost:${port}/` }, sessionId);
+  // Écran d'ordinateur (1870 × 925) : chaque départ, avec le bouton visible sans défiler. Il avait disparu le 26/12/2026.
+  const screen = (width, height, mobile) => send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile }, sessionId);
+  await screen(1870, 925, false);
+  await run("nouvelle carrière sur ordinateur", `await until(() => $("#setup")?.style.display === "block" && $(".picker-card h2"), "écran de départ"); await wait(300);
+    for (const mode of ["classic", "open", "myTeam", "classic"]) { $('input[name="ms-mode"][value="' + mode + '"]').click(); await wait(100);
+      const b = $("#new-career").getBoundingClientRect();
+      if (document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.id !== "new-career") throw new Error("bouton hors de l'écran : " + mode); }`);
+  await screen(390, 844, true);
   await run("nouvelle carrière", `(await until(() => $("#setup")?.style.display === "block" && $("#new-career"), "écran de départ")).click();
     await until(() => $("#game").style.display === "block", "écran du club"); await wait(300); await closeAll();`);
   await run("tous les onglets, sans débordement sur mobile", `for (const b of document.querySelectorAll("#sub-nav [data-tab]")) { b.click(); await wait(60); await closeAll();

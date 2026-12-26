@@ -16,6 +16,7 @@ import { faceHTML } from "../components/face.js";
 import { isTabbed, foldButton } from "../components/fit.js";
 import { findPerson } from "../../domain/history/people.js";
 import { rosterGroups } from "./teamSheet.js";
+import { downloadSeasonCard, drawSeasonCard } from "../season/seasonCard.js";
 
 const STATUS = { running: "In progress", won: "Won", lost: "Lost" };
 const RECORD_LABEL = { note: "Best season rating", goals: "Most goals in a season", saves: "Most saves in a season" };
@@ -57,16 +58,32 @@ function hallHTML(career, team) {
   }).join("");
   const rivals = topRivals(career, 3).map((r) => `<li>${logoHTML(teamById(r.teamId))}<b>${teamLinkHTML(r.teamId)}</b><strong>${r.w}</strong><i><s style="width:${((100 * r.w) / (r.w + r.l)).toFixed(1)}%"></s></i><strong>${r.l}</strong></li>`).join("");
   const totals = Object.entries(total).filter(([, l]) => l.length).map(([k, l]) => `<div><h4>${t(TOTAL_LABEL[k])}</h4><ol class="life-list">${l.map((x) => `<li><span>${playerNameByIdHTML(x.id)}</span><b>${x.value}</b></li>`).join("")}</ol></div>`).join("");
+  const years = career.history.filter((h) => h.splits && h.totals).length;
   const s = career.scenario, rule = s && SCENARIOS[s.id];
   return `<div class="hall"><div class="hall-roof"><h2 class="visually-hidden">${t("Club legends")}</h2><ul class="pennants">${flags.join("")}</ul>${pages > 1 ? `<div class="pager">${Array.from({ length: pages }, (_, i) => `<button type="button" data-pennants="${i}" aria-pressed="${i === pennantPage}" aria-label="${t("Legends, page {n}", { n: i + 1 })}">${i + 1}</button>`).join("")}</div>` : ""}</div>
       <div class="hall-row">${best}<section class="tile hall-rivals"><header><h3>${t("Rivalries")}</h3>${totals ? foldButton("hall-totals", t("Club totals")) : ""}</header>${rivals ? `<ul>${rivals}</ul>` : `<p class="hint">${t("Meet the same team three times to start a rivalry.")}</p>`}</section></div>
-      <section class="tile hall-cups"><header><h3>${t("Achievements")}</h3><span>${Object.keys(done).length} / ${Object.keys(ACHIEVEMENTS).length}</span>${rule ? `<p>${t("Challenge")} : <b>${t(rule.label)}</b>, ${t(STATUS[s.status]).toLowerCase()}. ${t(rule.help)}</p>` : ""}</header><ul>${cups}</ul></section></div>
+      <section class="tile hall-cups"><header><h3>${t("Achievements")}</h3><span>${Object.keys(done).length} / ${Object.keys(ACHIEVEMENTS).length}</span>${years ? `<button type="button" class="btn btn--quiet" data-season-cards>${t("Season cards ({n})", { n: years })}</button>` : ""}${rule ? `<p>${t("Challenge")} : <b>${t(rule.label)}</b>, ${t(STATUS[s.status]).toLowerCase()}. ${t(rule.help)}</p>` : ""}</header><ul>${cups}</ul></section></div>
     ${totals ? `<dialog id="hall-totals" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button><h2>${t("Club totals")}</h2><div class="life-cards">${totals}</div></div></dialog>` : ""}`;
 }
 
-/** Pages de fanions, au-delà de cinq légendes. */
+let album = null;
+/** Cartes de toutes les saisons jouées, la dernière d'abord. Un clic télécharge l'image. */
+function openAlbum() {
+  album ??= document.body.appendChild(Object.assign(document.createElement("dialog"), { className: "fold album" }));
+  const seasons = state.career.history.filter((h) => h.splits && h.totals).reverse();
+  album.innerHTML = `<div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button><h2>${t("Your season cards")}</h2><div class="album-cards">${seasons.map((h, i) => `<button type="button" data-card="${i}" aria-label="${t("Download the card of {year}", { year: seasonYear(h.season) })}"></button>`).join("")}</div></div>`;
+  album.onclick = (e) => {
+    const i = e.target.closest?.("[data-card]")?.dataset.card;
+    if (i != null) downloadSeasonCard(seasons[Number(i)]);
+  };
+  album.showModal();
+  seasons.forEach(async (h, i) => album.querySelector(`[data-card="${i}"]`)?.replaceChildren(await drawSeasonCard(h)));
+}
+
+/** Pages de fanions, au-delà de cinq légendes, et cartes de saison. */
 export function initRecords() {
   $("records").addEventListener("click", (e) => {
+    if (e.target.closest?.("[data-season-cards]")) return openAlbum();
     const page = e.target.closest?.("[data-pennants]")?.dataset.pennants;
     if (page == null) return;
     pennantPage = Number(page);

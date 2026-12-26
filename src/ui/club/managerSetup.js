@@ -33,18 +33,20 @@ function rankedRowHTML(/** @type {any} */ p) {
  * @param {HTMLElement | null} root
  * @param {any} team équipe affichée dans le sélecteur
  * @param {string} [error]
- * @param {{ ranked?: any[] }} [options] ranked : joueurs de ranked de la région de l'équipe (mode My Team)
+ * @param {{ ranked?: any[], onMode?: (mode: string) => void }} [options] ranked : joueurs de ranked de la région (mode My Team) ;
+ *   onMode : départ choisi ("classic", "open" ou "myTeam"), pour changer les équipes proposées
  */
-export function renderManagerSetup(root, team, error = "", { ranked = [] } = {}) {
+export function renderManagerSetup(root, team, error = "", { ranked = [], onMode } = {}) {
   if (!root || !team) return;
   // Joueurs cochés d'une autre région : retirés quand on change de région.
   const ids = new Set(ranked.map((p) => p.id));
   typed.picked = new Set([...typed.picked].filter((id) => ids.has(id)));
   const myTeam = typed.mode === "myTeam";
   const orgless = !isOrg(team);
-  const mode = `<div class="ms-choice" role="radiogroup" aria-label="${esc(t("Game mode"))}">
-      <label><input type="radio" name="ms-mode" value="classic"${myTeam ? "" : " checked"}> ${t("Classic career")}</label>
-      <label><input type="radio" name="ms-mode" value="myTeam"${myTeam ? " checked" : ""}> ${t("My Team")}</label>
+  const start = myTeam ? "myTeam" : team.amateur ? "open" : "classic";
+  const mode = `<div class="ms-starts" role="radiogroup" aria-label="${esc(t("Game mode"))}">
+      ${[["classic", "Manage a club", "An existing club, with its players and its money."], ["open", "Take an Open team", "A team from the qualifiers: no org, no money."], ["myTeam", "Create my team", "From scratch: your name and 3 ranked players."]]
+    .map(([k, label, help]) => `<label><input type="radio" name="ms-mode" value="${k}"${k === start ? " checked" : ""}><b>${t(label)}</b><small>${t(help)}</small></label>`).join("")}
     </div>`;
   const pseudo = `<label>${t(orgless || myTeam ? "Your pseudo (CEO and GM, required)" : "Your pseudo (GM)")}
       <input type="text" data-ms="manager" maxlength="${NAME_MAX}" value="${esc(typed.manager)}" autocomplete="nickname"></label>`;
@@ -86,16 +88,16 @@ export function renderManagerSetup(root, team, error = "", { ranked = [] } = {})
     if (el.dataset.ms === "invented") typed.invented = el.checked;
     if (el.dataset.ms === "scenario") {
       typed.scenario = el.value;
-      return renderManagerSetup(root, team, "", { ranked });
+      return renderManagerSetup(root, team, "", { ranked, onMode });
     }
     if (el.name === "ms-mode") {
-      typed.mode = el.value;
-      return renderManagerSetup(root, team, "", { ranked });
+      typed.mode = el.value === "myTeam" ? "myTeam" : "classic";
+      return onMode ? onMode(el.value) : renderManagerSetup(root, team, "", { ranked, onMode });
     }
     if (el.dataset.msPick) {
       if (el.checked) typed.picked.add(el.dataset.msPick);
       else typed.picked.delete(el.dataset.msPick);
-      return renderManagerSetup(root, team, "", { ranked });
+      return renderManagerSetup(root, team, "", { ranked, onMode });
     }
     if (el.name !== "ms-name") return;
     typed.keep = el.value === "keep";
@@ -103,6 +105,9 @@ export function renderManagerSetup(root, team, error = "", { ranked = [] } = {})
     if (!typed.keep) /** @type {HTMLInputElement | null} */ (root.querySelector('[data-ms="orgName"]'))?.focus();
   };
 }
+
+/** Texte du bouton qui lance la carrière, selon le départ choisi. */
+export const startLabel = (/** @type {any} */ team) => t(typed.mode === "myTeam" ? "Create my team in place of {team}" : "Start with {team}", { team: team.name });
 
 /**
  * Options de la nouvelle carrière : difficulté, défi, licenciement, base inventée.

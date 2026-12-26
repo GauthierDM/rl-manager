@@ -13,7 +13,7 @@ import { teamRating } from "../domain/clubs/lineup.js";
 import { returnAllLoans } from "../domain/market/loans.js";
 import { applyPreContracts, openTransferWindow, settleDues } from "../domain/market/transfers.js";
 import { hireMissingCoaches, upgradeCoaches } from "../domain/clubs/coaches.js";
-import { evaluateGoals, seasonGoals } from "../domain/clubs/objectives.js";
+import { evaluateGoals, seasonGoals, teamGoal } from "../domain/clubs/objectives.js";
 import {
   boardFires, bookBootcamp, closeAccounts, closeOfficeSeason, drawSponsorOffers, officeOf, openOffice, signSponsor, toggleStaff, upgradeFacility,
 } from "../domain/clubs/clubOffice.js";
@@ -131,6 +131,8 @@ export function applySeason(result) {
   // Équipe amateur : objectifs promis aux joueurs de ranked (domain/clubs/amateurTalks.js). Raté, le joueur quitte le roster.
   const promises = userTeam && isRankedTeam(userTeam.id) ? checkPromises(liveWorld(), userTeam, result, state.teams, career.season) : { kept: [], broken: [] };
   const promiseEvents = promises.broken.map((b) => ({ teamId: career.userTeamId, kind: "promiseBroken", params: { name: b.name, goal: amateurGoalText(b.goal), user: 1 } }));
+  // Avis du conseil, pour le bilan de saison : confiance avant et après, objectif jugé.
+  const trust = isOrg(userTeam) ? { from: officeOf(career).confidence, goal: teamGoal(userTeam, state.teams, state.players), met: objectives.met[userTeam.id] !== false } : null;
   payPrizes(result);
   payResultsSponsoring(result);
   closeOfficeSeason(career, userTeam, state.players, { goalMet: objectives.met[career.userTeamId] });
@@ -234,7 +236,10 @@ export function applySeason(result) {
     objectives,
     reinvested: userReinvested,
     legends,
+    ...(career.seasonRivals?.season === career.season ? { rivals: career.seasonRivals.by } : {}),
+    ...(trust ? { board: { ...trust, to: officeOf(career).confidence, fired: boardFires(career, userTeam) } } : {}),
   });
+  delete career.seasonRivals;
   wearChampions(world, career.history, career.userTeamId);
   // Nouvelles légendes du club, une fois la saison rangée : une carte chacune, avec celles des titres mondiaux (legendModal.js).
   const clubHall = clubLegends(career, userTeam.id);

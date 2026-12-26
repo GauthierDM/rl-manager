@@ -1,0 +1,39 @@
+/* Nouvelle carrière : trois départs au choix. Sur ordinateur, l'équipe à gauche, le départ et le bouton à droite, sans défilement. */
+.ms-starts { display: grid; gap: 0.5rem; }
+.manager-setup .ms-starts label { position: relative; display: grid; gap: 0.1rem; padding: 0.75rem 1rem; border: 0.125rem solid var(--color-rule-2); border-radius: 0.9rem; cursor: pointer; }
+.manager-setup .ms-starts label:hover { background: var(--color-paper-3); }
+.manager-setup .ms-starts label:has(input:checked) { border-color: var(--color-accent); background: var(--color-accent-wash); }
+.manager-setup .ms-starts label:has(input:focus-visible) { outline: 0.125rem solid var(--color-focus); outline-offset: 0.125rem; }
+.ms-starts input { position: absolute; opacity: 0; }
+.ms-starts b { font: 800 1.15rem/1.25 var(--font-display); }
+.ms-starts small { color: var(--color-ink-2); font-size: 0.82rem; }
+
+.pc[data-screen="setup"] #setup .setup-screen { display: grid; grid-template: "head head" auto "picker side" minmax(0, 1fr) / minmax(0, 1.15fr) minmax(0, 1fr); gap: 0.9rem 3rem; height: calc(100vh - 3.75rem); padding-block: 0 1.2rem; }
+.pc #setup .setup-head { grid-area: head; margin: 0; text-align: left; }
+.pc #setup .setup-head .title-mark { font-size: 2.6rem; line-height: 1; }
+.pc #setup .setup-head .title-sub { margin-top: 0.3rem; font-size: 1rem; }
+.pc #setup #team-picker { grid-area: picker; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 0.8rem; min-height: 0; }
+.pc #setup :is(.picker-regions, .picker-more) { justify-content: flex-start; margin: 0; }
+.pc #setup .picker-hint { display: none; }
+.pc #setup .picker-stage { grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.2rem; min-height: 0; }
+.pc #setup .picker-card { height: 100%; min-height: 0; aspect-ratio: auto; }
+.pc #setup .picker-others { width: 100%; min-height: 2.6rem; }
+.pc #setup .setup-side { grid-area: side; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0.8rem; min-height: 0; }
+.pc #setup .ms-starts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pc #setup .manager-setup { display: flex; flex-direction: column; gap: 0.7rem; width: 100%; max-width: none; min-height: 0; margin: 0; padding: 1rem 1.2rem; overflow: auto; }
+.pc #setup .manager-setup > * { flex: none; margin: 0; max-width: none; }
+.pc #setup .ms-pool { grid-template-columns: 1fr 1fr; max-height: none; }
+.pc #setup .setup-actions { margin: 0; }
+.pc #setup .setup-actions .btn { width: 100%; min-height: 3.4rem; border-radius: 1.7rem; font-size: 1.15rem; }
+.ms-starts label { align-content: start; }
+.pc #setup .manager-setup { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; gap: 0.7rem 1rem; padding: 0.9rem 1.1rem; }
+.pc #setup .manager-setup > * { grid-column: 1 / -1; }
+.pc #setup .manager-setup:has(.ms-pool) > label { grid-column: auto; }
+.pc #setup .ms-starts label { padding: 0.6rem 0.8rem; }
+.pc #setup .ms-starts b { font-size: 1.02rem; line-height: 1.15; }
+.pc #setup .ms-starts small { font-size: 0.76rem; line-height: 1.3; }
+.pc #setup .ms-error { order: -1; font-weight: 700; }
+.pc #setup .ms-pool { order: 1; gap: 0.15rem 0.6rem; padding: 0.3rem 0.7rem; }
+.pc #setup .ms-options { order: 2; }
+.pc #setup .ms-ranked .face { width: 1.9rem; height: 1.9rem; }
+.pc #setup .ms-ranked small { font-size: 0.74rem; }

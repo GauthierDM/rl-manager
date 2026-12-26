@@ -42,6 +42,9 @@ let subNav = null;
 /** @type {((id: TabId) => void)[]} Appelés à chaque changement d'onglet (ex. pop-up des transferts). */
 const listeners = [];
 
+/** Vrai dans une carrière : l'écran du jeu est affiché, pas la connexion ni le choix du club. */
+const inGame = () => document.getElementById("game")?.style.display !== "none";
+
 /** Onglet affiché. */
 export const currentTab = () => current;
 
@@ -80,7 +83,7 @@ export function selectTab(id) {
     /** @type {HTMLElement} */ (p).hidden = /** @type {HTMLElement} */ (p).dataset.tabPanel !== current;
   });
   placeSubNav();
-  markScreen(current);
+  if (inGame()) markScreen(current);
   listeners.forEach((fn) => fn(current));
 }
 
@@ -139,7 +142,8 @@ export function initTabs(navEl, subEl, homeEl, { onLeave } = {}) {
     const bar = navEl.closest(".topbar");
     bar?.classList.toggle("in-game", !navEl.hidden);
     bar?.classList.toggle("is-away", away);
-    if (!away) markScreen(current);
+    if (!inGame()) markScreen("setup"); // connexion, nouvelle carrière : ces pages ne sont pas des onglets
+    else if (!away) markScreen(current);
     else if (document.getElementById("season-flow")?.style.display === "none") markScreen("viewer");
   };
   const observer = new MutationObserver(sync);

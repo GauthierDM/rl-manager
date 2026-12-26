@@ -1,7 +1,7 @@
 import { placeRange } from "../../domain/competition/placeRange.js";
 import { state, teamById } from "../../app/state.js";
 import { playerName } from "../../infra/persistence/careerStore.js";
-import { esc, ordinal, rangeText, sortByPoints, topText, formatMoney } from "../../shared/format.js";
+import { esc, ordinal, sortByPoints, topText, formatMoney } from "../../shared/format.js";
 import { REGIONS } from "../../domain/rules/constants.js";
 import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { positionOf } from "../../domain/players/positions.js";
@@ -134,9 +134,9 @@ export function seasonPosterHTML(result, team) {
     const p = findPerson(a.playerId)?.person;
     return p ? `<article class="year-award"><span class="fx">${faceHTML(p, "xl")}</span><div><small>${t(AWARD_LABELS[a.kind].label)}</small><h3>${playerNameHTML(p)}</h3><small>${teamLinkHTML(a.teamId || p.teamId || "", { fallback: p.teamName ?? "" })}</small></div></article>` : "";
   }).join("");
-  return `<div class="year"><section class="year-top"><div class="year-rank"><b>${ordinal(rank)}</b><div><h2>${t("in {region} with {n} points", { region: esc(team.region), n: result.totals[team.id] ?? 0 })}</h2><p>${t("{year} champion", { year: seasonYear(result.season) })} : ${teamLinkHTML(result.champion)}</p><p>${foldButton("year-details", t("Details"))} <button type="button" class="btn btn--quiet" data-poster>${t("Download as an image")}</button></p></div></div>
+  return `<div class="year"><section class="year-top"><div class="year-rank"><b>${ordinal(rank)}</b><div><h2>${t("in {region} with {n} points", { region: esc(team.region), n: result.totals[team.id] ?? 0 })}</h2><p>${t("{year} champion", { year: seasonYear(result.season) })} : ${teamLinkHTML(result.champion)}</p><p>${foldButton("year-details", t("Details"))} <button type="button" class="btn btn--quiet" data-rewind>${t("Watch the recap again")}</button></p></div></div>
       ${trio.map((p) => `<article><span class="fx">${faceHTML(p, "xl")}</span><footer><h3>${playerNameHTML(p)}</h3><b>${noteOf(result.players?.[p.id])}</b></footer></article>`).join("")}</section>
-    <ol class="year-events">${events.map(([name, place, kind]) => `<li class="${place ? (place === 1 ? "is-won" : "") : "is-out"}"><b>${place ? rangeText(placeRange(kind, place)) : t("Absent")}</b>${esc(name)}</li>`).join("")}</ol>
+    <ol class="year-events">${events.map(([name, place, kind]) => `<li class="${place ? (place === 1 ? "is-won" : "") : "is-out"}"><b>${place ? topText(placeRange(kind, place)) : t("Absent")}</b>${esc(name)}</li>`).join("")}</ol>
     <section class="year-awards">${awards}</section></div>
     <dialog id="year-details" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button>${summaryHTML(result, team)}</div></dialog>`;
 }

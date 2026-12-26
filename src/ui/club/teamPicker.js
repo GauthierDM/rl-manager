@@ -103,6 +103,10 @@ function teamCardHTML(team, regionRank, regionSize) {
 export function mountTeamPicker(root, { onChange } = {}) {
   const teams = orderedTeams();
   let index = 0;
+  /** Les flèches et les régions parcourent les équipes des qualifs d'Open, au lieu des meilleurs clubs. */
+  let amateurs = false;
+  const browsed = (i) => (amateurs ? Boolean(teams[i].amateur) : isTop(teams, i));
+  const firstOf = (region) => Math.max(firstIndexOf(teams, region), teams.findIndex((x, i) => x.region === region && browsed(i)));
 
   root.innerHTML = `
     <div class="picker-regions" role="group" aria-label="${t("Region")}"></div>
@@ -137,7 +141,7 @@ export function mountTeamPicker(root, { onChange } = {}) {
   // Boucle sur les meilleures équipes de chaque région : après la dernière on revient à la première.
   const step = (delta) => {
     do index = (index + delta + teams.length) % teams.length;
-    while (!isTop(teams, index));
+    while (!browsed(index));
     render(delta);
   };
   moreEl.onchange = (e) => {
@@ -152,7 +156,7 @@ export function mountTeamPicker(root, { onChange } = {}) {
   regionsEl.onclick = (e) => {
     const region = e.target.closest("[data-region]")?.dataset.region;
     if (!region) return;
-    index = firstIndexOf(teams, region);
+    index = firstOf(region);
     render(0);
   };
 
@@ -180,6 +184,12 @@ export function mountTeamPicker(root, { onChange } = {}) {
   return {
     getSelectedId: () => teams[index].id,
     getSelected: () => teams[index],
+    /** Passe aux équipes des qualifs d'Open de la région affichée, ou revient aux clubs. */
+    browseAmateurs: (/** @type {boolean} */ on) => {
+      amateurs = on;
+      index = firstOf(teams[index].region);
+      render(0);
+    },
     destroy: () => document.removeEventListener("keydown", onKey),
   };
 }

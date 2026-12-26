@@ -15,7 +15,7 @@ export const ordinal = (n) => {
 /** Place d'un tournoi : « 1er », « 2e », puis la tranche partagée « 3-4 ». range : placeRange (domain/competition/placeRange.js). */
 export const rangeText = ([from, to]) => (from === to ? ordinal(from) : `${from}-${to}`);
 /** La même en toutes lettres : « Top 3-4 ». */
-export const topText = ([from, to]) => (from === 1 ? t("Winner") : from === to ? ordinal(from) : `Top ${from}-${to}`);
+export const topText = ([from, to]) => (from === 1 ? ordinal(1) : from === to ? ordinal(from) : `Top ${from}-${to}`);
 
 // Tri par points (objet id -> points), puis par rating.
 export const sortByPoints = (list, points) =>

@@ -1,5 +1,12 @@
 # Journal
 
+## 26/12/2026 — Nouvelle carrière réparée, fin de saison en plein écran
+
+- Panne : sur ordinateur, les règles sans défilement s'appliquaient aussi à « Nouvelle carrière » et cachaient le bouton de départ. L'écran a maintenant sa propre mise en page (styles/setup.css) et trois départs visibles : diriger un club, prendre une équipe d'Open, créer son équipe. Le parcours `npm run test:browser` vérifie le bouton à 1870 × 925 pour chaque départ.
+- Fin de saison : bilan en plein écran, une image à la fois (ui/season/wrappedView.js, chiffres dans domain/history/seasonRecap.js). Trio joueur par joueur avec un cadre doré pour le MVP de l'équipe, bête noire et victime en BO, caisse, vote du conseil, récompenses.
+- Carte de saison dessinée dans le navigateur (ui/season/seasonCard.js), à télécharger, et toutes les cartes dans le panthéon. Elle remplace l'ancienne image du bilan.
+- Sauvegarde : `career.seasonRivals` pendant la saison, puis `rivals` et `board` dans chaque saison de l'historique. Absents des anciennes saisons, dont le bilan saute ces images.
+
 ## 26/12/2026 — Places partagées et CSS en rem
 
 - Les équipes sorties au même tour ont la même place partout : « Top 3-4 », « Top 5-8 » (domain/competition/placeRange.js, docs/design.md section 12). À l'Open, les quatre quarts de finale rapportent maintenant 4 points et 4,2 K$ chacun, au lieu de 5, 5, 3, 3. Les saisons déjà jouées gardent leurs points.

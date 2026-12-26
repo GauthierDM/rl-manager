@@ -1,0 +1,119 @@
+/* Fin de saison en plein écran (ui/season/wrappedView.js) et album des cartes de saison. */
+.wrapped { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 1.2rem 3rem 1.4rem; border: 0; overflow: hidden; background: var(--color-paper); color: var(--color-ink); }
+.wrapped[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 1rem; }
+.wrapped[data-tone="blue"] { background: oklch(33% 0.09 258); }
+.wrapped[data-tone="red"] { background: oklch(33% 0.1 25); }
+.wrapped[data-tone="amber"] { background: oklch(36% 0.08 75); }
+.wrapped[data-tone="lime"] { background: var(--color-accent); color: var(--color-accent-ink); }
+.wrapped > nav { display: flex; gap: 0.4rem; }
+.wrapped > nav i { flex: 1; height: 0.3rem; border-radius: 0.2rem; background: currentColor; opacity: 0.22; }
+.wrapped > nav .is-on { opacity: 1; }
+.wrapped > footer { display: flex; justify-content: flex-end; gap: 0.6rem; min-height: 2.6rem; }
+.wrapped > footer .btn { border-color: currentColor; color: inherit; }
+.wrapped > footer .btn--primary { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-paper); }
+.wrapped[data-tone="lime"] > footer .btn--primary { background: var(--color-accent-ink); border-color: var(--color-accent-ink); color: var(--color-accent); }
+.wrapped { border-radius: 0; }
+.wrapped :is(h2, h3, p, dl, dd, ol, ul, b) { margin: 0; padding: 0; color: inherit; }
+.wrapped :is(ol, ul) { list-style: none; }
+.wrapped h2 { max-width: none; font: 800 4rem/1 var(--font-display); letter-spacing: -0.035em; text-wrap: balance; }
+.wrapped .fx { background: none; }
+.wr-slide { min-height: 0; padding: 0.6rem 2rem 0; animation: wr-in 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes wr-in { from { opacity: 0.35; transform: translateY(1.2rem); } }
+@media (prefers-reduced-motion: reduce) { .wr-slide { animation: none; } }
+
+.wr-cover { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 0.9rem; margin-bottom: -5rem; }
+.wr-cover h2 { font-size: 6rem; }
+.wr-cover > p { font-size: 1.5rem; font-weight: 600; }
+.wr-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 0; padding: 0 4rem; }
+.wrapped:has(.wr-cover) > footer { position: relative; z-index: 1; }
+
+.wr-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.2rem; min-height: 0; }
+.wr-cards article { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; overflow: hidden; border-radius: 1.3rem; background: oklch(24% 0.06 258); }
+.wr-cards article > div { padding: 0.9rem 1.4rem 1.1rem; background: oklch(20% 0.055 258); }
+.wr-mates { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1.3rem; }
+.wr-mates header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.wr-mates h3 { font: 800 2.1rem/1.1 var(--font-display); }
+.wr-mates header b { font: 800 2.5rem/1 var(--font-display); color: var(--color-accent); }
+.wr-mates dl { display: flex; justify-content: space-between; margin-top: 0.7rem; }
+.wr-mates dl div { display: flex; flex-direction: column; }
+.wr-mates dd { font: 800 1.8rem/1.05 var(--font-display); }
+.wr-mates dt { font-size: 0.8rem; color: var(--color-ink-2); }
+.wr-mates article p { margin-top: 0.6rem; font-weight: 600; }
+.wr-cards .is-mvp { border: 0.28rem solid var(--color-gold); background: oklch(38% 0.09 80); }
+.wr-cards .is-mvp > div { background: oklch(24% 0.05 80); }
+.wr-cards .is-mvp header b { color: var(--color-gold); }
+.wr-cards .is-mvp em { position: absolute; z-index: 1; top: 0.9rem; left: 0.9rem; padding: 0.35rem 0.9rem; border-radius: 1rem; background: var(--color-gold); color: oklch(20% 0.05 80); font: 800 0.95rem/1.3 var(--font-display); }
+
+.wr-road { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 2rem; }
+.wr-road ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1rem; min-height: 0; }
+.wr-road li { display: grid; grid-template-rows: minmax(0, 1fr); align-content: end; min-height: 0; text-align: center; font-weight: 600; }
+.wr-road li { display: flex; flex-direction: column; justify-content: flex-end; gap: 0.5rem; }
+.wr-road li b { font: 800 1.45rem/1.1 var(--font-display); white-space: nowrap; }
+.wr-road li i { flex: 0 1 auto; border-radius: 0.6rem 0.6rem 0 0; background: var(--color-slot); }
+.wr-road .is-best i { background: var(--color-accent); }
+.wr-road .is-best b { color: var(--color-accent); }
+.wr-road .is-out b { color: var(--color-muted); }
+
+.wr-duel { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3rem; align-items: center; }
+.wr-duel h2 { font-size: 3.2rem; }
+.wr-duel section > div { display: flex; align-items: center; gap: 2.2rem; margin-top: 2.2rem; }
+.wr-duel .logo { flex: none; width: 11rem; height: 11rem; font-size: 3rem; }
+.wr-duel p { display: grid; gap: 0.5rem; }
+.wr-duel p b { font: 800 9rem/0.85 var(--font-display); letter-spacing: -0.04em; white-space: nowrap; }
+.wr-duel strong { font: 800 1.9rem/1.15 var(--font-display); }
+
+.wr-money, .wr-board, .wr-end { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4rem; align-items: center; }
+.wr-money p, .wr-board p { margin-top: 1.1rem; font-size: 1.45rem; font-weight: 600; line-height: 1.35; }
+.wr-money li { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem; margin-bottom: 1.1rem; font-size: 1.25rem; font-weight: 600; }
+.wr-money li i { grid-column: 1 / -1; min-width: 0.6rem; height: 1.3rem; border-radius: 0.4rem; background: var(--color-accent); }
+.wr-money .is-out i { background: var(--color-error); }
+.wr-board h2 { margin-top: 0.8rem; font-size: 5.4rem; }
+.wr-board > b { justify-self: end; font: 800 19rem/0.8 var(--font-display); letter-spacing: -0.06em; white-space: nowrap; }
+.wr-board > b small { font-size: 0.45em; letter-spacing: 0; }
+
+.wr-awards { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 0.8rem; }
+.wr-awards > p { font-size: 1.3rem; }
+.wr-awards small { font-size: 0.85rem; color: var(--color-ink-2); }
+.wr-awards h3 { font: 800 1.6rem/1.15 var(--font-display); }
+.wr-awards .is-mine { border: 0.28rem solid var(--color-gold); }
+
+.wr-end { grid-template-columns: auto minmax(0, 1fr); gap: 5rem; padding-left: 5rem; }
+.wr-card { height: min(100%, 41rem); aspect-ratio: 1080 / 1512; }
+.wr-card canvas { display: block; width: 100%; height: 100%; }
+.wr-end p { margin: 1.1rem 0 2rem; font-size: 1.35rem; color: var(--color-ink-2); }
+.wr-end .btn { min-height: 3.2rem; padding: 0 1.6rem; border-radius: 1.6rem; font-size: 1.05rem; }
+
+/* Album du panthéon */
+.album-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.2rem; margin-top: 1rem; }
+.album-cards button { aspect-ratio: 1080 / 1512; padding: 0; border: 0; border-radius: 1rem; background: var(--color-paper-2); cursor: pointer; }
+.album-cards canvas { display: block; width: 100%; height: 100%; }
+.pc .hall-cups header .btn { min-height: 1.8rem; padding: 0 0.9rem; font-size: 0.78rem; }
+
+/* Téléphone */
+.phone .wrapped { padding: 0.8rem 1rem; overflow: auto; }
+.phone .wr-slide { padding: 0; }
+.phone .wrapped h2 { font-size: 1.9rem; }
+.phone .wr-cover { margin-bottom: 0; }
+.phone .wr-cover > p { font-size: 1rem; }
+.phone .wr-trio { padding: 0; }
+.phone .wr-cards { grid-auto-flow: row; gap: 0.6rem; overflow: auto; }
+.phone .wr-cards article { grid-template: none / 5.5rem minmax(0, 1fr); min-height: 5.5rem; }
+.phone .wr-cards article > div { padding: 0.6rem 0.8rem; }
+.phone .wr-cards .is-mvp em { top: auto; bottom: 0.3rem; left: 0.3rem; padding: 0.1rem 0.4rem; font-size: 0.62rem; }
+.phone .wr-mates :is(h3, dd) { font-size: 1.1rem; }
+.phone .wr-mates header b { font-size: 1.3rem; }
+.phone .wr-mates article p { margin-top: 0.3rem; font-size: 0.8rem; }
+.phone .wr-road ol { gap: 0.25rem; }
+.phone .wr-road li b { font-size: 0.66rem; }
+.phone .wr-road li span { font-size: 0.6rem; }
+.phone .wr-duel { grid-auto-flow: row; gap: 1rem; }
+.phone .wr-duel section > div { gap: 1rem; margin-top: 0.8rem; }
+.phone .wr-duel .logo { width: 5rem; height: 5rem; }
+.phone .wr-duel p b { font-size: 4rem; }
+.phone .wr-duel strong { font-size: 1.1rem; }
+.phone :is(.wr-money, .wr-board, .wr-end) { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; padding: 0; align-content: center; }
+.phone .wr-money li { margin-bottom: 0.6rem; font-size: 0.95rem; }
+.phone :is(.wr-money, .wr-board) p { font-size: 1rem; }
+.phone .wr-board > b { justify-self: start; font-size: 7rem; }
+.phone .wr-card { width: min(100%, 17rem); height: auto; margin: 0 auto; }
+.phone .wr-end p { margin: 0.6rem 0 1rem; font-size: 0.95rem; }

@@ -33,6 +33,8 @@ import { preContractAlertCount } from "../market/preContractView.js";
 import { showTitle } from "./titleModal.js";
 import { lifeReportHTML } from "../club/teamLifeView.js";
 import { selectTab } from "../components/tabs.js";
+import { openWrapped } from "./wrappedView.js";
+import { lastSeason } from "../../app/world.js";
 import { assignedPosition } from "../../domain/players/positions.js";
 import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { moraleMalus } from "../../domain/clubs/clubs.js";
@@ -170,6 +172,7 @@ const ACTIONS = {
   async finish() {
     finishSeason();
     saveCareer();
+    await openWrapped(lastSeason());
     seasonEnd();
     leaveFlow();
   },

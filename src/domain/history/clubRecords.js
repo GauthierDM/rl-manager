@@ -12,6 +12,9 @@ export function recordSeries(/** @type {any} */ career, /** @type {string} */ op
   const r = (all[opponentId] ??= { w: 0, l: 0, last: 0 });
   r[won ? "w" : "l"]++;
   r.last = career.season;
+  // Les mêmes, sur la saison en cours seulement : rangés avec elle dans l'historique (seasonRecap.js).
+  const now = career.seasonRivals?.season === career.season ? career.seasonRivals : (career.seasonRivals = { season: career.season, by: {} });
+  (now.by[opponentId] ??= { w: 0, l: 0 })[won ? "w" : "l"]++;
 }
 
 /** Plus grandes rivalités : les plus jouées, et les plus serrées d'abord. */

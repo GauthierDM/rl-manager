@@ -68,9 +68,10 @@ import { renderInbox, initInbox } from "./ui/club/inboxView.js";
 import { unreadCount, markAllRead } from "./domain/career/inbox.js";
 import { renderOffCircuit, initOffCircuit, openCups } from "./ui/season/offCircuitView.js";
 import { openSearch, initShortcuts } from "./ui/components/searchDialog.js";
-import { seasonPoster } from "./ui/season/seasonPoster.js";
+import { downloadSeasonCard } from "./ui/season/seasonCard.js";
+import { openWrapped } from "./ui/season/wrappedView.js";
 import { renderRecords, initRecords } from "./ui/club/recordsView.js";
-import { renderManagerSetup, readManagerSetup, readCareerOptions } from "./ui/club/managerSetup.js";
+import { renderManagerSetup, startLabel, readManagerSetup, readCareerOptions } from "./ui/club/managerSetup.js";
 import { adoptAmateurTeam, adoptedRecord, dropAdoptedAmateur } from "./domain/clubs/amateurClub.js";
 import { foundUserOrg } from "./domain/clubs/userOrg.js";
 import { isOrg } from "./domain/players/players.js";
@@ -87,6 +88,9 @@ const rankedOf = (/** @type {string} */ region) => setupRanked.filter((p) => p.r
 // Affiche une seule section parmi auth, setup, game et load-error.
 const show = (view) => ["auth", "setup", "game", "load-error"].forEach((v) => ($(v).style.display = v === view ? "block" : "none"));
 
+/** Bloc de réglages de la nouvelle carrière : joueurs de ranked de la région, et équipes proposées selon le départ choisi. */
+const setupOptions = (team) => ({ ranked: rankedOf(team.region), onMode: (mode) => teamPicker.browseAmateurs(mode === "open") });
+
 // Rafraîchit l'accueil, ou l'écran de création de carrière.
 function render() {
   closeViewer();
@@ -97,8 +101,8 @@ function render() {
     teamPicker?.destroy();
     teamPicker = mountTeamPicker($("team-picker"), {
       onChange: (team) => {
-        $("new-career").textContent = t("Start with {team}", { team: team.name });
-        renderManagerSetup($("manager-setup"), team, "", { ranked: rankedOf(team.region) }); // pseudo, mode, nom de l'org ou de la team
+        $("new-career").textContent = startLabel(team);
+        renderManagerSetup($("manager-setup"), team, "", setupOptions(team)); // pseudo, mode, nom de l'org ou de la team
       },
     });
     return;
@@ -258,7 +262,7 @@ $("new-career").onclick = async () => {
   let team = picked.amateur ? picked : teamById(picked.id);
   // Pseudo de l'utilisateur ; roster sans org : il le professionnalise sous son nom ou un nouveau (domain/clubs/userOrg.js).
   const setup = readManagerSetup(team);
-  const ranked = { ranked: rankedOf(team.region) };
+  const ranked = setupOptions(team);
   if (setup.error) return renderManagerSetup($("manager-setup"), team, setup.error, ranked);
   // Équipe amateur des qualifs : elle devient une vraie équipe sans org, avec 3 joueurs tirés (domain/clubs/amateurClub.js).
   const adopted = picked.amateur ? adoptAmateurTeam(picked.id) : null;
@@ -381,10 +385,9 @@ $("overview").addEventListener("click", (e) => {
   saveCareer();
   render();
 });
-$("summary").addEventListener("click", async (e) => {
-  if (!e.target.closest("[data-poster]")) return;
-  const blob = await seasonPoster(lastSeason());
-  if (blob) download(`rl-manager-${seasonYear(lastSeason().season)}.png`, blob, "image/png");
+$("summary").addEventListener("click", (e) => {
+  if (e.target.closest("[data-rewind]")) openWrapped(lastSeason());
+  else if (e.target.closest("[data-poster]")) downloadSeasonCard(lastSeason());
 });
 $("editor").onclick = () => openDatabase({
   onApply: (pack) => {
