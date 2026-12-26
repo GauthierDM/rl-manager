@@ -1,5 +1,10 @@
 # Journal
 
+## 26/12/2026 — Entre deux tournois
+
+- Écran B1 à l'ouverture de la saison et après le mercato de mi-saison : ce qui s'est passé, la course aux Worlds, la suite (ui/season/betweenView.js, styles/between.css).
+- Choix entre deux tournois et réponse obligatoire aux joueurs (docs/design.md, section 20). Test : tests/career/dilemmas.test.js.
+
 ## 26/12/2026 — Nouvelle carrière réparée, fin de saison en plein écran
 
 - Panne : sur ordinateur, les règles sans défilement s'appliquaient aussi à « Nouvelle carrière » et cachaient le bouton de départ. L'écran a maintenant sa propre mise en page (styles/setup.css) et trois départs visibles : diriger un club, prendre une équipe d'Open, créer son équipe. Le parcours `npm run test:browser` vérifie le bouton à 1870 × 925 pour chaque départ.

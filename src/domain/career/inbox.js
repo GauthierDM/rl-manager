@@ -9,7 +9,7 @@ import { isOrg } from "../players/players.js";
 
 /** @typedef {"unhappy" | "tired" | "injured" | "betrayed" | "thanks" | "debut" | "boardHappy" | "boardAngry"} Topic sujet d'un message auquel on peut répondre (freeReplies.js) */
 /** @typedef {"board" | "player" | "press" | "sponsor" | "club" | "award"} Sender */
-/** @typedef {{ id: string, from: Sender, season: number, step: string, key: string, params: Record<string, string | number>, read: boolean, playerId?: string, tab?: string, topic?: Topic, open?: boolean, question?: string, mood?: string, answer?: string, said?: import("./freeReplies.js").FreeReply }} Message tab : onglet où agir ; question : conférence de presse ; mood : before, win ou bad ; said : réponse écrite (freeReplies.js), sinon answer d'une ancienne sauvegarde */
+/** @typedef {{ id: string, from: Sender, season: number, step: string, key: string, params: Record<string, string | number>, read: boolean, playerId?: string, tab?: string, topic?: Topic, open?: boolean, dilemma?: import("./dilemmas.js").DilemmaKind, otherId?: string, clubId?: string, choice?: string, outcome?: any, question?: string, mood?: string, answer?: string, said?: import("./freeReplies.js").FreeReply }} Message tab : onglet où agir ; question : conférence de presse ; mood : before, win ou bad ; said : réponse écrite (freeReplies.js), sinon answer d'une ancienne sauvegarde */
 /** @typedef {{ author: string, key: string, params: Record<string, string | number>, likes: number, season: number, id?: string, mood?: import("./freeReplies.js").Mood, open?: boolean, reply?: import("./freeReplies.js").FreeReply }} Post open : réponse encore possible (dernier événement) */
 
 const MAX_MESSAGES = 40;
@@ -24,6 +24,9 @@ export function sendMessage(career, message) {
 }
 
 export const unreadCount = (/** @type {any} */ career) => (career?.inbox ?? []).filter((/** @type {Message} */ m) => !m.read).length;
+/** Messages de joueurs du club qui attendent une réponse : la saison ne reprend pas sans (Gauthier, 26/12/2026). */
+export const waitingPlayers = (/** @type {any} */ career, /** @type {{ playerIds: string[] }} */ team) =>
+  (career?.inbox ?? []).filter((/** @type {Message} */ m) => m.from === "player" && team.playerIds.includes(m.playerId ?? "") && (m.dilemma ? !m.outcome : m.open && m.topic && !m.said));
 export const markAllRead = (/** @type {any} */ career) => (career.inbox ?? []).forEach((/** @type {Message} */ m) => (m.read = m.read || !m.question || Boolean(m.answer)));
 
 /** On ne répond qu'aux messages reçus depuis le dernier événement. */

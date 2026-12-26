@@ -203,3 +203,25 @@
 .phone .mx-row > span { display: none; }
 .phone .mx-man .fx { width: 3.6rem; }
 .phone .mx-man small { white-space: nowrap; }
+
+/* Plus petit (Gauthier, 26/12/2026) : texte, marges et cartes resserrés. */
+html.phone { font-size: calc(var(--text-scale, 1) * 82%); --space-xs: 0.4rem; --space-sm: 0.6rem; --space-md: 0.8rem; --space-lg: 1rem; --space-xl: 1.3rem; --space-2xl: 1.8rem; }
+.phone .topbar-inner { min-height: 3.2rem; padding-block: 0.3rem; }
+.phone :is(input, select, textarea) { font-size: 1.22rem; }
+.phone .btn, .phone .pager button, .phone :is(.mini-tabs, .seg-pills) button { min-height: 2.6rem; }
+.phone .card-top { height: 9rem; }
+.phone .card-top .face { width: 10rem; }
+.phone .card-ovr { font-size: 3rem; }
+.phone .cards-grid { grid-auto-columns: 78%; }
+.phone .card .bars { gap: 0.25rem; }
+.phone .card-body { gap: 0.6rem; padding: 0.8rem 0.9rem; }
+.phone .duel-side { grid-template-rows: 7.5rem auto; }
+.phone .duel-side footer { min-height: 5rem; }
+.phone .duel-middle li { min-height: 1.55rem; font-size: 0.85rem; }
+.phone .pennants { height: 17rem; grid-auto-columns: 52%; }
+.phone .desk-staff { grid-template-rows: 6rem auto; }
+.phone .locker .face { max-height: 7.5rem; }
+.phone :is(.duel-side, .desk-staff, .pennants, .gap-faces, .stage-face) .face img { object-fit: contain; object-position: 50% 100%; }
+.phone select { font-size: 1rem; }
+.phone .shelf .target-face .card-ovr { font-size: 1.2rem; }
+.phone .card-set select { padding-inline: 0.6rem; }

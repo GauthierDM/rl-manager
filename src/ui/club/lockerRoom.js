@@ -54,7 +54,8 @@ function placeAt(run, step, team) {
 }
 
 const SHORT = { lcq: "LCQ", worlds: "Worlds" };
-function roadHTML(team, figures) {
+/** Étapes de la saison, avec la place du club dans celles déjà jouées. */
+export function seasonRoadHTML(team) {
   const run = liveRun()?.run ?? null;
   const next = run?.stepIndex ?? 0;
   const at = SEASON_STEPS[next - 1]?.kind === "window" && windowIsOpen() ? next - 1 : next; // mercato encore ouvert
@@ -65,7 +66,11 @@ function roadHTML(team, figures) {
     const mark = place ? rangeText(placeRange(step.kind, place)) : i < at && step.kind !== "window" ? "–" : "";
     return `<li class="${now ? "is-now" : i < at ? "is-done" : ""}"${now ? ` aria-current="step"` : ""}><i>${mark}</i><span>${label}</span></li>`;
   }).join("");
-  return `<section><h2>${t("Your {year} season", { year: seasonYear(state.career.season) })}</h2><ol class="road">${steps}</ol><dl class="club-figures">${figures}</dl>${foldButton("home-history", t("History and titles"))}</section>`;
+  return `<ol class="road">${steps}</ol>`;
+}
+
+function roadHTML(team, figures) {
+  return `<section><h2>${t("Your {year} season", { year: seasonYear(state.career.season) })}</h2>${seasonRoadHTML(team)}<dl class="club-figures">${figures}</dl>${foldButton("home-history", t("History and titles"))}</section>`;
 }
 
 /** Troisième bloc : le guide de la première saison, sinon les réseaux. */

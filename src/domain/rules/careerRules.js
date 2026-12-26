@@ -15,6 +15,14 @@ export const SCENARIOS = /** @type {Record<string, { label: string, help: string
   noTransfer: { label: "Without a cheque", help: "Win a Major within 6 seasons without ever paying a transfer fee.", seasons: 6 },
 });
 
+/** Choix entre deux tournois (domain/career/dilemmas.js) : chance par événement, puis effets sur le moral, la fatigue et l'argent. */
+export const DILEMMAS = {
+  chance: 0.3,
+  clash: { weight: 4, talkChance: 0.66, solved: 5, failed: -5, backed: 5, blamed: -10 },
+  wrist: { weight: 3, rested: 2, worse: 0.3, worseEvents: 2, fatigue: 15, hurt: -3 },
+  courted: { weight: 2, ratingGap: 2, bonusShare: 0.1, minBonus: 5, paid: 10, backOff: 0.5, fans: 2, meddled: -4, dream: 0.4, dreaming: -15 },
+};
+
 /** Succès : une fois gagnés, ils restent. */
 export const ACHIEVEMENTS = /** @type {Record<string, { label: string, help: string }>} */ ({
   firstOpen: { label: "First trophy", help: "Win an Open." },

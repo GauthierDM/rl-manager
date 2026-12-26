@@ -82,7 +82,18 @@ try {
     await until(() => $(".series-stats"), "statistiques");`);
   await run("saison complète", `const s = (await import("/src/app/state.js")).state, c = await import("/src/app/career.js"), l = await import("/src/app/liveSeason.js");
     l.skipStep(); for (let i = 0; i < 12 && !l.seasonFinished(); i++) { l.playNext(); l.skipStep(); for (const o of s.career.market?.offers ?? []) c.refuseTransfer(o.id); c.finishUserWindow(); }
-    (await import("/src/ui/season/seasonFlow.js")).renderFlow(); await closeAll(); $('[data-act="finish"]').click(); await wait(500); await closeAll();
+    (await import("/src/ui/season/seasonFlow.js")).renderFlow(); await closeAll();
+    // Un joueur qui attend une réponse bloque la suite ; une fois répondu, elle reprend.
+    const box = await import("/src/domain/career/inbox.js"), team = () => s.teams.find((x) => x.id === s.career.userTeamId);
+    if (!box.waitingPlayers(s.career, team()).length) box.sendMessage(s.career, { from: "player", step: "Open 6", key: "Thanks for keeping your word. It means a lot to me.", params: {}, topic: "thanks", open: true, playerId: team().playerIds[0] });
+    (await import("/src/ui/season/seasonFlow.js")).renderFlow();
+    if ($('[data-act="finish"]')) throw new Error("la saison continue sans répondre aux joueurs");
+    $('[data-act="replies"]').click(); await wait(200); await closeAll();
+    for (let i = 0; i < 40 && box.waitingPlayers(s.career, team()).length; i++) { const choice = $("[data-dilemma]"), form = $("#inbox form[data-free-reply]");
+      const next = $(".stage .actions [data-open-mail]");
+      if (choice) choice.click(); else if (!form) next.click(); else { form.elements.text.value = "Merci, je compte sur toi"; form.querySelector(".btn--primary").click(); } await wait(150); await closeAll(); }
+    (await until(() => $("[data-resume]"), "reprendre la saison")).click(); await wait(300); await closeAll();
+    $('[data-act="finish"]').click(); await wait(500); await closeAll();
     if (s.career.season !== 2) throw new Error("saison " + s.career.season);`);
   await run("sauvegarde enregistrée", `const a = await import("/src/infra/supabase/auth.js"); if (!(await a.flushSaves())) throw new Error("pas enregistrée");`);
   await send("Page.reload", {}, sessionId);

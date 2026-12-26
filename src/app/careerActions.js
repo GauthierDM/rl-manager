@@ -3,6 +3,8 @@ import { state } from "./state.js";
 import { isOrg } from "../domain/players/players.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { closeOffCircuit, playOffCircuit } from "../domain/competition/offCircuit.js";
+import { answerDilemma } from "../domain/career/dilemmas.js";
+import { bookMoney, officeOf } from "../domain/clubs/clubOffice.js";
 import { answerPressFreely, replyToMailFreely, replyToPostFreely } from "../domain/career/freeReplies.js";
 import { startChallenge } from "../domain/career/challenges.js";
 import { applyPack, inventEverything } from "../domain/career/customDatabase.js";
@@ -86,4 +88,15 @@ export function trialPlayer(id) {
   if (!windowIsOpen()) return { error: "The transfer window is closed." };
   const p = anyone(id);
   return p ? tryOut(state.career, p, { org: isOrg(state.teams.find((t) => t.id === state.career.userTeamId)) }) : { error: "Unknown player." };
+}
+
+/** Choix entre deux tournois : l'issue, puis l'argent et les supporters du club. @returns {{ error: string } | string | null} */
+export function chooseDilemma(/** @type {string} */ id, /** @type {string} */ choice) {
+  const team = state.teams.find((t) => t.id === state.career.userTeamId);
+  const error = answerDilemma(state.career, id, choice, { team, players: state.players });
+  if (error) return error.error;
+  const { outcome } = state.career.inbox.find((m) => m.id === id);
+  if (outcome.cost) bookMoney(state.career, "salaries", -outcome.cost);
+  if (outcome.fans && isOrg(team)) officeOf(state.career).fans = Math.min(100, officeOf(state.career).fans + outcome.fans);
+  return null;
 }

@@ -9,7 +9,7 @@ import { loadData } from "./infra/persistence/loader.js";
 import { snapshotWorld, restoreWorld } from "./infra/persistence/careerStore.js";
 import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
-  answerPressQuestion, replyOnSocial, replyToMessage, playCup, setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, nextDeadlineHour, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
+  answerPressQuestion, replyOnSocial, replyToMessage, chooseDilemma, playCup, setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, nextDeadlineHour, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
   proposeContract, proposePreContract, releaseTeamCoach, changePosition, renewContract, letGo, changeSquadRole, loanPlayer,
   changeTraining, chooseCaptain, talkToPlayer, toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./app/career.js";
@@ -65,7 +65,7 @@ import { initCareers, openCareers, confirmStrong } from "./ui/club/careersDialog
 import { openSettings } from "./ui/club/settingsDialog.js";
 import { openDatabase } from "./ui/club/databaseDialog.js";
 import { renderInbox, initInbox } from "./ui/club/inboxView.js";
-import { unreadCount, markAllRead } from "./domain/career/inbox.js";
+import { unreadCount, markAllRead, waitingPlayers } from "./domain/career/inbox.js";
 import { renderOffCircuit, initOffCircuit, openCups } from "./ui/season/offCircuitView.js";
 import { openSearch, initShortcuts } from "./ui/components/searchDialog.js";
 import { downloadSeasonCard } from "./ui/season/seasonCard.js";
@@ -90,6 +90,9 @@ const show = (view) => ["auth", "setup", "game", "load-error"].forEach((v) => ($
 
 /** Bloc de réglages de la nouvelle carrière : joueurs de ranked de la région, et équipes proposées selon le départ choisi. */
 const setupOptions = (team) => ({ ranked: rankedOf(team.region), onMode: (mode) => teamPicker.browseAmateurs(mode === "open") });
+
+/** Joueurs du club qui attendent une réponse : la saison ne reprend pas sans. */
+const playersWaiting = () => waitingPlayers(state.career, teamById(state.career.userTeamId)).length;
 
 // Rafraîchit l'accueil, ou l'écran de création de carrière.
 function render() {
@@ -126,7 +129,7 @@ function render() {
   $("view-season").style.display = last ? "inline-block" : "none";
   // Décision en attente au mercato : le bouton y mène au lieu d'être éteint sans explication.
   $("sim").disabled = mustWatchFirst();
-  $("sim").textContent = mustHandleMarket() ? t("Settle the transfers") : t(liveRun() ? "Continue season" : "Play season");
+  $("sim").textContent = mustHandleMarket() ? t("Settle the transfers") : playersWaiting() ? t("Reply to your players") : t(liveRun() ? "Continue season" : "Play season");
   renderMarket();
   renderPreContracts();
   renderWatchlist();
@@ -371,7 +374,9 @@ const answered = (/** @type {string | null} */ error) => {
   if (error) alert(tr(error));
 };
 initRecords();
-initInbox((id, answer) => answered(answerPressQuestion(id, answer)), (id, tone) => answered(replyOnSocial(id, tone)), (id, text) => answered(replyToMessage(id, text)));
+initInbox((id, answer) => answered(answerPressQuestion(id, answer)), (id, tone) => answered(replyOnSocial(id, tone)), (id, text) => answered(replyToMessage(id, text)), {
+  onChoice: (id, choice) => answered(chooseDilemma(id, choice)), onResume: () => $("sim").click(),
+});
 initOffCircuit((id, picks) => {
   const error = playCup(id, picks);
   saveCareer();
@@ -572,6 +577,7 @@ document.addEventListener("keydown", (e) => {
 $("sim").onclick = () => {
   if (mustWatchFirst()) return;
   if (mustHandleMarket()) return selectTab("market");
+  if (playersWaiting()) return selectTab("inbox");
   if (location.hash) location.hash = "";
   enterSeasonFlow();
 };

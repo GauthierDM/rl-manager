@@ -16,6 +16,7 @@ import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { officeAfterEvent, trainingEffects, hasStaff } from "../domain/clubs/clubOffice.js";
 import { OFFICE } from "../domain/rules/officeRules.js";
 import { eventNews, pressEffect } from "../domain/career/inbox.js";
+import { drawDilemma } from "../domain/career/dilemmas.js";
 import { recordSeries } from "../domain/history/clubRecords.js";
 import { checkAfterEvent } from "../domain/career/challenges.js";
 import { isComeback } from "../domain/competition/match/seriesStats.js";
@@ -248,6 +249,7 @@ function completeStep() {
       life: view.life, injuries: view.injuries, debuts: team.playerIds.filter((id) => !before[id]?.games && games[id] > 0 && state.players[id]?.proYears === 0 && state.players[id].recent?.length === 1),
     });
   }
+  if (step.kind !== "window" && step.kind !== "worlds") drawDilemma(state.career, team, { teams: state.teams, players: state.players }, step.title);
   // Académies : retour des jeunes appelés si le blessé est guéri, appels des équipes IA, événement du circuit académique.
   academyAfterStep(step);
   rememberStarters(state.teams, state.players); // titulaires de l'événement suivant (après blessures et mercato)

@@ -9,7 +9,7 @@ export {
   toggleListed, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan, answerExit, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, takeLastTalks, proposeContract, releaseFromRoster, releaseTeamCoach, changePosition, changeSquadRole, loanPlayer, hireStaffCoach, renewContract, updatePreContracts, proposePreContract, nextDeadlineHour, letGo,
 } from "./marketActions.js";
 export {
-  answerPressQuestion, replyOnSocial, replyToMessage, playCup, closeCups, setupCareer, inventDatabase, changeDatabase, changeTraining, chooseCaptain, talkToPlayer, watchPlayer, observePlayer, trialPlayer,
+  answerPressQuestion, replyOnSocial, replyToMessage, chooseDilemma, playCup, closeCups, setupCareer, inventDatabase, changeDatabase, changeTraining, chooseCaptain, talkToPlayer, watchPlayer, observePlayer, trialPlayer,
 } from "./careerActions.js";
 export {
   createAcademy, turnProAction, bidAcademyPlayer, releaseAcademyPlayer, hireAcademyCoachAction, releaseAcademyCoachAction, callUpAcademyPlayer, sendBackAcademyPlayer, setAcademyRoleAction, resetAcademyRolesAction, promoteAcademyPlayer, signYoungProAction, counterYoungAction, moveAcademyAction, academyExitAction,

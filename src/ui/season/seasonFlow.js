@@ -33,6 +33,8 @@ import { preContractAlertCount } from "../market/preContractView.js";
 import { showTitle } from "./titleModal.js";
 import { lifeReportHTML } from "../club/teamLifeView.js";
 import { selectTab } from "../components/tabs.js";
+import { waitingPlayers } from "../../domain/career/inbox.js";
+import { betweenHTML } from "./betweenView.js";
 import { openWrapped } from "./wrappedView.js";
 import { lastSeason } from "../../app/world.js";
 import { assignedPosition } from "../../domain/players/positions.js";
@@ -131,9 +133,17 @@ async function waitForMarket() {
   return true;
 }
 
+/** Joueurs du club qui attendent une réponse. */
+const waiting = () => waitingPlayers(state.career, userTeam()).length;
+
 const ACTIONS = {
+  // Un joueur attend une réponse : la page Messages d'abord.
+  replies() {
+    selectTab("inbox");
+    leaveFlow();
+  },
   async playStep() {
-    if (await waitForMarket()) return;
+    if (await waitForMarket() || waiting()) return;
     lastSeen = null;
     playNext();
     saveCareer();
@@ -158,18 +168,19 @@ const ACTIONS = {
   },
   // Simule le reste de la saison sans regarder, en s'arrêtant à la fenêtre entre les splits tant qu'elle n'est pas validée.
   async simRest() {
-    if (await waitForMarket()) return;
+    if (await waitForMarket() || waiting()) return;
     lastSeen = null;
     skipStep();
     while (!seasonFinished()) {
       playNext();
       skipStep();
-      if (transferWindowUnfinished()) break;
+      if (transferWindowUnfinished() || waiting()) break; // un choix de mercato ou un joueur qui écrit : l'utilisateur décide
     }
     saveCareer();
     renderFlow();
   },
   async finish() {
+    if (waiting()) return;
     finishSeason();
     saveCareer();
     await openWrapped(lastSeason());
@@ -210,8 +221,8 @@ function startLive(series) {
 export function renderFlow() {
   $("season-flow").classList.remove("is-live");
   const view = liveView();
-  // Sans défilement (fit.css) : avant un match et en fin d'événement. L'ouverture de saison et le mercato défilent si besoin.
-  markScreen(view && view.kind !== "window" ? "event" : "flow");
+  // Sans défilement (fit.css) sur ordinateur, y compris l'ouverture de saison et le mercato (betweenView.js).
+  markScreen(isTabbed() || (view && view.kind !== "window") ? "event" : "flow");
   // Majors et Worlds : plusieurs régions, la région de chaque structure s'affiche à côté de son nom (teamLink.js).
   $("season-flow").classList.toggle("show-regions", view?.kind === "major" || view?.kind === "worlds");
   renderBar();
@@ -245,6 +256,10 @@ function stepLabel(step) {
 function renderIntro() {
   const step = nextStep();
   $("f-title").textContent = String(seasonYear(state.career.season));
+  if (isTabbed()) {
+    const actions = `${button("playStep", t("Start {event}", { event: stepLabel(step) }))}${button("simRest", t("Simulate whole season"), "btn--quiet")}`;
+    return void ($("f-content").innerHTML = betweenHTML({ team: userTeam(), next: step, title: stepLabel(step), text: t(STEP_TEXT[step.kind]), actions }));
+  }
   $("f-content").innerHTML = `<section class="flow-card">
       <p class="flow-kicker">${t("Next up")}</p>
       <h3>${esc(stepLabel(step))}</h3>
@@ -412,12 +427,14 @@ function renderEventEnd(view) {
     body = `${end.news}<section class="flow-event">${end.ranking}</section>`;
   }
 
-  const actions = finished
+  const actions = waiting() ? button("replies", t("Reply to your players ({n})", { n: waiting() }))
+    : finished
     ? button("finish", t("Finish season"))
     : `${button("playStep", t("Play {event}", { event: stepLabel(next) }), "btn--primary", blocking)}${button("simRest", t("Simulate rest of season"), "btn--quiet", blocking)}`;
   $("f-title").textContent = tr(view.eventName ?? view.title);
   // Panneau du bracket aussi en fin d'événement, y compris quand l'équipe n'y joue pas (ex. Worlds sans qualification).
   const top = `<div class="flow-next actions">${actions}</div>`;
+  if (view.kind === "window" && isTabbed()) return void ($("f-content").innerHTML = betweenHTML({ team: userTeam(), next, title: stepLabel(next), text: t(blocking ? "You have offers or roster decisions waiting. Answer them on the club page before the season resumes." : STEP_TEXT[next.kind]), actions }));
   if (end && isTabbed()) {
     const pressure = PRESSURE[view.kind] ?? 0;
     pickTab("eventEnd", lastSeen ? "last" : "news");

@@ -1,0 +1,70 @@
+/* Écran entre deux tournois (ui/season/betweenView.js), et choix à faire dans les messages. */
+.gap { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0.9rem; height: 100%; min-height: 0; }
+.gap-panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; min-height: 0; }
+.gap-panel { display: grid; grid-template-rows: 12.4rem minmax(0, 1fr); min-width: 0; min-height: 0; overflow: hidden; border-radius: 1.2rem; background: var(--color-paper-2); }
+.gap-panel > div:last-child { display: flex; flex-direction: column; gap: 0.65rem; min-height: 0; padding: 1rem 1.4rem 1.2rem; }
+.gap-panel :is(h2, h3, p, ul, ol) { margin: 0; padding: 0; }
+.gap-panel :is(ul, ol) { list-style: none; }
+.gap-panel h2 { max-width: none; font-size: 1.95rem; line-height: 1.08; text-wrap: balance; }
+.gap-panel h2 .flag { width: 0.95em; }
+.gap-panel h3 { margin-bottom: 0.5rem; font-size: 1.05rem; }
+.gap-panel p { color: var(--color-ink-2); font-size: 0.92rem; }
+.gap-faces { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); min-height: 0; }
+.gap-faces .fx { background: none; }
+.is-past .gap-faces { background: oklch(37% 0.09 80); }
+.gap-events.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.gap-faces.is-solo .face img { object-fit: contain; object-position: 50% 100%; }
+.is-next { background: var(--color-paper-3); }
+.is-next .gap-faces { background: var(--color-locker); }
+.is-past section { margin-top: auto; }
+.gap-events { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.gap-events li { padding: 0.55rem 0.7rem; border-radius: 0.8rem; background: var(--color-paper-3); color: var(--color-muted); font-size: 0.78rem; }
+.gap-events b { display: block; color: var(--color-ink); font: 800 1.12rem/1.25 var(--font-display); white-space: nowrap; }
+.gap-events .is-out b { color: var(--color-muted); }
+.gap-race { grid-template-rows: minmax(0, 1fr); }
+.gap-race ol { flex: 1; display: grid; align-content: space-evenly; min-height: 0; }
+.gap-race li:not(.race-cut) { display: grid; grid-template-columns: 1.7rem minmax(0, 1fr) 2.2rem; align-items: center; gap: 0.8rem; font-weight: 600; font-size: 0.9rem; }
+.gap-race .logo { width: 1.6rem; height: 1.6rem; }
+.gap-race li i { display: block; height: 0.95rem; margin-top: 0.15rem; border-radius: 0.35rem; background: var(--color-slot); }
+.gap-race .is-in i { background: var(--color-blue); }
+.gap-race .is-mine i { background: var(--color-accent); }
+.gap-race .is-mine :is(a, b, span, button) { color: var(--color-accent); }
+.gap-race li > b { font: 800 1.1rem/1 var(--font-display); }
+.gap-morale { display: grid; gap: 0.4rem; }
+.gap-morale li { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 3rem 6rem; align-items: center; gap: 0.7rem; font-size: 0.88rem; font-weight: 600; }
+.gap-morale i { height: 0.55rem; overflow: hidden; border-radius: 0.3rem; background: var(--color-rule); }
+.gap-morale s { display: block; height: 100%; background: var(--color-accent); }
+.gap-morale small { color: var(--color-muted); font-size: 0.78rem; font-weight: 500; }
+.gap .actions { display: grid; gap: 0.5rem; margin: auto 0 0; }
+.gap .actions .btn { width: 100%; }
+.gap .actions .btn--primary { min-height: 3.2rem; border-radius: 1.6rem; font-size: 1.1rem; }
+.gap-road { padding: 0.8rem 1.2rem; }
+
+/* Choix à faire et joueurs qui attendent */
+.dilemma { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+.dilemma button { display: grid; gap: 0.2rem; padding: 0.95rem 1.2rem; border: 0.125rem solid var(--color-rule-2); border-radius: 1rem; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dilemma button:hover { border-color: var(--color-accent); background: var(--color-accent-wash); }
+.dilemma b { font: 800 1.15rem/1.25 var(--font-display); }
+.dilemma small { color: var(--color-ink-2); font-size: 0.85rem; }
+.stage-must { margin: 0; padding: 0.55rem 1rem; border-radius: 0.8rem; background: var(--color-accent-wash); color: var(--color-ink); font-weight: 600; }
+.stage-face.is-duo { grid-template-columns: 1fr 1fr; place-items: stretch; }
+.duo { position: relative; height: 100%; overflow: hidden; }
+.stage-face.is-duo .face { inset: 0 auto 0 50%; width: 13.5rem; transform: translateX(-50%); }
+.stage-face.is-duo .duo + .duo { background: var(--color-slot); }
+
+.phone .gap, .phone .gap-panels { display: flex; flex-direction: column; height: auto; }
+.phone .gap-panel.is-next { order: -1; }
+.phone .gap-panel { grid-template-rows: 7rem auto; }
+.phone .gap-race { grid-template-rows: auto; }
+.phone .gap-panel > div:last-child { padding: 0.8rem 1rem 1rem; }
+.phone .gap-panel h2 { font-size: 1.25rem; }
+.phone .gap-morale li { grid-template-columns: 6.5rem minmax(0, 1fr) 2.8rem; }
+.phone .gap-morale small { display: none; }
+.phone .gap-race ol { gap: 0.5rem; }
+.phone .gap-events b { font-size: 0.85rem; }
+.phone .gap-events li { padding: 0.4rem; font-size: 0.68rem; }
+.phone .gap-road { overflow-x: auto; }
+.phone .dilemma { grid-template-columns: minmax(0, 1fr); }
+.phone .stage-face.is-duo .face { width: 5rem; }
+.phone .gap { width: 100%; max-width: calc(100vw - 2rem); }
+.phone .gap-panels > *, .phone .gap > * { min-width: 0; max-width: 100%; }
