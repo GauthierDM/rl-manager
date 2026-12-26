@@ -1,5 +1,9 @@
 # Journal
 
+## 26/12/2026 — Téléphone
+
+- Le téléphone reprend les écrans de l'ordinateur, empilés : onglets, fenêtres et rangées de cartes à faire glisser (styles/phone.css, `isTabbed()` et `isPhone()` dans ui/components/fit.js). Le mercato passe d'environ 6 000 à 1 600 px de haut, l'avant-match de 4 100 à moins de la moitié. Tablette, petite fenêtre et texte agrandi gardent les longues pages.
+
 ## 26/12/2026 — Répondre à ses joueurs et au conseil
 
 - Les joueurs écrivent à la première personne et on leur répond avec ses mots, comme au conseil (docs/design.md, section 20). Le lecteur comprend les phrases qu'on dit à un joueur : « je compte sur toi », « repose-toi », « prends ton temps ».

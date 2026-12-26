@@ -1,0 +1,205 @@
+/* Téléphone : les écrans de l'ordinateur (fit.css, fitPages.css), empilés. Les listes de cartes défilent de côté,
+   le reste passe dans des onglets ou des fenêtres. html.phone est posé par ui/components/fit.js. */
+.phone .tab-panels { padding-block: 0.8rem 1.5rem; }
+.phone .tab-panels .panel { margin: 0; padding: 0; background: none; border: 0; }
+.phone :is([data-tab-panel="office"], [data-tab-panel="summary"], [data-tab-panel="qualification"], [data-tab-panel="academy"], [data-tab-panel="academyTransfers"], [data-tab-panel="players"], [data-tab-panel="rosters"]) > h2, .phone [data-tab-panel="players"] > .scroll { display: none; }
+.phone .fold[open] { width: calc(100vw - 1rem); max-height: calc(100dvh - 2rem); padding: 1rem; }
+.phone .fold[open] .overview-grid { grid-template-columns: minmax(0, 1fr); }
+.phone :is(.mini-tabs, .seg-pills) { flex-wrap: nowrap; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scrollbar-width: none; }
+.phone :is(.mini-tabs, .seg-pills) button { flex: none; min-height: 2.75rem; }
+.phone .pager button { min-width: 2.75rem; height: 2.75rem; }
+.phone .btn { min-height: 2.75rem; }
+
+/* Rangées de cartes qui défilent de côté */
+.phone :is(.shelf-cards, .cards-grid, .pennants, .year-awards, .desk .office-offers) { display: grid; grid-auto-flow: column; grid-template-columns: none; gap: 0.7rem; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; scrollbar-width: none; }
+.phone :is(.shelf-cards, .cards-grid, .pennants, .year-awards, .desk .office-offers) > * { scroll-snap-align: start; }
+
+/* Accueil */
+.phone .room-below { gap: 0.9rem; }
+.phone .room-below > * { position: relative; padding: 1rem; background: var(--color-paper-2); border-radius: var(--radius-l); }
+.phone .room-below .fold-open { margin-top: 0.6rem; }
+.phone .room-guide { padding: 0; }
+.phone .room-posts { display: block; }
+
+/* Effectif : une carte à la fois, la suivante dépasse */
+.phone .squad .page-head, .phone .squad .card-coach { display: none; }
+.phone .cards-grid { grid-auto-columns: 88%; align-items: start; }
+.phone .card-slot.is-other-page { display: contents; }
+.phone .squad-strip { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; align-items: center; gap: 0.8rem; margin-top: 0.9rem; padding: 0 1rem 1rem 0; overflow: hidden; background: var(--color-paper-2); border-radius: var(--radius-l); }
+.phone .squad-strip .fx { width: 100%; height: 4.8rem; }
+.phone .squad-strip > :is(label, .facts, .btn, .pager) { grid-column: 1 / -1; width: auto; margin-left: 1rem; }
+.phone .squad-strip > :is(.pager, .grow) { display: none; }
+.phone .squad-strip select { min-height: 2.75rem; width: 100%; }
+
+/* Mercato : les joueurs, puis le duel, puis les filtres */
+.phone .market-actions { position: static; margin-bottom: 0.7rem; }
+.phone .market-actions .btn { width: 100%; }
+.phone .market-notice { margin: 0 0 0.7rem; }
+.phone .mini { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.phone .mini-panel[data-mini-panel="buy"]:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem; }
+.phone .shelf { display: contents; }
+.phone .shelf-cards { order: -2; grid-auto-columns: 7.6rem; }
+.phone .shelf .target { grid-template-rows: 6.6rem auto; }
+.phone .shelf .target-face { height: 6.6rem; }
+.phone .shelf .target-face .face { width: 7.2rem; margin: 0 auto; }
+.phone .shelf .target-info { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0.45rem 0.6rem; font-size: 0.82rem; }
+.phone .shelf .target-info > span { display: none; }
+.phone .shelf-nav { order: -1; display: flex; align-items: center; justify-content: center; gap: 1.2rem; font-size: 0.85rem; }
+.phone .shelf-nav button { width: 3.4rem; height: 2.75rem; }
+.phone .shelf .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin: 0; }
+.phone .shelf .filters > * { width: 100% !important; min-width: 0; min-height: 2.75rem; grid-column: auto; }
+.phone .duel { grid-template-columns: 1fr 1fr; }
+.phone .duel-side { grid-template-rows: 9.5rem auto; }
+.phone .duel-side.is-target { order: 1; }
+.phone .duel-middle { order: 2; grid-column: 1 / -1; padding: 0.6rem 1rem 1rem; gap: 0.8rem; }
+.phone .duel-middle li { min-height: 1.8rem; }
+.phone .duel-side footer { min-height: 6.2rem; gap: 0.4rem; padding: 0.6rem 0.8rem; align-items: start; }
+.phone .duel-side h3 { font-size: 1.15rem; }
+.phone .duel-side p { font-size: 0.75rem; line-height: 1.35; }
+.phone .duel-side .mx-ovr { font-size: 1.8rem; }
+.phone .duel-middle .deal-offer { grid-template-columns: 5.5rem minmax(0, 1fr) !important; }
+.phone .duel-middle .deal-offer .fold-open { grid-column: 1 / -1; }
+
+/* Messages */
+.phone .press { grid-template-columns: minmax(0, 1fr); }
+.phone .stage { gap: 1rem; padding: 1rem; scroll-margin-top: 7rem; }
+.phone .stage > header { grid-template-columns: 5rem minmax(0, 1fr); gap: 0.9rem; align-items: start; }
+.phone .stage-face, .phone .stage-face .face { height: 5rem !important; }
+.phone .stage-face .logo { width: 3.2rem; height: 3.2rem; }
+.phone .stage-face .initial { font-size: 2rem; }
+.phone .stage header p { margin-bottom: 0.3rem; font-size: 0.8rem; }
+.phone .stage h2 { font-size: 1.3rem; letter-spacing: -0.015em; }
+.phone .stage .free-reply { grid-template-columns: minmax(0, 1fr); }
+.phone .stage .free-ideas .btn { height: auto; padding-block: 0.6rem; white-space: normal; text-align: left; }
+.phone .stage-said .press-said { font-size: 1.05rem; }
+.phone .stage > footer ul { grid-template-columns: minmax(0, 1fr); }
+.phone .press-side { grid-template-rows: none; }
+
+/* Bureau */
+.phone .desk { grid-template-columns: minmax(0, 1fr); }
+.phone :is(.desk-main, .desk-side) { grid-template-rows: none; grid-template-columns: minmax(0, 1fr); }
+.phone .desk-dials { gap: 0.6rem; }
+.phone .desk-dial { flex-wrap: wrap; gap: 0.3rem; padding: 0.8rem; }
+.phone .desk-dial > b { width: 100%; font-size: 2.1rem; }
+.phone .desk-dial h3 { font-size: 0.78rem; line-height: 1.25; }
+.phone .desk .office-offers { grid-auto-columns: 80%; }
+.phone .desk-team { grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+.phone .desk-staff { grid-template-rows: 8rem auto; }
+.phone .desk-staff .btn { height: auto; padding: 0.4rem; white-space: normal; }
+.phone .desk-rooms li { padding: 0.6rem 0; }
+
+/* Panthéon */
+.phone .hall { grid-template-rows: none; }
+.phone .hall-roof { padding: 0; }
+.phone .pennants { grid-auto-columns: 62%; height: 22rem; padding-top: 0.2rem; }
+.phone .hall-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+.phone .hall-rivals { grid-column: 1 / -1; }
+.phone .hall-record { gap: 0.4rem; padding: 0.7rem !important; }
+.phone .hall-record h3 { font-size: 0.78rem !important; line-height: 1.25; }
+.phone .hall-record > b { font-size: 1.9rem; }
+.phone .hall-record p { flex-wrap: wrap; font-size: 0.75rem; }
+.phone .hall-rivals li { grid-template-columns: 1.5rem minmax(0, 1fr) 1.2rem 5rem 1.2rem; min-height: 2.6rem; }
+.phone .hall-cups header { flex-wrap: wrap; }
+.phone .hall-cups ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem 0.4rem; }
+
+/* Bilan */
+.phone .year { grid-template-rows: none; }
+.phone .year-top { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.phone .year-rank { grid-column: 1 / -1; gap: 1.2rem; }
+.phone .year-rank > b { font-size: 6rem; }
+.phone .year-top article { grid-template-rows: 7.5rem auto; }
+.phone .year-top footer { display: grid; gap: 0.1rem; padding: 0.5rem 0.6rem; }
+.phone .year-top footer :is(h3, b) { font-size: 1rem; }
+.phone .year-events { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.phone .year-awards { grid-auto-columns: 45%; }
+.phone .year-award { grid-template-rows: 9rem auto; }
+
+/* Qualification et académie */
+.phone .race { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.phone .race-main > header { flex-wrap: wrap; gap: 0.5rem 1rem; }
+.phone .race-main > header h2 { flex-basis: 100%; font-size: 1.5rem; }
+.phone .race-main > header .seg-pills { width: calc(100% + 2rem); }
+.phone .race-bars { grid-auto-rows: auto; gap: 0.15rem; }
+.phone .race-bars li:not(.race-cut) { grid-template-columns: 1.3rem 1.6rem minmax(0, 1fr) 7rem; gap: 0.5rem; min-height: 2.5rem; font-size: 0.88rem; }
+.phone .race-bars li > div { gap: 0.4rem; padding-right: 2.2rem; }
+.phone .race-bars li i { height: 0.8rem; }
+.phone .race-rank { font-size: 4.5rem; }
+.phone .kids { grid-auto-rows: auto; }
+.phone .kid { grid-template-columns: 5rem minmax(0, 1fr); gap: 0.7rem 0.9rem; padding: 0 0.9rem 0.9rem 0; }
+.phone .kid > .fx { height: 5.4rem; }
+.phone .kid > :is(.kid-bar, .kid-acts) { grid-column: 1 / -1; width: auto; margin-left: 0.9rem; }
+.phone .kid-bar { height: 2rem; }
+.phone .kid--free { min-height: 4rem; padding: 0; }
+
+/* Monde */
+.phone .world-tools { flex-wrap: wrap; }
+.phone .world-tools > span { flex-basis: 100%; }
+.phone .world-tools :is(select, input) { flex: 1 1 40%; width: auto; min-width: 0; min-height: 2.75rem; }
+.phone .world-list { grid-template-columns: minmax(0, 1fr); gap: 0; background: var(--color-paper-2); border-radius: var(--radius-l); }
+.phone .world-list table { grid-template-rows: auto; padding: 0.2rem 0.8rem; }
+.phone .world-list table + table thead { display: none; }
+.phone .world-list tbody { grid-template-rows: none; grid-auto-rows: minmax(2.6rem, auto); }
+.phone .world-list tr { grid-template-columns: 1.8rem minmax(0, 1fr) 3.2rem 4rem 3rem; }
+.phone .world-list :is(td, th):is(:nth-child(3), :nth-child(4)) { display: none; }
+.phone .world-pager { justify-content: center; }
+.phone .crews { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+.phone .crew ul { gap: 0.5rem; padding: 0.7rem 0; }
+
+/* Transferts académiques */
+.phone .academy-all { margin-top: 1rem; }
+.phone .academy-transfers .mini-panel h3 { display: none; }
+.phone .academy-transfers .academy-recruit-box { padding: 0.9rem; border: 0; background: var(--color-paper-2); }
+.phone .academy-transfers .scroll { max-height: none; overflow: visible; }
+.phone .academy-transfers :is(table, thead, tbody) { display: block; }
+.phone .academy-transfers tr { display: grid; grid-template-columns: minmax(0, 1fr) 2rem 2.4rem 2.5rem 3.6rem; align-items: center; padding: 0.5rem 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+.phone .academy-transfers :is(td, th) { min-width: 0; padding: 0 0.15rem; border: 0; background: none; }
+.phone .academy-transfers th:nth-child(n + 6) { display: none; }
+.phone .academy-transfers td:last-child { grid-column: 1 / -1; display: flex; gap: 0.5rem; padding-top: 0.5rem; }
+.phone .academy-transfers td:last-child .btn { flex: 1; }
+
+/* Détails */
+.phone .room-guide .panel { padding: 1rem; }
+.phone .room-below .club-figures { margin: 0.8rem 0 0; }
+.phone .kid--free { grid-template-columns: minmax(0, 1fr); }
+.phone :is(.world-list, .crews, .world-pager) { margin-top: 0.8rem; }
+.phone .main-nav button { padding-inline: 0.2rem; font-size: 0.74rem; }
+.phone .academy-transfers td:first-child .with-face { white-space: normal; }
+.phone .academy-transfers td:first-child small { display: block; line-height: 1.3; }
+
+/* Avant un match et fin d'événement */
+.phone[data-screen="event"] :is(#season-flow .viewer-bar, #f-title) { display: none; }
+.phone[data-screen="event"] .flow-body { padding-block: 0.9rem 1.5rem; }
+.phone .mx { height: auto; }
+.phone .mx-2 { grid-template-columns: minmax(0, 1fr); }
+.phone .mx-faces { grid-template-rows: auto repeat(3, 5.4rem); }
+.phone .mx-faces > header { grid-template-columns: 1fr 1fr; }
+.phone .mx-faces > header .mx-label, .phone .mx-faces > header > p { grid-column: 1 / -1; grid-row: 1; max-width: none; }
+.phone .mx-faces > header .logo { width: 1.8rem; height: 1.8rem; }
+.phone .mx-faces > header h2 { font-size: 1.05rem; }
+.phone .mx-row { grid-template-columns: minmax(0, 1fr) 2.6rem minmax(0, 1fr); }
+.phone .mx-row > span { font-size: 0.68rem; }
+.phone .mx-man { gap: 0.45rem; }
+.phone .mx-man .fx { width: 4rem; }
+.phone .mx-man > div { flex: 1; }
+.phone .mx-man h3 { font-size: 0.88rem; }
+.phone .mx-man h3 .flag { display: none; }
+.phone .mx-man .mx-ovr { font-size: 1.35rem; }
+.phone .mx-side { display: flex; flex-direction: column; }
+.phone .mx-side > footer { order: -1; display: block; padding: 0.8rem; }
+.phone .mx-side > footer .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.phone .mx-side > footer .actions .btn { padding: 0 0.5rem; }
+.phone .mx-side > footer .actions .btn:last-child:nth-child(3) { grid-column: 1 / -1; }
+.phone .mx-switch { display: none; }
+.phone .mx .mini { height: auto; }
+.phone .mx-plan { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; height: auto; }
+.phone .mx .tac-roles { grid-template-columns: minmax(0, 1fr); }
+.phone .mx .tac-roles select { min-height: 2.75rem; }
+.phone .mx :is(.mini-panel, .mx-box) { min-width: 0; overflow-x: auto; }
+.phone .mx-end { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+.phone .mx-end > header { display: grid; gap: 0.7rem; }
+.phone .mx-end > header .actions { display: grid; gap: 0.5rem; }
+.phone .mx-end .flow-ranking li:nth-child(n + 11):not(.mine) { display: none; }
+.phone .mx-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.7rem; }
+.phone .mx-row > span { display: none; }
+.phone .mx-man .fx { width: 3.6rem; }
+.phone .mx-man small { white-space: nowrap; }

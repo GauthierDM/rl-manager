@@ -13,7 +13,7 @@ import { playerNameByIdHTML } from "../components/flag.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { logoHTML } from "../components/logo.js";
 import { faceHTML } from "../components/face.js";
-import { isPc, foldButton } from "../components/fit.js";
+import { isTabbed, foldButton } from "../components/fit.js";
 import { findPerson } from "../../domain/history/people.js";
 import { rosterGroups } from "./teamSheet.js";
 
@@ -77,7 +77,7 @@ export function initRecords() {
 export function renderRecords() {
   const { career } = state;
   const team = teamById(career.userTeamId);
-  if (isPc()) return void ($("records").innerHTML = hallHTML(career, team));
+  if (isTabbed()) return void ($("records").innerHTML = hallHTML(career, team));
   const done = career.achievements ?? {};
   const badges = Object.entries(ACHIEVEMENTS).map(([k, a]) => `<li class="badge${done[k] ? " is-done" : ""}"><b>${t(a.label)}</b><small>${t(a.help)}</small>${done[k] ? `<span>${seasonYear(done[k])}</span>` : ""}</li>`).join("");
   // Légendes désignées par le jeu : maillot accroché une fois à la retraite, et la raison en une phrase.

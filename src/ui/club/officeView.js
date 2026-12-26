@@ -14,7 +14,7 @@ import { seasonYear } from "../../domain/history/honours.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { faceHTML } from "../components/face.js";
-import { isPc, foldButton } from "../components/fit.js";
+import { isTabbed, foldButton } from "../components/fit.js";
 import { styleOf } from "../../domain/market/recruiting.js";
 
 const FACILITY_LABEL = { house: "Gaming house", training: "Training room", mental: "Mental care" };
@@ -178,7 +178,7 @@ export function renderOffice() {
   const office = officeOf(state.career);
   const budget = state.career.budgets[team.id] ?? 0;
   const said = notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : "";
-  if (isPc()) return (el.innerHTML = `${said}${deskHTML(office, team, budget)}`);
+  if (isTabbed()) return (el.innerHTML = `${said}${deskHTML(office, team, budget)}`);
   el.innerHTML = `${said}
     <div class="office-grid">${boardHTML(office, team)}${fansHTML(office)}${jobsHTML()}${sponsorHTML(office)}${facilitiesHTML(office, budget)}${staffHTML(office, budget)}${bootcampHTML(office, budget)}${accountsHTML(office)}</div>`;
 }

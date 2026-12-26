@@ -27,7 +27,7 @@ import { mountTeamPicker } from "./ui/club/teamPicker.js";
 import { t, tr, translatePage, mountLanguageSelect } from "./shared/i18n/i18n.js";
 import { styleOf } from "./domain/market/recruiting.js";
 import { teamGoal } from "./domain/clubs/objectives.js";
-import { initFit, isPc } from "./ui/components/fit.js";
+import { initFit, isTabbed } from "./ui/components/fit.js";
 import { initTabs, placeSubNav, selectTab, setTabBadge, onTabSelect, currentTab } from "./ui/components/tabs.js";
 import { showTransferBoard } from "./ui/market/transferBoard.js";
 import { overviewHTML } from "./ui/club/overviewView.js";
@@ -163,7 +163,7 @@ const PANELS = {
   qualification: (team) => ($("qualification").innerHTML = qualificationHTML(team, lastSeason())),
   summary: (team) => {
     const last = lastSeason();
-    if (last && isPc()) return void ($("summary").innerHTML = seasonPosterHTML(last, team));
+    if (last && isTabbed()) return void ($("summary").innerHTML = seasonPosterHTML(last, team));
     $("summary").innerHTML = last ? `<div class="actions poster-action"><button type="button" class="btn btn--secondary" data-poster>${t("Download the season as an image")}</button></div>${summaryHTML(last, team)}` : `<p class="summary-why">${t("No season played yet.")}</p>`;
   },
   // Roster et primes de performance en dessous.
@@ -193,8 +193,8 @@ const PANELS = {
 };
 /** Tous les joueurs : deux tableaux par page sur ordinateur, une seule longue liste ailleurs. */
 function drawPlayers(team = teamById(state.career.userTeamId)) {
-  $("players-page").innerHTML = isPc() ? playersPageHTML(shownStats(), team) : "";
-  $("all-players").innerHTML = isPc() ? "" : allPlayersHTML(shownStats(), team);
+  $("players-page").innerHTML = isTabbed() ? playersPageHTML(shownStats(), team) : "";
+  $("all-players").innerHTML = isTabbed() ? "" : allPlayersHTML(shownStats(), team);
 }
 /** Cartes des joueurs et vie de l'équipe, redessinées ensemble : un réglage de l'un se voit dans l'autre. */
 function drawSquad(team = teamById(state.career.userTeamId)) {

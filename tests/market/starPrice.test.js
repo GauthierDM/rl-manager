@@ -27,6 +27,8 @@ assert.ok(fee(94) > 1.5 * fee(90), "un crack coûte bien plus cher qu'un très b
 
 const zen = /** @type {any} */ (state.players["eu-zen"]);
 zen.contract.seasonsLeft = 3;
+zen.age = 26; // sans bonus de jeunesse : sous le plafond
+zen.potential = 91;
 const price = askingPrice(world, zen, market, career.budgets);
 assert.ok(price.hold && price.fee > price.hold.fee && price.fee <= TRANSFER_FEE_CAP, "son club tient à lui");
 assert.ok(!askingPrice(world, zen, null, career.budgets).hold, "entre clubs IA, pas de prix fort");

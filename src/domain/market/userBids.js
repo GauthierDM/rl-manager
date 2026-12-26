@@ -97,6 +97,7 @@ export function askingPrice(world, p, market = null, budgets = state.career?.bud
   const holds = market && sale === 1 && !lastSeason && listedPriceFactor(p) === 1 && !(/** @type {any} */ (p).wantsOut) && (isBest || (isStarter && ovrOf(p) >= H.minOvr)) && structureRevenue(seller) >= H.minRevenue;
   if (!holds) return { fee: normal, salaryLeft: left, total: normal + left };
   const fee = Math.min(TRANSFER_FEE_CAP, Math.round(normal * H.factor));
+  if (fee === normal) return { fee, salaryLeft: left, total: fee + left }; // déjà au plafond
   return { fee, salaryLeft: left, total: fee + left, hold: { fee: normal, minOvr: Math.round(ovrOf(p)) - H.replacementGap } };
 }
 

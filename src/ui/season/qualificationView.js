@@ -9,7 +9,7 @@ import { majorTablesHTML, worldsTablesHTML } from "./qualifyTables.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { regionReviewHTML } from "./regionReviewView.js";
-import { isPc, foldButton } from "../components/fit.js";
+import { isTabbed, foldButton } from "../components/fit.js";
 import { faceHTML } from "../components/face.js";
 import { playerNameHTML } from "../components/flag.js";
 import { noteOf } from "../../domain/competition/match/stats.js";
@@ -148,7 +148,7 @@ export function initQualification(/** @type {HTMLElement} */ el, /** @type {() =
 
 /** Contenu de l'onglet. last = dernière saison terminée (ou null). */
 export function qualificationHTML(team, last) {
-  if (isPc()) return raceHTML(team, last);
+  if (isTabbed()) return raceHTML(team, last);
   const run = state.career?.currentRun?.run;
   // Classement en direct dès qu'au moins une étape de la saison a été jouée.
   const live = run?.splits && run.stepIndex > 0 ? liveHTML(run, team.id) : "";

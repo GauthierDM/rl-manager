@@ -35,7 +35,7 @@ import { openAllAcademies } from "./allAcademiesModal.js";
 import { openContract } from "../market/contractModal.js";
 import { TRAIT_LABEL, TRAIT_HELP } from "../market/marketView.js";
 import { faceHTML, withFace } from "../components/face.js";
-import { isPc, foldButton } from "../components/fit.js";
+import { isTabbed, foldButton } from "../components/fit.js";
 import { miniTabsHTML } from "../components/miniTabs.js";
 import { rosterGroups } from "../club/teamSheet.js";
 
@@ -266,7 +266,7 @@ function prospectsHTML(/** @type {any} */ academy, /** @type {any} */ team, /** 
     youngProsTable(canBid),
   );
   // Ordinateur : une liste à la fois, en pleine largeur.
-  if (isPc()) {
+  if (isTabbed()) {
     const lost = lostBidsHTML(open);
     return `${why ? `<p class="hint">${why}</p>` : ""}${miniTabsHTML("recruit", [
       { key: "lost", label: t("Lost bids"), html: lost },
@@ -441,7 +441,7 @@ export function renderAcademy() {
   if (!el) return;
   if (!state.career) return void (el.innerHTML = "");
   const team = teamById(state.career.userTeamId);
-  el.innerHTML = `${notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : ""}${isPc() ? academyPageHTML(team) : academyHTML(team)}`;
+  el.innerHTML = `${notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : ""}${isTabbed() ? academyPageHTML(team) : academyHTML(team)}`;
 }
 
 /**
@@ -479,7 +479,7 @@ export function renderAcademyTransfers() {
   const recruit = academy
     ? prospectsHTML(academy, team, windowIsOpen())
     : `<p class="hint">${t("Found an academy to recruit young players.")} ${button("guide", "academy", t("Guide"), "btn--quiet")}</p>`;
-  const lost = academy && !isPc() ? lostBidsHTML(windowIsOpen()) : "";
+  const lost = academy && !isTabbed() ? lostBidsHTML(windowIsOpen()) : "";
   el.innerHTML = `${intro}<div class="academy-transfers">${lost ? `<div class="academy-recruit">${lost}</div>` : ""}${recruit}</div>
     <section class="academy-all">
       <h2 class="academy-section">${t("All academy players")}</h2>
@@ -522,7 +522,7 @@ export function initAcademy(/** @type {(kind: string, id: string) => Promise<str
       if (btn.dataset.club === "showCircuit") {
         const full = /** @type {HTMLDetailsElement | null} */ (document.getElementById("academy-circuit-full"));
         if (full) full.open = true;
-        if (isPc()) return /** @type {HTMLDialogElement | null} */ (document.getElementById("academy-circuit-fold"))?.showModal();
+        if (isTabbed()) return /** @type {HTMLDialogElement | null} */ (document.getElementById("academy-circuit-fold"))?.showModal();
         return full?.scrollIntoView({ behavior: "smooth", block: "start" });
       }
       // Vente / prêt d'un jeune à 75 et déménagement : la valeur vient du menu voisin.

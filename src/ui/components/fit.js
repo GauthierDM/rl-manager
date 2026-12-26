@@ -9,21 +9,30 @@ const query = typeof matchMedia === "function" ? matchMedia("(min-width: 1240px)
 /** Vrai si l'écran d'ordinateur sans défilement est actif. */
 export const isPc = () => Boolean(query?.matches) && getPrefs().text <= 100;
 
+const phoneQuery = typeof matchMedia === "function" ? matchMedia("(max-width: 700px)") : null;
+/** Vrai sur un téléphone : mêmes écrans que l'ordinateur, empilés (styles/phone.css). */
+export const isPhone = () => Boolean(phoneQuery?.matches);
+/** Écrans en onglets et fenêtres : ordinateur et téléphone. Tablette, petite fenêtre et texte agrandi gardent les longues pages. */
+export const isTabbed = () => isPc() || isPhone();
+
 /** Écran affiché (onglet, « flow », « live », « viewer ») : lu par fit.css. */
 export const markScreen = (/** @type {string} */ name) => void (document.documentElement.dataset.screen = name);
 
-/** Pose la classe .pc, et prévient quand on passe d'une disposition à l'autre. */
+/** Pose la classe .pc ou .phone, et prévient quand on passe d'une disposition à l'autre. */
 export function initFit(/** @type {() => void} */ onChange) {
   const root = document.documentElement;
-  let was = isPc();
-  root.classList.toggle("pc", was);
+  const mode = () => (isPc() ? "pc" : isPhone() ? "phone" : "");
+  const mark = (/** @type {string} */ m) => ["pc", "phone"].forEach((c) => root.classList.toggle(c, c === m));
+  let was = mode();
+  mark(was);
   const check = () => {
-    const now = isPc();
-    root.classList.toggle("pc", now);
+    const now = mode();
+    mark(now);
     if (now !== was) onChange();
     was = now;
   };
   query?.addEventListener("change", check);
+  phoneQuery?.addEventListener("change", check);
   addEventListener("prefs", check);
 }
 

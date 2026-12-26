@@ -5,7 +5,7 @@ import { findPerson } from "../../domain/history/people.js";
 import { playerNameHTML } from "../components/flag.js";
 import { faceHTML } from "../components/face.js";
 import { logoHTML } from "../components/logo.js";
-import { isPc } from "../components/fit.js";
+import { isPhone, isTabbed } from "../components/fit.js";
 import { esc } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { state } from "../../app/state.js";
@@ -89,15 +89,16 @@ function pressRoomHTML(inbox, feed) {
     : now.answer && ANSWER_LABEL[now.answer] ? `<div class="stage-said"><p class="press-said">« ${t(ANSWER_LABEL[now.answer])} »</p></div>` : "";
   const next = waits(now) ? null : all.find(([, x]) => waits(x));
   const go = [now.tab ? `<button type="button" class="btn btn--secondary" data-goto-tab="${now.tab}">${t("Go there")}</button>` : "", next ? `<button type="button" class="btn btn--primary" data-open-mail="${esc(next[0])}">${t("Next reply: {name}", { name: next[1].author ? esc(next[1].author) : esc(findPerson(next[1].playerId)?.person?.name ?? t(FROM_LABEL[next[1].from])) })}</button>` : ""].join("");
+  const some = (/** @type {any[]} */ list) => (isPhone() ? list.slice(0, 6) : list);
   const past = waits(now) ? "" : all.filter(([id, x]) => id !== opened.id && (x.said ?? x.reply)?.text).slice(0, 3).map(([id, x]) => `<li><button type="button" data-open-mail="${esc(id)}"><small>${textOf(x)}</small><b>« ${esc((x.said ?? x.reply).text)} »</b></button></li>`).join("");
   return `<div class="press"><section class="stage"><header><span class="stage-face">${who.face}</span><div><p><b>${who.name}</b><span>${who.role}</span></p><h2>${textOf(now)}</h2></div></header>${reply}${go ? `<div class="actions">${go}</div>` : ""}
       ${past ? `<footer><h3>${t("Your last replies")}</h3><ul>${past}</ul></footer>` : ""}</section>
-    <aside class="press-side"><section><h3>${t("Messages")}</h3><ul>${inbox.map((x) => rowHTML(x, x.id)).join("") || `<li class="hint">${t("No message yet.")}</li>`}</ul></section><section><h3>${t("Social media")}</h3><ul>${feed.map((x, i) => rowHTML(x, postId(x, i))).join("") || `<li class="hint">${t("Fans react after each event.")}</li>`}</ul></section></aside></div>`;
+    <aside class="press-side"><section><h3>${t("Messages")}</h3><ul>${some(inbox).map((x) => rowHTML(x, x.id)).join("") || `<li class="hint">${t("No message yet.")}</li>`}</ul></section><section><h3>${t("Social media")}</h3><ul>${some(feed).map((x, i) => rowHTML(x, postId(x, i))).join("") || `<li class="hint">${t("Fans react after each event.")}</li>`}</ul></section></aside></div>`;
 }
 
 export function renderInbox() {
   const { inbox = [], feed = [] } = state.career;
-  if (isPc()) {
+  if (isTabbed()) {
     $("inbox").innerHTML = pressRoomHTML(inbox, feed);
     const form = /** @type {any} */ ($("inbox").querySelector("form[data-free-reply]"));
     if (form && drafts[form.dataset.id]) form.elements.text.value = drafts[form.dataset.id];
@@ -121,6 +122,7 @@ export function initInbox(onAnswer, onReply, onMail) {
     if (!id) return;
     opened.id = id;
     renderInbox();
+    if (isPhone()) return el.querySelector(".stage")?.scrollIntoView({ block: "start" });
     el.querySelector(`.press-side [data-open-mail="${CSS.escape(id)}"]`)?.focus();
   });
 }

@@ -20,7 +20,7 @@ import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
 import { withFace, faceHTML } from "../components/face.js";
 import { STAT_LABEL } from "../components/statBars.js";
-import { isPc, foldButton } from "../components/fit.js";
+import { isTabbed, foldButton } from "../components/fit.js";
 import { miniTabsHTML, pickTab } from "../components/miniTabs.js";
 import { stackTable as table } from "../components/stackTable.js";
 import { ovrTone } from "../club/homeView.js";
@@ -371,7 +371,7 @@ function targetsHTML(market) {
       ${button("search", "", t("Search"))}
     </div>`;
   const build = dealHTML(teamById(market.userTeamId));
-  if (isPc()) return duelHTML({ filters, found, chosen, coaches, build });
+  if (isTabbed()) return duelHTML({ filters, found, chosen, coaches, build });
   return `<h3>${t("Buy a player or a coach")}</h3>
     <p class="hint">${t("The club accepts at its asking price, makes a counter-offer from 75 %, and stops talking below. The buyout also covers the salary left on the contract. Players without an org, free agents and free coaches (often former pros) cost nothing.")}</p>
     ${filters}${build}${openHint}` +
@@ -508,7 +508,7 @@ export function renderMarket() {
   const worldsHint = market.window === "worlds"
     ? `<p class="hint">${t("Your team is not at the Worlds: you can already deal with the teams that are not playing. A player in the last season of his contract at one of those teams leaves for free.")}</p>`
     : "";
-  if (isPc()) return void (el.innerHTML = marketTabsHTML(market, team, todo, worldsHint));
+  if (isTabbed()) return void (el.innerHTML = marketTabsHTML(market, team, todo, worldsHint));
   el.innerHTML = `<h2>${t(WINDOW_LABEL[market.window])}</h2>${debtBannerHTML(market)}${worldsHint}
     ${todo ? `<p class="hint">${t("Answer every offer, settle ending contracts and complete your roster before the next matches.")}</p>` : ""}
     ${notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : ""}

@@ -9,9 +9,9 @@ html.pc {
 /* Fenêtre « pliée » : en ligne quand la page défile, dans une fenêtre sur ordinateur. */
 .fold:not([open]) { position: static; display: block; width: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; }
 .fold-close, .fold-open, .fold-body > header, .squad-strip, .room-posts, .room-below .fold-open { display: none; }
-.pc .fold:not([open]) { display: none; }
-.pc .fold-close, .pc .fold-open { display: inline-flex; }
-.pc .more-list .fold-open { display: block; }
+:is(.pc, .phone) .fold:not([open]) { display: none; }
+:is(.pc, .phone) :is(.fold-close, .fold-open) { display: inline-flex; }
+:is(.pc, .phone) .more-list .fold-open { display: block; }
 .fold[open] { width: min(72rem, calc(100vw - 3rem)); max-height: calc(100vh - 3rem); padding: var(--space-lg); overflow: auto; border: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper); color: var(--color-ink); }
 .fold[open]::backdrop { background: rgb(5 9 18 / 0.8); }
 .fold[open] .fold-close { display: flex; width: max-content; margin: 0 0 var(--space-sm) auto; }

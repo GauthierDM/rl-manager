@@ -12,7 +12,7 @@ import { assignedPosition, positionOf } from "../../domain/players/positions.js"
 import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { faceHTML } from "../components/face.js";
-import { foldButton } from "../components/fit.js";
+import { foldButton, isPhone } from "../components/fit.js";
 import { playerNameHTML } from "../components/flag.js";
 import { logoHTML } from "../components/logo.js";
 import { miniTabsHTML } from "../components/miniTabs.js";
@@ -52,7 +52,7 @@ export function matchupHTML(x) {
     { key: "bracket", label: "Bracket", html: x.bracket },
     { key: "standings", label: t("Standings"), html: x.standings },
   ];
-  const layout = String(getPrefs().matchLayout);
+  const layout = isPhone() ? "2" : String(getPrefs().matchLayout);
   if (layout === "1") {
     return `<div class="mx mx-1"><section class="mx-banner"><div class="mx-trio">${faces(mine)}</div>
         <div class="mx-centre"><div class="mx-label">${x.label} ${switchHTML()}</div><div class="mx-names">${logoHTML(x.mine)}<div><h2>${esc(x.mine.name)}</h2><small>${teamLine(x.mine, x.pressure)}${hot(x.mine)}</small></div><span class="flow-vs">vs</span><div><h2>${esc(x.theirs.name)}</h2><small>${teamLine(x.theirs, x.pressure)}${hot(x.theirs)}</small></div>${logoHTML(x.theirs)}</div>${x.actions}</div>

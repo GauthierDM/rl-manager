@@ -16,7 +16,7 @@ import { rosterGroups, loanTag } from "./teamSheet.js";
 import { teamLinkHTML, ratingPill } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
 import { faceHTML } from "../components/face.js";
-import { isPc } from "../components/fit.js";
+import { isPhone, isTabbed } from "../components/fit.js";
 import { pagerHTML } from "./homeView.js";
 
 const STORAGE_KEY = "rlManager.rostersRegion";
@@ -80,15 +80,15 @@ function rankingHTML(/** @type {string | undefined} */ uid) {
     <tbody>${rows}</tbody></table></div>`;
 }
 
-// ---------- Ordinateur : huit équipes par page ----------
-const TEAMS_PER_PAGE = 8;
+// ---------- Ordinateur : huit équipes par page, quatre sur téléphone ----------
+const teamsPerPage = () => (isPhone() ? 4 : 8);
 let page = 0;
 
 function teamsPageHTML(/** @type {string | undefined} */ uid) {
   const list = state.teams.filter((x) => !region || x.region === region).map((team) => ({ team, rating: teamRating(team, state.players) })).sort((a, b) => b.rating - a.rating);
-  const pages = Math.ceil(list.length / TEAMS_PER_PAGE);
+  const size = teamsPerPage(), pages = Math.ceil(list.length / size);
   page = Math.max(0, Math.min(page, pages - 1));
-  const cards = list.slice(page * TEAMS_PER_PAGE, (page + 1) * TEAMS_PER_PAGE).map(({ team, rating }) => {
+  const cards = list.slice(page * size, (page + 1) * size).map(({ team, rating }) => {
     const { starters, bench, reserve, coach, coachPlays } = rosterGroups(team);
     const others = [coach && !coachPlays ? `${t("Coach")} ${playerNameHTML(coach)}` : "", ...[...bench, ...reserve].slice(0, 2).map((id) => playerNameHTML(state.players[id]))].filter(Boolean).join(", ");
     return `<article class="crew${team.id === uid ? " is-mine" : ""}"><header>${logoHTML(team)}<h3>${teamLinkHTML(team)}</h3><b>${Math.round(rating)}</b></header>
@@ -101,7 +101,7 @@ function teamsPageHTML(/** @type {string | undefined} */ uid) {
 /** Contenu de l'onglet : filtre de région et choix d'affichage, puis les cartes par région ou le classement. */
 export function allRostersHTML(/** @type {any} */ userTeam) {
   const uid = userTeam?.id;
-  if (isPc()) return teamsPageHTML(uid);
+  if (isTabbed()) return teamsPageHTML(uid);
   const regions = region ? [region] : REGIONS;
   const options = [["", t("All regions")], ...REGIONS.map((r) => [r, r])]
     .map(([v, l]) => `<option value="${v}"${v === region ? " selected" : ""}>${esc(l)}</option>`)

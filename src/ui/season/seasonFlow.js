@@ -13,7 +13,7 @@ import { LiveSeriesView } from "./liveMatchView.js";
 import { scoutReportHTML, tacticsHTML, gamePlanHTML, applyTactic, seriesStatsHTML } from "./tacticsPanel.js";
 import { matchupHTML, eventEndHTML } from "./matchup.js";
 import { coachChargeHTML } from "../club/coachCharge.js";
-import { isPc, markScreen } from "../components/fit.js";
+import { isTabbed, markScreen } from "../components/fit.js";
 import { pickTab } from "../components/miniTabs.js";
 import { setPref } from "../../shared/prefs.js";
 import { openBracket, bracketPanelHTML } from "./bracketModal.js";
@@ -260,7 +260,7 @@ function renderPreview(view) {
   const actions = `<div class="actions">${button("watch", t("Watch live"))}${button("result", t("Show result"), "btn--secondary")}${button("skipStep", t("Skip to end of event"), "btn--quiet")}</div>`;
   const opponent = a.id === team.id ? b : a;
   $("f-title").textContent = title;
-  if (isPc()) {
+  if (isTabbed()) {
     if (lastSeen && lastSeen !== shownLast) pickTab("match", "last"); // résultat montré une fois, puis l'onglet choisi reste
     else if (!lastSeen) pickTab("match", "plan");
     shownLast = lastSeen;
@@ -414,7 +414,7 @@ function renderEventEnd(view) {
   $("f-title").textContent = tr(view.eventName ?? view.title);
   // Panneau du bracket aussi en fin d'événement, y compris quand l'équipe n'y joue pas (ex. Worlds sans qualification).
   const top = `<div class="flow-next actions">${actions}</div>`;
-  if (end && isPc()) {
+  if (end && isTabbed()) {
     const pressure = PRESSURE[view.kind] ?? 0;
     pickTab("eventEnd", lastSeen ? "last" : "news");
     $("f-content").innerHTML = eventEndHTML({
