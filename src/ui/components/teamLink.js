@@ -7,7 +7,7 @@ import { t } from "../../shared/i18n/i18n.js";
 import { teamFlag, orgFlagByName } from "./flag.js";
 
 // Paliers de note, mêmes seuils que ui/homeView.js (90 vert, 85 or, 81 bleu, sous 75 atténué).
-const tierClass = (/** @type {number} */ v) => (v >= 90 ? "ovr--elite" : v >= 85 ? "ovr--gold" : v >= 81 ? "ovr--blue" : v < 75 ? "ovr--low" : "");
+export const tierClass = (/** @type {number} */ v) => (v >= 90 ? "ovr--elite" : v >= 85 ? "ovr--gold" : v >= 81 ? "ovr--blue" : v < 75 ? "ovr--low" : "");
 
 /** Note dans une pastille colorée selon son palier. */
 export function ratingPill(/** @type {number | null | undefined} */ value) {

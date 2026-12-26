@@ -6,6 +6,12 @@
 - Après le bilan animé, menu de fin de saison à la place de l'accueil (docs/design.md, section 17). Les onglets Bilan et Hors circuit y sont rangés ; le bilan animé s'ouvre aussi depuis le panthéon, avec l'historique et le palmarès.
 - Les joueurs écrivent à l'intersaison. Tests : tests/career/news.test.js.
 
+## 26/12/2026 — Fiche joueur en deux volets
+
+- Choix de Gauthier parmi 3 maquettes (version 2) : le joueur en grand à gauche, puis « Aujourd'hui » (attributs, contrat, moral, palmarès, courbe) et « Carrière » (saisons, équipes d'avant). Rien n'a été retiré de l'ancienne fiche.
+- Sur ordinateur, plus aucun défilement. Une liste trop longue passe en pages avec des flèches (`fitLists`, ui/players/playerSheet.js) : les équipes d'avant d'abord, puis les saisons. Vérifié en 1920 × 945 et 1536 × 740 sur tous les joueurs, puis après 11 saisons.
+- Barres des attributs : mêmes couleurs que les pastilles de note.
+
 ## 26/12/2026 — Moins de pages
 
 - Mercato : « Mon effectif » retiré, c'était un doublon de la page Effectif. Sur la carte d'un joueur de la réserve, on choisit le club du prêt (« Prêter à ») ; le prix est écrit sur chaque bouton « Libérer » pendant une fenêtre.

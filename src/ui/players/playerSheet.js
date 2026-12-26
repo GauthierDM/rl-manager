@@ -1,7 +1,8 @@
 // @ts-check
 // Fiche joueur commune (cahier des charges, section 6) : un pseudo cliquable (playerNameHTML, ui/flag.js) ouvre cette
 // fiche dans une modale, où qu'il soit affiché. Un seul écouteur sur le document, comme pour la fiche équipe.
-// Contenu : photo ou avatar, stats, contrat, moral, historique, et bouton Négocier vers l'onglet Transfer window.
+// Deux volets (Gauthier, 26/12/2026) : « Aujourd'hui » (attributs, contrat, moral, palmarès, courbe) et « Carrière »
+// (saisons, équipes d'avant). Sur ordinateur rien ne défile : une liste trop longue passe en pages (fitLists).
 import { state, teamById } from "../../app/state.js";
 import { esc, formatMoney } from "../../shared/format.js";
 import { t, getLang } from "../../shared/i18n/i18n.js";
@@ -25,7 +26,7 @@ import { transferFee } from "../../domain/market/transfers.js";
 import { liveRun } from "../../app/liveSeason.js";
 import { playerNameHTML } from "../components/flag.js";
 import { logoHTML } from "../components/logo.js";
-import { ratingPill, teamLinkHTML } from "../components/teamLink.js";
+import { ratingPill, teamLinkHTML, tierClass } from "../components/teamLink.js";
 import { formHTML, languageName } from "../club/teamLifeView.js";
 import { languagesOf } from "../../domain/clubs/teamLife.js";
 import { potPill, potKnown } from "../components/potential.js";
@@ -36,6 +37,8 @@ import { clauseAmount } from "../../domain/market/transfers.js";
 import { TRIAL } from "../../domain/rules/dealRules.js";
 import { traitHTML, canTarget, focusMarketOn, focusRenewal } from "../market/marketView.js";
 import { faceHTML } from "../components/face.js";
+import { miniTabsHTML, pickTab } from "../components/miniTabs.js";
+import { isPc, isPhone } from "../components/fit.js";
 
 /** Libellés des stats (mêmes clés que data/constants.js). */
 const STAT_LABEL = {
@@ -65,19 +68,16 @@ const inAcademy = (/** @type {string} */ id) =>
 
 // ---------- Photo ----------
 
-/** Portrait dessiné (tous, sauf un joueur qui a une photo libre de droits) ; logo de l'équipe en pastille. */
-function avatarHTML(/** @type {any} */ p, /** @type {any} */ team) {
-  const badge = team ? `<span class="ps-badge">${logoHTML(team)}</span>` : "";
-  return `<span class="ps-avatar">${faceHTML(p, "l")}</span>${badge}`;
-}
+/** Portrait dessiné (tous, sauf un joueur qui a une photo libre de droits), avec le maillot de son équipe. */
+const avatarHTML = (/** @type {any} */ p) => `<span class="ps-avatar">${faceHTML(p, "xl")}</span>`;
 
 /** Photo libre de droits (data/playerPhotos.js) si elle a été téléchargée, sinon l'avatar. */
-function photoHTML(/** @type {any} */ p, /** @type {any} */ team) {
+function photoHTML(/** @type {any} */ p) {
   const photo = /** @type {Record<string, any>} */ (PLAYER_PHOTOS)[p.id];
-  if (!photo || state.career?.invented) return `<figure class="ps-photo"><div class="ps-frame">${avatarHTML(p, team)}</div></figure>`;
+  if (!photo || state.career?.invented) return `<figure class="ps-photo"><div class="ps-frame">${avatarHTML(p)}</div></figure>`;
   const credit = t("Photo: {author}, {license}", { author: photo.author, license: photo.license });
-  // Fichier absent (script tools/fetchPhotos.ps1 pas encore lancé) : l'image disparaît, l'avatar et le logo restent.
-  return `<figure class="ps-photo ps-photo--image"><div class="ps-frame">${avatarHTML(p, team)}<img src="${esc(photo.file)}" alt="${esc(p.name)}" loading="lazy" onerror="this.closest('.ps-photo').classList.add('ps-photo--broken');this.remove()"></div>
+  // Fichier absent (script tools/fetchPhotos.ps1 pas encore lancé) : l'image disparaît, l'avatar reste.
+  return `<figure class="ps-photo ps-photo--image"><div class="ps-frame">${avatarHTML(p)}<img src="${esc(photo.file)}" alt="${esc(p.name)}" loading="lazy" onerror="this.closest('.ps-photo').classList.add('ps-photo--broken');this.remove()"></div>
     <figcaption><a href="${esc(photo.source)}" target="_blank" rel="noopener">${esc(credit)}</a></figcaption></figure>`;
 }
 
@@ -92,7 +92,9 @@ const meter = (/** @type {string} */ label, /** @type {number} */ value, cls = "
 function statsHTML(/** @type {any} */ p) {
   if (!p.stats) return "";
   const keys = [...STATS, REACTIVITY_STAT].filter((k) => p.stats[k] != null);
-  return `<section class="ps-block"><h3>${t("Attributes")}</h3>${keys.map((k) => meter(t(/** @type {Record<string, string>} */ (STAT_LABEL)[k]), p.stats[k])).join("")}</section>`;
+  // Couleur de la barre : mêmes paliers que les pastilles de note.
+  const row = (/** @type {string} */ k) => meter(t(/** @type {Record<string, string>} */ (STAT_LABEL)[k]), p.stats[k], tierClass(Math.round(p.stats[k])).replace("ovr--", "ps-meter--"));
+  return `<section class="ps-block ps-attrs"><h3>${t("Attributes")}</h3>${keys.map(row).join("")}</section>`;
 }
 
 /**
@@ -200,41 +202,49 @@ function realClubsHTML(/** @type {any} */ p) {
   if (!spells.length) return "";
   const rows = spells.map((s) => {
     const team = state.teams.find((x) => x.name.toLowerCase() === s.team.toLowerCase());
-    const name = team ? `<span class="ps-club">${logoHTML(team)}${teamLinkHTML(team)}</span>` : `<span class="ps-club">${esc(s.team)}</span>`;
+    // Nom coupé s'il est trop long : il reste lisible au survol.
+    const name = `<span class="ps-club" title="${esc(s.team)}">${team ? logoHTML(team) + teamLinkHTML(team) : `<span>${esc(s.team)}</span>`}</span>`;
     const period = s.to ? `${monthLabel(s.from)} – ${monthLabel(s.to)}` : `${t("since")} ${monthLabel(s.from)}`;
     const tag = s.coach ? t("Coach") : s.sub ? t("Substitute") : s.loan ? t("On loan") : "";
     return `<li class="ps-spell"><span class="ps-period">${esc(period)}</span>${name}<span class="ps-how">${esc(tag)}</span></li>`;
   }).join("");
-  return `<h4 class="ps-subhead">${t("Teams before the career")}</h4>
-    <ol class="ps-career">${rows}</ol>
-    <p class="hint ps-source">${t("Source: Liquipedia transfer pages (CC BY-SA), as of 4 December 2026.")}</p>`;
+  return `<section class="ps-block"><h3>${t("Teams before the career")}${pagerHTML()}</h3>
+    <ol class="ps-career" data-ps-list="3">${rows}</ol>
+    <p class="hint ps-source">${t("Source: Liquipedia transfer pages (CC BY-SA), as of 4 December 2026.")}</p></section>`;
 }
 
-function historyHTML(/** @type {any} */ p) {
+/** Palmarès : Worlds et Majors gagnés, puis trophées individuels. */
+function trophiesHTML(/** @type {any} */ p) {
   const titles = titlesOf(p.id);
-  const worlds = realWorldTitles(p.name) + titles.worlds;
-  const majors = realMajorTitles(p.name) + titles.majors;
   const awards = Object.entries(awardsOf(p.id))
     .map(([k, n]) => `${esc(t(/** @type {Record<string, any>} */ (AWARD_LABELS)[k] ?? k))} ×${n}`)
-    .join(", ");
+    .join(" · ");
+  const won = (/** @type {string} */ label, /** @type {number} */ n) => `<div><dt>${label}</dt><dd>${CUP}${n}</dd></div>`;
+  return `<section class="ps-block"><h3>${t("Trophies won")}</h3>
+    <dl class="ps-won">${won(t("Worlds won"), realWorldTitles(p.name) + titles.worlds)}${won(t("Majors won"), realMajorTitles(p.name) + titles.majors)}</dl>
+    <p class="hint">${awards || t("No individual award yet.")}</p></section>`;
+}
+
+const CUP = `<svg class="ps-cup" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8"/></svg>`;
+
+/** Flèches d'une liste trop longue pour l'écran, montrées par fitLists seulement si elles servent. */
+const pagerHTML = () => `<span class="ps-pages" hidden><button type="button" data-ps-page="-1" aria-label="${t("Previous")}">${ARROW}</button><span></span><button type="button" data-ps-page="1" aria-label="${t("Next")}">${ARROW}</button></span>`;
+const ARROW = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+
+function historyHTML(/** @type {any} */ p) {
   const moves = /** @type {any[]} */ (state.career?.market?.aiTransfers ?? []).filter((m) => m.playerId === p.id);
   const moveLines = moves.map((m) =>
     `<li>${t("This window: {from} → {to}", { from: m.fromTeamId ? teamLinkHTML(m.fromTeamId) : esc(t("Free agent")), to: teamLinkHTML(m.toTeamId) })}</li>`).join("");
   const rows = seasonRows(p.id)
-    .map((r) => `<tr><td>${esc(r.year)}</td><td>${clubsHTML(r.clubs, r.guess)}</td><td class="num">${r.s.games ?? 0}</td><td class="num">${r.s.goals ?? 0}</td><td class="num">${r.s.saves ?? 0}</td><td class="num">${r.s.mvps ?? 0}</td><td class="num">${noteOf(r.s)}</td><td>${esc(r.honours)}</td></tr>`)
+    .map((r) => `<tr><td>${esc(r.year)}</td><td>${clubsHTML(r.clubs, r.guess)}</td><td class="num">${r.s.games ?? 0}</td><td class="num">${r.s.goals ?? 0}</td><td class="num">${r.s.saves ?? 0}</td><td class="num">${r.s.mvps ?? 0}</td><td class="num"><b>${noteOf(r.s)}</b></td><td>${r.honours ? CUP + esc(r.honours) : ""}</td></tr>`)
     .join("");
   const table = rows
-    ? `<div class="scroll"><table class="sheet"><thead><tr><th>${t("Season")}</th><th>${t("Club")}</th><th class="num">${t("Games")}</th><th class="num">${t("Goals")}</th><th class="num">${t("Saves")}</th><th class="num">MVP</th><th class="num">${t("Note")}</th><th>${t("Honours")}</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    ? `<div class="scroll"><table class="sheet ps-seasons"><thead><tr><th>${t("Season")}</th><th>${t("Club")}</th><th class="num">${t("Games")}</th><th class="num">${t("Goals")}</th><th class="num">${t("Saves")}</th><th class="num">MVP</th><th class="num">${t("Note")}</th><th>${t("Honours")}</th></tr></thead><tbody data-ps-list="1">${rows}</tbody></table></div>`
     : `<p class="hint">${t("No season played in your career yet.")}</p>`;
-  return `<section class="ps-block ps-block--wide"><h3>${t("History")}</h3>
-    <dl class="summary-figures ps-figures">
-      ${fig(t("Worlds won"), String(worlds))}
-      ${fig(t("Majors won"), String(majors))}
-    </dl>
-    ${awards ? `<p class="ps-awards"><span class="dim">${t("Awards")}</span> ${awards}</p>` : ""}
+  return `<section class="ps-block"><h3>${t("Seasons")}${rows ? pagerHTML() : ""}</h3>
     ${moveLines ? `<ul class="ps-moves">${moveLines}</ul>` : ""}
-    ${table}
-    ${realClubsHTML(p)}</section>`;
+    ${table}</section>
+    ${realClubsHTML(p)}`;
 }
 
 /** Bouton Négocier / Recruter, ou la raison pour laquelle on ne peut pas. */
@@ -278,16 +288,24 @@ function toolsHTML(/** @type {any} */ p, /** @type {any} */ team) {
 function trackHTML(/** @type {any} */ p) {
   /** @type {[number, number][]} */
   const track = p.track ?? [];
-  if (!track.length || p.role === "coach") return "";
+  if (p.role === "coach") return "";
+  const block = (/** @type {string} */ html) => `<section class="ps-block ps-progress"><h3>${t("Progress")}</h3>${html}</section>`;
+  if (!track.length) return block(`<p class="hint">${t("The curve starts at the end of the first season.")}</p>`);
   const points = [...track.map(([season, ovr]) => ({ label: String(seasonYear(season)), ovr })), { label: t("Now"), ovr: Math.round(overall(p)) }];
-  const W = 560;
-  const H = 130;
-  const lo = Math.min(...points.map((x) => x.ovr)) - 2;
-  const hi = Math.max(...points.map((x) => x.ovr)) + 2;
-  const x = (/** @type {number} */ i) => 24 + (i * (W - 48)) / (points.length - 1);
-  const y = (/** @type {number} */ v) => 24 + ((hi - v) * (H - 52)) / (hi - lo);
-  const dots = points.map((q, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(q.ovr).toFixed(1)}" r="4"/><text x="${x(i).toFixed(1)}" y="${(y(q.ovr) - 9).toFixed(1)}" text-anchor="middle" class="is-value">${q.ovr}</text><text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(q.label)}</text>`).join("");
-  return `<section class="ps-block ps-block--wide"><h3>${t("Progress")}</h3><svg class="ps-track" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(points.map((q) => `${q.label} : ${q.ovr}`).join(", "))}"><polyline points="${points.map((q, i) => `${x(i).toFixed(1)},${y(q.ovr).toFixed(1)}`).join(" ")}"/>${dots}</svg></section>`;
+  const W = isPhone() ? 560 : 1300;
+  const H = isPhone() ? 190 : 260;
+  const lo = Math.min(...points.map((x) => x.ovr)) - 1;
+  const hi = Math.max(...points.map((x) => x.ovr)) + 1;
+  const step = (W - 48) / (points.length - 1);
+  const x = (/** @type {number} */ i) => (24 + i * step).toFixed(1);
+  const y = (/** @type {number} */ v) => 34 + ((hi - v) * (H - 68)) / (hi - lo);
+  const line = points.map((q, i) => `${x(i)},${y(q.ovr).toFixed(1)}`).join(" ");
+  // « Aujourd'hui » finit au bord droit ; les années trop serrées sont sautées, en gardant de la place pour lui.
+  const every = Math.ceil(56 / step);
+  const yearShown = (/** @type {number} */ i) => i % every === 0 && W - Number(x(i)) > 125;
+  const last = points.length - 1;
+  const dots = points.map((q, i) => `<circle cx="${x(i)}" cy="${y(q.ovr).toFixed(1)}" r="5"/><text x="${x(i)}" y="${(y(q.ovr) - 12).toFixed(1)}" text-anchor="middle" class="is-value">${q.ovr}</text>${i === last ? `<text x="${W}" y="${H - 7}" text-anchor="end">${esc(q.label)}</text>` : yearShown(i) ? `<text x="${x(i)}" y="${H - 7}" text-anchor="middle">${esc(q.label)}</text>` : ""}`).join("");
+  return block(`<svg class="ps-track" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(points.map((q) => `${q.label} : ${q.ovr}`).join(", "))}"><polygon points="${x(0)},${H - 30} ${line} ${x(last)},${H - 30}"/><polyline points="${line}"/>${dots}</svg>`);
 }
 
 /** Contenu de la fiche d'un joueur ou d'un coach. */
@@ -302,32 +320,77 @@ export function playerSheetHTML(/** @type {string} */ id) {
     team ? teamLinkHTML(team) : retired ? esc(t("Retired (last club: {team})", { team: p.teamName ?? "-" })) : inAcademy(id) ? esc(t("Your academy")) : esc(t("Free agent")),
     esc(p.region ?? ""),
     esc(t("{age} y.o.", { age: ageNow(p) ?? "-" })),
-    coach ? esc(t("Coach")) : p.stats ? esc(t(POSITIONS.label[positionOf(p)])) : "",
   ].filter(Boolean).join(" · ");
-  const figures = retired ? "" : `<dl class="summary-figures ps-figures">
-      ${coach ? fig(t("Coaching"), ratingPill(coachingOf(p))) : fig("OVR", ratingPill(overall(p)))}
+  const job = coach ? esc(t("Coach")) : p.stats ? esc(t(POSITIONS.label[positionOf(p)])) : "";
+  const level = coach ? coachingOf(p) : retired ? null : overall(p);
+  const figures = retired ? "" : `<dl class="ps-figures">
+      <div class="ps-level ${tierClass(Math.round(level ?? 0)).replace("ovr--", "ps-level--")}"><dt>${!coach ? "OVR" : t("Coaching")}</dt><dd>${level == null ? "-" : Math.round(level)}</dd></div>
       ${fig(t("Potential"), coach ? ratingPill(p.coachPotential) : potPill(p))}
-      ${coach ? "" : fig(t("Market value ($K)"), String(transferFee(p)))}
+      ${coach ? "" : fig(t("Value"), formatMoney(transferFee(p)))}
       ${hurt ? fig(t("Injured"), `<span class="injury">${t("{n} events", { n: hurt })}</span>`) : ""}
     </dl>`;
-  return `<header class="ps-head">
-      ${photoHTML(p, team)}
+  const now = `<div class="ps-now${coach ? " ps-now--coach" : ""}">${coach ? "" : statsHTML(p)}${contractHTML(p, team)}<div class="ps-side">${moraleHTML(p, team)}${trophiesHTML(p)}</div>${trackHTML(p)}</div>`;
+  // Un retraité n'a plus que sa carrière.
+  const body = retired
+    ? `<div class="ps-past">${trophiesHTML(p)}${historyHTML(p)}</div>`
+    : miniTabsHTML("player", [{ key: "now", label: t("Now"), html: now }, { key: "career", label: t("Career"), html: `<div class="ps-past">${historyHTML(p)}</div>` }]);
+  return `<div class="ps-sheet">
+    <header class="ps-who">
+      ${photoHTML(p)}
       <div class="ps-id">
         <h2>${playerNameHTML(p, { link: false })}${team?.id === state.career?.userTeamId ? ` <span class="tag">${t("Your club")}</span>` : ""}</h2>
-        <p class="dim">${sub}</p>
-        ${figures}
-        <div class="actions ps-actions">${actionHTML(p, team, retired)}${retired || coach ? "" : toolsHTML(p, team)}</div>
-        ${sheetNotice ? `<p class="summary-why" role="status">${esc(sheetNotice)}</p>` : ""}
+        <p>${sub}</p>
+        ${job ? `<p>${job}</p>` : ""}
       </div>
-      <button type="button" class="btn btn--quiet ts-close" data-close autofocus aria-label="${t("Close")}">✕</button>
+      ${figures}
+      <div class="actions ps-actions">${actionHTML(p, team, retired)}${retired || coach ? "" : toolsHTML(p, team)}</div>
+      ${sheetNotice ? `<p class="summary-why" role="status">${esc(sheetNotice)}</p>` : ""}
     </header>
-    ${retired ? historyHTML(p) : `<div class="ps-grid">${coach ? "" : statsHTML(p)}${contractHTML(p, team)}${moraleHTML(p, team)}${trackHTML(p)}${historyHTML(p)}</div>`}`;
+    ${body}
+    <button type="button" class="btn btn--quiet ts-close" data-close autofocus aria-label="${t("Close")}">✕</button>
+  </div>`;
 }
 
 // ---------- Modale ----------
 
 /** @type {HTMLDialogElement | null} */
 let dialog = null;
+
+/**
+ * Ordinateur : si le volet ouvert dépasse de la fenêtre, ses listes passent en pages, les équipes d'avant d'abord, puis les saisons.
+ * @param {HTMLElement} root
+ */
+function fitLists(root) {
+  if (!isPc()) return;
+  const panel = /** @type {HTMLElement | undefined} */ ([...root.querySelectorAll(".ps-past")].find((x) => /** @type {HTMLElement} */ (x).offsetParent));
+  if (!panel) return;
+  const tooTall = () => panel.scrollHeight > panel.clientHeight + 1;
+  for (const list of /** @type {HTMLElement[]} */ ([...panel.querySelectorAll("[data-ps-list]")].reverse())) {
+    if (list.dataset.per || !tooTall()) continue;
+    const columns = Number(list.dataset.psList);
+    const section = /** @type {HTMLElement} */ (list.closest("section"));
+    /** @type {HTMLElement} */ (section.querySelector(".ps-pages")).hidden = false;
+    let per = Math.ceil(list.children.length / columns) * columns;
+    do {
+      per -= columns;
+      list.dataset.per = String(per);
+      showPage(list, 0);
+    } while (tooTall() && per > columns);
+    section.style.minHeight = `${section.offsetHeight}px`; // la dernière page, plus courte, ne fait pas remonter la suite
+  }
+}
+
+/** Montre une page d'une liste coupée par fitLists. */
+function showPage(/** @type {HTMLElement} */ list, /** @type {number} */ page) {
+  const per = Number(list.dataset.per), pages = Math.ceil(list.children.length / per);
+  list.dataset.page = String(page);
+  [...list.children].forEach((row, i) => (/** @type {HTMLElement} */ (row).hidden = Math.floor(i / per) !== page));
+  const pager = /** @type {HTMLElement} */ (list.closest("section")?.querySelector(".ps-pages"));
+  const [back, next] = pager.querySelectorAll("button");
+  /** @type {HTMLElement} */ (pager.querySelector("span")).textContent = `${page + 1} / ${pages}`;
+  back.disabled = page === 0;
+  next.disabled = page === pages - 1;
+}
 
 /** Négocier : ferme la fiche, ouvre l'onglet Transfer window (via son bouton, qui ramène au club au besoin) et cible le joueur. */
 function goNegotiate(/** @type {string} */ action, /** @type {string} */ id) {
@@ -347,6 +410,11 @@ function ensureDialog() {
   dialog.addEventListener("click", (e) => {
     const el = /** @type {HTMLElement} */ (e.target);
     if (el === dialog || el.closest?.("[data-close]")) return dialog?.close();
+    // Le volet est changé par miniTabs.js, après cet écouteur : on mesure juste avant l'affichage.
+    if (el.closest?.("[data-mini-tab]")) return void requestAnimationFrame(() => dialog && fitLists(dialog));
+    const turn = /** @type {HTMLElement | null} */ (el.closest?.("[data-ps-page]"));
+    const list = /** @type {HTMLElement | null | undefined} */ (turn?.closest("section")?.querySelector("[data-ps-list]"));
+    if (turn && list) return showPage(list, Number(list.dataset.page) + Number(turn.dataset.psPage));
     const btn = /** @type {HTMLElement | null} */ (el.closest?.("[data-ps-action]"));
     if (btn) return goNegotiate(/** @type {string} */ (btn.dataset.psAction), /** @type {string} */ (btn.dataset.id));
     const tool = /** @type {HTMLElement | null} */ (el.closest?.("[data-ps-tool]"));
@@ -365,7 +433,10 @@ function ensureDialog() {
 
 /** Ouvre la fiche d'un joueur ou d'un coach (par id). */
 export function openPlayerSheet(/** @type {string} */ id, keepNotice = false) {
-  if (!keepNotice) sheetNotice = "";
+  if (!keepNotice) {
+    sheetNotice = "";
+    pickTab("player", "now");
+  }
   const html = playerSheetHTML(id);
   if (!html) return;
   const d = ensureDialog();
@@ -374,6 +445,7 @@ export function openPlayerSheet(/** @type {string} */ id, keepNotice = false) {
   if (d.open) d.close();
   d.showModal();
   d.scrollTop = 0;
+  fitLists(d);
 }
 
 let wired = false;
