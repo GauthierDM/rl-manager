@@ -2,7 +2,7 @@
 // Légendes du club (docs/design.md, section 8) : le jeu les désigne sur l'ensemble de leur passage au club, pas sur un seul
 // critère. Relu saison par saison dans career.history : la règle vaut donc aussi pour les carrières déjà commencées,
 // et une légende le reste, même si son record tombe plus tard.
-import { clubsOf } from "../clubs/seasonClubs.js";
+import { clubStats, clubsOf } from "../clubs/seasonClubs.js";
 
 /** Points de chaque raison ; il en faut `threshold` pour être une légende. */
 export const LEGEND_RULES = {
@@ -91,11 +91,10 @@ export function clubLegends(career, teamId) {
       if (!here) continue;
       active = true;
       const x = (by[id] ??= { games: 0, goals: 0, saves: 0, seasons: 0, worlds: 0, majors: 0, opens: 0, mvps: 0, awards: 0, elsewhere: clubs.length > 1 });
-      // Saison partagée entre plusieurs clubs : seul le total est connu, il est réparti à parts égales.
-      const share = 1 / clubs.length;
-      x.games += s.games * share;
-      x.goals += (s.goals ?? 0) * share;
-      x.saves += (s.saves ?? 0) * share;
+      const own = /** @type {import("../clubs/seasonClubs.js").Part} */ (clubStats(s, teamId)); // sans ses matchs dans un autre club
+      x.games += own.games;
+      x.goals += own.goals;
+      x.saves += own.saves;
       x.seasons++;
       if (champion?.has(id)) x.worlds++;
       (h.splits ?? []).forEach((/** @type {any} */ split, /** @type {number} */ i) => {
@@ -103,8 +102,8 @@ export function clubLegends(career, teamId) {
         if (split.major?.ranking?.[0] === teamId) x.majors++;
         x.opens += (split.opens ?? []).filter((/** @type {any} */ o) => o.ranking?.[0] === teamId).length;
       });
-      const note = s.score / s.games;
-      if (s.games >= R.recordGames && (!best || note > best.value)) best = { id, value: note, season: h.season };
+      const note = own.score / own.games;
+      if (own.games >= R.recordGames && (!best || note > best.value)) best = { id, value: note, season: h.season };
     }
     for (const a of h.awards ?? []) {
       if (a.teamId !== teamId || !by[a.playerId]) continue;

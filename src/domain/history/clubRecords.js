@@ -1,7 +1,7 @@
 // @ts-check
 // Panthéon du club de l'utilisateur (docs/design.md, section 19) : records et rivalités. Légendes : clubLegends.js.
 // Records relus dans career.history (players : stats de chaque saison) ; face-à-face dans career.rivals.
-import { clubsOf } from "../clubs/seasonClubs.js";
+import { clubStats } from "../clubs/seasonClubs.js";
 import { LEGEND_RULES } from "./clubLegends.js";
 
 /** @typedef {{ w: number, l: number, last: number }} HeadToHead séries gagnées, perdues, dernière saison jouée */
@@ -27,6 +27,7 @@ export const topRivals = (/** @type {any} */ career, count = 6) =>
 
 /**
  * Records des joueurs passés au club : meilleure note de saison, buts, arrêts et manches, sur une saison et au total.
+ * Les totaux comptent aussi la saison en cours, jusqu'au dernier tournoi terminé ; un record de saison attend la fin de la saison.
  * @param {any} career
  * @param {string} teamId
  * @returns {{ season: Record<string, { id: string, value: number, season: number } | null>, total: Record<string, { id: string, value: number }[]> }}
@@ -36,18 +37,27 @@ export function clubRecords(career, teamId) {
   const season = { note: null, goals: null, saves: null };
   /** @type {Record<string, Record<string, number>>} */
   const sums = { games: {}, goals: {}, saves: {} };
+  const add = (/** @type {string} */ id, /** @type {Record<string, number>} */ s) => {
+    for (const k of Object.keys(sums)) sums[k][id] = (sums[k][id] ?? 0) + s[k];
+  };
   for (const h of career?.history ?? []) {
-    for (const [id, s] of /** @type {[string, any][]} */ (Object.entries(h.players ?? {}))) {
-      if (!s.games || !clubsOf(s).includes(teamId)) continue;
+    for (const [id, all] of /** @type {[string, any][]} */ (Object.entries(h.players ?? {}))) {
+      const s = /** @type {Record<string, number> | null} */ (clubStats(all, teamId)); // sans ses matchs dans un autre club
+      if (!s?.games) continue;
       const keep = (/** @type {string} */ key, /** @type {number} */ value) => {
         if (!season[key] || value > /** @type {any} */ (season[key]).value) season[key] = { id, value, season: h.season };
       };
       if (s.games >= LEGEND_RULES.recordGames) keep("note", s.score / s.games);
-      keep("goals", s.goals ?? 0);
-      keep("saves", s.saves ?? 0);
-      for (const k of Object.keys(sums)) sums[k][id] = (sums[k][id] ?? 0) + (s[k] ?? 0);
+      keep("goals", Math.round(s.goals));
+      keep("saves", Math.round(s.saves));
+      add(id, s);
     }
   }
-  const total = Object.fromEntries(Object.entries(sums).map(([k, by]) => [k, Object.entries(by).map(([id, value]) => ({ id, value })).sort((a, b) => b.value - a.value).slice(0, 5)]));
+  const now = career?.currentRun;
+  for (const [id, all] of Object.entries(now?.pending?.before?.seasonStats ?? now?.seasonStats ?? {})) {
+    const s = /** @type {any} */ (clubStats(all, teamId));
+    if (s?.games) add(id, s);
+  }
+  const total = Object.fromEntries(Object.entries(sums).map(([k, by]) => [k, Object.entries(by).map(([id, value]) => ({ id, value: Math.round(value) })).sort((a, b) => b.value - a.value).slice(0, 5)]));
   return { season, total };
 }

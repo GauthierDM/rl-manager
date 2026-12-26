@@ -1,5 +1,10 @@
 # Journal
 
+## 26/12/2026 — Panthéon : seulement les matchs au club
+
+- Panne : un joueur vendu à la mi-saison gardait toute sa saison dans les records du club, et la moitié dans les légendes. Chaque changement de club pose maintenant un repère (`marks`, domain/clubs/seasonClubs.js) : manches, buts, arrêts et note sont comptés par club. Le bilan de saison suit la même règle. Les totaux du club comptent aussi la saison en cours : avant, un joueur resté au club ne dépassait un joueur vendu qu'à la fin de la saison.
+- Sauvegardes : la dernière saison et celle en cours sont estimées d'après les manches des deux équipes ; les plus anciennes, sans détail des matchs, sont réparties à parts égales. Test : tests/clubs/clubParts.test.js.
+
 ## 26/12/2026 — Pages du mercato
 
 - Panne : tant qu'aucun joueur n'était choisi, chaque affichage ramenait à la page du joueur proposé, donc les flèches ne faisaient rien. Le joueur proposé compte maintenant comme choisi. Vérifié dans `npm run test:browser`.

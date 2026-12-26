@@ -3,6 +3,7 @@
 // Relu dans career.history : une ancienne saison donne aussi son bilan, sans ce qui n'était pas encore noté (adversaires, conseil).
 import { eventRange } from "../competition/placeRange.js";
 import { sortByPoints } from "../../shared/format.js";
+import { clubStats } from "../clubs/seasonClubs.js";
 
 /** @typedef {import("../competition/placeRange.js").EventKind} EventKind */
 /** @typedef {{ name: string, kind: EventKind, range: [number, number] | null }} Played range : null si le club n'y était pas */
@@ -39,10 +40,11 @@ export function seasonRecap(season, team, teams) {
 
   /** @type {Mate[]} ceux qui ont le plus joué pour le club, du meilleur au moins bon */
   const mates = Object.entries(season.players ?? {})
-    .filter(([, s]) => s.games && s.teamIds?.includes(team.id))
+    .map(([id, all]) => /** @type {[string, any]} */ ([id, clubStats(all, team.id)])) // sans leurs matchs dans un autre club
+    .filter(([, s]) => s?.games)
     .sort((a, b) => b[1].games - a[1].games)
     .slice(0, 3)
-    .map(([id, s]) => ({ id, games: s.games, goals: s.goals ?? 0, assists: s.assists ?? 0, saves: s.saves ?? 0, note: s.score / s.games }))
+    .map(([id, s]) => ({ id, games: Math.round(s.games), goals: Math.round(s.goals), assists: Math.round(s.assists), saves: Math.round(s.saves), note: s.score / s.games }))
     .sort((a, b) => b.note - a.note);
 
   /** @type {Rival[]} */

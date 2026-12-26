@@ -9,7 +9,7 @@ import { ensureReactivity } from "../../domain/players/players.js";
 import { ensureNationality } from "../../domain/players/nationality.js";
 import { dedupeCoaches } from "../../domain/clubs/coaches.js";
 import { archiveOldSeasons } from "./historyArchive.js";
-import { backfillSeasonClubs } from "../../domain/clubs/seasonClubs.js";
+import { backfillSeasonClubs, estimateClubParts } from "../../domain/clubs/seasonClubs.js";
 import { adaptEveryoneInPlace } from "../../domain/players/adaptation.js";
 import { reservePeople } from "../../domain/players/pseudos.js";
 import { applyUserOrgLogo } from "../../domain/clubs/userOrg.js";
@@ -136,6 +136,9 @@ export function restoreWorld(/** @type {any} */ career) {
   }
   // Sauvegarde d'avant le club par saison (01/12/2026) : club des saisons passées reconstitué au mieux.
   backfillSeasonClubs(career.history, (id) => lastKnownClub(id, career.retired));
+  // Sauvegarde d'avant le 26/12/2026 : part de chaque club pour les joueurs transférés à la mi-saison.
+  for (const h of career.history ?? []) estimateClubParts(h, h.players);
+  estimateClubParts(career.currentRun?.run, career.currentRun?.seasonStats);
 }
 
 /**
