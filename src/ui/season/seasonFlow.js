@@ -426,7 +426,8 @@ function renderEventEnd(view) {
     const worldsWindow = absent && view.kind === "worlds" ? `<p class="flow-note">${t("Transfer window open during the Worlds: go back to the club page to buy, sell or release.")}</p>` : "";
     const atRisk = finished ? 0 : preContractAlertCount();
     const preContracts = atRisk ? `<div class="callout"><p>${t("{n} of your players can sign elsewhere for next season.", { n: atRisk })}</p>${button("preContracts", t("Open pre-contracts"), "btn--secondary")}</div>` : "";
-    end = { news: `${intro}${worldsWindow}${preContracts}${lifeReportHTML(view.life)}`, ranking: `<h3>${t("Final ranking")}</h3>${rankingHTML(view, data, uid)}` };
+    const extraSlot = view.kind === "kickoff" && data ? `<p>${t("{team} win the Kick-Off: {region} gets one more place at both Majors and the Worlds.", { team: teamLinkHTML(teamById(data.ranking[0])), region: esc(data.region) })}</p>` : "";
+    end = { news: `${extraSlot}${intro}${worldsWindow}${preContracts}${lifeReportHTML(view.life)}`, ranking: `<h3>${t("Final ranking")}</h3>${rankingHTML(view, data, uid)}` };
     body = `${end.news}<section class="flow-event">${end.ranking}</section>`;
   }
 
@@ -467,7 +468,7 @@ function rankingHTML(view, data, uid) {
   const items = (data.ranking ?? [])
     .map((id, i) => {
       const t = teamById(id);
-      const pts = data.points ? `${data.points[id] ?? 0} pts` : view.kind === "lcq" ? (id === data.winnerId ? tr("Worlds play-in") : "") : i ? "" : topText([1, 1]);
+      const pts = data.points ? `${data.points[id] ?? 0} pts` : view.kind === "lcq" ? (id === data.winnerId ? tr("Worlds play-in") : "") : i || view.kind === "kickoff" ? "" : topText([1, 1]);
       return `<li class="${id === uid ? "mine" : ""}"><span>${rangeText(eventRange(view.kind === "lcq" ? "open" : view.kind, data, i + 1))}</span>${logoHTML(t)}<span>${teamLinkHTML(t)}</span><span class="pts">${pts}</span></li>`;
     })
     .join("");
