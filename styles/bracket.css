@@ -1,0 +1,83 @@
+/* Bracket des playoffs (ui/season/bracket.js). Positions et tailles en em : la taille du bracket suit celle de son texte. */
+.bk-wrap { container-type: inline-size; overflow-x: auto; padding-bottom: var(--space-xs); }
+.bk { --bk-dark: oklch(19% 0.012 280); position: relative; margin-inline: auto; font-size: min(1rem, calc(100cqi / 91)); }
+.bk > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bk > svg path { fill: none; stroke: var(--color-rule-2); stroke-width: 0.16; }
+.bk > svg path.is-mine { stroke: var(--color-accent); stroke-width: 0.24; }
+.bk > svg path.is-champion { stroke: var(--color-gold); stroke-width: 0.26; }
+.bk-head { position: absolute; margin: 0; font: 700 1em/1.3 var(--font-display); color: var(--color-ink-2); white-space: nowrap; }
+.bk-match { position: absolute; display: grid; grid-template-rows: 1fr 1fr; gap: 0.2em; }
+.bk-row { position: relative; display: flex; align-items: center; min-width: 0; min-height: 0; border-radius: 0.5em; overflow: hidden; background: var(--color-paper-2); color: var(--color-muted); }
+.bk-row > i { flex: none; align-self: stretch; display: grid; place-items: center; width: 2.3em; margin-right: 0.55em; background: color-mix(in oklab, var(--team, var(--color-paper-3)) 14%, var(--color-paper-3)); }
+.bk-row .logo { width: 1.65em; height: 1.65em; }
+.bk-row:not(.is-won) .logo { opacity: 0.75; }
+.bk-row > span { flex: 1; min-width: 0; font-size: 0.92em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* La région est déjà dans l'onglet Groupes : ici, la place va au nom. */
+.bk .team-region { display: none; }
+.bk-row > b { margin: 0 0.6em 0 0.3em; font: 800 1.2em/1 var(--font-display); }
+.bk-row.is-won { background: color-mix(in oklab, var(--team) 40%, var(--bk-dark)); color: var(--color-ink); font-weight: 700; }
+.bk-row.is-won > i { background: color-mix(in oklab, var(--team) 62%, var(--bk-dark)); }
+.bk-row.is-won.is-champion { background: color-mix(in oklab, var(--team) 58%, var(--bk-dark)); }
+.bk-row.is-won.is-champion::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0.15em var(--color-gold); pointer-events: none; }
+.bk-row.is-mine > span { text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: 0.12em; text-underline-offset: 0.22em; }
+.bk-row.is-tbd { font-style: italic; }
+.bk-drop { flex: none; width: 0.85em; height: 0.85em; margin: 0 0.15em 0 0.35em; }
+.bk-drop path { fill: none; stroke: var(--color-gold); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bk-note { display: flex; align-items: center; margin: var(--space-xs) 0 0; max-width: none; font-size: var(--text-xs); color: var(--color-muted); }
+.bk-note .bk-drop { margin: 0 0.5em 0 0; }
+
+.bk-final { position: absolute; display: grid; grid-template-rows: 1fr 1fr; gap: 0.6em; }
+.bk-half { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) 3.9em; border-radius: 1.1em; overflow: hidden; background: color-mix(in oklab, var(--team, var(--color-paper-3)) 34%, var(--bk-dark)); }
+.bk-half > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); min-height: 0; }
+.bk-half .fx { background: none; }
+.bk-half > div > .logo { place-self: center; width: 6em; height: 6em; }
+.bk-half footer { display: flex; align-items: center; gap: 0.7em; padding: 0 1.1em; background: color-mix(in oklab, var(--team, var(--color-paper-3)) 22%, var(--bk-dark)); }
+.bk-half footer .logo { flex: none; width: 2.3em; height: 2.3em; }
+.bk-half footer > span { flex: 1; min-width: 0; font: 800 1.3em/1.05 var(--font-display); }
+.bk-half footer > b { font: 800 2.3em/1 var(--font-display); }
+.bk-half.is-tbd { color: var(--color-muted); background: var(--color-paper-2); }
+.bk-half.is-tbd footer { background: var(--color-paper-3); }
+.bk-half.is-beaten > div { filter: brightness(0.42) saturate(0.6); }
+.bk-half.is-beaten { background: color-mix(in oklab, var(--team) 12%, var(--bk-dark)); }
+.bk-half.is-beaten footer { background: var(--color-paper-2); color: var(--color-muted); }
+.bk-half.is-champion { background: color-mix(in oklab, var(--team) 55%, var(--bk-dark)); }
+.bk-half.is-champion footer { background: color-mix(in oklab, var(--team) 38%, var(--bk-dark)); }
+.bk-half.is-champion footer > b { color: var(--color-gold); }
+.bk-half.is-champion::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0.2em var(--color-gold); pointer-events: none; }
+.bk-half.is-mine footer > span { text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: 0.1em; text-underline-offset: 0.18em; }
+
+/* Panneau à côté du match : le même bracket, à la largeur du panneau. */
+.is-compact .bk { font-size: clamp(0.7rem, calc(100cqi / 35.2), 1.1rem); }
+.is-compact .bk-head > span { font-size: 0.72em; }
+.is-compact .bk-match { gap: 0.12em; }
+.is-compact .bk-row { border-radius: 0.35em; }
+.is-compact .bk-row > i { width: 1.55em; margin-right: 0.35em; }
+.is-compact .bk-row .logo { width: 1.1em; height: 1.1em; }
+.is-compact .bk-row > span { font-size: 0.72em; }
+.is-compact .bk-row > b { margin: 0 0.45em 0 0.15em; font-size: 0.85em; }
+.is-compact .bk-row .flag { display: none; }
+.is-compact .bk-drop { display: none; }
+.is-tight .bk-row > i { width: 1.35em; margin-right: 0.25em; }
+.is-tight .bk-row > span { font-size: 0.68em; }
+.is-tight .bk-row > b { margin: 0 0.35em 0 0.1em; font-size: 0.8em; }
+.is-tight .bk-head > span { font-size: 0.64em; }
+
+/* Ordinateur : la fenêtre prend tout l'écran, titre et étapes sur une ligne, sans défiler. */
+.pc .bracket-dialog { width: 96rem; max-width: none; height: 46.25rem; max-height: none; margin: auto; border: 0; border-radius: 0; }
+.pc .bracket-dialog .bd-bar { display: flex; flex: none; align-items: center; gap: 1.6rem; padding: 1.2rem 2.5rem 1rem; }
+.bd-bar h2:focus-visible { outline: none; }
+.pc .bracket-dialog .bd-bar h2 { margin: 0; font: 800 1.9rem/1 var(--font-display); white-space: nowrap; }
+.pc .bracket-dialog .bd-tabs { gap: 0.3rem; padding: 0.25rem; border: 0; border-radius: 2rem; background: var(--color-paper-2); overflow: visible; }
+.pc .bracket-dialog .bd-tabs button { padding: 0.55rem 1.15rem; border: 0; border-radius: 2rem; font: 600 0.92rem/1 var(--font-body); }
+.pc .bracket-dialog .bd-tabs button small { display: none; }
+.pc .bracket-dialog .bd-tabs button[aria-selected="true"] { background: var(--color-ink-2); color: var(--color-paper); }
+.pc .bracket-dialog [data-close] { margin-left: auto; }
+.pc .bracket-dialog .bd-body { flex: 1; min-height: 0; padding: 0.4rem 2.5rem 1rem; }
+.bd-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); padding: var(--space-md) var(--space-lg) 0; }
+.bd-bar h2 { margin: 0; font: 800 var(--text-2xl)/1 var(--font-display); }
+
+/* Téléphone : on fait glisser le bracket. */
+.phone .bk { font-size: 0.85rem; margin: 0; }
+.phone .is-compact .bk { font-size: 1.05rem; }
+.phone .bd-bar h2 { flex: 1; }
+.phone .bd-bar .bd-tabs { order: 1; width: 100%; padding: 0; }

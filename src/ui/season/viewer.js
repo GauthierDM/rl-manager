@@ -4,8 +4,7 @@ import { esc } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { saveCareer } from "../../infra/supabase/auth.js";
 import { lastSeason } from "../../app/career.js";
-import { openCard, groupsPlayoffsHTML, playInHTML, lcqSummaryHTML, playoffsHTML, LCQ_COLUMNS } from "./tournamentView.js";
-import { sapinHTML } from "./bracketSapin.js";
+import { openCard, groupsPlayoffsHTML, playInHTML, lcqSummaryHTML, playoffsHTML } from "./tournamentView.js";
 import { majorTablesHTML, worldsTablesHTML } from "./qualifyTables.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 
@@ -15,8 +14,7 @@ function openPageHTML(open, uid) {
 }
 
 function kickoffPageHTML(kickoff, uid) {
-  const byId = Object.fromEntries(kickoff.matches.map((m) => [m.id, { ...m, a: m.teamA, b: m.teamB }]));
-  return `<p>${t("{team} win the Kick-Off: {region} gets one more place at both Majors and the Worlds.", { team: teamLinkHTML(kickoff.ranking[0]), region: esc(kickoff.region) })}</p>${sapinHTML("kickoff", byId, uid, "full")}`;
+  return `<p>${t("{team} win the Kick-Off: {region} gets one more place at both Majors and the Worlds.", { team: teamLinkHTML(kickoff.ranking[0]), region: esc(kickoff.region) })}</p>${playoffsHTML(kickoff.matches, uid, "kickoff")}`;
 }
 
 function majorPageHTML(result, split, team) {
@@ -30,7 +28,7 @@ function lcqPageHTML(l, team) {
   const text = won
     ? t("Your team wins the LCQ and goes to the Worlds play-in.")
     : t("Your team is eliminated. Winner: {team}.", { team: teamLinkHTML(l.winnerId) });
-  return `<p>${text}</p>${l.bracket ? playoffsHTML(l.bracket.matches, team.id, LCQ_COLUMNS) : openCard(l, team.id, true)}`;
+  return `<p>${text}</p>${l.bracket ? playoffsHTML(l.bracket.matches, team.id, "lcq") : openCard(l, team.id, true)}`;
 }
 
 function worldsPageHTML(result, team) {

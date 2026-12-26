@@ -1861,7 +1861,6 @@ export const FR = {
   // Textes sans traduction jusqu'ici, ou identiques en français.
   "Upper bracket": "Upper bracket",
   "Lower bracket": "Lower bracket",
-  "Earlier rounds: Full bracket.": "Tours précédents : bracket complet.",
   "TBD": "À venir",
   "Best of {n}": "Best of {n}",
   "Worlds": "Worlds",
@@ -2250,4 +2249,11 @@ export const FR = {
   "What moved after you finished": "Ce qui a bougé après votre mercato",
   "A club that loses a player looks for a replacement as soon as you finish your transfer window.": "Un club qui perd un joueur cherche un remplaçant dès que vous terminez votre mercato.",
   "The other clubs have made their first moves, it is your turn. When you finish, the window closes and you see who moved after you.": "Les autres clubs ont fait leurs premiers achats, à vous de jouer. Quand vous terminez, le mercato se ferme et vous voyez qui a bougé après vous.",
+  "Upper quarterfinals": "Upper, quarts",
+  "Lower quarterfinals": "Lower, quarts",
+  "Upper semifinals": "Upper, demies",
+  "Lower semifinals": "Lower, demies",
+  "Beaten in the upper bracket, the team starts again in the lower bracket": "Battue en Upper, l'équipe repart en Lower",
+  "{n} per game": "{n} par manche",
+  "Left the club": "A quitté le club",
 };

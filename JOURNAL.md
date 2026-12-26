@@ -23,6 +23,11 @@
 - Sur ordinateur, plus aucun défilement. Une liste trop longue passe en pages avec des flèches (`fitLists`, ui/players/playerSheet.js) : les équipes d'avant d'abord, puis les saisons. Vérifié en 1920 × 945 et 1536 × 740 sur tous les joueurs, puis après 11 saisons.
 - Barres des attributs : mêmes couleurs que les pastilles de note.
 
+## 26/12/2026 — Nouveaux brackets et totaux du club
+
+- Un seul bracket pour tous les tournois, pendant l'événement et après (ui/season/bracket.js). Il remplace bracketSapin.js et bracketTree.js. Le panneau à côté du match montre le même arbre en petit, Lower et premiers tours compris. Une couleur par équipe, vérifiée dans tests/clubs/bracketColors.test.js.
+- Fenêtre « Totaux du club » du Panthéon en podium (ui/club/clubTotals.js).
+
 ## 26/12/2026 — Moins de pages
 
 - Mercato : « Mon effectif » retiré, c'était un doublon de la page Effectif. Sur la carte d'un joueur de la réserve, on choisit le club du prêt (« Prêter à ») ; le prix est écrit sur chaque bouton « Libérer » pendant une fenêtre.

@@ -24,7 +24,7 @@ b { font-weight: 600; color: var(--color-ink); }
 .hint { color: var(--color-muted); font-size: var(--text-xs); margin: 0 0 var(--space-sm); max-width: 80ch; }
 
 /* Chiffres tabulaires partout où l'on aligne des colonnes */
-td, th, .num, #v-progress, .mcard-score, .bx-score, .ranking .pts {
+td, th, .num, #v-progress, .mcard-score, .ranking .pts {
   font-variant-numeric: tabular-nums;
 }
 
@@ -399,19 +399,7 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 .region .scroll { max-height: 20rem; }
 
 /* ---------- Arbres de playoffs ---------- */
-.bk-wrap { overflow-x: auto; padding-bottom: var(--space-sm); }
-.bk { display: flex; gap: var(--space-xl); align-items: flex-start; min-width: max-content; }
-.bk-stack { display: flex; flex-direction: column; gap: var(--space-xl); width: 13.5rem; }
-.bk-col { display: flex; flex-direction: column; gap: var(--space-sm); }
 .bk-title { font-size: var(--text-xs); font-weight: 500; color: var(--color-muted); padding-bottom: var(--space-2xs); border-bottom: var(--rule-bar) solid var(--color-rule-2); }
-.bx { background: var(--color-paper-2); border-radius: var(--radius-card); overflow: hidden; }
-.bx-row { display: flex; align-items: center; gap: var(--space-xs); padding: var(--space-xs); color: var(--color-muted); }
-.bx-row + .bx-row { border-top: var(--rule-hair) solid var(--color-rule); }
-.bx-row.won { color: var(--color-ink); font-weight: 600; }
-.bx-row.mine { background: var(--color-accent-wash); }
-.bx-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bx-score { font-family: var(--font-outlier); font-weight: 700; }
-.bx-row.won .bx-score { color: var(--color-accent); }
 
 /* LCQ : cartes de région dans la page résumé */
 .lcq-block { margin-bottom: var(--space-xl); }

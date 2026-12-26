@@ -30,7 +30,8 @@ export const topRivals = (/** @type {any} */ career, count = 6) =>
  * Les totaux comptent aussi la saison en cours, jusqu'au dernier tournoi terminé ; un record de saison attend la fin de la saison.
  * @param {any} career
  * @param {string} teamId
- * @returns {{ season: Record<string, { id: string, value: number, season: number } | null>, total: Record<string, { id: string, value: number }[]> }}
+ * @returns {{ season: Record<string, { id: string, value: number, season: number } | null>, total: Record<string, { id: string, value: number }[]>,
+ *   players: Record<string, { games: number, goals: number, saves: number }> }} total : les 5 premiers ; players : tous
  */
 export function clubRecords(career, teamId) {
   /** @type {Record<string, { id: string, value: number, season: number } | null>} */
@@ -59,5 +60,6 @@ export function clubRecords(career, teamId) {
     if (s?.games) add(id, s);
   }
   const total = Object.fromEntries(Object.entries(sums).map(([k, by]) => [k, Object.entries(by).map(([id, value]) => ({ id, value: Math.round(value) })).sort((a, b) => b.value - a.value).slice(0, 5)]));
-  return { season, total };
+  const players = Object.fromEntries(Object.keys(sums.games).map((id) => [id, { games: Math.round(sums.games[id]), goals: Math.round(sums.goals[id]), saves: Math.round(sums.saves[id]) }]));
+  return { season, total, players };
 }

@@ -203,7 +203,7 @@ const ACTIONS = {
     leaveFlow();
   },
   bracket() {
-    openBracket(liveView(), playedLines(), userTeam().id);
+    openBracket(liveView(), playedLines(), userTeam().id, undefined, viewDone() ? [] : upcomingLines());
   },
 };
 
@@ -213,7 +213,7 @@ function startLive(series) {
   $("season-flow").classList.add("is-live");
   markScreen("live");
   live = new LiveSeriesView($("live-root"), series, {
-    onBracket: (resume) => openBracket(liveView(), playedLines(), userTeam().id, resume),
+    onBracket: (resume) => openBracket(liveView(), playedLines(), userTeam().id, resume, upcomingLines()),
     onDecide: () => saveCareer(),
     onFinish: async () => {
       live = null;

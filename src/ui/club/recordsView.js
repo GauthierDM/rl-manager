@@ -17,6 +17,7 @@ import { isTabbed, foldButton } from "../components/fit.js";
 import { findPerson } from "../../domain/history/people.js";
 import { rosterGroups } from "./teamSheet.js";
 import { historyDialogHTML } from "./historyView.js";
+import { clubTotalsHTML, initClubTotals } from "./clubTotals.js";
 import { downloadSeasonCard, drawSeasonCard } from "../season/seasonCard.js";
 
 const STATUS = { running: "In progress", won: "Won", lost: "Lost" };
@@ -58,13 +59,13 @@ function hallHTML(career, team) {
     return `<section class="tile hall-record"><h3>${t(label)}</h3>${r ? `<b>${k === "note" ? r.value.toFixed(2) : r.value}</b><p>${p ? faceHTML(p) : ""}<span>${playerNameByIdHTML(r.id)}, ${seasonYear(r.season)}</span></p>` : `<p class="hint">${t("Your first records arrive at the end of the season.")}</p>`}</section>`;
   }).join("");
   const rivals = topRivals(career, 3).map((r) => `<li>${logoHTML(teamById(r.teamId))}<b>${teamLinkHTML(r.teamId)}</b><strong>${r.w}</strong><i><s style="width:${((100 * r.w) / (r.w + r.l)).toFixed(1)}%"></s></i><strong>${r.l}</strong></li>`).join("");
-  const totals = Object.entries(total).filter(([, l]) => l.length).map(([k, l]) => `<div><h4>${t(TOTAL_LABEL[k])}</h4><ol class="life-list">${l.map((x) => `<li><span>${playerNameByIdHTML(x.id)}</span><b>${x.value}</b></li>`).join("")}</ol></div>`).join("");
+  const totals = clubTotalsHTML(career, team);
   const years = career.history.filter((h) => h.splits && h.totals).length;
   const s = career.scenario, rule = s && SCENARIOS[s.id];
   return `<div class="hall"><div class="hall-roof"><h2 class="visually-hidden">${t("Club legends")}</h2><ul class="pennants">${flags.join("")}</ul>${pages > 1 ? `<div class="pager">${Array.from({ length: pages }, (_, i) => `<button type="button" data-pennants="${i}" aria-pressed="${i === pennantPage}" aria-label="${t("Legends, page {n}", { n: i + 1 })}">${i + 1}</button>`).join("")}</div>` : ""}</div>
       <div class="hall-row">${best}<section class="tile hall-rivals"><header><h3>${t("Rivalries")}</h3>${totals ? foldButton("hall-totals", t("Club totals")) : ""}</header>${rivals ? `<ul>${rivals}</ul>` : `<p class="hint">${t("Meet the same team three times to start a rivalry.")}</p>`}</section></div>
       <section class="tile hall-cups"><header><h3>${t("Achievements")}</h3><span>${Object.keys(done).length} / ${Object.keys(ACHIEVEMENTS).length}</span>${years ? `<button type="button" class="btn btn--quiet" data-season-cards>${t("Season cards ({n})", { n: years })}</button><button type="button" class="btn btn--quiet" data-rewind>${t("Watch the recap again")}</button>` : ""}${foldButton("home-history", t("History and titles"))}${rule ? `<p>${t("Challenge")} : <b>${t(rule.label)}</b>, ${t(STATUS[s.status]).toLowerCase()}. ${t(rule.help)}</p>` : ""}</header><ul>${cups}</ul></section></div>
-    ${totals ? `<dialog id="hall-totals" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button><h2>${t("Club totals")}</h2><div class="life-cards">${totals}</div></div></dialog>` : ""}${historyDialogHTML(team)}`;
+    ${totals ? `<dialog id="hall-totals" class="fold hall-totals"><div class="fold-body">${totals}</div></dialog>` : ""}${historyDialogHTML(team)}`;
 }
 
 let album = null;
@@ -83,6 +84,7 @@ function openAlbum() {
 
 /** Pages de fanions, au-delà de cinq légendes, et cartes de saison. */
 export function initRecords() {
+  initClubTotals($("records"), () => teamById(state.career.userTeamId));
   $("records").addEventListener("click", (e) => {
     if (e.target.closest?.("[data-season-cards]")) return openAlbum();
     const page = e.target.closest?.("[data-pennants]")?.dataset.pennants;
