@@ -7,8 +7,9 @@ import { moraleOf } from "../players/morale.js";
 import { ACHIEVEMENTS } from "../rules/careerRules.js";
 import { isOrg } from "../players/players.js";
 
+/** @typedef {"unhappy" | "tired" | "injured" | "betrayed" | "thanks" | "debut" | "boardHappy" | "boardAngry"} Topic sujet d'un message auquel on peut répondre (freeReplies.js) */
 /** @typedef {"board" | "player" | "press" | "sponsor" | "club" | "award"} Sender */
-/** @typedef {{ id: string, from: Sender, season: number, step: string, key: string, params: Record<string, string | number>, read: boolean, playerId?: string, tab?: string, question?: string, mood?: string, answer?: string, said?: import("./freeReplies.js").FreeReply }} Message tab : onglet où agir ; question : conférence de presse ; mood : before, win ou bad ; said : réponse écrite (freeReplies.js), sinon answer d'une ancienne sauvegarde */
+/** @typedef {{ id: string, from: Sender, season: number, step: string, key: string, params: Record<string, string | number>, read: boolean, playerId?: string, tab?: string, topic?: Topic, open?: boolean, question?: string, mood?: string, answer?: string, said?: import("./freeReplies.js").FreeReply }} Message tab : onglet où agir ; question : conférence de presse ; mood : before, win ou bad ; said : réponse écrite (freeReplies.js), sinon answer d'une ancienne sauvegarde */
 /** @typedef {{ author: string, key: string, params: Record<string, string | number>, likes: number, season: number, id?: string, mood?: import("./freeReplies.js").Mood, open?: boolean, reply?: import("./freeReplies.js").FreeReply }} Post open : réponse encore possible (dernier événement) */
 
 const MAX_MESSAGES = 40;
@@ -24,6 +25,9 @@ export function sendMessage(career, message) {
 
 export const unreadCount = (/** @type {any} */ career) => (career?.inbox ?? []).filter((/** @type {Message} */ m) => !m.read).length;
 export const markAllRead = (/** @type {any} */ career) => (career.inbox ?? []).forEach((/** @type {Message} */ m) => (m.read = m.read || !m.question || Boolean(m.answer)));
+
+/** On ne répond qu'aux messages reçus depuis le dernier événement. */
+const closeTalks = (/** @type {any} */ career) => (career.inbox ?? []).forEach((/** @type {Message} */ m) => delete m.open);
 
 /** Points de note de la dernière conférence, pour l'équipe de l'utilisateur et son adversaire. */
 export const pressEffect = (/** @type {any} */ career) => career?.press ?? { mine: 0, theirs: 0 };
@@ -72,23 +76,24 @@ export function eventNews(career, ctx, rng = Math.random) {
   delete career.press; // l'effet de la conférence s'arrête avec l'événement
   const won = place === 1;
   const params = { team: team.name, event: title, player: star, winner };
+  closeTalks(career);
   awardNews(career, step);
   for (const p of /** @type {Post[]} */ (career.feed ?? [])) delete p.open; // on ne répond qu'au dernier événement
   if (kind === "lcq" && !played) return; // déjà qualifiée ou éliminée : rien à raconter
   post(career, won ? "win" : place && place <= 4 ? "deep" : played ? "out" : "absent", params, rng);
   if (!won && winner) post(career, "other", params, rng);
 
-  if (won) sendMessage(career, { from: "board", step, key: "Congratulations: {team} win {event}. The whole club is proud of you.", params });
-  else if (!played && (kind === "major" || kind === "worlds")) sendMessage(career, { from: "board", step, key: "We are watching {event} from home. The board expects better.", params });
-  for (const id of injuries) sendMessage(career, { from: "player", step, key: players[id]?.injury?.illness ? "{player} is ill and will miss the next matches." : "{player} is injured and will miss the next matches.", params: { player: name(id) }, playerId: id, tab: "roster" });
-  for (const id of life?.burnouts ?? []) sendMessage(career, { from: "player", step, key: "{player} is exhausted and needs a break. Lighten his training.", params: { player: name(id) }, playerId: id, tab: "roster" });
-  for (const p of life?.promises ?? []) sendMessage(career, { from: "player", step, key: p.kept ? "{player} thanks you for keeping your word." : "{player} will not forget your broken promise.", params: { player: name(p.playerId) }, playerId: p.playerId, tab: "roster" });
-  for (const id of debuts) sendMessage(career, { from: "player", step, key: "First official event for {player}, {age} years old. A page of his story begins with you.", params: { player: name(id), age: players[id]?.age ?? "" }, playerId: id });
+  if (won) sendMessage(career, { from: "board", step, key: "Congratulations: {team} win {event}. The whole club is proud of you.", params, topic: "boardHappy", open: true });
+  else if (!played && (kind === "major" || kind === "worlds")) sendMessage(career, { from: "board", step, key: "We are watching {event} from home. The board expects better.", params, topic: "boardAngry", open: true });
+  for (const id of injuries) sendMessage(career, { from: "player", step, key: players[id]?.injury?.illness ? "I am ill, I will miss the next matches. Sorry, boss." : "I am injured, I will miss the next matches. Sorry, boss.", params: { player: name(id) }, topic: "injured", open: true, playerId: id, tab: "roster" });
+  for (const id of life?.burnouts ?? []) sendMessage(career, { from: "player", step, key: "I am exhausted. I need a break, or lighter training.", params: { player: name(id) }, topic: "tired", open: true, playerId: id, tab: "roster" });
+  for (const p of life?.promises ?? []) sendMessage(career, { from: "player", step, key: p.kept ? "Thanks for keeping your word. It means a lot to me." : "You made me a promise and you did not keep it.", params: { player: name(p.playerId) }, topic: p.kept ? "thanks" : "betrayed", open: true, playerId: p.playerId, tab: "roster" });
+  for (const id of debuts) sendMessage(career, { from: "player", step, key: "That was my first official event! Thank you for trusting me.", params: { player: name(id), age: players[id]?.age ?? "" }, topic: "debut", open: true, playerId: id });
   for (const id of team.playerIds) {
     const p = players[id];
     if (p && moraleOf(p) < 38 && !p.wantsOut && !p.lowMoraleTold) {
       p.lowMoraleTold = true;
-      sendMessage(career, { from: "player", step, key: "{player} is unhappy. Talk to him before he asks to leave.", params: { player: p.name }, playerId: id, tab: "roster" });
+      sendMessage(career, { from: "player", step, key: "I am not happy here at the moment. Do you still count on me?", params: { player: p.name }, topic: "unhappy", open: true, playerId: id, tab: "roster" });
     } else if (p && moraleOf(p) >= 50) delete p.lowMoraleTold;
   }
   // Conférence : avant un grand rendez-vous, après un titre, parfois après un échec. Une seule en attente.
@@ -103,9 +108,10 @@ export function eventNews(career, ctx, rng = Math.random) {
 /** Messages d'intersaison : conseil, sponsor, offres de poste. */
 export function seasonNews(/** @type {any} */ career, /** @type {{ team: any, goalMet: boolean | undefined }} */ { team, goalMet }) {
   const step = "Off-season";
+  closeTalks(career);
   awardNews(career, step);
   if (!isOrg(team)) return;
-  sendMessage(career, { from: "board", step, params: {}, tab: "office", key: goalMet === false ? "The season goal was missed. We will be watching closely." : "The season goal is reached. The board thanks you." });
+  sendMessage(career, { from: "board", step, params: {}, tab: "office", key: goalMet === false ? "The season goal was missed. We will be watching closely." : "The season goal is reached. The board thanks you.", topic: goalMet === false ? "boardAngry" : "boardHappy", open: true });
   if (!career.office?.sponsor && career.office?.sponsorOffers?.length) sendMessage(career, { from: "sponsor", step, params: {}, tab: "office", key: "Three sponsors want their name on your shirt. Choose one." });
   if (career.jobOffers?.length && !career.fired) sendMessage(career, { from: "club", step, params: {}, tab: "office", key: "Another club would like to talk to you about its manager position." });
 }

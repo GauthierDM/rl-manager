@@ -9,7 +9,7 @@ import { loadData } from "./infra/persistence/loader.js";
 import { snapshotWorld, restoreWorld } from "./infra/persistence/careerStore.js";
 import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
-  answerPressQuestion, replyOnSocial, playCup, setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, nextDeadlineHour, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
+  answerPressQuestion, replyOnSocial, replyToMessage, playCup, setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, nextDeadlineHour, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
   proposeContract, proposePreContract, releaseTeamCoach, changePosition, renewContract, letGo, changeSquadRole, loanPlayer,
   changeTraining, chooseCaptain, talkToPlayer, toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./app/career.js";
@@ -367,7 +367,7 @@ const answered = (/** @type {string | null} */ error) => {
   if (error) alert(tr(error));
 };
 initRecords();
-initInbox((id, answer) => answered(answerPressQuestion(id, answer)), (id, tone) => answered(replyOnSocial(id, tone)));
+initInbox((id, answer) => answered(answerPressQuestion(id, answer)), (id, tone) => answered(replyOnSocial(id, tone)), (id, text) => answered(replyToMessage(id, text)));
 initOffCircuit((id, picks) => {
   const error = playCup(id, picks);
   saveCareer();

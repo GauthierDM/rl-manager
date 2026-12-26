@@ -2,7 +2,7 @@
 // Messages, presse et réseaux. Lancer : node tests/career/inbox.test.js
 import assert from "node:assert/strict";
 import { eventNews, seasonNews, pressEffect, unreadCount, markAllRead } from "../../src/domain/career/inbox.js";
-import { answerPressFreely, replyToPostFreely } from "../../src/domain/career/freeReplies.js";
+import { MAIL_IDEAS, answerPressFreely, replyToMailFreely, replyToPostFreely } from "../../src/domain/career/freeReplies.js";
 
 const players = /** @type {any} */ ({ a: { id: "a", name: "A", morale: 60, age: 15 }, b: { id: "b", name: "B", morale: 30 }, c: { id: "c", name: "C", morale: 50, injury: { eventsLeft: 1 } } });
 const team = { id: "t", name: "Team", org: true, playerIds: ["a", "b", "c"] };
@@ -12,7 +12,7 @@ eventNews(career, base, () => 0.5);
 const keys = career.inbox.map((/** @type {any} */ m) => m.from);
 for (const from of ["board", "player", "award", "press"]) assert.ok(keys.includes(from), from);
 assert.equal(career.feed.length, 1);
-const unhappy = () => career.inbox.filter((/** @type {any} */ m) => m.key.includes("unhappy")).length;
+const unhappy = () => career.inbox.filter((/** @type {any} */ m) => m.topic === "unhappy").length;
 assert.equal(unhappy(), 1);
 
 // Une seule conférence en attente ; la réponse agit une fois, jusqu'au prochain événement.
@@ -51,3 +51,30 @@ assert.equal(replyToPostFreely(career, career.feed[0].id, "On va tous les écras
 assert.equal(career.office.fans, 50, "provoquer après une défaite passe mal");
 assert.ok(replyToPostFreely({ feed: [{ author: "@old", key: "x", params: {}, likes: 1, season: 1 }] }, /** @type {any} */ (undefined), "Merci à tous", world), "anciennes publications sans réponse");
 console.log("OK : messages.");
+
+// Un joueur ou le conseil écrit : une réponse, avant l'événement suivant, qui change son moral ou sa confiance.
+{
+  const people = { a: { id: "a", name: "A", age: 20, morale: 30 }, b: { id: "b", name: "B", age: 20, morale: 60 } };
+  const club = /** @type {any} */ ({ team: { id: "t", name: "T", org: true, playerIds: ["a", "b"] }, players: people });
+  const box = () => /** @type {any} */ ({ season: 1, office: { confidence: 50, fans: 50, staff: [] }, inbox: [
+    { id: "p", from: "player", playerId: "a", topic: "unhappy", open: true, read: false }, { id: "c", from: "board", topic: "boardAngry", open: true, read: false }] });
+  const good = box();
+  assert.equal(replyToMailFreely(good, "p", "Repose-toi, je compte sur toi", club, () => 0), null);
+  assert.ok(people.a.morale > 30 && people.b.morale === 60, "seul le joueur concerné va mieux");
+  assert.ok(replyToMailFreely(good, "p", "Merci", club), "une seule réponse");
+  const before = people.a.morale;
+  const bad = box();
+  assert.equal(replyToMailFreely(bad, "p", "Tu es un abruti", club, () => 0), null);
+  assert.ok(people.a.morale < before - 10 && people.b.morale < 60, "une insulte se sait dans le vestiaire");
+  assert.equal(replyToMailFreely(bad, "c", "C'est la faute des joueurs", club, () => 0), null);
+  assert.ok(bad.office.confidence < 50);
+  const sorry = box();
+  replyToMailFreely(sorry, "c", "Désolé, j'assume, on va travailler", club, () => 0);
+  assert.ok(sorry.office.confidence > 50);
+  eventNews(sorry, { ...base, debuts: [] }, () => 0.5);
+  assert.ok(replyToMailFreely(sorry, "p", "Merci", club), "trop tard après l'événement suivant");
+  // Chaque idée proposée est comprise.
+  const { FR } = await import("../../src/shared/i18n/locales/fr.js");
+  const { readReply } = await import("../../src/domain/career/replyReader.js");
+  for (const idea of Object.values(MAIL_IDEAS).flat()) for (const text of [idea, /** @type {any} */ (FR)[idea]]) assert.ok(readReply(text).intents.length, text);
+}

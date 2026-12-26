@@ -3,7 +3,7 @@ import { state } from "./state.js";
 import { isOrg } from "../domain/players/players.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { closeOffCircuit, playOffCircuit } from "../domain/competition/offCircuit.js";
-import { answerPressFreely, replyToPostFreely } from "../domain/career/freeReplies.js";
+import { answerPressFreely, replyToMailFreely, replyToPostFreely } from "../domain/career/freeReplies.js";
 import { startChallenge } from "../domain/career/challenges.js";
 import { applyPack, inventEverything } from "../domain/career/customDatabase.js";
 import { scoutPlayer, toggleWatch, tryOut } from "../domain/market/scouting.js";
@@ -16,6 +16,8 @@ export const answerPressQuestion = (id, text) => answerPressFreely(state.career,
 
 /** Réponse sur les réseaux (domain/career/freeReplies.js). */
 export const replyOnSocial = (id, text) => replyToPostFreely(state.career, id, text, { team: state.teams.find((t) => t.id === state.career.userTeamId), players: state.players })?.error ?? null;
+/** Réponse à un joueur ou au conseil. */
+export const replyToMessage = (id, text) => replyToMailFreely(state.career, id, text, { team: state.teams.find((t) => t.id === state.career.userTeamId), players: state.players })?.error ?? null;
 
 export function playCup(id, picks) {
   if (state.career.currentRun) return "The season has started: this tournament is over.";

@@ -9,7 +9,7 @@ import { isPc } from "../components/fit.js";
 import { esc } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { state } from "../../app/state.js";
-import { POST_IDEAS, PRESS_IDEAS } from "../../domain/career/freeReplies.js";
+import { MAIL_IDEAS, POST_IDEAS, PRESS_IDEAS } from "../../domain/career/freeReplies.js";
 import { listenReplies, replyFormHTML, replySaidHTML } from "./freeReply.js";
 import { seasonYear } from "../../domain/history/honours.js";
 
@@ -23,11 +23,15 @@ const ANSWER_LABEL = {
 /** Noms d'événements dans les paramètres : traduits à l'affichage. */
 const local = (params) => ({ ...params, ...(params.event ? { event: params.event === "World Championship" ? t("the Worlds") : tr(params.event) } : {}), ...(params.award ? { award: t(params.award) } : {}) });
 
+/** Message d'un joueur ou du conseil encore ouvert à une réponse. */
+const canReply = (m) => Boolean(m.open && m.topic && !m.said);
+
 function messageHTML(m) {
   const text = esc(t(m.key, local(m.params)));
   const press = m.question && !m.answer
     ? replyFormHTML("press", m.id, PRESS_IDEAS)
-    : m.said ? replySaidHTML(m.said)
+    : canReply(m) ? replyFormHTML("mail", m.id, MAIL_IDEAS[m.topic])
+    : m.said ? `${replySaidHTML(m.said)}${m.said.back ? `<p class="post-reply">${esc(t(m.said.back))}</p>` : ""}`
     : m.answer ? `<p class="press-said">« ${t(ANSWER_LABEL[m.answer])} »</p>` : "";
   const go = m.tab ? `<button type="button" class="btn btn--quiet" data-goto-tab="${m.tab}">${t("Go there")}</button>` : "";
   return `<li class="mail${m.read ? "" : " is-new"}"><p class="flow-kicker">${t(FROM_LABEL[m.from])} · ${esc(tr(m.step))} ${seasonYear(m.season)}</p><p>${text}</p>${press}${go}</li>`;
@@ -50,7 +54,7 @@ const opened = { id: "", seen: 0 };
 /** Réponses en cours d'écriture, gardées quand on ouvre un autre message. @type {Record<string, string>} */
 const drafts = {};
 const postId = (p, i) => p.id ?? `old${i}`;
-const waits = (x) => (x.question ? !x.answer : Boolean(x.open && x.mood && !x.reply));
+const waits = (x) => (x.question ? !x.answer : x.author ? Boolean(x.open && x.mood && !x.reply) : canReply(x));
 
 /** Portrait de qui parle : le coach devant la presse, le joueur concerné, sinon le club ou une initiale. */
 function speaker(x) {
@@ -75,16 +79,16 @@ function rowHTML(x, id) {
 function pressRoomHTML(inbox, feed) {
   const all = [...inbox.map((x) => [x.id, x]), ...feed.map((x, i) => [postId(x, i), x])];
   const seen = (state.career.inboxSeq ?? 0) + (state.career.feedSeq ?? 0);
-  if (opened.seen !== seen || !all.some(([id]) => id === opened.id)) Object.assign(opened, { seen, id: (all.find(([, x]) => waits(x)) ?? all[0])?.[0] ?? "" });
+  if (opened.seen !== seen || !all.some(([id]) => id === opened.id)) Object.assign(opened, { seen, id: (all.find(([, x]) => x.question && waits(x)) ?? all.find(([, x]) => waits(x)) ?? all[0])?.[0] ?? "" });
   const now = all.find(([id]) => id === opened.id)?.[1];
   if (!now) return `<p class="hint">${t("Nothing yet. The board, your players and the press write to you during the season.")}</p>`;
   const who = speaker(now);
   const said = now.author ? now.reply : now.said;
-  const reply = waits(now) ? replyFormHTML(now.author ? "post" : "press", now.id, now.author ? POST_IDEAS[now.mood] : PRESS_IDEAS)
-    : said?.text ? `<div class="stage-said">${replySaidHTML(said)}${said.back ? `<p class="stage-back"><b>${esc(now.author)}</b> ${esc(t(said.back))}</p>` : ""}</div>`
+  const reply = waits(now) ? replyFormHTML(...(now.author ? ["post", now.id, POST_IDEAS[now.mood]] : now.topic ? ["mail", now.id, MAIL_IDEAS[now.topic]] : ["press", now.id, PRESS_IDEAS]))
+    : said?.text ? `<div class="stage-said">${replySaidHTML(said)}${said.back ? `<p class="stage-back"><b>${now.author ? esc(now.author) : who.name}</b> ${esc(t(said.back))}</p>` : ""}</div>`
     : now.answer && ANSWER_LABEL[now.answer] ? `<div class="stage-said"><p class="press-said">« ${t(ANSWER_LABEL[now.answer])} »</p></div>` : "";
   const next = waits(now) ? null : all.find(([, x]) => waits(x));
-  const go = [now.tab ? `<button type="button" class="btn btn--secondary" data-goto-tab="${now.tab}">${t("Go there")}</button>` : "", next ? `<button type="button" class="btn btn--primary" data-open-mail="${esc(next[0])}">${t("Next reply: {name}", { name: next[1].author ? esc(next[1].author) : t(FROM_LABEL[next[1].from]) })}</button>` : ""].join("");
+  const go = [now.tab ? `<button type="button" class="btn btn--secondary" data-goto-tab="${now.tab}">${t("Go there")}</button>` : "", next ? `<button type="button" class="btn btn--primary" data-open-mail="${esc(next[0])}">${t("Next reply: {name}", { name: next[1].author ? esc(next[1].author) : esc(findPerson(next[1].playerId)?.person?.name ?? t(FROM_LABEL[next[1].from])) })}</button>` : ""].join("");
   const past = waits(now) ? "" : all.filter(([id, x]) => id !== opened.id && (x.said ?? x.reply)?.text).slice(0, 3).map(([id, x]) => `<li><button type="button" data-open-mail="${esc(id)}"><small>${textOf(x)}</small><b>« ${esc((x.said ?? x.reply).text)} »</b></button></li>`).join("");
   return `<div class="press"><section class="stage"><header><span class="stage-face">${who.face}</span><div><p><b>${who.name}</b><span>${who.role}</span></p><h2>${textOf(now)}</h2></div></header>${reply}${go ? `<div class="actions">${go}</div>` : ""}
       ${past ? `<footer><h3>${t("Your last replies")}</h3><ul>${past}</ul></footer>` : ""}</section>
@@ -105,9 +109,9 @@ export function renderInbox() {
 }
 
 /** onAnswer(id, texte) : presse ; onReply(id, texte) : réseaux. Appliquent, sauvegardent et redessinent. */
-export function initInbox(onAnswer, onReply) {
+export function initInbox(onAnswer, onReply, onMail) {
   const el = $("inbox");
-  listenReplies(el, { press: onAnswer, post: onReply });
+  listenReplies(el, { press: onAnswer, post: onReply, mail: onMail });
   el.addEventListener("input", (e) => {
     const form = e.target.closest?.("form[data-free-reply]");
     if (form) drafts[form.dataset.id] = e.target.value;

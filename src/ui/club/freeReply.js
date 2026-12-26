@@ -8,7 +8,7 @@ const INTENT_LABEL = {
 };
 const signed = (n) => `${n > 0 ? "+" : "−"}${Math.abs(n)}`;
 
-/** Champ libre et idées de réponse, qui le remplissent. kind : "press" ou "post" ; ideas : textes anglais à traduire. */
+/** Champ libre et idées de réponse, qui le remplissent. kind : "press", "post" ou "mail" ; ideas : textes anglais à traduire. */
 export function replyFormHTML(kind, id, ideas) {
   const label = t(kind === "press" ? "Your answer to the press" : "Your reply");
   return `<form class="free-reply" data-free-reply="${kind}" data-id="${esc(id)}">
@@ -24,6 +24,7 @@ export function replySaidHTML(reply) {
   const read = intents.length ? t("Understood as: {list}", { list: intents.map((k) => t(INTENT_LABEL[k])).join(", ") }) : t("Nobody quite understood.");
   // [texte, bon ou mauvais pour le club]
   const effects = [
+    e.player && [t("his morale {n}", { n: signed(e.player) }), e.player > 0],
     e.morale && [t("team morale {n}", { n: signed(e.morale) }), e.morale > 0], e.fans && [t("fans {n}", { n: signed(e.fans) }), e.fans > 0], e.board && [t("board {n}", { n: signed(e.board) }), e.board > 0],
     e.mine && [t("your next event {n}", { n: signed(e.mine) }), e.mine > 0], e.theirs && [t("your opponents {n}", { n: signed(e.theirs) }), e.theirs < 0],
   ].filter(Boolean);

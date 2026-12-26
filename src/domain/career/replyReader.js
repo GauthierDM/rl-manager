@@ -29,6 +29,13 @@ const TEAM = new Set(["joueurs", "joueur", "equipe", "gars", "players", "player"
 
 /** Tournures entières, lues avant les mots, puis retirées. */
 const PHRASES = /** @type {[RegExp, Intent][]} */ ([
+  // On parle à un joueur : ce qui rassure, ce qui rejette.
+  [/\bcompte (toujours )?sur (toi|vous)\b|\b(count|counting) on you\b|\b(besoin de toi|need you)\b/, "warm"],
+  [/\brepose(z)?-?\s?(toi|vous)\b|\bprend(s|ez)? (bien )?(ton|votre) temps\b|\bprend(s|ez)? soin\b|\btake (your time|care|a break|some rest)\b|\bget well\b|\bbon retablissement\b/, "warm"],
+  [/\b(on est|je suis|nous sommes) (tous |la |toujours )*(avec|derriere|pour) toi\b|\b(we are|we're|i am|i'm) (all )?(with|behind) you\b|\bcourage\b|\b(t'inquiete|ne t'en fais|vous inquietez)\b|\bdon't worry\b/, "warm"],
+  [/\b(tu es|t'es|you are|you're) (tres |super |si |very |so )?(important|indispensable|essentiel|essential)\b/, "warm"],
+  [/\bget over it\b|\barrete de (pleurer|te plaindre|raler)\b|\bstop (crying|complaining|whining)\b|\bpas mon probleme\b|\bnot my problem\b|\bdebrouille(-| )toi\b/, "provoke"],
+  [/\bdegage\b|\bva voir ailleurs\b|\btu peux partir\b|\byou can leave\b|\b(are|is) to blame\b/, "blame"],
   [/\b(ma|notre) faute\b|\bmy fault\b|\bour fault\b/, "sorry"],
   [/\b(la|c'est la) faute (de|des|a|aux)\b|\bblame (them|my|the)\b/, "blame"],
   [/\bpeur de (nous|moi)\b|\b(afraid|scared) of (us|me)\b/, "provoke"],

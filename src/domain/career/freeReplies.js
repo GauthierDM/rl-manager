@@ -8,7 +8,7 @@ import { officeOf } from "../clubs/clubOffice.js";
 import { cleanReply, readReply } from "./replyReader.js";
 
 /** @typedef {import("./replyReader.js").Intent} Intent */
-/** @typedef {{ morale: number, fans: number, mine: number, theirs: number, board: number }} Effect mine, theirs : note des deux équipes au prochain événement ; board : confiance du conseil */
+/** @typedef {{ morale: number, fans: number, mine: number, theirs: number, board: number, player?: number }} Effect player : moral du joueur à qui on répond ; mine, theirs : note des deux équipes au prochain événement ; board : confiance du conseil */
 /** @typedef {{ text: string, intents: Intent[], effect: Effect, back?: string, likes?: number }} FreeReply back : ce que répondent les supporters */
 /** @typedef {{ team: any, players: Record<string, any> }} Club */
 /** @typedef {"good" | "bad" | "other"} Mood */
@@ -42,6 +42,35 @@ export const POST_IDEAS = /** @type {Record<Mood, string[]>} */ ({
   bad: ["You deserve better. We are working on it.", "We are letting the others win, it is called manners.", "Go on, show us how it is done."],
   other: ["Well played to them, see you next time.", "We lent them our luck. We want it back.", "Enjoy the trophy while it lasts."],
 });
+/** Un joueur écrit : ce que chaque intention fait à son moral. */
+const PLAYER = /** @type {Record<Intent, number>} */ ({ humble: 3, confident: 4, provoke: -4, warm: 6, joke: 2, sorry: 5, blame: -9, insult: -16 });
+/** Le conseil écrit : ce que chaque intention fait à sa confiance. */
+const BOARD = /** @type {Record<Intent, number>} */ ({ humble: 2, confident: 1, provoke: -3, warm: 1, joke: -1, sorry: 1, blame: -2, insult: -8 });
+/** Selon le sujet, une intention compte plus ou moins : on ne plaisante pas avec un joueur blessé. */
+const TOPIC = /** @type {Partial<Record<import("./inbox.js").Topic, Partial<Record<Intent, number>>>>} */ ({
+  unhappy: { joke: -3, warm: 8, sorry: 7, humble: 2 },
+  tired: { humble: -3, confident: -2, joke: -1, warm: 7 },
+  injured: { joke: -2, sorry: 3, humble: 1 },
+  betrayed: { sorry: 10, joke: -6, warm: 2, confident: -2, humble: 1 },
+  debut: { confident: 6, joke: 4 },
+  boardAngry: { sorry: 3, confident: -1, joke: -3, blame: -3 },
+  boardHappy: { confident: 2, warm: 2 },
+});
+export const MAIL_IDEAS = /** @type {Record<import("./inbox.js").Topic, string[]>} */ ({
+  unhappy: ["I count on you, you are important to this team.", "Sorry, I should have talked to you sooner.", "Work hard and your chance will come."],
+  tired: ["Take care of yourself, we are with you.", "Sorry, we asked too much of you.", "Everyone is tired. Keep working."],
+  injured: ["Take your time, we are all with you.", "Sorry, we should have been more careful.", "Come back soon, we need you."],
+  betrayed: ["I am sorry, I did not keep my word.", "I did what was best for the team.", "Get over it."],
+  thanks: ["Thank you, I am proud of you.", "A promise is a promise. Back to work.", "Now win me a title."],
+  debut: ["I am proud of you, this is only the start.", "You are going to be the best.", "Stay humble and keep working."],
+  boardHappy: ["Thank you for your trust.", "We are going to win even more.", "The players did all the work."],
+  boardAngry: ["Sorry, I take responsibility.", "We are working hard, it will come.", "The players are to blame."],
+});
+/** Ce que le joueur ou le conseil répond. */
+const MAIL_BACK = {
+  player: { good: ["Thanks boss. I needed to hear that.", "Okay. You can count on me."], bad: ["Good to know. I will remember that.", "Seriously? Okay then."], lost: ["Sorry, I did not get that."] },
+  board: { good: ["Noted. We appreciate your attitude.", "Good. Keep us informed."], bad: ["We do not like that tone.", "This will come up at the next meeting."], lost: ["Could you be clearer?"] },
+};
 const BACK = {
   win: ["Okay, that was a good one.", "This account is the best signing of the season.", "And that is why I support this team."],
   flop: ["Someone take the phone away from them.", "Delete this.", "Less posting, more training."],
@@ -91,6 +120,40 @@ export function answerPressFreely(career, id, written, club) {
   apply(career, club, effect);
   Object.assign(message, { answer: "free", read: true, said: /** @type {FreeReply} */ ({ text, intents, effect }) });
   career.press = { mine: effect.mine, theirs: effect.theirs };
+  return null;
+}
+
+/**
+ * Répond avec ses mots à un joueur ou au conseil, une fois, avant l'événement suivant. Accuser ses joueurs devant le conseil finit par se savoir.
+ * @param {any} career @param {string} id @param {string} written @param {Club} club
+ * @param {() => number} [rng]
+ * @returns {{ error: string } | null}
+ */
+export function replyToMailFreely(career, id, written, club, rng = Math.random) {
+  const message = (career.inbox ?? []).find((/** @type {any} */ m) => m.id === id);
+  const text = cleanReply(written);
+  if (!message?.open || !message.topic || message.said) return { error: "This conversation is over." };
+  if (!text) return { error: "Write something first." };
+  const { intents, strength } = readReply(text);
+  const effect = none();
+  const board = message.from === "board";
+  const base = board ? BOARD : PLAYER;
+  const topic = /** @type {import("./inbox.js").Topic} */ (message.topic);
+  let change = 0;
+  intents.forEach((k, i) => (change += (TOPIC[topic]?.[k] ?? base[k]) * (intents.length > 1 ? SHARE[i] : 1)));
+  if (strength > 1 && change < 0) change *= 1.25;
+  if (board) {
+    effect.board = Math.round(change);
+    if (intents.includes("blame")) effect.morale = -3;
+  } else {
+    effect.player = Math.round(change);
+    if (intents[0] === "insult") effect.morale = -3;
+    const p = club.players[message.playerId];
+    if (p) p.morale = bound(moraleOf(p) + effect.player);
+  }
+  apply(career, club, effect);
+  const back = MAIL_BACK[board ? "board" : "player"][!intents.length ? "lost" : change >= 0 ? "good" : "bad"];
+  Object.assign(message, { read: true, said: /** @type {FreeReply} */ ({ text, intents, effect, back: pickByWeight(rng, back, () => 1) }) });
   return null;
 }
 

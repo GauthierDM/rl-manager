@@ -1,5 +1,10 @@
 # Journal
 
+## 26/12/2026 — Répondre à ses joueurs et au conseil
+
+- Les joueurs écrivent à la première personne et on leur répond avec ses mots, comme au conseil (docs/design.md, section 20). Le lecteur comprend les phrases qu'on dit à un joueur : « je compte sur toi », « repose-toi », « prends ton temps ».
+- Les messages déjà reçus dans une carrière en cours restent en lecture seule. Test : tests/career/inbox.test.js.
+
 ## 26/12/2026 — Mercato plus dur
 
 - Avant, les 20 meilleurs joueurs se vendaient au prix demandé pour 234 à 495 K$. Le prix monte maintenant point par point, et un gros club demande 1,5 fois plus pour sa star, ou un remplaçant (docs/design.md, section 3). Jamais plus de 1 000 K$ : Gauthier ne veut personne d'inachetable.
