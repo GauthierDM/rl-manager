@@ -8,6 +8,7 @@ import { styleOf } from "../../domain/market/recruiting.js";
 import { teamGoal } from "../../domain/clubs/objectives.js";
 import { amateurChoices } from "../../domain/clubs/amateurClub.js";
 import { amateurTeam, amateurPlayer } from "../../domain/competition/season/amateurs.js";
+import { optionHTML } from "../components/dropdown.js";
 
 // Distance horizontale minimale (px) pour qu'un glissé compte comme un swipe.
 const SWIPE_THRESHOLD = 48;
@@ -44,7 +45,7 @@ function othersSelectHTML(teams, region, current) {
   const start = firstIndexOf(teams, region);
   const others = teams.map((team, i) => ({ team, i })).filter(({ team, i }) => team.region === region && !isTop(teams, i));
   if (!others.length) return "";
-  const optionOf = ({ team, i }) => `<option value="${i}"${i === current ? " selected" : ""}>${i - start + 1}. ${esc(team.name)} (${team.amateur ? "~" : ""}${Math.round(team.rating)})</option>`;
+  const optionOf = ({ team, i }) => optionHTML(i, `${i - start + 1}. ${team.name}`, { number: `${team.amateur ? "~" : ""}${Math.round(team.rating)}`, selected: i === current });
   const pros = others.filter(({ team }) => !team.amateur).map(optionOf).join("");
   const amateurs = others.filter(({ team }) => team.amateur).map(optionOf).join("");
   const options = amateurs ? `<optgroup label="${t("Pro circuit")}">${pros}</optgroup><optgroup label="${t("Open qualifier teams")}">${amateurs}</optgroup>` : pros;

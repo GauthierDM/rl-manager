@@ -83,6 +83,8 @@ try {
       const panel = $('[data-tab-panel="' + b.dataset.tab + '"]');
       if (panel.hidden || !panel.textContent.trim()) throw new Error("onglet vide : " + b.dataset.tab);
       if (document.documentElement.scrollWidth > innerWidth + 1) throw new Error("déborde : " + b.dataset.tab); }`);
+  await run("listes déroulantes habillées", `if (CSS.supports("appearance", "base-select")) { $('#sub-nav [data-tab="roster"]').click(); await wait(100); await closeAll();
+      if (!$("[data-line-position] selectedcontent") || !$("[data-line-position] option small") || !$('[data-life="captain"] option .face')) throw new Error("liste sans détail ou sans visage"); }`);
   await run("match en direct et banc", `const c = await import("/src/app/career.js"); c.finishUserWindow(); $("#sim").click(); await wait(200);
     (await until(() => $('[data-act="playStep"]'), "début de saison")).click(); (await until(() => $('[data-act="watch"]'), "match")).click();
     await wait(300); $('[data-act="skipGame"]').click(); await until(() => !$(".live-bench").hidden, "banc");

@@ -3,6 +3,7 @@
 import { esc, formatMoney } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
+import { overall } from "../../infra/persistence/loader.js";
 import { DEALS, DEADLINE } from "../../domain/rules/dealRules.js";
 import { projectBudget, duesTotal, swapValue, canStartDeadline } from "../../domain/market/transfers.js";
 import { watchNews } from "../../domain/market/scouting.js";
@@ -15,6 +16,7 @@ import { findPerson } from "../../domain/history/people.js";
 import { isOrg } from "../../domain/players/players.js";
 import { playerNameByIdHTML } from "../components/flag.js";
 import { teamLinkHTML } from "../components/teamLink.js";
+import { playerOption } from "../components/dropdown.js";
 
 /** Montage choisi pour les prochaines offres. */
 export const deal = { split: false, sellOn: false, bonus: 0, swapId: "" };
@@ -23,7 +25,7 @@ export const currentDeal = () => (deal.split || deal.sellOn || deal.bonus || dea
 export function dealHTML(team) {
   if (!isOrg(team)) return "";
   const swaps = team.playerIds.map((id) => state.players[id]).filter((p) => p && p.contract.seasonsLeft > 0 && !p.loan)
-    .map((p) => `<option value="${esc(p.id)}"${p.id === deal.swapId ? " selected" : ""}>${esc(p.name)} (${esc(formatMoney(swapValue(p)))})</option>`).join("");
+    .map((p) => playerOption(p, { detail: `OVR ${Math.round(overall(p))}`, number: formatMoney(swapValue(p)), selected: p.id === deal.swapId })).join("");
   const on = currentDeal() ? " open" : "";
   return `<details class="deal-builder"${on}><summary>${t("Build the offer: swap, instalments, bonus")}</summary><div class="deal-grid">
       <label class="deal-check"><input type="checkbox" data-deal="split"${deal.split ? " checked" : ""}> ${t("Pay half now, half at the end of the season (asking price +{pct} %)", { pct: Math.round(100 * (DEALS.split.markup - 1)) })}</label>

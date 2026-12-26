@@ -33,6 +33,7 @@ import { potText } from "../components/potential.js";
 import { playerNameHTML } from "../components/flag.js";
 import { TRAIT_LABEL, TRAIT_HELP } from "./marketView.js";
 import { faceHTML } from "../components/face.js";
+import { positionOptions } from "../components/dropdown.js";
 
 /** @typedef {"renew" | "recruit" | "promote" | "extend" | "preContract" | "amateur"} Mode extend, preContract : pour la saison suivante (preContractView.js) */
 /** @typedef {{ seasons: number, salary: number, position?: string, bench: boolean, clause?: boolean, goal?: string, titleBonus?: number }} Terms */
@@ -117,7 +118,7 @@ function amateurHTML(/** @type {any} */ p, /** @type {string | null | undefined}
       <label>${t("Objective you promise this season")} <select data-rn="goal">${goals}</select></label>
       <button type="button" class="btn btn--quiet" data-rn-match>${t("Match his demand")}</button>
     </div>
-    <div class="rn-terms"><label>${t("Position")} <select data-rn="position">${POSITIONS.list.map((pos) => `<option value="${pos}"${pos === positionOf(p) ? " selected" : ""}>${t(POSITIONS.label[/** @type {keyof typeof POSITIONS.label} */ (pos)])}</option>`).join("")}</select></label>
+    <div class="rn-terms"><label>${t("Position")} <select data-rn="position">${positionOptions(positionOf(p))}</select></label>
       <label class="rn-check bench-clause" title="${esc(t("He only plays when a starter is injured and aims one step lower. A player who would start in your team refuses it."))}"><input type="checkbox" data-rn="bench"> ${t("Bench")}</label>
       ${titleBonusHTML(t("Paid from your cash prizes each time your team wins an Open (×{open}), a Major (×{major}) or the Worlds (×{worlds}). Every {step} per title lowers his demand by one step ({max} at most).", { ...CONTRACT_BONUS, step: formatMoney(bonusStepValue(userTeam()?.region ?? p.region)), max: AMATEUR_TALKS.maxBonusSteps }))}</div>`;
 }
@@ -173,7 +174,7 @@ function termsHTML(/** @type {any} */ p, /** @type {Mode} */ mode) {
   const current = isRenewal(mode) ? assignedPosition(p) : positionOf(p);
   const position = isCoachP(p)
     ? ""
-    : `<label>${t("Position")} <select data-rn="position">${POSITIONS.list.map((pos) => `<option value="${pos}"${pos === current ? " selected" : ""}>${t(/** @type {Record<string, string>} */ (POSITIONS.label)[pos])}</option>`).join("")}</select></label>`;
+    : `<label>${t("Position")} <select data-rn="position">${positionOptions(current)}</select></label>`;
   const pct = Math.round(100 * (1 - CONTRACT_TALKS.benchFactor));
   const checked = isRenewal(mode) && p.contract?.benchClause;
   const bench = isCoachP(p)

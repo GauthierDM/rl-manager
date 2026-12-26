@@ -11,6 +11,7 @@ import { PRO_MIN_AGE, PERSONALITY, REGEN_NORMAL } from "../../domain/rules/playe
 import { isOrg } from "../../domain/players/players.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { academyOf, academyRegion, canFoundAcademy, academyFoundingCost, academyUpkeep, cheapestFoundingCost } from "../../domain/academy/academy.js";
+import { optionHTML } from "../components/dropdown.js";
 
 /** @typedef {{ id: string, title: string, done: boolean, body: () => string }} GuideStep */
 
@@ -33,9 +34,8 @@ function regionOption(/** @type {string} */ region, /** @type {string} */ home, 
   const tags = [t("talent level {n}", { n: REGION_LEVEL[region] })];
   if (MINOR_REGIONS.includes(region)) tags.push(t("cheaper contracts"));
   tags.push(t("{cost}, then {upkeep} per season", { cost: m(academyFoundingCost(region)), upkeep: m(academyUpkeep(region)) }));
-  const label = `${region}${region === home ? ` (${t("your region")})` : ""} · ${tags.join(" · ")}`;
-  const off = canFoundAcademy(region) ? "" : " disabled";
-  return `<option value="${region}"${region === selected ? " selected" : ""}${off}>${esc(label)}</option>`;
+  const label = `${region}${region === home ? ` (${t("your region")})` : ""}`;
+  return optionHTML(region, label, { detail: tags.join(" · "), selected: region === selected, disabled: !canFoundAcademy(region) });
 }
 
 /** Formulaire de fondation (sélecteur de région + bouton), utilisé dans l'étape 3. Présélection : sa région si payable. */

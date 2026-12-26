@@ -68,6 +68,7 @@ import { renderInbox, initInbox } from "./ui/club/inboxView.js";
 import { unreadCount, markAllRead, waitingPlayers } from "./domain/career/inbox.js";
 import { renderOffCircuit, initOffCircuit, openCups } from "./ui/season/offCircuitView.js";
 import { openSearch, initShortcuts } from "./ui/components/searchDialog.js";
+import { initDropdowns } from "./ui/components/dropdown.js";
 import { downloadSeasonCard } from "./ui/season/seasonCard.js";
 import { openWrapped } from "./ui/season/wrappedView.js";
 import { renderRecords, initRecords } from "./ui/club/recordsView.js";
@@ -368,6 +369,7 @@ const showSettings = () => openSettings((change) => {
 $("settings").onclick = showSettings;
 $("search").onclick = openSearch;
 initShortcuts({ onSettings: showSettings });
+initDropdowns();
 // Messages : réponse à la presse. Tournois hors circuit. Accueil : jouer, fermer le guide. Bilan : image de la saison.
 const answered = (/** @type {string | null} */ error) => {
   saveCareer();
@@ -566,10 +568,11 @@ $("roster").addEventListener("click", async (e) => {
 const moreMenu = /** @type {HTMLDetailsElement} */ ($("more-menu"));
 document.addEventListener("click", (e) => {
   const inside = moreMenu.contains(/** @type {Node} */ (e.target));
-  if (!inside || /** @type {HTMLElement} */ (e.target).closest("button")) moreMenu.open = false;
+  if (!inside || /** @type {HTMLElement} */ (e.target).closest("button:not(select > button)")) moreMenu.open = false;
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape" || !moreMenu.open) return;
+  // Échap dans la liste des langues ne ferme que cette liste.
+  if (e.key !== "Escape" || !moreMenu.open || /** @type {HTMLElement} */ (e.target).closest?.("option")) return;
   moreMenu.open = false;
   moreMenu.querySelector("summary")?.focus();
 });

@@ -11,6 +11,7 @@ import { moraleOf } from "../../domain/players/morale.js";
 import { playerNameHTML } from "../components/flag.js";
 import { coachChargeHTML } from "./coachCharge.js";
 import { bossOf } from "../../app/liveSeason.js";
+import { optionHTML, playerOption } from "../components/dropdown.js";
 
 const LOAD_LABEL = { rest: "Rest", normal: "Normal", hard: "Intense" };
 export const TRAINING_LABEL = { mechanics: "Mechanics", gameSpeed: "Game speed", attack: "Attack", defense: "Defense", goalkeeping: "Goalkeeping", mental: "Mental", pressure: "Pressure" };
@@ -45,7 +46,7 @@ export function playerLifeHTML(p) {
   const id = esc(p.id);
   const talked = teamLifeOf(state.career).talked.includes(p.id);
   const loads = Object.keys(TEAM_LIFE.loads).map((k) => `<option value="${k}"${k === load ? " selected" : ""}>${t(LOAD_LABEL[k])}</option>`).join("");
-  const stats = TRAINING_STATS.map((k) => `<option value="${k}"${k === focus ? " selected" : ""}>${t(TRAINING_LABEL[k])} · ${Math.round(p.stats[k])}</option>`).join("");
+  const stats = TRAINING_STATS.map((k) => optionHTML(k, t(TRAINING_LABEL[k]), { number: Math.round(p.stats[k]), selected: k === focus })).join("");
   const byCoach = bossOf("training") ? ` disabled title="${esc(t("Your coach runs the training."))}"` : "";
   const talks = Object.entries(TALKS).map(([k, label]) => `<option value="${k}">${t(label)}</option>`).join("");
   return {
@@ -65,7 +66,7 @@ export function teamStripHTML(team, players, rating) {
   return `<label><span>${t("Captain")}</span>${captainSelect(life, players)}</label>
     <dl class="facts"><div><dt>${t("Trio chemistry")}</dt><dd>${signed(chemistryBonus(life, trio))}</dd></div><div><dt>${t("Team rating")}</dt><dd>${rating}</dd></div></dl>`;
 }
-const captainSelect = (life, players) => `<select data-life="captain" aria-label="${t("Captain")}"><option value="">${t("No captain")}</option>${players.map((p) => `<option value="${esc(p.id)}"${p.id === life.captainId ? " selected" : ""}>${esc(p.name)} · ${t("Mental")} ${Math.round(p.stats.mental)}</option>`).join("")}</select>`;
+const captainSelect = (life, players) => `<select data-life="captain" aria-label="${t("Captain")}"><option value="">${t("No captain")}</option>${players.map((p) => playerOption(p, { detail: t("Mental"), number: Math.round(p.stats.mental), selected: p.id === life.captainId })).join("")}</select>`;
 
 function teamHTML(team, players) {
   const life = teamLifeOf(state.career);

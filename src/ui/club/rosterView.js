@@ -26,6 +26,7 @@ import { playerLifeHTML, teamStripHTML } from "./teamLifeView.js";
 import { coachAllButton } from "./coachCharge.js";
 import { foldButton } from "../components/fit.js";
 import { proProgress } from "../../domain/clubs/myTeam.js";
+import { positionOptions } from "../components/dropdown.js";
 
 /** Bouton d'action du Roster ; app.js lit data-roster et data-id. */
 const actionButton = (action, id, label, cls = "btn--quiet") =>
@@ -52,13 +53,7 @@ function squadRoleSelect(p) {
 // Poste tenu (sim/transfers.js setLinePosition) : OVR de match à chaque poste, poste préféré marqué d'une étoile.
 function positionSelect(p) {
   const current = assignedPosition(p);
-  const options = POSITIONS.list
-    .map((pos) => {
-      const ovr = Math.round(overall(p) - positionMalus(p, pos));
-      const star = pos === positionOf(p) ? " ★" : "";
-      return `<option value="${pos}"${pos === current ? " selected" : ""}>${t(POSITIONS.label[pos])} · ${ovr}${star}</option>`;
-    })
-    .join("");
+  const options = positionOptions(current, (pos) => ({ number: Math.round(overall(p) - positionMalus(p, pos)), star: pos === positionOf(p) }));
   return `<select data-line-position="${esc(p.id)}" aria-label="${t("Position of {name}", { name: esc(p.name) })}">${options}</select>`;
 }
 

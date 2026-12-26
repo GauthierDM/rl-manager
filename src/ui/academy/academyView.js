@@ -38,6 +38,7 @@ import { faceHTML, withFace } from "../components/face.js";
 import { isTabbed, foldButton } from "../components/fit.js";
 import { miniTabsHTML } from "../components/miniTabs.js";
 import { rosterGroups } from "../club/teamSheet.js";
+import { optionHTML } from "../components/dropdown.js";
 
 /** @typedef {import("../../domain/players/players.js").Player} Player */
 /** @typedef {{ season: number, event: string, title: string, place: number, of: number, potential: number }} CircuitLogEntry */
@@ -369,8 +370,7 @@ function moveHTML(/** @type {any} */ team, /** @type {boolean} */ open) {
   if (!open) return "";
   const current = academyRegion() ?? team.region;
   const options = REGIONS.filter((r) => r !== current).map((r) => {
-    const home = r === team.region ? ` · ${t("your region")}` : "";
-    return `<option value="${esc(r)}"${moveRefusal(r) ? " disabled" : ""}>${esc(`${r}${home} · ${formatMoney(academyMoveCost(r))}`)}</option>`;
+    return optionHTML(r, r, { detail: r === team.region ? t("your region") : "", number: formatMoney(academyMoveCost(r)), disabled: Boolean(moveRefusal(r)) });
   }).join("");
   return `<p class="academy-move">${t("Move the academy to another region (once per season, the young players follow):")} <select data-academy-move aria-label="${esc(t("New region of the academy"))}" style="width:auto">${options}</select> ${button("moveAcademy", "academy", t("Move"))}</p>`;
 }

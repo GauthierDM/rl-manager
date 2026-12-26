@@ -1,0 +1,58 @@
+/* Listes déroulantes (« La fiche »), cases, blocs à déplier et boutons rouges : rien ne garde l'aspect du navigateur. */
+:root {
+  --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E");
+  --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.4 3.4L13 5'/%3E%3C/svg%3E");
+}
+
+/* ---------- Champ fermé ---------- */
+select { background: var(--color-paper-2); font-weight: 600; cursor: pointer; }
+select:disabled { opacity: 0.5; cursor: not-allowed; }
+
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { display: inline-flex; align-items: center; gap: 0.3rem; text-align: left; }
+  select:open { border-color: var(--color-accent); }
+  select > button { all: unset; flex: 1; min-width: 0; cursor: inherit; }
+  selectedcontent { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  selectedcontent :is(small, b, .face) { display: none; }
+  select::picker-icon { content: ""; flex: none; width: 0.95rem; height: 0.95rem; background: var(--color-ink-2); mask: var(--icon-chevron) center / contain no-repeat; transition: rotate var(--dur-short) var(--ease-out); }
+  select:open::picker-icon { rotate: 180deg; }
+
+  /* ---------- Liste ouverte ---------- */
+  ::picker(select) { max-width: min(26rem, 94vw); max-height: 20rem; margin-block: 0.4rem; padding: 0; overflow-y: auto; border: var(--rule-hair) solid var(--color-rule-2); border-radius: 0.9rem; background: var(--color-paper-2); color: var(--color-ink); font-size: 0.86rem; box-shadow: 0 0.5rem 1.4rem -0.5rem oklch(8% 0.03 260 / 0.7); }
+  select:has(small)::picker(select) { min-width: max(anchor-size(self-inline), min(17rem, 94vw)); }
+  select option { display: flex; align-items: center; gap: 0.7rem; min-height: 2.5rem; padding: 0.35rem 0.9rem; border-top: var(--rule-hair) solid var(--color-rule); background: none; color: inherit; font-weight: 600; white-space: normal; cursor: pointer; }
+  select > option:first-of-type { border-top: 0; }
+  select option:is(:hover, :focus-visible) { background: var(--color-paper-3); outline: none; }
+  select option:checked { background: var(--color-locker); }
+  select option:checked:focus-visible { outline: 0.125rem solid var(--color-focus); outline-offset: -0.125rem; }
+  select option:disabled { opacity: 0.45; cursor: not-allowed; }
+  select option::checkmark { content: ""; order: 9; flex: none; width: 0.95rem; height: 0.95rem; margin-left: auto; background: var(--color-accent); mask: var(--icon-check) center / contain no-repeat; }
+  select option:not(:checked)::checkmark { visibility: hidden; }
+  select option small { display: block; font-size: 0.76rem; font-weight: 500; color: var(--color-muted); }
+  select option:checked small { color: var(--color-ink-2); }
+  select option b { margin-left: auto; font: 800 1.25rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+  select option:has(b)::checkmark { margin-left: 0; }
+  select optgroup { padding-top: 0.4rem; text-indent: 0.9rem; border-top: var(--rule-hair) solid var(--color-rule-2); background: none; font-size: 0.76rem; font-weight: 600; color: var(--color-muted); }
+  select optgroup option { text-indent: 0; font-size: 0.86rem; color: var(--color-ink); }
+}
+
+/* ---------- Cases à cocher et ronds ---------- */
+input:where([type="checkbox"], [type="radio"]) { appearance: none; display: inline-grid; place-content: center; flex: none; width: 1.125rem; height: 1.125rem; min-height: 0; padding: 0; border: var(--rule-bar) solid var(--color-rule-2); border-radius: 0.35rem; background: var(--color-paper-3); vertical-align: middle; cursor: pointer; }
+input:where([type="radio"]) { border-radius: 50%; }
+input:is([type="checkbox"], [type="radio"]):checked { border-color: var(--color-accent); background: var(--color-accent); }
+input:is([type="checkbox"], [type="radio"]):disabled { opacity: 0.45; cursor: not-allowed; }
+input[type="checkbox"]:checked::before { content: ""; width: 0.8rem; height: 0.8rem; background: var(--color-accent-ink); mask: var(--icon-check) center / contain no-repeat; }
+input[type="radio"]:checked::before { content: ""; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--color-accent-ink); }
+.manager-setup :is(.ms-choice, .ms-ranked) input, .rn-check input[type="checkbox"] { width: 1.125rem; }
+
+/* ---------- Blocs à déplier ---------- */
+summary:not(.btn) { list-style: none; }
+summary:not(.btn)::-webkit-details-marker { display: none; }
+summary:not(.btn)::before { content: ""; display: inline-block; flex: none; width: 0.95rem; height: 0.95rem; margin-right: 0.4rem; background: currentColor; mask: var(--icon-chevron) center / contain no-repeat; rotate: -90deg; vertical-align: -0.12em; transition: rotate var(--dur-short) var(--ease-out); }
+details[open] > summary:not(.btn)::before { rotate: 0deg; }
+
+/* ---------- Boutons rouges, et croix dans le coin des fenêtres ---------- */
+.btn--danger { border-color: color-mix(in oklab, var(--color-error) 45%, transparent); }
+.btn--danger:hover:not(:disabled) { border-color: var(--color-error); }
+.ps-head > h2 + .ts-close { margin-left: auto; }

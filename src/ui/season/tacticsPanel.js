@@ -13,6 +13,7 @@ import { lineupIds } from "../../domain/clubs/lineup.js";
 import { bossOf, tacticsNow, userTactics, lineupNow, styleNow, allInNow, availableSubs, timeoutUsed, canGoAllIn } from "../../app/liveSeason.js";
 import { playerNameHTML, playerNameByIdHTML } from "../components/flag.js";
 import { coachCallText, coachChargeHTML, coachReportHTML } from "../club/coachCharge.js";
+import { optionHTML, playerOption } from "../components/dropdown.js";
 
 export const STYLE_LABEL = { balanced: "Balanced", aggressive: "Aggressive", counter: "Counter-attack", boostControl: "Boost control" };
 const STYLE_HELP = {
@@ -40,7 +41,7 @@ export function scoutReportHTML(opponent, team, exactStyle = null) {
   const line = (label, html) => `<li><span>${t(label)}</span> <b>${html}</b></li>`;
   return `<section class="tac-report"><h3>${t("Opponent report")}</h3><ul>
       ${line(known ? "Style for this match (analyst)" : "Favourite style", esc(t(STYLE_LABEL[favourite])))}
-      ${line("Style that beats it", esc(t(STYLE_LABEL[answer])))}
+      ${answer ? line("Style that beats it", esc(t(STYLE_LABEL[answer]))) : ""}
       ${line("Their strong point", `${esc(t(STAT_LABEL[gaps[0].k]))} (${signed(gaps[0].gap)})`)}
       ${line("Their weak point", `${esc(t(STAT_LABEL[gaps.at(-1).k]))} (${signed(gaps.at(-1).gap)})`)}
       ${inForm ? line("Player in form", `${playerNameHTML(inForm)} ${inForm.recent.at(-1).toFixed(1)}`) : ""}
@@ -70,7 +71,7 @@ function ownTacticsHTML(team) {
       <b>${t(STYLE_LABEL[k])}</b><small>${esc(t(STYLE_HELP[k]))}</small><span class="tac-fit${fit < 0 ? " is-neg" : ""}">${t("Your trio {value}", { value: signed(fit) })}</span></label>`;
   }).join("");
   const role = (key, label, help, stats) => {
-    const options = trio.map((p) => `<option value="${esc(p.id)}"${tactics[key] === p.id ? " selected" : ""}>${esc(p.name)} · ${Math.round(stats.reduce((s, k) => s + p.stats[k], 0) / stats.length)}</option>`).join("");
+    const options = trio.map((p) => playerOption(p, { number: Math.round(stats.reduce((s, k) => s + p.stats[k], 0) / stats.length), selected: tactics[key] === p.id })).join("");
     return `<label title="${esc(t(help))}">${t(label)} <select data-tactic="${key}"><option value="">${t("No instruction")}</option>${options}</select></label>`;
   };
   return `<section class="tac-form"><h3>${t("Your game plan")}</h3>
@@ -97,8 +98,8 @@ export function benchHTML(series, seen) {
   const current = styleNow(seen);
   const theirs = series.theirStyle;
   const used = timeoutUsed(seen);
-  const styles = STYLE_KEYS.map((k) => `<option value="${k}"${k === current ? " selected" : ""}>${t(STYLE_LABEL[k])}${styleEdge(k, theirs) > 0 ? ` · ${t("beats them")}` : styleEdge(k, theirs) < 0 ? ` · ${t("loses to them")}` : ""}</option>`).join("");
-  const person = (id) => `<option value="${esc(id)}">${esc(personOf(id).name)} · ${Math.round(overall(personOf(id)))}</option>`;
+  const styles = STYLE_KEYS.map((k) => optionHTML(k, t(STYLE_LABEL[k]), { detail: styleEdge(k, theirs) > 0 ? t("beats them") : styleEdge(k, theirs) < 0 ? t("loses to them") : "", selected: k === current })).join("");
+  const person = (id) => playerOption({ ...personOf(id), id });
   const subs = availableSubs(seen);
   const mine = { tactics: !bossOf("tactics"), bench: !bossOf("bench") };
   const calls = (series.coachCalls ?? []).filter((c) => c.game === seen).map(coachCallText);

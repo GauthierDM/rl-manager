@@ -1,5 +1,12 @@
 # Journal
 
+## 26/12/2026 — Listes déroulantes « La fiche »
+
+- Choix de Gauthier parmi 3 maquettes (style C). Chaque ligne montre un nom, un détail dessous, un chiffre à droite, et le visage pour un joueur. Lignes : `optionHTML`, `playerOption`, `positionOptions`, `regionOptions` (ui/components/dropdown.js) ; style : styles/controls.css.
+- Ce sont toujours de vrais `<select>`. Un navigateur sans `appearance: base-select` garde sa liste d'origine, avec le texte complet.
+- Dans le même style : cases à cocher et ronds, flèche des blocs à déplier, contour des boutons rouges, croix dans le coin de Mes carrières, de l'Éditeur et de Comparer.
+- Rapport sur l'adversaire : plus de « undefined » quand aucun style ne bat le sien (Équilibré).
+
 ## 26/12/2026 — Textes français plus naturels
 
 - Relecture de src/shared/i18n/locales/fr.js, choix de Gauthier : Glory hunter (aussi en anglais, à la place de Trophy hunter), kickoff, démos, 1st man, bootcamp, Lower round, clause libératoire, faillite, contrat jeune. Un seul mot partout : mercato, effectif, org, direction, « vous ». La liste est en tête de fr.js.

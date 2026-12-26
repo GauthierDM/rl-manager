@@ -12,6 +12,7 @@ import { playerNameHTML } from "../components/flag.js";
 import { potText, potSort } from "../components/potential.js";
 import { formHTML } from "../club/teamLifeView.js";
 import { faceHTML } from "../components/face.js";
+import { playerOption } from "../components/dropdown.js";
 
 const STAT_LABEL = { mechanics: "Mechanics", gameSpeed: "Game speed", attack: "Attack", defense: "Defense", goalkeeping: "Goalkeeping", mental: "Mental", pressure: "Pressure", reactivity: "Reactivity" };
 let dialog = null;
@@ -56,7 +57,7 @@ export function openCompare(id) {
   const d = dialog;
   d.className = "team-dialog compare-dialog";
   const draw = (other) => {
-    const options = list.map((x) => `<option value="${esc(x)}"${x === other ? " selected" : ""}>${esc(findPerson(x).person.name)} · ${Math.round(overall(findPerson(x).person))}</option>`).join("");
+    const options = list.map((x) => playerOption({ ...findPerson(x).person, id: x }, { selected: x === other })).join("");
     d.innerHTML = `<header class="ps-head"><h2>${t("Compare")}</h2><button type="button" class="btn btn--quiet ts-close" data-close aria-label="${t("Close")}">✕</button></header>
       <label class="compare-pick">${t("Compare {name} with", { name: esc(p.name) })} <select data-compare>${options}</select></label>${compareHTML(id, other)}`;
   };

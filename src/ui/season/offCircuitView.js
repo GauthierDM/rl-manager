@@ -7,6 +7,7 @@ import { state, teamById } from "../../app/state.js";
 import { OFF_CIRCUIT, isInvited, soloRating } from "../../domain/competition/offCircuit.js";
 import { isInjured } from "../../domain/players/injuries.js";
 import { liveRun } from "../../app/liveSeason.js";
+import { playerOption } from "../components/dropdown.js";
 
 const EVENT_LABEL = { solo: "1v1 Masters", duo: "2v2 Masters", summer: "Summer Cup", nations: "Nations Cup" };
 const EVENT_HELP = {
@@ -41,7 +42,7 @@ function resultHTML(event) {
 function entryForm(event, team) {
   const rule = OFF_CIRCUIT[event.id];
   const players = team.playerIds.map((id) => state.players[id]).filter((p) => p && !isInjured(p)).sort((a, b) => soloRating(b) - soloRating(a));
-  const options = (skip) => players.map((p, i) => `<option value="${esc(p.id)}"${i === skip ? " selected" : ""}>${esc(p.name)} · ${Math.round(soloRating(p))}</option>`).join("");
+  const options = (skip) => players.map((p, i) => playerOption(p, { number: Math.round(soloRating(p)), selected: i === skip })).join("");
   const selects = players.length >= rule.picks ? Array.from({ length: rule.picks }, (_, i) => `<select data-cup-pick aria-label="${t("Player")}">${options(i)}</select>`).join("") : "";
   const can = event.id === "summer" ? isInvited(state.career, team) : rule.picks > 0 && Boolean(selects);
   const enter = can ? `${selects}<button type="button" class="btn btn--primary" data-cup="${event.id}" data-enter>${t("Enter (+{n} fatigue)", { n: rule.fatigue })}</button>` : "";

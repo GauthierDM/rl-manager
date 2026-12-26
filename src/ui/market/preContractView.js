@@ -15,6 +15,7 @@ import { playerNameHTML } from "../components/flag.js";
 import { potText } from "../components/potential.js";
 import { openContract } from "./contractModal.js";
 import { withFace } from "../components/face.js";
+import { regionOptions } from "../components/dropdown.js";
 
 const SHOWN = 30;
 const filter = { region: "" };
@@ -73,7 +74,7 @@ export function renderPreContracts() {
   const targetsHTML = !out
     ? `<p class="hint">${t("You can sign players from other clubs once your team is out of the race for the Worlds.")}</p>`
     : `<h3>${t("Players free to sign")}</h3>
-      <div class="actions"><select data-pre-region aria-label="${t("Region")}" style="width:auto"><option value="">${t("All regions")}</option>${regions.map((r) => `<option value="${r}"${r === filter.region ? " selected" : ""}>${r}</option>`).join("")}</select></div>
+      <div class="actions"><select data-pre-region aria-label="${t("Region")}" style="width:auto">${regionOptions(filter.region, regions)}</select></div>
       ${shown.length
         ? table(head(`<th>${t("Club")}</th><th></th>`), shown.map(({ player: p, team }) => `<tr><td>${withFace(p, `<b>${playerNameHTML(p)}</b>`)}</td>${cells(p)}<td>${teamLinkHTML(team, { region: true })}</td><td>${talkButton(p, period, "Offer a pre-contract")}</td></tr>`).join(""))
         : `<p class="hint">${t("Nobody is available here.")}</p>`}`;

@@ -18,6 +18,7 @@ import { playerNameHTML } from "../components/flag.js";
 import { faceHTML } from "../components/face.js";
 import { isPhone, isTabbed } from "../components/fit.js";
 import { pagerHTML } from "./homeView.js";
+import { regionOptions } from "../components/dropdown.js";
 
 const STORAGE_KEY = "rlManager.rostersRegion";
 const MODE_KEY = "rlManager.rostersMode";
@@ -103,9 +104,7 @@ export function allRostersHTML(/** @type {any} */ userTeam) {
   const uid = userTeam?.id;
   if (isTabbed()) return teamsPageHTML(uid);
   const regions = region ? [region] : REGIONS;
-  const options = [["", t("All regions")], ...REGIONS.map((r) => [r, r])]
-    .map(([v, l]) => `<option value="${v}"${v === region ? " selected" : ""}>${esc(l)}</option>`)
-    .join("");
+  const options = regionOptions(region);
   const modeBtn = (/** @type {string} */ m, /** @type {string} */ label) =>
     `<button type="button" class="seg-btn" data-rosters-mode="${m}" aria-pressed="${mode === m}">${t(label)}</button>`;
   const tools = `<div class="rosters-tools"><div class="seg" role="group" aria-label="${t("Display")}">${modeBtn("cards", "Rosters by region")}${modeBtn("ranking", "Team ranking")}</div><label class="field field--inline"><span>${t("Region")}</span><select data-rosters-region>${options}</select></label>

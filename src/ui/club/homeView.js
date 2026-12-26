@@ -2,8 +2,6 @@ import { eventRange, placeRange } from "../../domain/competition/placeRange.js";
 import { state, teamById } from "../../app/state.js";
 import { playerName } from "../../infra/persistence/careerStore.js";
 import { esc, ordinal, sortByPoints, topText, formatMoney } from "../../shared/format.js";
-import { REGIONS } from "../../domain/rules/constants.js";
-import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { positionOf } from "../../domain/players/positions.js";
 import { RESERVES } from "../../domain/rules/economy.js";
 import { overall } from "../../infra/persistence/loader.js";
@@ -20,6 +18,7 @@ import { faceHTML } from "../components/face.js";
 import { foldButton } from "../components/fit.js";
 import { findPerson } from "../../domain/history/people.js";
 import { rosterGroups } from "./teamSheet.js";
+import { optionHTML, positionOptions, regionOptions } from "../components/dropdown.js";
 
 // Worlds affichés : titres réels (données de référence) + titres gagnés dans cette carrière (sauvegarde).
 export const worldTitlesOf = (p) => realWorldTitles(p.name) + titlesOf(p.id).worlds;
@@ -251,10 +250,10 @@ export function playersPageHTML(sp, team) {
   const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
   wanted.page = Math.max(0, Math.min(wanted.page, pages - 1));
   const from = wanted.page * PER_PAGE;
-  const select = (name, label, options) => `<select data-players="${name}" aria-label="${label}">${options.map(([v, l]) => `<option value="${esc(v)}"${v === wanted[name] ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  const select = (name, label, options) => `<select data-players="${name}" aria-label="${label}">${options}</select>`;
   const head = `<thead><tr><th>#</th>${PC_COLUMNS.map((k) => { const c = SORT_COLUMNS[k], on = playersSort.key === k; return `<th${c.num ? ' class="num"' : ""}${on ? ` aria-sort="${playersSort.dir === 1 ? "ascending" : "descending"}"` : ""}><button type="button" data-sort="${k}">${t(c.label)}${on ? (playersSort.dir === 1 ? " ▲" : " ▼") : ""}</button></th>`; }).join("")}</tr></thead>`;
   const half = (start) => `<table>${head}<tbody>${list.slice(from + start, from + start + PER_PAGE / 2).map((p, i) => `<tr${mine.has(p.id) ? ' class="mine"' : ""}><td class="dim">${from + start + i + 1}</td><td>${playerNameHTML(p)}</td><td>${teamLinkHTML(p.teamId || p.teamName || "", { fallback: p.teamName ?? "" })}</td><td class="num">${p.age}</td><td class="num">${ovrHTML(overall(p))}</td><td class="num">${potPill(p)}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`).join("")}</tbody></table>`;
-  return `<div class="world-tools"><span>${t("{n} players", { n: list.length })}</span>${select("region", t("Region"), [["", t("All regions")], ...REGIONS.map((r) => [r, r])])}${select("position", t("Position"), [["", t("All positions")], ...POSITIONS.list.map((k) => [k, t(POSITIONS.label[k]).split(" · ")[0]])])}<input type="search" data-players="query" value="${esc(wanted.query)}" placeholder="${t("Name or team")}" aria-label="${t("Name or team")}"></div>
+  return `<div class="world-tools"><span>${t("{n} players", { n: list.length })}</span>${select("region", t("Region"), regionOptions(wanted.region))}${select("position", t("Position"), optionHTML("", t("All positions")) + positionOptions(wanted.position))}<input type="search" data-players="query" value="${esc(wanted.query)}" placeholder="${t("Name or team")}" aria-label="${t("Name or team")}"></div>
     <div class="world-list">${half(0)}${half(PER_PAGE / 2)}</div>${pagerHTML("players-page", wanted.page, pages)}`;
 }
 

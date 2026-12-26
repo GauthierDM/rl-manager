@@ -4,7 +4,6 @@ import { state, teamById } from "../../app/state.js";
 import { esc, formatMoney } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { overall } from "../../infra/persistence/loader.js";
-import { REGIONS } from "../../domain/rules/constants.js";
 import { POSITIONS, CONTRACT_TALKS, RELEASE } from "../../domain/rules/playerRules.js";
 import { pendingOffers, pendingRenewals, searchTargets, releaseCost, pitchChance, askingPrice, loanHosts, mustAcceptOffers } from "../../domain/market/transfers.js";
 import { teamDebtLevel, fireSaleFactor } from "../../domain/economy/debt.js";
@@ -35,6 +34,7 @@ import { potText } from "../components/potential.js";
 import { deal, currentDeal, dealHTML, dealText, forecastHTML, rumoursHTML, deadlineHTML, watchAlertCount } from "./marketExtras.js";
 import { upfront } from "../../domain/market/transfers.js";
 import { CLUB_EVENT_TEXT, clubEventKey, clubEventParams, isArrival } from "./clubEventText.js";
+import { optionHTML, positionOptions, regionOptions } from "../components/dropdown.js";
 
 const WINDOW_LABEL = {
   preseason: "Pre-season transfer window",
@@ -112,7 +112,7 @@ export function traitHTML(p) {
 const findPerson = (id) =>
   state.players[id] ?? state.career.prospects?.find((x) => x.id === id) ?? state.career.coachPool?.find((x) => x.id === id) ?? { name: id, stats: {} };
 const positionSelect = (attr, id, selected) =>
-  `<select ${attr}="${esc(id)}" aria-label="${t("Position")}" style="width:auto">${POSITIONS.list.map((pos) => `<option value="${pos}"${pos === selected ? " selected" : ""}>${t(POSITIONS.label[pos])}</option>`).join("")}</select>`;
+  `<select ${attr}="${esc(id)}" aria-label="${t("Position")}" style="width:auto">${positionOptions(selected)}</select>`;
 const button = (action, id, label, cls = "btn--secondary") =>
   `<button class="btn ${cls}" data-market="${action}" data-id="${esc(id)}">${label}</button>`;
 
@@ -190,7 +190,7 @@ function loanCell(p, market) {
   const world = { players: state.players, teams: state.teams, prospects: [], retired: {}, coachPool: [] };
   const hosts = loanHosts(world, market, p, state.career.budgets ?? {});
   if (!hosts.length) return `<span class="dim">${t("No club wants him on loan")}</span>`;
-  const options = hosts.slice(0, 12).map((h) => `<option value="${esc(h.id)}">${esc(h.name)} (${h.region})</option>`).join("");
+  const options = hosts.slice(0, 12).map((h) => optionHTML(h.id, h.name, { detail: h.region })).join("");
   return `<span class="actions"><select data-loan-host-for="${esc(p.id)}" aria-label="${t("Loan {name} to", { name: esc(p.name) })}" style="width:auto">${options}</select>
     ${button("loan", p.id, t("Loan"))}</span>`;
 }
@@ -344,10 +344,10 @@ function duelHTML({ filters, found, chosen, coaches, build }) {
 }
 
 function targetsHTML(market) {
-  const regionOptions = [`<option value="">${t("All regions")}</option>`, ...REGIONS.map((r) => `<option value="${r}"${r === search.region ? " selected" : ""}>${r}</option>`)].join("");
+  const regionChoices = regionOptions(search.region);
   const kindOptions = [["player", "Players"], ["coach", "Coaches"]].map(([v, l]) => `<option value="${v}"${v === search.kind ? " selected" : ""}>${t(l)}</option>`).join("");
   const coaches = search.kind === "coach";
-  const positionOptions = [`<option value="">${t("All positions")}</option>`, ...POSITIONS.list.map((pos) => `<option value="${pos}"${pos === search.position ? " selected" : ""}>${t(POSITIONS.label[pos])}</option>`)].join("");
+  const positionChoices = optionHTML("", t("All positions")) + positionOptions(search.position);
   const sortOptions = Object.entries(SORTS).map(([v, [l]]) => `<option value="${v}"${v === search.sort ? " selected" : ""}>${t(l)}</option>`).join("");
   const open = openPositions(teamById(market.userTeamId));
   const openHint = coaches || !open.length ? "" : `<p class="hint">${t("Positions your starters leave open: {list}. A player out of his preferred position plays {min} to {max} OVR lower depending on his stats.", { list: open.map((pos) => t(POSITIONS.label[pos])).join(", "), ...POSITIONS.outOfPosition })}</p>`;
@@ -367,8 +367,8 @@ function targetsHTML(market) {
   }
   const filters = `<div class="filters">
       <select data-search="kind" aria-label="${t("Players or coaches")}" style="width:auto">${kindOptions}</select>
-      <select data-search="region" aria-label="${t("Region")}" style="width:auto">${regionOptions}</select>
-      ${coaches ? "" : `<select data-search="position" aria-label="${t("Preferred position")}" style="width:auto">${positionOptions}</select>
+      <select data-search="region" aria-label="${t("Region")}" style="width:auto">${regionChoices}</select>
+      ${coaches ? "" : `<select data-search="position" aria-label="${t("Preferred position")}" style="width:auto">${positionChoices}</select>
       <select data-search="sort" aria-label="${t("Sort by")}" style="width:auto">${sortOptions}</select>`}
       ${coaches ? "" : `<select data-search="listed" aria-label="${t("Transfer list")}" style="width:auto"><option value="">${t("All players")}</option><option value="1"${search.listed ? " selected" : ""}>${t("Transfer-listed only")}</option></select>`}
       <input type="search" data-search="query" value="${esc(search.query)}" placeholder="${t("Name or team")}" style="width:auto">

@@ -6,6 +6,7 @@ import { state, teamById } from "../../app/state.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { LOGO_MAX_CHARS, PACK_KIND } from "../../domain/career/customDatabase.js";
 import { logoHTML } from "../components/logo.js";
+import { optionHTML } from "../components/dropdown.js";
 
 let dialog = null;
 let teamId = "";
@@ -17,7 +18,7 @@ function draw() {
   const team = teamById(teamId) ?? teamById(state.career.userTeamId);
   teamId = team.id;
   const teams = [...state.teams].sort((a, b) => a.region.localeCompare(b.region) || a.name.localeCompare(b.name))
-    .map((x) => `<option value="${esc(x.id)}"${x.id === teamId ? " selected" : ""}>${esc(x.region)} · ${esc(x.name)}</option>`).join("");
+    .map((x) => optionHTML(x.id, x.name, { detail: x.region, selected: x.id === teamId })).join("");
   const players = team.playerIds.map((id) => state.players[id]).filter(Boolean).map((p) => `<tr data-player="${esc(p.id)}">
       <td><input type="text" maxlength="24" value="${esc(p.name)}" data-field="name" aria-label="${t("Player name")}"></td>
       <td><input type="number" min="1" max="99" value="${Math.round(overall(p))}" data-field="ovr" aria-label="OVR"></td>
