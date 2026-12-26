@@ -2162,4 +2162,7 @@ export const FR = {
   "Round 1 · {n}": "Tour 1 · {n}",
   "The 4 best teams of Open 1 in Europe and North America. The winning region gets one more place at both Majors and the Worlds.": "Les 4 premiers de l'Open 1 en Europe et en Amérique du Nord. La région gagnante a une place de plus aux deux Majors et aux Worlds.",
   "{team} win the Kick-Off: {region} gets one more place at both Majors and the Worlds.": "{team} gagne le Kick-Off : {region} a une place de plus aux deux Majors et aux Worlds.",
+  "Tie-break": "Barrage",
+  "Tie-break {n}": "Barrage {n}",
+  "Tied on points: these teams play for the last places.": "À égalité de points, ces équipes jouent les dernières places.",
 };

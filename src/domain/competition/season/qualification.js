@@ -1,6 +1,7 @@
 // Règles de qualification : pures, sans effet de bord, donc faciles à tester.
 
 import { LCQ_COUNT, LCQ_REGIONS } from "./config.js";
+import { splitTie } from "./tiebreak.js";
 
 /** Points de Major cumulés par région. */
 const majorPointsByRegion = (majorPts, byRegion) =>
@@ -48,27 +49,38 @@ export function qualifyingZone(list, n, first = null) {
   return new Set([...(first ? [first] : []), ...others.map((x) => x.id)]);
 }
 
+/** Sans barrage : la meilleure tête de série passe. */
+const firstBySeed = (_region, tied, spots) => tied.slice(0, spots).map((t) => t.id);
+
+/** Ids des n qualifiés. tiebreak(région, équipes à égalité, places) rend les ids de celles qui passent (tiebreak.js). */
+function pick(region, sorted, points, n, tiebreak) {
+  const { safe, tied, spots } = splitTie(sorted, points, n);
+  return new Set([...safe.map((t) => t.id), ...(tied.length ? tiebreak(region, tied, spots) : [])]);
+}
+
 // Top N de chaque région selon les points du split (départage : points de la saison, puis note).
-export function qualifyForMajor(byRegion, splitPoints, slots, totals = {}, auto = (_region) => null) {
+export function qualifyForMajor(byRegion, splitPoints, slots, totals = {}, auto = (_region) => null, tiebreak = firstBySeed) {
   const field = [];
   for (const [region, teams] of Object.entries(byRegion)) {
     const n = slots[region] ?? 0;
     const sorted = [...teams].sort(
       (a, b) => (splitPoints[b.id] ?? 0) - (splitPoints[a.id] ?? 0) || (totals[b.id] ?? 0) - (totals[a.id] ?? 0) || b.rating - a.rating
     );
-    const zone = qualifyingZone(sorted, n, auto(region));
-    field.push(...sorted.filter((t) => zone.has(t.id)));
+    const first = auto(region);
+    const others = pick(region, sorted.filter((t) => t.id !== first), (t) => splitPoints[t.id] ?? 0, first ? n - 1 : n, tiebreak);
+    field.push(...sorted.filter((t) => t.id === first || others.has(t.id)));
   }
   return field;
 }
 
 // Qualifiés régionaux Worlds : top N de chaque région selon les points de saison.
-export function regionalWorldsQualifiers(byRegion, quota, totals) {
+export function regionalWorldsQualifiers(byRegion, quota, totals, tiebreak = firstBySeed) {
   const byTotals = (a, b) => totals[b.id] - totals[a.id] || b.rating - a.rating;
   const qualifiers = [];
   for (const region of Object.keys(byRegion)) {
     const sorted = [...byRegion[region]].sort(byTotals);
-    qualifiers.push(...sorted.slice(0, quota[region] ?? 0));
+    const zone = pick(region, sorted, (t) => totals[t.id], quota[region] ?? 0, tiebreak);
+    qualifiers.push(...sorted.filter((t) => zone.has(t.id)));
   }
   return qualifiers;
 }

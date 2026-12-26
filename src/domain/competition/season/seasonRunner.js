@@ -4,6 +4,7 @@ import { KickoffStage, WorldsStage } from "../tournament/engine.js";
 import { PRESSURE, WORLDS_BONUS_SLOTS, WORLDS_DIRECT, PLAY_IN_SIZE, KICKOFF_REGIONS, KICKOFF_TEAMS } from "./config.js";
 import { resolveSlots, resolveWorldsQuota, withoutKickoffSlot } from "./slots.js";
 import { qualifyForMajor, worldsBonusRegion, kickoffTeam, regionalWorldsQualifiers, lcqRegions } from "./qualification.js";
+import { playTiebreak } from "./tiebreak.js";
 import { makeSeriesResolver, drawEventForm } from "./series.js";
 import { simulateOpen, simulateMajor, simulateLcq } from "./tournaments.js";
 import { QUALIFIER_SIZE, PROTECTED_SEEDS } from "../tournament/formats/qualifier.js";
@@ -180,11 +181,24 @@ function currentSlots(run, teams) {
   return run.splits.reduce((slots, s) => (s.major?.ranking ? slotsAfter(slots, s.major.ranking, regionsOf(teams)) : slots), run.slotSeeds ?? firstSlots(run.kickoff?.region));
 }
 
+/**
+ * Barrages d'une étape (tiebreak.js), gardés dans `list`. Ceux de la région suivie portent le nom de l'événement de l'étape :
+ * l'utilisateur les joue en direct avant le tournoi.
+ */
+const tiebreaker = (run, resolver, eventName, list) => (region, tied, spots) => {
+  const name = !run.detailRegion || run.detailRegion === region ? eventName(region) : `Tie-break ${region}`;
+  const res = playTiebreak(region, tied, spots, resolver(PRESSURE.tiebreak, name, []));
+  list.push(res);
+  return res.through;
+};
+
 // Major du split : seuls les points de ce split comptent pour la qualification, et pour le rang dans la région (2.3.5.1, 2.3.6.1).
 function playMajor({ run, teams, byRegion, resolver }, step) {
   const split = run.splits[step.split - 1];
   const name = majorName(step.split);
-  const qualified = seedBySlot(qualifyForMajor(byRegion, split.splitPoints, run.slots, run.totals, (region) => kickoffTeam(run, step.split, region)), currentSlots(run, teams));
+  split.tiebreaks = [];
+  const field = qualifyForMajor(byRegion, split.splitPoints, run.slots, run.totals, (region) => kickoffTeam(run, step.split, region), tiebreaker(run, resolver, () => name, split.tiebreaks));
+  const qualified = seedBySlot(field, currentSlots(run, teams));
   const major = simulateMajor(qualified, resolver(PRESSURE.major, name, qualified), step.split);
   for (const [id, pts] of Object.entries(major.points)) {
     run.totals[id] += pts;
@@ -193,14 +207,14 @@ function playMajor({ run, teams, byRegion, resolver }, step) {
   split.major = { name, field: qualified.map((t) => t.id), ...major };
 }
 
-/** Qualifiés aux points (quota + slot bonus) et participants de chaque LCQ, une fois les deux Majors joués. */
-function worldsEntry(run, byRegion) {
+/** Qualifiés aux points (quota + slot bonus) et participants de chaque LCQ, une fois les deux Majors joués. tiebreak : joue les barrages. */
+function worldsEntry(run, byRegion, tiebreak) {
   const byTotals = (a, b) => run.totals[b.id] - run.totals[a.id] || b.rating - a.rating;
   const quota = { ...(run.worldsQuota ?? resolveWorldsQuota(run.regions)) };
   const bonusRegion = worldsBonusRegion(run, byRegion);
   if (bonusRegion) quota[bonusRegion] = (quota[bonusRegion] ?? 0) + WORLDS_BONUS_SLOTS;
 
-  const qualifiers = [...regionalWorldsQualifiers(byRegion, quota, run.totals)].sort(byTotals);
+  const qualifiers = [...regionalWorldsQualifiers(byRegion, quota, run.totals, tiebreak)].sort(byTotals);
   const qualifiedIds = new Set(qualifiers.map((t) => t.id));
   // Règle officielle : un LCQ dans chacune des 4 régions les plus performantes de la saison.
   const poolOf = (region) => (byRegion[region] ?? []).filter((t) => !qualifiedIds.has(t.id)).sort(byTotals);
@@ -219,7 +233,8 @@ export function outOfWorlds(run, teams) {
   if (run.worlds) alive = run.worlds.field;
   else if (run.worldsPrep) alive = [...run.worldsPrep.qualifiedIds, ...run.worldsPrep.lcqWinners];
   else {
-    const entry = worldsEntry(run, groupByRegion(teams));
+    // Barrages pas encore joués : toutes les équipes à égalité sont encore en course.
+    const entry = worldsEntry(run, groupByRegion(teams), (_region, tied) => tied.map((t) => t.id));
     alive = [...entry.qualifiedIds, ...entry.pools.flatMap((x) => x.pool.map((t) => t.id))];
   }
   const still = new Set(alive);
@@ -228,7 +243,8 @@ export function outOfWorlds(run, teams) {
 
 // LCQ régionaux : les équipes pro non qualifiées et les amateurs de la région, 64 au total.
 function playLcq({ run, teams, byRegion, amateurs, resolver }) {
-  const { quota, bonusRegion, qualifiers, qualifiedIds, pools } = worldsEntry(run, byRegion);
+  const tiebreaks = [];
+  const { quota, bonusRegion, qualifiers, qualifiedIds, pools } = worldsEntry(run, byRegion, tiebreaker(run, resolver, lcqName, tiebreaks));
   const lcqEntrants = [];
   const lcqWinners = [];
   const lcq = [];
@@ -245,6 +261,7 @@ function playLcq({ run, teams, byRegion, amateurs, resolver }) {
   // Têtes de série 1 à 12 en groupes, 13 à 16 au play-in (2.3.8).
   const seeds = seedBySlot(qualifiers, currentSlots(run, teams)).map((t) => t.id);
   run.worldsPrep = {
+    tiebreaks,
     quota,
     bonusRegion,
     direct: seeds.slice(0, WORLDS_DIRECT),

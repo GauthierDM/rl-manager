@@ -14,17 +14,18 @@ import { isQualifierLine, qualifierBracketHTML, miniMatchHTML } from "./qualifie
 const STAGES_BY_KIND = {
   open: ["qualifier", "swiss", "groups", "playoffs"], // qualifs ouvertes (double élimination, Suisse), puis l'Open
   kickoff: ["playoffs"],
-  major: ["groups", "playoffs"],
-  lcq: ["qualifier", "swiss", "groups", "playoffs"],
+  major: ["tiebreak", "groups", "playoffs"],
+  lcq: ["tiebreak", "qualifier", "swiss", "groups", "playoffs"],
   worlds: ["playIn", "groups", "playoffs"],
 };
-const STAGE_TITLES = { qualifier: "Qualifiers", swiss: "Swiss stage", groups: "Groups", playIn: "Play-in", playoffs: "Playoffs" };
+const STAGE_TITLES = { tiebreak: "Tie-break", qualifier: "Qualifiers", swiss: "Swiss stage", groups: "Groups", playIn: "Play-in", playoffs: "Playoffs" };
 /** Victoires (ou défaites) qui terminent la phase suisse. */
 const SWISS_TARGET = 3;
 
 /** Étape d'un match d'après son identifiant (voir tournament/). */
 export function stageOf(line) {
   const id = line.id ?? "";
+  if (/^tb\d$/.test(id)) return "tiebreak"; // barrage avant un Major ou le LCQ (season/tiebreak.js)
   if (isQualifierLine(line)) return "qualifier";
   if (/-swiss-r\d+-/.test(id) || /^Round \d+$/.test(line.label)) return "swiss";
   if (/^[A-D]-\d+$/.test(id) || line.label.startsWith("Group ")) return "groups";
@@ -82,7 +83,7 @@ export function openBracket(view, lines, uid, onClose) {
 
 /** Répartit les matchs par étape ; l'étape courante est la dernière commencée. */
 function splitStages(kind, lines) {
-  const stages = STAGES_BY_KIND[kind] ?? ["playoffs"];
+  const stages = (STAGES_BY_KIND[kind] ?? ["playoffs"]).filter((s) => s !== "tiebreak" || lines.some((l) => stageOf(l) === s));
   const byStage = Object.fromEntries(stages.map((s) => [s, []]));
   for (const l of lines) (byStage[stageOf(l)] ??= []).push(l);
   const current = [...stages].reverse().find((s) => byStage[s].length) ?? stages[0];
@@ -100,7 +101,8 @@ export function bracketPanelHTML(view, lines, upcoming, uid) {
   const current = upcoming.length ? stageOf(upcoming[0]) : played;
   const done = byStage[current] ?? [];
   let body;
-  if (current === "qualifier") body = `${qualifierBracketHTML(done, uid, { mineOnly: true })}${upcomingHTML(upcoming, uid)}`;
+  if (current === "tiebreak") body = `${tiebreakHTML(done, uid)}${upcomingHTML(upcoming, uid)}`;
+  else if (current === "qualifier") body = `${qualifierBracketHTML(done, uid, { mineOnly: true })}${upcomingHTML(upcoming, uid)}`;
   else if (current === "swiss") body = swissPanelHTML(done, upcoming, uid);
   else if (current === "groups") body = groupsPanelHTML(done, upcoming, uid, formatOf(view));
   else body = treePanelHTML(current === "playIn" ? "playIn" : formatOf(view), done, upcoming, uid);
@@ -111,6 +113,10 @@ export function bracketPanelHTML(view, lines, upcoming, uid) {
       ${body}
     </aside>`;
 }
+
+/** Barrage : les matchs dans l'ordre, sans arbre (il change avec le nombre d'équipes et de places). */
+const tiebreakHTML = (lines, uid) =>
+  `<p class="hint">${t("Tied on points: these teams play for the last places.")}</p><div class="fb-matches">${lines.map((l) => miniMatchHTML(l, uid)).join("")}</div>`;
 
 /** Bilans victoires/défaites ; les équipes des matchs à venir apparaissent même à 0-0. */
 function records(lines, upcoming = []) {
@@ -179,6 +185,7 @@ function treePanelHTML(kind, lines, upcoming, uid) {
 
 function stageHTML(stage, lines, kind, uid) {
   if (!lines.length) return `<p class="bd-empty">${t("Not started yet.")}</p>`;
+  if (stage === "tiebreak") return tiebreakHTML(lines, uid);
   if (stage === "qualifier") return qualifierBracketHTML(lines, uid);
   if (stage === "swiss") return swissGroupsHTML(lines, uid);
   if (stage === "groups") return groupsHTML(lines, uid, kind);

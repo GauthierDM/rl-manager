@@ -238,7 +238,7 @@ function completeStep() {
   if (step.kind !== "window" && isOrg(team)) {
     const event = eventData(view);
     const place = step.kind === "lcq" ? null : (event?.ranking?.indexOf(team.id) ?? -1) + 1 || null;
-    officeAfterEvent(state.career, { kind: step.kind, place, played: view.series.length > 0 }, { goal: state.career.goals?.byTeam?.[team.id] ?? null });
+    officeAfterEvent(state.career, { kind: step.kind, place, played: inEvent(view) }, { goal: state.career.goals?.byTeam?.[team.id] ?? null });
   }
   if (step.kind !== "window") checkAfterEvent(state.career, { run: live.run, team, players: state.players, comeback: wonSeries.some((s) => isComeback(s.games)) });
   // Blessures : la fenêtre entre les splits ne fait que reposer les blessés ; après les Worlds, l'intersaison soigne tout.
@@ -250,7 +250,7 @@ function completeStep() {
     const next = currentStep(live.run);
     const best = [...team.playerIds].sort((a, b) => (state.players[b]?.recent?.at(-1) ?? 0) - (state.players[a]?.recent?.at(-1) ?? 0))[0];
     eventNews(state.career, {
-      kind: step.kind, title: step.title, next, place: ranking.indexOf(team.id) + 1 || null, played: view.series.length > 0,
+      kind: step.kind, title: step.title, next, place: ranking.indexOf(team.id) + 1 || null, played: inEvent(view),
       winner: teamById(ranking[0] ?? eventData(view)?.winnerId)?.name ?? "", team, players: state.players, star: state.players[best]?.name ?? "",
       life: view.life, injuries: view.injuries, debuts: team.playerIds.filter((id) => !before[id]?.games && games[id] > 0 && state.players[id]?.proYears === 0 && state.players[id].recent?.length === 1),
     });
@@ -276,6 +276,9 @@ function completeKickoff(view, team, before) {
     winner: teamById(ranking[0])?.name ?? "", team, players: state.players, star: state.players[best]?.name ?? "", life: null, injuries: [], debuts: [],
   });
 }
+
+/** Matchs du club dans le tournoi lui-même, sans le barrage joué juste avant (season/tiebreak.js). */
+const inEvent = (view) => view.series.some((s) => !s.id?.startsWith("tb"));
 
 // ---------- Choix de l'utilisateur pendant l'événement (domain/competition/match/tactics.js) ----------
 

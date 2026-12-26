@@ -1,5 +1,9 @@
 # Journal
 
+## 26/12/2026 — Barrages
+
+- À égalité de points pour les dernières places d'un Major ou des Worlds, les équipes jouent un barrage en BO7 (docs/design.md, section 12). Test : tests/competition/tiebreak.test.js.
+
 ## 26/12/2026 — Kick-Off
 
 - Nouvelle étape après l'Open 1 : EU contre NA pour un slot de plus (docs/design.md, section 12). Le calendrier passe à 12 étapes ; les saisons commencées sont décalées au chargement (`run.calendar`).
@@ -9,7 +13,6 @@
 - Opens, Majors, LCQ et Worlds : BO5 puis BO7, têtes de série à la place des tirages au sort, Major 2 avec 12 équipes en playoffs, LCQ au format d'un Open, points officiels par split (docs/design.md, section 12).
 - 56 équipes amateurs par région au lieu de 48, pour les Opens à 72. Les anciennes gardent leur nom.
 - Un tournoi commencé avant se termine dans son ancien format.
-- Reste hors du jeu : les barrages.
 
 ## 26/12/2026 — Playoffs d'Open comme en RLCS
 

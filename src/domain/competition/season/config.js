@@ -1,5 +1,5 @@
 // Règles de la saison RLCS. Modifier les valeurs ici uniquement.
-export const PRESSURE = { open: 0, kickoff: 2, major: 2, lcq: 1, worlds: 3 };
+export const PRESSURE = { open: 0, tiebreak: 1, kickoff: 2, major: 2, lcq: 1, worlds: 3 };
 /** Points par place, règlement RLCS 2026, annexe A. Clé : split (Opens 1 à 3 et Major 1, puis Opens 4 à 6 et Major 2). */
 export const OPEN_POINTS = {
   1: [15, 10, 7, 7, 5, 5, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1],
