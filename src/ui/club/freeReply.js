@@ -22,12 +22,13 @@ export function replyFormHTML(kind, id, ideas) {
 export function replySaidHTML(reply) {
   const { effect: e, intents } = reply;
   const read = intents.length ? t("Understood as: {list}", { list: intents.map((k) => t(INTENT_LABEL[k])).join(", ") }) : t("Nobody quite understood.");
+  // [texte, bon ou mauvais pour le club]
   const effects = [
-    e.morale && t("team morale {n}", { n: signed(e.morale) }), e.fans && t("fans {n}", { n: signed(e.fans) }), e.board && t("board {n}", { n: signed(e.board) }),
-    e.mine && t("your next event {n}", { n: signed(e.mine) }), e.theirs && t("your opponents {n}", { n: signed(e.theirs) }),
+    e.morale && [t("team morale {n}", { n: signed(e.morale) }), e.morale > 0], e.fans && [t("fans {n}", { n: signed(e.fans) }), e.fans > 0], e.board && [t("board {n}", { n: signed(e.board) }), e.board > 0],
+    e.mine && [t("your next event {n}", { n: signed(e.mine) }), e.mine > 0], e.theirs && [t("your opponents {n}", { n: signed(e.theirs) }), e.theirs < 0],
   ].filter(Boolean);
   return `<p class="press-said">« ${esc(reply.text)} »${reply.likes ? ` <small>♥ ${reply.likes}</small>` : ""}</p>
-    <p class="free-read">${read}${effects.length ? ` · ${effects.join(" · ")}` : ""}</p>`;
+    <p class="free-read">${read}</p>${effects.length ? `<ul class="free-effects">${effects.map(([text, good]) => `<li class="${good ? "is-up" : "is-down"}">${text}</li>`).join("")}</ul>` : ""}`;
 }
 
 /** Branche les formulaires d'une page : une idée remplit le champ, l'envoi appelle send[kind](id, texte). */

@@ -69,7 +69,7 @@ import { unreadCount, markAllRead } from "./domain/career/inbox.js";
 import { renderOffCircuit, initOffCircuit, openCups } from "./ui/season/offCircuitView.js";
 import { openSearch, initShortcuts } from "./ui/components/searchDialog.js";
 import { seasonPoster } from "./ui/season/seasonPoster.js";
-import { renderRecords } from "./ui/club/recordsView.js";
+import { renderRecords, initRecords } from "./ui/club/recordsView.js";
 import { renderManagerSetup, readManagerSetup, readCareerOptions } from "./ui/club/managerSetup.js";
 import { adoptAmateurTeam, adoptedRecord, dropAdoptedAmateur } from "./domain/clubs/amateurClub.js";
 import { foundUserOrg } from "./domain/clubs/userOrg.js";
@@ -366,6 +366,7 @@ const answered = (/** @type {string | null} */ error) => {
   render();
   if (error) alert(tr(error));
 };
+initRecords();
 initInbox((id, answer) => answered(answerPressQuestion(id, answer)), (id, tone) => answered(replyOnSocial(id, tone)));
 initOffCircuit((id, picks) => {
   const error = playCup(id, picks);

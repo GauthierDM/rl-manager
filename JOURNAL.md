@@ -1,5 +1,11 @@
 # Journal
 
+## 26/12/2026 — Messages et panthéon sans défilement
+
+- Messages, version B : qui parle et sa question au centre, champ libre, puis les autres messages et les réseaux à droite. Portrait du coach réduit et aucun grand aplat blanc, à la demande de Gauthier. Un brouillon est gardé quand on ouvre un autre message (ui/club/inboxView.js).
+- Panthéon, version 2 : les légendes en fanions. Tant qu'il reste des places, les joueurs qui ont le plus joué pour le club y sont en gris, « pas encore une légende » (ui/club/recordsView.js).
+- Tous les onglets tiennent maintenant dans la fenêtre sur ordinateur.
+
 ## 26/12/2026 — Écrans d'ordinateur sans défilement (lot 2)
 
 - Choix de Gauthier : bureau 1, bilan 1, qualification 3 (barres), académie 3 (progression), monde 1 pour les joueurs et 2 pour les équipes, match en direct 3 (plein terrain). Styles : styles/fitPages.css. Chaque vue a une version ordinateur (`isPc()`) et garde l'ancienne ailleurs.

@@ -12,6 +12,10 @@ import { seasonYear } from "../../domain/history/honours.js";
 import { playerNameByIdHTML } from "../components/flag.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { logoHTML } from "../components/logo.js";
+import { faceHTML } from "../components/face.js";
+import { isPc, foldButton } from "../components/fit.js";
+import { findPerson } from "../../domain/history/people.js";
+import { rosterGroups } from "./teamSheet.js";
 
 const STATUS = { running: "In progress", won: "Won", lost: "Lost" };
 const RECORD_LABEL = { note: "Best season rating", goals: "Most goals in a season", saves: "Most saves in a season" };
@@ -26,9 +30,54 @@ export function scenarioHTML() {
     ${s.status === "running" ? `<p class="hint">${t("Deadline: end of the {year} season.", { year: seasonYear(s.endSeason) })}</p>` : ""}</section>`;
 }
 
+// ---------- Ordinateur : les légendes en fanions, sous le plafond de la salle ----------
+const PENNANTS = 5;
+let pennantPage = 0;
+const CUP = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20v12a10 10 0 0 1-20 0zM22 28h4v8h-4zM15 42h18l-3-6H18z"/><path class="cup-ears" d="M14 10H6c0 8 3 11 9 12M34 10h8c0 8-3 11-9 12"/></svg>';
+
+function hallHTML(career, team) {
+  const legends = hallOfFame(career, team.id);
+  const { season, total } = clubRecords(career, team.id);
+  const pages = Math.max(1, Math.ceil(legends.length / PENNANTS));
+  pennantPage = Math.min(pennantPage, pages - 1);
+  const flags = legends.slice(pennantPage * PENNANTS, (pennantPage + 1) * PENNANTS).map((l) => {
+    const p = findPerson(l.id)?.person;
+    return `<li><span class="fx">${p ? faceHTML(p, "xl") : ""}</span><div><h3>${playerNameByIdHTML(l.id)}</h3><small>${t("legend since {year}", { year: seasonYear(l.since) })}</small><p>${legendReason(l)}</p></div></li>`;
+  });
+  // Places restantes : ceux qui ont le plus joué pour le club, en retrait tant qu'ils ne sont pas des légendes.
+  const games = Object.fromEntries((total.games ?? []).map((x) => [x.id, Math.round(x.value)]));
+  const next = [...new Set([...Object.keys(games), ...rosterGroups(team).starters])].filter((id) => !legends.some((l) => l.id === id) && findPerson(id)?.person);
+  for (const id of next.slice(0, PENNANTS - flags.length)) flags.push(`<li class="is-waiting"><span class="fx">${faceHTML(findPerson(id)?.person, "xl")}</span><div><h3>${playerNameByIdHTML(id)}</h3><small>${t("Not a legend yet")}</small><p>${games[id] ? t("{n} games for the club", { n: games[id] }) : t("First season at the club")}</p></div></li>`);
+  while (flags.length < PENNANTS) flags.push(`<li class="is-free"><p>${t("Free place")}</p></li>`);
+  const done = career.achievements ?? {};
+  const cups = Object.entries(ACHIEVEMENTS).map(([k, a]) => `<li${done[k] ? ' class="is-won"' : ""} title="${esc(t(a.help))}">${CUP}<b>${t(a.label)}</b><small>${done[k] ? seasonYear(done[k]) : t(a.help)}</small></li>`).join("");
+  const best = Object.entries(RECORD_LABEL).map(([k, label]) => {
+    const r = season[k], p = r && findPerson(r.id)?.person;
+    return `<section class="tile hall-record"><h3>${t(label)}</h3>${r ? `<b>${k === "note" ? r.value.toFixed(2) : r.value}</b><p>${p ? faceHTML(p) : ""}<span>${playerNameByIdHTML(r.id)}, ${seasonYear(r.season)}</span></p>` : `<p class="hint">${t("Your first records arrive at the end of the season.")}</p>`}</section>`;
+  }).join("");
+  const rivals = topRivals(career, 3).map((r) => `<li>${logoHTML(teamById(r.teamId))}<b>${teamLinkHTML(r.teamId)}</b><strong>${r.w}</strong><i><s style="width:${((100 * r.w) / (r.w + r.l)).toFixed(1)}%"></s></i><strong>${r.l}</strong></li>`).join("");
+  const totals = Object.entries(total).filter(([, l]) => l.length).map(([k, l]) => `<div><h4>${t(TOTAL_LABEL[k])}</h4><ol class="life-list">${l.map((x) => `<li><span>${playerNameByIdHTML(x.id)}</span><b>${x.value}</b></li>`).join("")}</ol></div>`).join("");
+  const s = career.scenario, rule = s && SCENARIOS[s.id];
+  return `<div class="hall"><div class="hall-roof"><h2 class="visually-hidden">${t("Club legends")}</h2><ul class="pennants">${flags.join("")}</ul>${pages > 1 ? `<div class="pager">${Array.from({ length: pages }, (_, i) => `<button type="button" data-pennants="${i}" aria-pressed="${i === pennantPage}" aria-label="${t("Legends, page {n}", { n: i + 1 })}">${i + 1}</button>`).join("")}</div>` : ""}</div>
+      <div class="hall-row">${best}<section class="tile hall-rivals"><header><h3>${t("Rivalries")}</h3>${totals ? foldButton("hall-totals", t("Club totals")) : ""}</header>${rivals ? `<ul>${rivals}</ul>` : `<p class="hint">${t("Meet the same team three times to start a rivalry.")}</p>`}</section></div>
+      <section class="tile hall-cups"><header><h3>${t("Achievements")}</h3><span>${Object.keys(done).length} / ${Object.keys(ACHIEVEMENTS).length}</span>${rule ? `<p>${t("Challenge")} : <b>${t(rule.label)}</b>, ${t(STATUS[s.status]).toLowerCase()}. ${t(rule.help)}</p>` : ""}</header><ul>${cups}</ul></section></div>
+    ${totals ? `<dialog id="hall-totals" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button><h2>${t("Club totals")}</h2><div class="life-cards">${totals}</div></div></dialog>` : ""}`;
+}
+
+/** Pages de fanions, au-delà de cinq légendes. */
+export function initRecords() {
+  $("records").addEventListener("click", (e) => {
+    const page = e.target.closest?.("[data-pennants]")?.dataset.pennants;
+    if (page == null) return;
+    pennantPage = Number(page);
+    renderRecords();
+  });
+}
+
 export function renderRecords() {
   const { career } = state;
   const team = teamById(career.userTeamId);
+  if (isPc()) return void ($("records").innerHTML = hallHTML(career, team));
   const done = career.achievements ?? {};
   const badges = Object.entries(ACHIEVEMENTS).map(([k, a]) => `<li class="badge${done[k] ? " is-done" : ""}"><b>${t(a.label)}</b><small>${t(a.help)}</small>${done[k] ? `<span>${seasonYear(done[k])}</span>` : ""}</li>`).join("");
   // Légendes désignées par le jeu : maillot accroché une fois à la retraite, et la raison en une phrase.

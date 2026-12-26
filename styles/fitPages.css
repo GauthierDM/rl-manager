@@ -1,10 +1,10 @@
 /* Ordinateur, deuxième lot : bureau, bilan, qualification, académie, monde et match en direct, sans défilement.
    Échelle et fenêtres « pliées » : styles/fit.css. Hors ordinateur, ces blocs n'existent pas. */
-.pc:is([data-screen="office"], [data-screen="summary"], [data-screen="qualification"], [data-screen="academy"], [data-screen="players"], [data-screen="rosters"], [data-screen="live"]) body { height: 100vh; overflow: hidden; }
-.pc:is([data-screen="office"], [data-screen="summary"], [data-screen="qualification"], [data-screen="academy"], [data-screen="players"], [data-screen="rosters"]) .tab-panels { height: calc(100vh - 3.75rem); padding-block: 0 1.1rem; }
-.pc [data-tab-panel]:is([data-tab-panel="office"], [data-tab-panel="summary"], [data-tab-panel="qualification"], [data-tab-panel="academy"], [data-tab-panel="players"], [data-tab-panel="rosters"]):not([hidden]) { display: flex; flex-direction: column; height: 100%; min-height: 0; margin: 0; padding: 0; background: none; border: 0; }
-.pc :is([data-tab-panel="office"], [data-tab-panel="summary"], [data-tab-panel="qualification"], [data-tab-panel="academy"], [data-tab-panel="players"], [data-tab-panel="rosters"]) > h2 { display: none; }
-.pc :is(#office, #summary, #qualification, #academy, #players-page, #all-rosters) { flex: 1; display: flex; flex-direction: column; gap: 0.7rem; min-height: 0; margin: 0; }
+.pc:is([data-screen="office"], [data-screen="inbox"], [data-screen="records"], [data-screen="summary"], [data-screen="qualification"], [data-screen="academy"], [data-screen="players"], [data-screen="rosters"], [data-screen="live"]) body { height: 100vh; overflow: hidden; }
+.pc:is([data-screen="office"], [data-screen="inbox"], [data-screen="records"], [data-screen="summary"], [data-screen="qualification"], [data-screen="academy"], [data-screen="players"], [data-screen="rosters"]) .tab-panels { height: calc(100vh - 3.75rem); padding-block: 0 1.1rem; }
+.pc [data-tab-panel]:is([data-tab-panel="office"], [data-tab-panel="inbox"], [data-tab-panel="records"], [data-tab-panel="summary"], [data-tab-panel="qualification"], [data-tab-panel="academy"], [data-tab-panel="players"], [data-tab-panel="rosters"]):not([hidden]) { display: flex; flex-direction: column; height: 100%; min-height: 0; margin: 0; padding: 0; background: none; border: 0; }
+.pc :is([data-tab-panel="office"], [data-tab-panel="inbox"], [data-tab-panel="records"], [data-tab-panel="summary"], [data-tab-panel="qualification"], [data-tab-panel="academy"], [data-tab-panel="players"], [data-tab-panel="rosters"]) > h2 { display: none; }
+.pc :is(#office, #inbox, #records, #summary, #qualification, #academy, #players-page, #all-rosters) { flex: 1; display: flex; flex-direction: column; gap: 0.7rem; min-height: 0; margin: 0; }
 .pc [data-tab-panel="players"] > .scroll { display: none; }
 .pc :is(#office, #summary, #academy) > .summary-why { margin: 0; padding: 0.45rem 1.1rem; max-width: none; border-radius: var(--radius-card); background: var(--color-paper-3); }
 .tile { min-width: 0; min-height: 0; padding: 0.9rem 1.15rem; background: var(--color-paper-2); border-radius: var(--radius-l); }
@@ -208,3 +208,95 @@
 .pc .academy-transfers :is(td, th) { padding-block: 0.28rem; }
 .pc .academy-transfers .btn { min-height: 2rem; }
 .pc .academy-all { position: absolute; top: 0; right: 0; margin: 0; padding: 0; }
+
+/* Messages : qui parle, la question, la réponse ; les autres messages et les réseaux à droite */
+.press { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 27rem; gap: 0.9rem; min-height: 0; }
+.stage { display: flex; flex-direction: column; gap: 1.5rem; min-height: 0; padding: 1.8rem 2rem 1.4rem; overflow: auto; background: var(--color-paper-2); border-radius: var(--radius-l); }
+.stage > header { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); gap: 2.2rem; align-items: center; }
+.stage-face { position: relative; display: grid; place-items: center; height: 13.5rem; overflow: hidden; border-radius: 1rem; background: var(--color-locker); }
+.stage-face .face { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; }
+.stage-face .logo { width: 7.5rem; height: 7.5rem; }
+.stage-face .initial { width: auto; height: auto; background: none; font-size: 4rem; }
+.stage header p { display: flex; flex-wrap: wrap; gap: 0 0.8rem; margin: 0 0 0.7rem; font-size: 0.95rem; color: var(--color-muted); }
+.stage header p b { color: var(--color-ink); }
+.stage h2 { max-width: 20em; margin: 0; font-size: clamp(2rem, 2.9rem, 6rem); line-height: 1.1; letter-spacing: -0.025em; text-wrap: balance; }
+.stage .free-reply { grid-template-columns: minmax(0, 1fr) auto; gap: 0.7rem 0.8rem; margin: 0; }
+.stage textarea { min-height: 7.4rem; padding: 0.9rem 1.1rem; resize: none; border-radius: 1rem; font-size: 1.05rem; line-height: 1.45; }
+.stage .free-reply > .btn { align-self: end; min-width: 8rem; }
+.stage .free-ideas { grid-column: 1 / -1; display: grid; gap: 0.45rem; margin-top: 0.6rem; font-size: 0.88rem; }
+.stage .free-ideas .btn { justify-content: flex-start; min-height: 2.9rem; padding: 0 1.1rem; border-radius: 0.9rem; font-size: 0.95rem; border-color: transparent; background: var(--color-paper-3); color: var(--color-ink); font-weight: 600; }
+.stage .free-ideas .btn:hover { background: var(--color-slot); }
+.stage-said { display: grid; gap: 0.7rem; justify-items: start; }
+.stage-said p { margin: 0; }
+.stage-said .press-said { padding: 0.9rem 1.2rem; border-radius: 1rem; background: var(--color-accent); color: var(--color-accent-ink); font-size: 1.35rem; line-height: 1.35; font-style: normal; font-weight: 600; }
+.stage-said .free-read { font-size: 1rem; }
+.stage-said .free-effects { gap: 0.5rem; margin: 0; font-size: 1rem; }
+.stage-said .free-effects li { padding: 0.6rem 1rem; border-radius: 0.8rem; background: var(--color-paper-3); }
+.stage-said .press-said small { color: inherit; }
+.stage-back { padding: 0.7rem 1.1rem; border-radius: 1rem; background: var(--color-paper-3); }
+.stage > footer { margin-top: auto; }
+.stage > footer h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.stage > footer ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; list-style: none; margin: 0; padding: 0; }
+.stage > footer button { display: grid; gap: 0.25rem; width: 100%; height: 100%; padding: 0.7rem 0.95rem; border: 0; border-radius: 0.9rem; background: var(--color-paper-3); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.stage > footer button:hover, .press-side li button:hover { background: var(--color-slot); }
+.stage > footer :is(small, b) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stage > footer small { font-size: 0.75rem; color: var(--color-ink-2); }
+.press-side { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: 0.9rem; min-height: 0; }
+.press-side section { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; padding: 0.9rem 0.6rem 0.6rem; background: var(--color-paper-2); border-radius: var(--radius-l); }
+.press-side h3 { margin: 0 0.6rem 0.4rem; font-size: 1.15rem; }
+.press-side ul { list-style: none; margin: 0; padding: 0; overflow: auto; }
+.press-side .hint { padding: 0 0.6rem; }
+.press-side li button { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; align-items: center; gap: 0.7rem; width: 100%; padding: 0.4rem 0.6rem; border: 0; border-radius: 0.8rem; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.press-side li button[aria-pressed="true"] { background: var(--color-paper-3); }
+.press-side li b { display: block; font-size: 0.88rem; }
+.press-side li small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 0.78rem; line-height: 1.35; color: var(--color-muted); }
+.press-side li .is-new { font-style: normal; font-size: 0.72rem; color: var(--color-accent); }
+.press-side li em { padding: 0.25rem 0.65rem; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font: 700 0.75rem/1.3 var(--font-body); }
+.press-side .face { width: 2.4rem; height: 2.4rem; }
+.initial { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--color-locker); color: var(--color-ink); font: 800 1rem/1 var(--font-display); }
+
+/* Panthéon : fanions au plafond, records et rivaux, succès */
+.hall { flex: 1; display: grid; grid-template-rows: minmax(0, 1fr) 9.6rem auto; gap: 0.9rem; min-height: 0; }
+.hall-roof { position: relative; min-height: 0; padding: 0 1.4rem; }
+.hall-roof::before { content: ""; position: absolute; inset: 0 0 auto; height: 0.4rem; border-radius: 0.2rem; background: var(--color-slot); }
+.pennants { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1.5rem; height: 100%; margin: 0; padding: 0.2rem 0 0; list-style: none; }
+.pennants li { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; background: var(--color-paper-3); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 3rem), 50% 100%, 0 calc(100% - 3rem)); text-align: center; }
+.pennants li > div { padding: 0.6rem 0.9rem 3.1rem; }
+.pennants h3 { margin: 0; font-size: 1.4rem; }
+.pennants small { font-size: 0.78rem; color: var(--color-ink-2); }
+.pennants p { display: -webkit-box; min-height: 2.6em; margin: 0.2rem 0 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 0.78rem; font-weight: 600; line-height: 1.3; }
+.pennants .is-waiting { background: var(--color-paper-2); }
+.pennants .is-waiting .face { opacity: 0.4; filter: grayscale(1); }
+.pennants .is-waiting p { font-weight: 500; color: var(--color-muted); }
+.pennants .is-free { grid-template-rows: 1fr; place-items: center; background: var(--color-paper-2); color: var(--color-muted); }
+.hall-roof .pager { position: absolute; right: 0; bottom: 0; }
+.hall-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr); gap: 0.9rem; min-height: 0; }
+.hall .tile { padding: 0.8rem 1.1rem; }
+.hall .tile h3 { margin: 0; font-size: 1rem; }
+.hall-record { display: grid; align-content: space-between; }
+.hall-record > b { font: 800 2.9rem/1 var(--font-display); }
+.hall-record p { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: 0.85rem; font-weight: 600; }
+.hall-record .face { width: 1.8rem; height: 1.8rem; }
+.hall-record .hint { font-weight: 400; }
+.hall .tile header { display: flex; align-items: center; gap: 0.9rem; min-height: 1.7rem; }
+.pc .hall-rivals .fold-open { min-height: 1.7rem; margin-left: auto; padding: 0 0.8rem; font-size: 0.75rem; }
+.hall-rivals ul { list-style: none; margin: 0.25rem 0 0; padding: 0; }
+.hall-rivals li { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) 1.4rem 8rem 1.4rem; align-items: center; gap: 0.7rem; min-height: 1.95rem; font-size: 0.88rem; }
+.hall-rivals .logo { width: 1.4rem; height: 1.4rem; }
+.hall-rivals li > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.hall-rivals strong { font: 800 1.1rem/1 var(--font-display); text-align: center; }
+.hall-rivals i { height: 0.55rem; overflow: hidden; border-radius: 0.3rem; background: var(--color-error); }
+.hall-rivals s { display: block; height: 100%; background: var(--color-accent); }
+.hall-cups header span, .hall-cups header p { margin: 0; font-size: 0.82rem; color: var(--color-muted); }
+.hall-cups header p { margin-left: auto; }
+.hall-cups ul { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 0.4rem; list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.hall-cups li { display: grid; justify-items: center; align-content: start; gap: 0.15rem; text-align: center; color: var(--color-muted); }
+.hall-cups svg { width: 1.9rem; fill: none; stroke: var(--color-slot); stroke-width: 2.6; stroke-linejoin: round; }
+.hall-cups b { font-size: 0.75rem; line-height: 1.2; }
+.hall-cups small { display: none; font-size: 0.72rem; }
+.hall-cups .is-won { color: var(--color-ink); }
+.hall-cups .is-won svg { fill: var(--color-gold); stroke: var(--color-gold); }
+.hall-cups .is-won .cup-ears { fill: none; }
+.hall-cups .is-won small { display: block; }
+.stage:has(.stage-said) { gap: 1.1rem; }
+.stage:has(.stage-said) .stage-face, .stage:has(.stage-said) .stage-face .face { height: 12rem; }
