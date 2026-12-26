@@ -418,6 +418,7 @@ export const FR = {
   "Format: 16 teams. Swiss BO3 (top 8 advance), then single-elimination playoffs (BO5, final BO7). Teams 9 to 16 are ranked by their Swiss record.": "Format : 16 équipes. Phase suisse en BO3 (le top 8 se qualifie), puis playoffs à élimination directe (BO5, finale en BO7). Les équipes 9 à 16 sont classées selon leur bilan en phase suisse.",
   "Final ranking and points": "Classement final et points",
   "Swiss stage (BO3)": "Phase suisse (BO3)",
+  "Format: 16 teams. 2 GSL groups of 8 (BO3, upper final BO5, top 4 advance). In the playoffs (BO5, final BO7), the top 2 of each group start in the upper bracket and get a second chance; the 3rd and 4th start in the lower bracket. 5th-6th lose in the lower quarterfinals, 7th-8th in lower round 1.": "Format : 16 équipes. 2 groupes GSL de 8 (BO3, finale upper en BO5, les 4 premiers passent). En playoffs (BO5, finale en BO7), les 2 premiers de chaque groupe commencent en upper et ont une seconde chance ; les 3es et 4es commencent en lower. Les 5e-6e perdent en quart du lower, les 7e-8e au tour 1 du lower.",
   "Playoffs (BO5, final BO7)": "Playoffs (BO5, finale en BO7)",
   "W-L": "V-D",
   "Games": "Manches",

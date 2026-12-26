@@ -1,7 +1,7 @@
 // @ts-check
 // Bilan d'une saison du club, pour l'écran de fin de saison (ui/season/wrappedView.js) et la carte de saison (ui/season/seasonCard.js).
 // Relu dans career.history : une ancienne saison donne aussi son bilan, sans ce qui n'était pas encore noté (adversaires, conseil).
-import { placeRange } from "../competition/placeRange.js";
+import { eventRange } from "../competition/placeRange.js";
 import { sortByPoints } from "../../shared/format.js";
 
 /** @typedef {import("../competition/placeRange.js").EventKind} EventKind */
@@ -9,14 +9,14 @@ import { sortByPoints } from "../../shared/format.js";
 /** @typedef {{ id: string, games: number, goals: number, assists: number, saves: number, note: number }} Mate */
 /** @typedef {{ teamId: string, w: number, l: number }} Rival */
 
-const TIER = { open: 0, cup: 0, major: 1, worlds: 2 };
+const TIER = { open: 0, openDirect: 0, cup: 0, major: 1, worlds: 2 };
 
 /** Place du club dans un événement, qualifications de l'Open comprises. @returns {[number, number] | null} */
 function rangeIn(/** @type {any} */ event, /** @type {EventKind} */ kind, /** @type {string} */ teamId) {
   const i = event?.ranking?.indexOf(teamId) ?? -1;
-  if (i >= 0) return placeRange(kind, i + 1);
+  if (i >= 0) return eventRange(kind, event, i + 1);
   const out = event?.qualifier?.eliminated?.indexOf(teamId) ?? -1;
-  return out >= 0 ? placeRange(kind, 17 + out) : null;
+  return out >= 0 ? eventRange(kind, event, 17 + out) : null;
 }
 
 /**

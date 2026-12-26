@@ -12,7 +12,7 @@ import { POSITIONS, ROSTER } from "../../domain/rules/playerRules.js";
 import { noteOf } from "../../domain/competition/match/stats.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { esc, ordinal, rangeText, sortByPoints } from "../../shared/format.js";
-import { placeRange } from "../../domain/competition/placeRange.js";
+import { eventRange } from "../../domain/competition/placeRange.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { faceHTML } from "../components/face.js";
 import { playerNameHTML } from "../components/flag.js";
@@ -43,14 +43,14 @@ function lockerHTML(p, stats) {
       <div class="locker-tag"><h3>${playerNameHTML(p)}</h3><b class="locker-ovr">${Math.round(overall(p))}</b><p>${role}${note === "-" ? "" : `, ${t("note {n}", { n: note })}`}${injuryBadge(p)}</p></div></article>`;
 }
 
-/** Place du club à une étape déjà jouée, ou null. */
-function placeAt(run, step, team) {
+/** Tranche du club à une étape déjà jouée, ou null. */
+function rangeAt(run, step, team) {
   const split = run?.splits?.[step.split - 1];
-  const ranking = step.kind === "open" ? split?.opens?.find((o) => o.region === team.region && o.name.startsWith(`${step.title} `))?.ranking
-    : step.kind === "major" ? split?.major?.ranking
-    : step.kind === "worlds" ? run?.worlds?.ranking : null;
-  const i = ranking?.indexOf(team.id) ?? -1;
-  return i < 0 ? null : i + 1;
+  const event = step.kind === "open" ? split?.opens?.find((o) => o.region === team.region && o.name.startsWith(`${step.title} `))
+    : step.kind === "major" ? split?.major
+    : step.kind === "worlds" ? run?.worlds : null;
+  const i = event?.ranking?.indexOf(team.id) ?? -1;
+  return i < 0 ? null : eventRange(step.kind, event, i + 1);
 }
 
 const SHORT = { lcq: "LCQ", worlds: "Worlds" };
@@ -60,10 +60,10 @@ export function seasonRoadHTML(team) {
   const next = run?.stepIndex ?? 0;
   const at = SEASON_STEPS[next - 1]?.kind === "window" && windowIsOpen() ? next - 1 : next; // mercato encore ouvert
   const steps = SEASON_STEPS.map((step, i) => {
-    const place = i < at ? placeAt(run, step, team) : null;
+    const range = i < at ? rangeAt(run, step, team) : null;
     const now = i === at;
     const label = SHORT[step.id] ?? tr(step.title);
-    const mark = place ? rangeText(placeRange(step.kind, place)) : i < at && step.kind !== "window" ? "–" : "";
+    const mark = range ? rangeText(range) : i < at && step.kind !== "window" ? "–" : "";
     return `<li class="${now ? "is-now" : i < at ? "is-done" : ""}"${now ? ` aria-current="step"` : ""}><i>${mark}</i><span>${label}</span></li>`;
   }).join("");
   return `<ol class="road">${steps}</ol>`;

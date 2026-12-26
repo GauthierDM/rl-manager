@@ -3,7 +3,7 @@
 import { $ } from "../../shared/dom.js";
 import { state, teamById } from "../../app/state.js";
 import { esc, ordinal, rangeText, topText } from "../../shared/format.js";
-import { placeRange } from "../../domain/competition/placeRange.js";
+import { eventRange } from "../../domain/competition/placeRange.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { saveCareer } from "../../infra/supabase/auth.js";
 import { logoHTML } from "../components/logo.js";
@@ -465,7 +465,7 @@ function rankingHTML(view, data, uid) {
     .map((id, i) => {
       const t = teamById(id);
       const pts = data.points ? `${data.points[id] ?? 0} pts` : i ? "" : topText([1, 1]);
-      return `<li class="${id === uid ? "mine" : ""}"><span>${rangeText(placeRange(view.kind, i + 1))}</span>${logoHTML(t)}<span>${teamLinkHTML(t)}</span><span class="pts">${pts}</span></li>`;
+      return `<li class="${id === uid ? "mine" : ""}"><span>${rangeText(eventRange(view.kind, data, i + 1))}</span>${logoHTML(t)}<span>${teamLinkHTML(t)}</span><span class="pts">${pts}</span></li>`;
     })
     .join("");
   return `<ol class="flow-ranking">${items}</ol>`;

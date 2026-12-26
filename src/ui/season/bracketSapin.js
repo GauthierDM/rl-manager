@@ -20,7 +20,7 @@ const DOUBLE_ELIM = {
   },
 };
 
-/** Top 8 à élimination directe : playoffs des Opens et LCQ régionaux (tournament/formats/playoffs.js, addTop8). */
+/** Top 8 à élimination directe : playoffs des LCQ régionaux (tournament/formats/playoffs.js, addTop8). */
 const TOP8 = {
   roots: ["final"],
   feeders: { final: ["sf1", "sf2"], sf1: ["qf1", "qf2"], sf2: ["qf3", "qf4"] },
@@ -31,7 +31,7 @@ const TOP8 = {
 };
 
 export const SAPIN_TREES = {
-  open: TOP8,
+  open: DOUBLE_ELIM,
   major: DOUBLE_ELIM,
   // Le LCQ régional est un Top 8 (LcqRegional) : avec l'arbre double élimination, aucun match n'était trouvé
   // et le live bracket restait vide (« À déterminer » partout).
@@ -99,7 +99,7 @@ function layout(tree, maxCols) {
  * @param {"full" | "compact"} size
  */
 export function sapinHTML(kind, byId, uid, size = "full") {
-  const tree = SAPIN_TREES[kind];
+  const tree = kind === "open" && byId.qf1 ? TOP8 : SAPIN_TREES[kind]; // Open commencé avant le 26/12/2026
   if (!tree) return "";
   const { colW, gap, rowH, boxH, maxCols } = SIZES[size];
   const { pos, cols, rows, trimmed } = layout(tree, maxCols);

@@ -1,5 +1,5 @@
 import { esc, rangeText, topText } from "../../shared/format.js";
-import { placeRange } from "../../domain/competition/placeRange.js";
+import { eventRange } from "../../domain/competition/placeRange.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { teamById } from "../../app/state.js";
 import { logoHTML } from "../components/logo.js";
@@ -32,14 +32,15 @@ const swissGridHTML = (matches, uid) => `<div class="swiss-grid">${swissHTML(mat
 
 // Playoffs d'un Open (Top 8) : tableau style Liquipedia.
 function openPlayoffsHTML(rounds, uid) {
-  const names = ["qf1", "qf2", "qf3", "qf4", "sf1", "sf2", "final"];
+  const direct = rounds.length === 3; // élimination directe, avant le 26/12/2026
+  const names = direct ? ["qf1", "qf2", "qf3", "qf4", "sf1", "sf2", "final"] : ["uq1", "uq2", "lr1a", "lr1b", "lqf1", "lqf2", "sf1", "sf2", "gf"];
   const flat = rounds.flat();
   if (!flat.length) return `<p>${t("No matches.")}</p>`;
   const byId = {};
   flat.forEach((m, i) => {
     if (names[i]) byId[names[i]] = fromLegacy(m, names[i], "", 5, 0);
   });
-  return treeHTML(OPEN_TREE, byId, uid);
+  return treeHTML(direct ? OPEN_TREE : MAJOR_TREE, byId, uid);
 }
 
 // Classement final d'un Open, 1er à 16e, avec les points.
@@ -48,7 +49,7 @@ function rankingHTML(open, uid) {
     .map((id, i) => {
       const t = teamById(id);
       const mine = id === uid ? " mine" : "";
-      return `<li class="${mine.trim()}"><span>${rangeText(placeRange("open", i + 1))}</span>${logoHTML(t)}<span>${teamLinkHTML(t)}</span><span class="pts">${open.points[id] ?? 0} pts</span></li>`;
+      return `<li class="${mine.trim()}"><span>${rangeText(eventRange("open", open, i + 1))}</span>${logoHTML(t)}<span>${teamLinkHTML(t)}</span><span class="pts">${open.points[id] ?? 0} pts</span></li>`;
     })
     .join("");
   return `<ol class="ranking">${items}</ol>`;
@@ -80,9 +81,9 @@ function qualifierHTML(q, uid) {
 // Résultat de l'utilisateur : place à l'Open, ou place dans les qualifs (17e à 64e, sans points).
 function openResultText(open, uid) {
   const place = open.ranking.indexOf(uid) + 1;
-  if (place) return `${topText(placeRange("open", place))}, ${open.points[uid] ?? 0} pts`;
+  if (place) return `${topText(eventRange("open", open, place))}, ${open.points[uid] ?? 0} pts`;
   const out = open.qualifier?.eliminated?.indexOf(uid) ?? -1;
-  return out >= 0 ? t("Out in the qualifiers ({place}), 0 pts", { place: topText(placeRange("open", 17 + out)) }) : t("Did not play");
+  return out >= 0 ? t("Out in the qualifiers ({place}), 0 pts", { place: topText(eventRange("open", open, 17 + out)) }) : t("Did not play");
 }
 
 // Un Open complet. expanded = toutes les parties ouvertes par défaut (sauf les qualifs, très longues).
@@ -90,7 +91,7 @@ export function openCard(open, uid, expanded = false) {
   const o = expanded ? " open" : "";
   return `<details class="open"${o}>
     <summary><span>${t("Your result")}</span><span class="open-result">${openResultText(open, uid)}</span></summary>
-    <p class="hint">${t(open.groups ? "Format: 16 teams. 2 GSL groups of 8 (BO3, upper final BO5, double elimination, top 4 advance), then single-elimination playoffs (BO5, final BO7). Teams out in lower round 2 finish 9th to 12th, those out in lower round 1 13th to 16th." : "Format: 16 teams. Swiss BO3 (top 8 advance), then single-elimination playoffs (BO5, final BO7). Teams 9 to 16 are ranked by their Swiss record.")}</p>
+    <p class="hint">${t(open.hybrid ? "Format: 16 teams. 2 GSL groups of 8 (BO3, upper final BO5, top 4 advance). In the playoffs (BO5, final BO7), the top 2 of each group start in the upper bracket and get a second chance; the 3rd and 4th start in the lower bracket. 5th-6th lose in the lower quarterfinals, 7th-8th in lower round 1." : open.groups ? "Format: 16 teams. 2 GSL groups of 8 (BO3, upper final BO5, double elimination, top 4 advance), then single-elimination playoffs (BO5, final BO7). Teams out in lower round 2 finish 9th to 12th, those out in lower round 1 13th to 16th." : "Format: 16 teams. Swiss BO3 (top 8 advance), then single-elimination playoffs (BO5, final BO7). Teams 9 to 16 are ranked by their Swiss record.")}</p>
     ${qualifierHTML(open.qualifier, uid)}
     <details${o}><summary>${t("Final ranking and points")}</summary>${rankingHTML(open, uid)}</details>
     ${open.groups

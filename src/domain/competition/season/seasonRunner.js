@@ -58,9 +58,10 @@ export const isRunFinished = (run) => run.stepIndex >= SEASON_STEPS.length;
 /**
  * Joue l'étape suivante et avance le curseur.
  * options : { rate, onGame, onSeries, direct } ; direct : séries suivies par l'utilisateur (series.js) ; onSeries reçoit en plus eventName (ex. "Open 2 (EU)").
+ * directOpen : Open commencé avant le 26/12/2026, rejoué avec ses playoffs à élimination directe.
  * Renvoie l'étape jouée.
  */
-export function playNextStep(run, teams, { rate, onGame, onSeries, direct } = {}) {
+export function playNextStep(run, teams, { rate, onGame, onSeries, direct, directOpen } = {}) {
   const step = currentStep(run);
   if (!step) throw new Error("Season is already finished");
   // Qualifs ouvertes : équipes amateurs de la saison (tirées au premier Open, aussi pour une saison commencée avant).
@@ -77,7 +78,7 @@ export function playNextStep(run, teams, { rate, onGame, onSeries, direct } = {}
     if (Object.keys(form).length) (run.hot ??= {})[eventName] = Object.keys(form);
     return makeSeriesResolver(teamById, pressure, rateAny, onGame, onSeries && ((s) => onSeries({ ...s, eventName })), form, direct && ((s) => direct({ ...s, eventName, pressure })));
   };
-  const ctx = { run, teams, teamById, byRegion: groupByRegion(teams), amateurs: groupByRegion(amateurs), resolver };
+  const ctx = { run, teams, teamById, byRegion: groupByRegion(teams), amateurs: groupByRegion(amateurs), resolver, directOpen };
 
   if (step.kind === "open") playOpen(ctx, step);
   else if (step.kind === "major") playMajor(ctx, step);
@@ -91,13 +92,13 @@ export function playNextStep(run, teams, { rate, onGame, onSeries, direct } = {}
 // Qualifs ouvertes : les 16 pros et les 48 amateurs de la région ; détail des matchs des qualifs seulement
 // pour la région suivie (run.detailRegion, celle de l'utilisateur), pour garder la sauvegarde légère.
 // Une équipe amateur qualifiée prend des points d'Open mais ne va jamais en Major (seules les pros y vont).
-function playOpen({ run, byRegion, amateurs, resolver }, step) {
+function playOpen({ run, byRegion, amateurs, resolver, directOpen }, step) {
   const split = run.splits[step.split - 1];
   for (const region of run.regions) {
     const name = openName(step.open, region);
     const entrants = [...byRegion[region], ...(amateurs[region] ?? [])];
     const detail = !run.detailRegion || run.detailRegion === region;
-    const res = simulateOpen(entrants, resolver(PRESSURE.open, name, entrants), name, { detail });
+    const res = simulateOpen(entrants, resolver(PRESSURE.open, name, entrants), name, { detail, direct: directOpen });
     split.opens.push({ name, split: step.split, region, ...res });
     for (const [id, pts] of Object.entries(res.points)) {
       if (!(id in split.splitPoints)) continue; // équipe amateur

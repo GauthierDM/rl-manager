@@ -2,12 +2,14 @@
 // Places partagées (Gauthier, 26/12/2026) : les équipes sorties au même tour ont la même place, sans départage.
 // L'ordre interne d'un `ranking` reste celui du moteur ; ici, la tranche à afficher.
 
-/** @typedef {"open" | "major" | "worlds" | "cup"} EventKind cup : tournoi hors circuit, élimination directe */
+/** @typedef {"open" | "openDirect" | "major" | "worlds" | "cup"} EventKind cup : tournoi hors circuit, élimination directe */
 
 /** Dernière place de chaque tranche. */
 const ENDS = /** @type {Record<EventKind, number[]>} */ ({
-  // Quarts de l'Open en élimination directe : 5-8. Puis Lower tours 2 et 1 des groupes, phase suisse des qualifs, leurs deux tours de Lower.
-  open: [1, 2, 4, 8, 12, 16, 32, 48, 64],
+  // Playoffs comme au Major. Puis Lower tours 2 et 1 des groupes, phase suisse des qualifs, leurs deux tours de Lower.
+  open: [1, 2, 4, 6, 8, 12, 16, 32, 48, 64],
+  // Opens joués avant le 26/12/2026 : élimination directe, rien ne départage les quatre perdants des quarts.
+  openDirect: [1, 2, 4, 8, 12, 16, 32, 48, 64],
   // Playoffs à double élimination : quart du Lower (5-6), tour 1 du Lower (7-8), 3es puis 4es de groupe.
   major: [1, 2, 4, 6, 8, 12, 16],
   worlds: [1, 2, 4, 6, 8, 12, 16, 18, 20],
@@ -19,3 +21,6 @@ export function placeRange(/** @type {EventKind} */ kind, /** @type {number} */ 
   const i = ENDS[kind].findIndex((end) => place <= end);
   return i < 0 ? [place, place] : [i ? ENDS[kind][i - 1] + 1 : 1, ENDS[kind][i]];
 }
+
+/** Tranche d'une place dans un tournoi joué. @param {EventKind} kind @param {any} event @param {number} place */
+export const eventRange = (kind, event, place) => placeRange(kind === "open" && !event?.hybrid ? "openDirect" : kind, place);

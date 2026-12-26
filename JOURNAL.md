@@ -1,5 +1,10 @@
 # Journal
 
+## 26/12/2026 — Playoffs d'Open comme en RLCS
+
+- Double élimination à la place de l'élimination directe, donc des top 5-6 (5 points) et des top 7-8 (3 points), avec leurs gains (docs/design.md, section 12).
+- Sauvegarde : champ `hybrid` sur chaque nouvel Open ; sans lui, l'Open garde son « Top 5-8 ».
+
 ## 26/12/2026 — Entre deux tournois
 
 - Écran B1 à l'ouverture de la saison et après le mercato de mi-saison : ce qui s'est passé, la course aux Worlds, la suite (ui/season/betweenView.js, styles/between.css).

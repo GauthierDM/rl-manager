@@ -6,7 +6,7 @@ import { BO } from "../core.js";
 
 /** Chapeaux et affiches du premier tour de chaque arbre, pour le tirage au sort. */
 export const DRAWS = {
-  // Top 8 (Open, LCQ régional) : les 4 mieux classés contre les 4 suivants, places tirées au sort.
+  // Top 8 à élimination directe (LCQ régional ; Opens jusqu'au 26/12/2026) : les 4 mieux classés contre les 4 suivants, places tirées au sort.
   top8: {
     pots: [["S1", "S2", "S3", "S4"], ["S5", "S6", "S7", "S8"]],
     pairs: [["S1", "S8"], ["S4", "S5"], ["S2", "S7"], ["S3", "S6"]],
@@ -34,12 +34,24 @@ export function addTop8(b) {
   b.add("final", "Final", 3, o.final, "W:sf1", "W:sf2");
 }
 
+/**
+ * Open (règlement RLCS 2026, « Open Hybrid Elimination Bracket ») : têtes de série fixes, 1 contre 4 et 2 contre 3 en upper,
+ * 5 contre 8 et 6 contre 7 en lower. Un perdant de l'upper garde une seconde chance en quart du lower.
+ */
+export function addOpenPlayoffs(b) {
+  addHybrid(b, BO.open, ["S1", "S4"], ["S2", "S3"], ["S5", "S8"], ["S6", "S7"]);
+}
+
 export function addMajorPlayoffs(b) {
-  const m = BO.major;
-  b.add("uq1", "Upper QF 1", 1, m.upperQf, "A1", "D1");
-  b.add("uq2", "Upper QF 2", 1, m.upperQf, "B1", "C1");
-  b.add("lr1a", "Lower R1 · 1", 1, m.lowerR1, "B2", "C2");
-  b.add("lr1b", "Lower R1 · 2", 1, m.lowerR1, "A2", "D2");
+  addHybrid(b, BO.major, ["A1", "D1"], ["B1", "C1"], ["B2", "C2"], ["A2", "D2"]);
+}
+
+/** Playoffs à 8 : 4 équipes en upper, 4 en lower. */
+function addHybrid(b, m, upper1, upper2, lower1, lower2) {
+  b.add("uq1", "Upper QF 1", 1, m.upperQf, ...upper1);
+  b.add("uq2", "Upper QF 2", 1, m.upperQf, ...upper2);
+  b.add("lr1a", "Lower R1 · 1", 1, m.lowerR1, ...lower1);
+  b.add("lr1b", "Lower R1 · 2", 1, m.lowerR1, ...lower2);
   b.add("lqf1", "Lower QF 1", 2, m.lowerQf, "L:uq1", "W:lr1a");
   b.add("lqf2", "Lower QF 2", 2, m.lowerQf, "L:uq2", "W:lr1b");
   b.add("sf1", "Semi 1", 3, m.semi, "W:uq2", "W:lqf1");

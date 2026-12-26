@@ -95,7 +95,7 @@ export function playNext() {
   if (!step) return null;
   if (step.kind === "window") openMidSeasonWindow();
   live.view = null;
-  live.pending = { stepId: step.id, seed: Math.floor(Math.random() * 2 ** 32), before: snapshotStep(live), seen: 0, plans: {} };
+  live.pending = { stepId: step.id, seed: Math.floor(Math.random() * 2 ** 32), before: snapshotStep(live), seen: 0, plans: {}, hybrid: true };
   simulateStep();
   if (viewDone()) completeStep(); // aucun match de l'utilisateur
   return live.view;
@@ -195,7 +195,7 @@ function simulateStep() {
     };
   };
   const onGame = makeGameRecorder({ withBall: isMine });
-  withRandom(seededRng(pending.seed), () => playNextStep(live.run, state.teams, { rate: rateTeam, onGame, onSeries, direct }));
+  withRandom(seededRng(pending.seed), () => playNextStep(live.run, state.teams, { rate: rateTeam, onGame, onSeries, direct, directOpen: !pending.hybrid }));
   live.view = view;
 }
 

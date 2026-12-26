@@ -22,7 +22,7 @@ const compact = (m) => [m.teamA, m.teamB, m.scoreA, m.scoreB];
 // Open régional : 16 équipes. 2 groupes GSL de 8 -> top 8 -> playoffs (avant le 04/12/2026 : phase suisse, swissMatches).
 // Avec 64 équipes, les qualifs ouvertes désignent d'abord les 16 de l'Open (qualifier, détail des matchs si detail).
 // Les points ne vont qu'aux 16 équipes de l'Open.
-export function simulateOpen(teams, playSeries, name, { detail = true } = {}) {
+export function simulateOpen(teams, playSeries, name, { detail = true, direct = false } = {}) {
   let field = teams;
   let qualifier = null;
   if (teams.length > 16) {
@@ -41,12 +41,14 @@ export function simulateOpen(teams, playSeries, name, { detail = true } = {}) {
     };
   }
   const seeds = [...field].sort(byRating).map((t) => t.id);
-  const stage = new OpenStage(name, seeds).play(playSeries).toData();
+  const stage = new OpenStage(name, seeds, undefined, { direct }).play(playSeries).toData();
   return {
     ...(qualifier && { qualifier }),
     ranking: stage.ranking,
-    points: Object.fromEntries(stage.ranking.map((id, i) => [id, OPEN_POINTS[i] ?? 0])),
+    points: Object.fromEntries(stage.ranking.map((id, i) => [id, (direct && i >= 4 && i < 8 ? 4 : OPEN_POINTS[i]) ?? 0])),
     groups: stage.groups,
+    // Playoffs à double élimination : 5-6 et 7-8 séparés (placeRange.js). Absent des Opens d'avant le 26/12/2026.
+    ...(!direct && { hybrid: true }),
     playoffRounds: toRounds(stage.brackets[0].matches),
   };
 }

@@ -3,7 +3,7 @@
 export const BO = {
   swiss: 3,
   group: 3,
-  open: { qf: 5, sf: 5, final: 7 },
+  open: { qf: 5, sf: 5, final: 7, upperQf: 5, lowerR1: 5, lowerQf: 5, semi: 5, grand: 7 },
   gsl: { regular: 3, upperFinal: 5, qualifier: 3 },
   qualifier: 3,
   major: { upperQf: 7, lowerR1: 7, lowerQf: 5, semi: 7, grand: 7 },

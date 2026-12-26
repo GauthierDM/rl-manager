@@ -16,8 +16,8 @@ const round = (x) => Math.round(x * 10 ** SCORE_DECIMALS) / 10 ** SCORE_DECIMALS
  */
 function slimEvent(event) {
   if (!event) return event;
-  const { name, split, region, ranking, winnerName } = event;
-  return { name, split, region, ranking, ...(winnerName ? { winnerName } : {}) };
+  const { name, split, region, ranking, winnerName, hybrid } = event;
+  return { name, split, region, ranking, ...(winnerName ? { winnerName } : {}), ...(hybrid ? { hybrid } : {}) };
 }
 
 /**
