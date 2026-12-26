@@ -1,5 +1,10 @@
 # Journal
 
+## 26/12/2026 — Textes français plus naturels
+
+- Relecture de src/shared/i18n/locales/fr.js, choix de Gauthier : Glory hunter (aussi en anglais, à la place de Trophy hunter), kickoff, démos, 1st man, bootcamp, Lower round, clause libératoire, faillite, contrat jeune. Un seul mot partout : mercato, effectif, org, direction, « vous ». La liste est en tête de fr.js.
+- Gardés : circuit académique, liste des transferts et des prêts, slots.
+
 ## 26/12/2026 — Panthéon : seulement les matchs au club
 
 - Panne : un joueur vendu à la mi-saison gardait toute sa saison dans les records du club, et la moitié dans les légendes. Chaque changement de club pose maintenant un repère (`marks`, domain/clubs/seasonClubs.js) : manches, buts, arrêts et note sont comptés par club. Le bilan de saison suit la même règle. Les totaux du club comptent aussi la saison en cours : avant, un joueur resté au club ne dépassait un joueur vendu qu'à la fin de la saison.

@@ -4,7 +4,7 @@
 // des Opens, Majors et Worlds académiques de la saison, événements à venir et saison précédente.
 // Affichage seulement : données dans sim/academy.js (circuitOverview), règles dans sim/academyCircuit.js.
 import { state } from "../../app/state.js";
-import { esc } from "../../shared/format.js";
+import { esc, ordinal } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { ACADEMY } from "../../domain/rules/economy.js";
@@ -65,7 +65,7 @@ function resultsTable(/** @type {CircuitResult[]} */ events, { withField = true 
       return `<tr><td>${eventTitle(e)}</td>${podium}${field}<td class="num">${place >= 0 ? place + 1 : "–"}</td></tr>`;
     })
     .join("");
-  const head = `<th>${t("Event")}</th><th>${t("Winner")}</th><th>${t("2nd")}</th><th>${t("3rd")}</th>${withField ? `<th class="num">${t("Academies")}</th>` : ""}<th class="num">${t("Your place")}</th>`;
+  const head = `<th>${t("Event")}</th><th>${t("Winner")}</th><th>${ordinal(2)}</th><th>${ordinal(3)}</th>${withField ? `<th class="num">${t("Academies")}</th>` : ""}<th class="num">${t("Your place")}</th>`;
   return table(head, rows);
 }
 
