@@ -1,6 +1,6 @@
-import { Match, Bracket, BO, standingsOf } from "./core.js";
+import { Match, Bracket, BO, standingsOf, groupStandings } from "./core.js";
 
-// Groupe de 4 (Major, Worlds) : 3 rondes Bo3.
+// Groupe de 4 (Major, Worlds) : 3 rondes, BO5.
 export class Group4 {
   constructor(id, teamIds) {
     this.id = id;
@@ -9,7 +9,7 @@ export class Group4 {
   }
 
   get standings() {
-    return standingsOf(this.teamIds, this.matches);
+    return groupStandings(this.teamIds, this.matches);
   }
 
   pick(filter) {
@@ -52,13 +52,15 @@ export class Group4 {
   }
 }
 
-// Groupe GSL à 8 (LCQ, Open) : double élimination sans grande finale.
+// Groupe GSL à 8 (Open, LCQ), règlement 2.1 : 2 victoires pour passer, 2 défaites pour sortir. 4 équipes passent.
 // prefix : début des ids des matchs (deux groupes dans un même Open), label : début des intitulés.
 export class GslGroup {
-  constructor(id, teamIds, { prefix = "", label = "" } = {}) {
+  constructor(id, teamIds, { prefix = "", label = "", seeds = null } = {}) {
     if (teamIds.length !== 8) throw new Error(`GSL group ${id} needs 8 teams, got ${teamIds.length}`);
     this.id = id;
     this.teamIds = teamIds;
+    /** @type {Record<string, number>} rang de chaque équipe dans la phase d'avant */
+    this.seeds = seeds ?? Object.fromEntries(teamIds.map((/** @type {string} */ t, /** @type {number} */ i) => [t, i]));
     this.prefix = prefix;
     this.label = label;
     this.bracket = new Bracket(`gsl-${id}`, "gsl-group");
@@ -67,30 +69,29 @@ export class GslGroup {
   play(playSeries, onMatch) {
     const keys = Object.fromEntries(this.teamIds.map((t, i) => [`S${i + 1}`, t]));
     const b = this.bracket;
-    const g = BO.gsl;
     const p = this.prefix;
     const add = (/** @type {string} */ id, /** @type {string} */ label, /** @type {number} */ round, /** @type {number} */ bo, /** @type {string} */ ra, /** @type {string} */ rb) =>
       b.add(`${p}${id}`, `${this.label}${label}`, round, bo, ra.replace(/^([WL]:)/, `$1${p}`), rb.replace(/^([WL]:)/, `$1${p}`));
-    add("u1", "Upper round 1", 1, g.regular, "S1", "S2");
-    add("u2", "Upper round 1", 1, g.regular, "S3", "S4");
-    add("u3", "Upper round 1", 1, g.regular, "S5", "S6");
-    add("u4", "Upper round 1", 1, g.regular, "S7", "S8");
-    add("l1a", "Lower round 1 (a)", 1, g.regular, "L:u1", "L:u2");
-    add("l1b", "Lower round 1 (b)", 1, g.regular, "L:u3", "L:u4");
-    add("us1", "Upper semi 1", 2, g.regular, "W:u1", "W:u2");
-    add("us2", "Upper semi 2", 2, g.regular, "W:u3", "W:u4");
-    add("l2a", "Lower round 2 (a)", 2, g.regular, "L:us1", "W:l1a");
-    add("l2b", "Lower round 2 (b)", 2, g.regular, "L:us2", "W:l1b");
-    add("uf", "Upper final", 3, g.upperFinal, "W:us1", "W:us2");
-    add("l3", "Lower round 3 (qualifier)", 3, g.qualifier, "W:l2a", "W:l2b");
+    add("u1", "Upper round 1", 1, BO.gsl, "S1", "S2");
+    add("u2", "Upper round 1", 1, BO.gsl, "S3", "S4");
+    add("u3", "Upper round 1", 1, BO.gsl, "S5", "S6");
+    add("u4", "Upper round 1", 1, BO.gsl, "S7", "S8");
+    add("l1a", "Lower round 1 (a)", 1, BO.gsl, "L:u1", "L:u2");
+    add("l1b", "Lower round 1 (b)", 1, BO.gsl, "L:u3", "L:u4");
+    add("us1", "Upper semi 1", 2, BO.gsl, "W:u1", "W:u2");
+    add("us2", "Upper semi 2", 2, BO.gsl, "W:u3", "W:u4");
+    add("l2a", "Lower round 2 (a)", 2, BO.gsl, "L:us2", "W:l1a");
+    add("l2b", "Lower round 2 (b)", 2, BO.gsl, "L:us1", "W:l1b");
     b.play(keys, playSeries, onMatch);
     return this;
   }
 
-  // Places 1 à 4 : upper final gagnant, perdant, qualifier gagnant, perdant.
+  /** Places 1 à 4 : les deux sortis de l'Upper, puis les deux du Lower ; à égalité, la tête de série (2.3.1.4). */
   ranking() {
-    const at = (/** @type {string} */ id) => this.bracket.get(`${this.prefix}${id}`);
-    return [at("uf").winnerId, at("uf").loserId, at("l3").winnerId, at("l3").loserId];
+    const at = (/** @type {string} */ id) => this.bracket.get(`${this.prefix}${id}`).winnerId;
+    const seed = (/** @type {string} */ id) => this.seeds[id];
+    const pair = (/** @type {string} */ x, /** @type {string} */ y) => [at(x), at(y)].sort((a, b) => seed(a) - seed(b));
+    return [...pair("us1", "us2"), ...pair("l2a", "l2b")];
   }
 
   /** Éliminés : perdants du Lower tour 2 (5e-6e), puis du Lower tour 1 (7e-8e). */

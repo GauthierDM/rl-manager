@@ -98,7 +98,7 @@ th .live-swatch { height: 1em; margin-right: var(--space-2xs); vertical-align: -
 .bracket-dialog::backdrop { background: rgb(5 9 18 / 0.75); }
 .bd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-md); padding: var(--space-md) var(--space-lg); background: var(--color-paper-2); border-bottom: var(--rule-bar) solid var(--color-accent); }
 .bd-head h2 { font: 800 var(--text-2xl)/1 var(--font-display); margin: var(--space-2xs) 0 0; }
-.bd-tabs { display: flex; gap: var(--space-2xs); padding: var(--space-sm) var(--space-lg) 0; border-bottom: var(--rule-hair) solid var(--color-rule); overflow-x: auto; }
+.bd-tabs { display: flex; flex: none; gap: var(--space-2xs); padding: var(--space-sm) var(--space-lg) 0; border-bottom: var(--rule-hair) solid var(--color-rule); overflow-x: auto; }
 .bd-tabs button { display: grid; text-align: left; gap: 0.125rem; padding: var(--space-xs) var(--space-md); background: none; border: 0; border-bottom: 0.1875rem solid transparent; color: var(--color-muted); font: 700 var(--text-md)/1.1 var(--font-display); cursor: pointer; white-space: nowrap; }
 .bd-tabs button small { font: 500 var(--text-xs)/1 var(--font-body); text-transform: none; }
 .bd-tabs button[aria-selected="true"] { color: var(--color-ink); border-bottom-color: var(--color-accent); }

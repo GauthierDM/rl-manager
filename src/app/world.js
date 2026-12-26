@@ -16,7 +16,7 @@ export function runSeason(season) {
   state.seasonStats = {};
   if (state.career) seasonGoals(state.career, state.teams, state.players); // objectifs fixés au début de la saison
   rememberStarters(state.teams, state.players); // titulaires en place (stabilité du lineup, sim/lineup.js)
-  return simulateSeason(state.teams, { season, rate: rateTeam, onGame: recordGame, regionSlots: state.career?.regionSlots ?? null });
+  return simulateSeason(state.teams, { season, rate: rateTeam, onGame: recordGame, regionSlots: state.career?.regionSlots ?? null, slotSeeds: state.career?.slotSeeds ?? null });
 }
 
 // Dernière saison jouée avec le format actuel (les anciennes sauvegardes sont ignorées).

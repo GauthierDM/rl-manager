@@ -24,7 +24,7 @@ function lcqPageHTML(l, team) {
   const text = won
     ? t("Your team wins the LCQ and goes to the Worlds play-in.")
     : t("Your team is eliminated. Winner: {team}.", { team: teamLinkHTML(l.winnerId) });
-  return `<p>${text}</p>${playoffsHTML(l.bracket.matches, team.id, LCQ_COLUMNS)}`;
+  return `<p>${text}</p>${l.bracket ? playoffsHTML(l.bracket.matches, team.id, LCQ_COLUMNS) : openCard(l, team.id, true)}`;
 }
 
 function worldsPageHTML(result, team) {
@@ -54,7 +54,7 @@ export function buildPages(result, team) {
     }
   }
 
-  const lcqMine = result.worlds.lcq?.find((l) => l.bracket.matches.some((m) => m.teamA === uid || m.teamB === uid));
+  const lcqMine = result.worlds.lcq?.find((l) => (l.bracket ? l.bracket.matches.some((m) => m.teamA === uid || m.teamB === uid) : l.ranking.includes(uid) || l.qualifier?.eliminated.includes(uid)));
   if (lcqMine) pages.push({ title: `LCQ ${lcqMine.region}`, phase: "Worlds", step: `LCQ ${lcqMine.region}`, html: () => lcqPageHTML(lcqMine, team) });
 
   const status = result.worlds.qualifiedVia[uid];

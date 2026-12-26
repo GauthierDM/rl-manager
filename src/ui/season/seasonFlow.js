@@ -57,10 +57,10 @@ let busy = false;
 
 const userTeam = () => teamById(state.career.userTeamId);
 const STEP_TEXT = {
-  open: "Regional online tournament: 16 teams, Swiss stage then playoffs.",
+  open: "Regional online tournament: double elimination, Swiss stage, groups, then playoffs.",
   major: "International LAN: 16 teams, groups then double-elimination playoffs.",
   window: "Transfer window between the two splits. Offers for your players arrive here.",
-  lcq: "Last Chance Qualifier: the best non-qualified teams fight for a Worlds play-in spot.",
+  lcq: "Last Chance Qualifier: same format as an Open, and only the winner goes to the Worlds play-in.",
   worlds: "World Championship: play-in, groups and playoffs.",
 };
 
@@ -457,15 +457,15 @@ function renderEventEnd(view) {
 /** Classement final compact de l'événement ; le détail est dans la fenêtre « Full bracket ». */
 function rankingHTML(view, data, uid) {
   if (!data) return `<p class="hint">${t("No event for your region.")}</p>`;
-  if (view.kind === "lcq") {
+  if (view.kind === "lcq" && !data.ranking) {
     const w = teamById(data.winnerId);
     return `<ol class="flow-ranking"><li class="${data.winnerId === uid ? "mine" : ""}"><span>1.</span>${logoHTML(w)}<span>${teamLinkHTML(w)}</span><span class="pts">${t("Worlds play-in")}</span></li></ol>`;
   }
   const items = (data.ranking ?? [])
     .map((id, i) => {
       const t = teamById(id);
-      const pts = data.points ? `${data.points[id] ?? 0} pts` : i ? "" : topText([1, 1]);
-      return `<li class="${id === uid ? "mine" : ""}"><span>${rangeText(eventRange(view.kind, data, i + 1))}</span>${logoHTML(t)}<span>${teamLinkHTML(t)}</span><span class="pts">${pts}</span></li>`;
+      const pts = data.points ? `${data.points[id] ?? 0} pts` : view.kind === "lcq" ? (id === data.winnerId ? tr("Worlds play-in") : "") : i ? "" : topText([1, 1]);
+      return `<li class="${id === uid ? "mine" : ""}"><span>${rangeText(eventRange(view.kind === "lcq" ? "open" : view.kind, data, i + 1))}</span>${logoHTML(t)}<span>${teamLinkHTML(t)}</span><span class="pts">${pts}</span></li>`;
     })
     .join("");
   return `<ol class="flow-ranking">${items}</ol>`;

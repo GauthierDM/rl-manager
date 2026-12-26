@@ -34,6 +34,7 @@ import { TACTICS } from "../domain/rules/matchRules.js";
 import { COACH_JOBS, coachBeforeGame, coachCalls, coachDoing, coachTactics, coachTraining, undoCoachFrom } from "../domain/clubs/headCoach.js";
 import { mixSeed, seededRng, withRandom } from "../shared/random.js";
 import { seriesTimeouts } from "../domain/competition/match/matchEngine.js";
+import { RULES } from "../domain/competition/season/tournaments.js";
 import {
   SEASON_STEPS, createSeasonRun, currentStep, isRunFinished, playNextStep, seasonResult,
   outOfWorlds, openName, majorName, lcqName, WORLDS_NAME,
@@ -51,7 +52,7 @@ export function ensureSeason() {
     state.seasonStats = {};
     seasonGoals(career, state.teams, state.players); // objectifs de la saison, sur les rosters du premier match
     rememberStarters(state.teams, state.players); // titulaires du premier match : ils gardent leur place (sim/lineup.js)
-    career.currentRun = { run: createSeasonRun(state.teams, career.season, career.regionSlots ?? null), seasonStats: state.seasonStats, view: null };
+    career.currentRun = { run: createSeasonRun(state.teams, career.season, career.regionSlots ?? null, career.slotSeeds ?? null), seasonStats: state.seasonStats, view: null };
   }
   state.seasonStats = career.currentRun.seasonStats;
   // Détail des qualifs ouvertes gardé pour la région de l'utilisateur seulement (saison/seasonRunner.js).
@@ -95,7 +96,7 @@ export function playNext() {
   if (!step) return null;
   if (step.kind === "window") openMidSeasonWindow();
   live.view = null;
-  live.pending = { stepId: step.id, seed: Math.floor(Math.random() * 2 ** 32), before: snapshotStep(live), seen: 0, plans: {}, hybrid: true };
+  live.pending = { stepId: step.id, seed: Math.floor(Math.random() * 2 ** 32), before: snapshotStep(live), seen: 0, plans: {}, rules: RULES };
   simulateStep();
   if (viewDone()) completeStep(); // aucun match de l'utilisateur
   return live.view;
@@ -128,10 +129,12 @@ function simulateStep() {
   const team = userTeam();
   const eventName = userEventName(step, team);
   const previous = live.view;
+  // Tournoi commencé avant un changement de format : il se termine comme il a été simulé, sans le rejouer.
+  if (previous && pending.rules !== RULES) return;
   const cursor = previous?.cursor ?? 0;
   if (previous) rewindStep(live, step);
 
-  const view = { stepId: step.id, kind: step.kind, title: step.title, eventName, series: [], log: [], cursor };
+  const view = { stepId: step.id, kind: step.kind, title: step.title, eventName, rules: RULES, series: [], log: [], cursor };
   const isMine = (s) => s.a.id === team.id || s.b.id === team.id;
   const onSeries = (s) => {
     if (s.eventName !== eventName) return;
@@ -195,7 +198,7 @@ function simulateStep() {
     };
   };
   const onGame = makeGameRecorder({ withBall: isMine });
-  withRandom(seededRng(pending.seed), () => playNextStep(live.run, state.teams, { rate: rateTeam, onGame, onSeries, direct, directOpen: !pending.hybrid }));
+  withRandom(seededRng(pending.seed), () => playNextStep(live.run, state.teams, { rate: rateTeam, onGame, onSeries, direct }));
   live.view = view;
 }
 
@@ -240,7 +243,7 @@ function completeStep() {
   view.injuries = injured.filter((id) => team.playerIds.includes(id));
   // Messages, presse et réseaux (domain/career/inbox.js).
   if (step.kind !== "window") {
-    const ranking = eventData(view)?.ranking ?? [];
+    const ranking = step.kind === "lcq" ? [] : eventData(view)?.ranking ?? []; // LCQ : seul le vainqueur compte
     const next = currentStep(live.run);
     const best = [...team.playerIds].sort((a, b) => (state.players[b]?.recent?.at(-1) ?? 0) - (state.players[a]?.recent?.at(-1) ?? 0))[0];
     eventNews(state.career, {

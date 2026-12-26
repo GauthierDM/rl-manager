@@ -70,7 +70,10 @@ for (let s = 0; s < 10; s++) {
   for (const r of recap.players.filter((x) => x.region === state.teams.find((t) => t.id === state.career.userTeamId)?.region).slice(0, 3)) {
     assert.ok(html.includes(`data-player-id="${r.id}"`), `récap : ${r.name} absent`);
   }
-  const mine = userRetirements(recap);
+  // Cartes d'adieu vues par le club d'un retraité de la saison, s'il y en a un.
+  const club = recap.players.map((r) => state.career.retired[r.id]?.teamId).find(Boolean);
+  if (club) state.career.userTeamId = club;
+  const mine = userRetirements(/** @type {any} */ (lastRetirementRecap()));
   mine.forEach((r, i) => {
     const card = cardHTML(r, i, mine.length);
     assert.ok(!/undefined|NaN|\[object/.test(card), `carte d'adieu : valeur manquante (${r.name})`);

@@ -115,6 +115,7 @@ export const officeAction = (kind, id) => (isOrg(state.teams.find((t) => t.id ==
 
 export function applySeason(result) {
   const career = state.career;
+  career.slotSeeds = result.slotSeeds ?? null; // têtes de série des Majors de la saison suivante (season/regionSlots.js)
   // Circuit académique : les jeunes appelés rentrent, les événements pas encore joués (saison simulée d'un coup) se jouent.
   const academyCircuit = finishAcademySeason();
 

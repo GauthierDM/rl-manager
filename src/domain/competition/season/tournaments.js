@@ -1,7 +1,5 @@
 import { OpenStage, MajorStage, OpenQualifier } from "../tournament/engine.js";
-import { OPEN_POINTS, MAJOR_BASE_POINTS, MAJOR_MULTIPLIER } from "./config.js";
-
-const byRating = (x, y) => y.rating - x.rating;
+import { OPEN_POINTS, MAJOR_POINTS } from "./config.js";
 
 // Adaptateurs : format du moteur -> format attendu par l'affichage des Opens.
 function toMatch(m) {
@@ -19,16 +17,19 @@ function toRounds(matches) {
 // Match compact des qualifs : [équipe A, équipe B, score A, score B] (le vainqueur a le plus grand score).
 const compact = (m) => [m.teamA, m.teamB, m.scoreA, m.scoreB];
 
-// Open régional : 16 équipes. 2 groupes GSL de 8 -> top 8 -> playoffs (avant le 04/12/2026 : phase suisse, swissMatches).
-// Avec 64 équipes, les qualifs ouvertes désignent d'abord les 16 de l'Open (qualifier, détail des matchs si detail).
-// Les points ne vont qu'aux 16 équipes de l'Open.
-export function simulateOpen(teams, playSeries, name, { detail = true, direct = false } = {}) {
-  let field = teams;
+/** Version des formats : règlement RLCS 2026 complet (26/12/2026). Absent des tournois joués avant. */
+export const RULES = 2026;
+
+/**
+ * Tournoi régional : qualifs (double élimination, phase suisse), 2 groupes GSL de 8, playoffs à 8.
+ * teams dans l'ordre des têtes de série ; 16 équipes : sans qualifs. detail : garde les matchs des qualifs.
+ */
+function simulateRegional(teams, playSeries, name, detail) {
+  let seeds = teams.map((t) => t.id);
   let qualifier = null;
   if (teams.length > 16) {
-    const q = new OpenQualifier(name, [...teams].sort(byRating).map((t) => t.id)).play(playSeries);
-    const byId = Object.fromEntries(teams.map((t) => [t.id, t]));
-    field = q.qualified.map((id) => byId[id]);
+    const q = new OpenQualifier(name, seeds).play(playSeries);
+    seeds = q.qualified;
     qualifier = {
       size: teams.length,
       qualified: q.qualified,
@@ -40,27 +41,38 @@ export function simulateOpen(teams, playSeries, name, { detail = true, direct = 
       }),
     };
   }
-  const seeds = [...field].sort(byRating).map((t) => t.id);
-  const stage = new OpenStage(name, seeds, undefined, { direct }).play(playSeries).toData();
+  const stage = new OpenStage(name, seeds).play(playSeries).toData();
   return {
     ...(qualifier && { qualifier }),
     ranking: stage.ranking,
-    points: Object.fromEntries(stage.ranking.map((id, i) => [id, (direct && i >= 4 && i < 8 ? 4 : OPEN_POINTS[i]) ?? 0])),
     groups: stage.groups,
-    // Playoffs à double élimination : 5-6 et 7-8 séparés (placeRange.js). Absent des Opens d'avant le 26/12/2026.
-    ...(!direct && { hybrid: true }),
+    hybrid: true, // 5-6 et 7-8 séparés (placeRange.js) ; absent des Opens d'avant le 26/12/2026
+    rules: RULES,
     playoffRounds: toRounds(stage.brackets[0].matches),
   };
 }
 
-// Major : 4 groupes de 4 + playoffs double élimination. Points = Open x MAJOR_MULTIPLIER.
-export function simulateMajor(teams, playSeries) {
-  const seeds = [...teams].sort(byRating).map((t) => t.id);
+const pointsOf = (ranking, table) => Object.fromEntries(ranking.map((id, i) => [id, table[i] ?? 0]));
+
+/** Open. Les points ne vont qu'aux 16 équipes sorties des qualifs. */
+export function simulateOpen(teams, playSeries, name, { detail = true, split = 1 } = {}) {
+  const res = simulateRegional(teams, playSeries, name, detail);
+  return { ...res, points: pointsOf(res.ranking, OPEN_POINTS[split]) };
+}
+
+/**
+ * LCQ d'une région : le format complet d'un Open (2.2.6), le vainqueur va aux Worlds.
+ * Une équipe amateur ne va pas aux Worlds : si elle gagne, la place revient à la mieux classée des autres.
+ */
+export function simulateLcq(region, teams, playSeries, name, { detail = true } = {}) {
+  const res = simulateRegional(teams, playSeries, name, detail);
+  const amateur = new Set(teams.filter((t) => t.amateur).map((t) => t.id));
+  return { region, ...res, winnerId: [...res.ranking, ...(res.qualifier?.eliminated ?? [])].find((id) => !amateur.has(id)) };
+}
+
+/** Major. teams dans l'ordre des têtes de série. Au Major 2, 3 équipes par groupe vont en playoffs. */
+export function simulateMajor(teams, playSeries, split = 1) {
   const regionOf = Object.fromEntries(teams.map((t) => [t.id, t.region]));
-  const stage = new MajorStage("Major", seeds, regionOf).play(playSeries).toData();
-  return {
-    ranking: stage.ranking,
-    points: Object.fromEntries(stage.ranking.map((id, i) => [id, (MAJOR_BASE_POINTS[i] ?? 0) * MAJOR_MULTIPLIER])),
-    stage,
-  };
+  const stage = new MajorStage("Major", teams.map((t) => t.id), regionOf, { perGroup: split === 2 ? 3 : 2 }).play(playSeries).toData();
+  return { ranking: stage.ranking, points: pointsOf(stage.ranking, MAJOR_POINTS[split]), stage };
 }

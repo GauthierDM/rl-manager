@@ -3,6 +3,7 @@
 // N'affiche que les matchs déjà joués (pas de spoiler sur les matchs à venir).
 import { teamById } from "../../app/state.js";
 import { esc } from "../../shared/format.js";
+import { groupStandings } from "../../domain/competition/tournament/engine.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
@@ -13,7 +14,7 @@ import { isQualifierLine, qualifierBracketHTML, miniMatchHTML } from "./qualifie
 const STAGES_BY_KIND = {
   open: ["qualifier", "swiss", "groups", "playoffs"], // qualifs ouvertes (double élimination, Suisse), puis l'Open
   major: ["groups", "playoffs"],
-  lcq: ["playoffs"],
+  lcq: ["qualifier", "swiss", "groups", "playoffs"],
   worlds: ["playIn", "groups", "playoffs"],
 };
 const STAGE_TITLES = { qualifier: "Qualifiers", swiss: "Swiss stage", groups: "Groups", playIn: "Play-in", playoffs: "Playoffs" };
@@ -65,7 +66,7 @@ export function openBracket(view, lines, uid, onClose) {
     .map((s) => `<button type="button" role="tab" data-stage="${s}" aria-selected="${s === current}">${t(STAGE_TITLES[s])}<small>${t("{n} played", { n: byStage[s].length })}</small></button>`)
     .join("");
   const panels = stages
-    .map((s) => `<section data-panel="${s}"${s === current ? "" : " hidden"}>${stageHTML(s, byStage[s], view.kind, uid)}</section>`)
+    .map((s) => `<section data-panel="${s}"${s === current ? "" : " hidden"}>${stageHTML(s, byStage[s], formatOf(view), uid)}</section>`)
     .join("");
   d.innerHTML = `<div class="bd-head">
       <div><p class="flow-kicker">Bracket</p><h2>${esc(tr(view.eventName ?? ""))}</h2></div>
@@ -100,8 +101,8 @@ export function bracketPanelHTML(view, lines, upcoming, uid) {
   let body;
   if (current === "qualifier") body = `${qualifierBracketHTML(done, uid, { mineOnly: true })}${upcomingHTML(upcoming, uid)}`;
   else if (current === "swiss") body = swissPanelHTML(done, upcoming, uid);
-  else if (current === "groups") body = groupsPanelHTML(done, upcoming, uid, view.kind);
-  else body = treePanelHTML(current === "playIn" ? "playIn" : view.kind, done, upcoming, uid);
+  else if (current === "groups") body = groupsPanelHTML(done, upcoming, uid, formatOf(view));
+  else body = treePanelHTML(current === "playIn" ? "playIn" : formatOf(view), done, upcoming, uid);
   const kicker = upcoming.length ? t("Live bracket") : "Bracket";
   return `<aside class="flow-bracket">
       <div class="fb-head"><div><p class="flow-kicker">${kicker}</p><h3>${t(STAGE_TITLES[current])}</h3></div>
@@ -134,8 +135,22 @@ function swissPanelHTML(lines, upcoming, uid) {
   return `<div class="bd-standings"><div class="bk-title">${t("Standings")}</div><ol>${rows}</ol></div>${upcomingHTML(upcoming, uid)}`;
 }
 
-/** Équipes qui sortent d'un groupe par le haut : 2 dans un Open (Top 8), 1 ailleurs (Upper bracket). */
-const groupUp = (/** @type {string} */ kind) => (kind === "open" ? 4 : 1);
+/** Format affiché : le Major 2 a le même tableau à 12 que les Worlds, le LCQ celui d'un Open (règlement 2026). */
+function formatOf(view) {
+  if (view.kind === "major" && view.stepId === "major2" && view.rules) return "worlds";
+  return view.kind;
+}
+const isGsl = (/** @type {string} */ format) => format === "open" || format === "lcq";
+/** Équipes d'un groupe qui passent en Upper (toutes en vert en GSL), puis celles qui passent en tout. */
+const groupUp = (/** @type {string} */ format) => (isGsl(format) ? 4 : 1);
+const groupThrough = (/** @type {string} */ format) => (isGsl(format) ? 4 : format === "worlds" ? 3 : 2);
+/** Bilans d'un groupe de 4 dans l'ordre du règlement : matchs entre équipes à égalité d'abord. */
+function groupRecords(format, lines, upcoming = []) {
+  const rec = records(lines, upcoming);
+  if (isGsl(format)) return rec;
+  const order = groupStandings(rec.map((r) => r.id), lines.map((l) => ({ teamA: l.a, teamB: l.b, scoreA: l.scoreA, scoreB: l.scoreB, winnerId: l.winnerId, done: true })));
+  return order.map((o) => rec.find((r) => r.id === o.id));
+}
 
 function groupsPanelHTML(lines, upcoming, uid, kind) {
   const letter = (l) => (l.id?.match(/^([A-D])-/) ?? l.label.match(/^Group ([A-D])/))?.[1] ?? "?";
@@ -146,8 +161,8 @@ function groupsPanelHTML(lines, upcoming, uid, kind) {
   const tables = Object.keys(groups)
     .sort()
     .map((g) => {
-      const rows = records(groups[g].done, groups[g].next)
-        .map((r, i, all) => teamRowHTML(r.id, uid, `${r.w}-${r.l}`, i < groupUp(kind) && r.w ? "is-up" : (kind === "open" ? i >= groupUp(kind) && r.l >= 2 : i === all.length - 1 && r.l) ? "is-out" : ""))
+      const rows = groupRecords(kind, groups[g].done, groups[g].next)
+        .map((r, i, all) => teamRowHTML(r.id, uid, `${r.w}-${r.l}`, i < groupUp(kind) && r.w ? "is-up" : (isGsl(kind) ? r.l >= 2 : i >= groupThrough(kind) && r.w + r.l === all.length - 1) ? "is-out" : ""))
         .join("");
       return `<div class="bd-group"><div class="bk-title">${t("Group {id}", { id: g })}</div><ol>${rows}</ol></div>`;
     })
@@ -219,11 +234,11 @@ export function swissHTML(lines, uid) {
   return `<div class="bd-split">
       <div class="sw-grid">${columns}</div>
       <aside class="bd-standings"><div class="bk-title">${t("Standings")}</div><ol>${rows}</ol>
-        <p class="hint">${t(lines.some((l) => l.label?.startsWith("Qualifier")) ? "{n} wins: qualified for the Open. {n} losses: out." : "{n} wins: playoffs. {n} losses: out.", { n: SWISS_TARGET })}</p></aside>
+        <p class="hint">${t("{n} wins: group stage. {n} losses: out.", { n: SWISS_TARGET })}</p></aside>
     </div>`;
 }
 
-// ---------- Groupes de 4 ----------
+// ---------- Groupes ----------
 function groupsHTML(lines, uid, kind) {
   const groups = {};
   for (const l of lines) {
@@ -233,18 +248,8 @@ function groupsHTML(lines, uid, kind) {
   return `<div class="bd-groups">${Object.keys(groups)
     .sort()
     .map((g) => {
-      const rec = {};
-      for (const l of groups[g]) {
-        for (const [id, f, a] of [[l.a, l.scoreA, l.scoreB], [l.b, l.scoreB, l.scoreA]]) {
-          const r = (rec[id] ??= { id, w: 0, l: 0, gd: 0 });
-          r.gd += f - a;
-          if (l.winnerId === id) r.w++;
-          else r.l++;
-        }
-      }
-      const rows = Object.values(rec)
-        .sort((a, b) => b.w - a.w || a.l - b.l || b.gd - a.gd)
-        .map((r, i) => teamRowHTML(r.id, uid, `${r.w}-${r.l}`, i < groupUp(kind) ? "is-up" : i >= (kind === "open" ? groupUp(kind) : 3) ? "is-out" : ""))
+      const rows = groupRecords(kind, groups[g])
+        .map((r, i) => teamRowHTML(r.id, uid, `${r.w}-${r.l}`, i < groupUp(kind) ? "is-up" : i >= groupThrough(kind) ? "is-out" : ""))
         .join("");
       return `<div class="bd-group"><div class="bk-title">${t("Group {id}", { id: g })}</div><ol>${rows}</ol>${groups[g].map((l) => miniMatchHTML(l, uid)).join("")}</div>`;
     })

@@ -6,4 +6,3 @@ export { OpenStage } from "./formats/open.js";
 export { OpenQualifier } from "./formats/qualifier.js";
 export { MajorStage } from "./formats/major.js";
 export { WorldsStage } from "./formats/worlds.js";
-export { LcqStage, LcqRegional } from "./formats/lcq.js";

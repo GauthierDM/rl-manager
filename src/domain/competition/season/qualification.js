@@ -8,7 +8,7 @@ const majorPointsByRegion = (majorPts, byRegion) =>
 
 /**
  * Régions qui organisent un LCQ : les LCQ_COUNT meilleures aux points de Major de la saison
- * (à égalité, ordre de LCQ_REGIONS puis nom). eligible(région) écarte une région sans 8 équipes non qualifiées.
+ * (à égalité, ordre de LCQ_REGIONS puis nom). eligible(région) écarte une région sans équipe non qualifiée.
  */
 export function lcqRegions(majorPts, byRegion, eligible = () => true) {
   const pts = majorPointsByRegion(majorPts, byRegion);
@@ -33,13 +33,13 @@ export function bestRegionAtMajors(majorPts, byRegion) {
   return best;
 }
 
-// Top N de chaque région selon les points du split (départage au rating).
-export function qualifyForMajor(byRegion, splitPoints, slots) {
+// Top N de chaque région selon les points du split (départage : points de la saison, puis note).
+export function qualifyForMajor(byRegion, splitPoints, slots, totals = {}) {
   const field = [];
   for (const [region, teams] of Object.entries(byRegion)) {
     const n = slots[region] ?? 0;
     const sorted = [...teams].sort(
-      (a, b) => (splitPoints[b.id] ?? 0) - (splitPoints[a.id] ?? 0) || b.rating - a.rating
+      (a, b) => (splitPoints[b.id] ?? 0) - (splitPoints[a.id] ?? 0) || (totals[b.id] ?? 0) - (totals[a.id] ?? 0) || b.rating - a.rating
     );
     field.push(...sorted.slice(0, n));
   }

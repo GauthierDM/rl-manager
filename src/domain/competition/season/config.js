@@ -1,15 +1,20 @@
 // Règles de la saison RLCS. Modifier les valeurs ici uniquement.
 export const PRESSURE = { open: 0, major: 2, lcq: 1, worlds: 3 };
-// Points RLCS officiels d'un Open (barème 2026) : 1er 15, 2e 10, 3-4 7, 5-6 5, 7-8 3, 9-12 2, 13-16 1.
-/** Open : barème officiel RLCS 2026. Quart du Lower perdu : 5 points (top 5-6) ; tour 1 du Lower perdu : 3 (top 7-8). */
-export const OPEN_POINTS = [15, 10, 7, 7, 5, 5, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1];
-/** Major : double élimination, donc des 5-6 et des 7-8. Doublé (MAJOR_MULTIPLIER). */
-export const MAJOR_BASE_POINTS = [15, 10, 7, 7, 5, 5, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1];
-// Qualifs ouvertes des Opens (Gauthier 04/12/2026) : 16 pros + 48 amateurs par région = 64 équipes.
+/** Points par place, règlement RLCS 2026, annexe A. Clé : split (Opens 1 à 3 et Major 1, puis Opens 4 à 6 et Major 2). */
+export const OPEN_POINTS = {
+  1: [15, 10, 7, 7, 5, 5, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1],
+  2: [18, 12, 8, 8, 6, 6, 4, 4, 2, 2, 2, 2, 1, 1, 1, 1],
+};
+export const MAJOR_POINTS = {
+  1: [30, 20, 14, 14, 10, 10, 6, 6, 5, 5, 5, 5, 3, 3, 3, 3],
+  2: [36, 24, 16, 16, 12, 12, 8, 8, 6, 6, 6, 6, 4, 4, 4, 4],
+};
+// Qualifs ouvertes des Opens (Gauthier 04/12/2026) : 16 pros + 48 amateurs par région = 64 équipes,
+// et 8 amateurs de plus aux Opens 2, 3, 5 et 6, où 8 têtes de série sont exemptées du tableau (règlement 2.2.2.2).
 // Double élimination jusqu'à 32 (2 victoires avant 2 défaites), Suisse jusqu'à 16, puis l'Open (groupes et Top 8).
-// Amateurs : 16 de niveau moyen (1 à 7 points sous la plus faible équipe pro de la région), 32 faibles (8 à 18 sous).
+// Amateurs : 16 de niveau moyen (1 à 7 points sous la plus faible équipe pro de la région), 40 faibles (8 à 18 sous).
 export const AMATEURS = {
-  perRegion: 48,
+  perRegion: 56,
   semiPro: 16,
   semiProGap: { min: 1, max: 7 },
   weakGap: { min: 8, max: 18 },
@@ -18,7 +23,6 @@ export const AMATEURS = {
   /** Niveau des joueurs amateurs dans le moteur de match (répartition des buts et arrêts seulement). */
   playerOvr: 62,
 };
-export const MAJOR_MULTIPLIER = 2; // 1er au Major = 16 x 2 = 32
 // Quotas officiels RLCS 2026 (vérifiés le 29/11/2026, Dignitas et rocketleague.com) :
 // Majors 16 = EU 4, NA 4, MENA 2, SAM 2, OCE 1, APAC 1, SSA 1 + 1 slot (gagné par l'EU au Kickoff) ;
 // Worlds 20 = 16 aux points (mêmes quotas + 1 bonus) + 4 vainqueurs de LCQ des 4 meilleures régions de la saison.
@@ -31,7 +35,11 @@ export const WORLDS_DIRECT = 12; // seeds 1 à 12 : groupes directs
 export const PLAY_IN_SIZE = 8; // seeds 13 à 20 : play-in, 4 qualifiés pour les groupes
 export const LCQ_COUNT = 4; // un LCQ dans chacune des 4 régions les plus performantes de la saison (points aux Majors)
 export const LCQ_REGIONS = ["EU", "NA", "MENA", "SAM"]; // ordre de départage à égalité de points
-export const LCQ_ENTRANTS = 8; // non-qualifiés par LCQ régional
+/**
+ * Têtes de série du premier Major (règlement 2.3.5.1, slot bonus à l'EU) : « NA1 » = la 1re équipe NA aux points.
+ * Ensuite, chaque slot suit les résultats de sa région (regionSlots.js).
+ */
+export const FIRST_SLOT_SEEDS = ["NA1", "MENA1", "EU1", "EU2", "NA2", "EU3", "SAM1", "OCE1", "NA3", "EU4", "MENA2", "SAM2", "NA4", "EU5", "APAC1", "SSA1"];
 // Exploits (cahier des charges, section 1) : à chaque événement, une équipe hors du top 3 de l'événement peut être
 // « en état de grâce » et jouer bien au-dessus de son niveau tout l'événement. Très rare, mesuré dans
 // 2_travail/simulation-exploits.mjs : voir JOURNAL.md.

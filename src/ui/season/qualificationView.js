@@ -16,7 +16,7 @@ import { noteOf } from "../../domain/competition/match/stats.js";
 import { rosterGroups } from "../club/teamSheet.js";
 import { liveRun } from "../../app/liveSeason.js";
 import { bestRegionAtMajors, lcqRegions } from "../../domain/competition/season/qualification.js";
-import { WORLDS_BONUS_SLOTS, LCQ_ENTRANTS } from "../../domain/competition/season/config.js";
+import { WORLDS_BONUS_SLOTS } from "../../domain/competition/season/config.js";
 
 const regionsInPlay = () => REGION_ORDER.filter((r) => state.teams.some((team) => team.region === r));
 
@@ -46,12 +46,12 @@ function worldsRaceCard(run, region, uid, bonusRegion, lcq) {
   const list = sortByPoints(state.teams.filter((team) => team.region === region), run.totals);
   const rows = list
     .map((team, i) => {
-      const zone = i < quota ? "qualified" : lcq.has(region) && i < quota + LCQ_ENTRANTS ? "lcq" : "";
+      const zone = i < quota ? "qualified" : lcq.has(region) ? "lcq" : "";
       return rowHTML(team, i, uid, run.totals[team.id] ?? 0, zone, `<td class="num">${run.majorPoints?.[team.id] ?? 0}</td>`);
     })
     .join("");
   const bonus = region === bonusRegion ? ` ${t("(includes the bonus slot)")}` : "";
-  const lcqText = lcq.has(region) ? ` ${t("Next {n}: LCQ.", { n: LCQ_ENTRANTS })}` : "";
+  const lcqText = lcq.has(region) ? ` ${t("All the others: LCQ.")}` : "";
   return `<div class="region">
     <h4>${esc(region)}</h4>
     <p class="hint">${t("{quota} Worlds place(s) on points{bonus}.", { quota, bonus })}${lcqText}</p>
@@ -118,7 +118,7 @@ function raceHTML(team, last) {
   const list = sortByPoints(state.teams.filter((x) => x.region === region), race.points);
   const max = Math.max(...list.map(pts), 1);
   const cut = (label) => `<li class="race-cut">${label}</li>`;
-  const rows = list.map((x, i) => `<li class="${[x.id === team.id && "is-mine", i < quota && "is-in"].filter(Boolean).join(" ")}"><span>${i + 1}</span>${logoHTML(x)}<b>${teamLinkHTML(x)}</b><div><i style="width:${((100 * pts(x)) / max).toFixed(1)}%"></i><em>${pts(x)}</em></div></li>${quota && i === quota - 1 ? cut(t("The first {n} qualify", { n: quota })) : ""}${race.lcq(region) && i === quota + LCQ_ENTRANTS - 1 ? cut(t("Then {n} teams play the LCQ", { n: LCQ_ENTRANTS })) : ""}`).join("");
+  const rows = list.map((x, i) => `<li class="${[x.id === team.id && "is-mine", i < quota && "is-in"].filter(Boolean).join(" ")}"><span>${i + 1}</span>${logoHTML(x)}<b>${teamLinkHTML(x)}</b><div><i style="width:${((100 * pts(x)) / max).toFixed(1)}%"></i><em>${pts(x)}</em></div></li>${quota && i === quota - 1 ? cut(t("The first {n} qualify", { n: quota })) : ""}${race.lcq(region) && i === list.length - 1 ? cut(t("All the others play the LCQ")) : ""}`).join("");
   const pill = (attr, value, label, on) => `<button type="button" data-race-${attr}="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
   // À droite : la place du club dans sa région, même quand une autre est affichée.
   const home = sortByPoints(state.teams.filter((x) => x.region === team.region), race.points);

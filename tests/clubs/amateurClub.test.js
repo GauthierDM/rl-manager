@@ -53,11 +53,12 @@ for (const [k, id] of team.playerIds.entries()) {
 assert.ok(Math.abs(team.rating - eu[0].rating) < 6, `note proche de l'estimation (${team.rating} / ${eu[0].rating})`);
 assert.equal(adoptAmateurTeam(eu[0].id), team, "une seule fois");
 
-// 3. Saison : elle joue les qualifs à la place de son fantôme (64 équipes, sans doublon).
+// 3. Saison : elle joue les qualifs à la place de son fantôme (64 ou 72 équipes, sans doublon).
 const result = simulateSeason(state.teams);
 for (const split of result.splits) {
   for (const o of split.opens.filter((/** @type {any} */ x) => x.region === "EU")) {
-    assert.equal(o.qualifier?.size, 64, `${o.name} : 64 équipes`);
+    assert.equal(o.qualifier?.size, /Open [14] /.test(o.name) ? 64 : 72, `${o.name} : nombre d'équipes`);
+    assert.equal(new Set([...o.ranking, ...o.qualifier.eliminated]).size, o.qualifier.size, `${o.name} : sans doublon`);
   }
   assert.ok(team.id in split.splitPoints, "elle a ses points d'Open comme une équipe du circuit");
 }

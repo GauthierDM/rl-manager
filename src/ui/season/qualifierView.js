@@ -6,16 +6,17 @@ import { t } from "../../shared/i18n/i18n.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 
-/** Tours du tableau, dans l'ordre joué ; les vainqueurs de l'Upper tour 2 et du Lower tour 2 passent en phase suisse. */
+/** Tours du tableau, dans l'ordre joué ; les vainqueurs de l'Upper tour 2 et du dernier tour de Lower passent en phase suisse. */
 const ROUNDS = [
   { prefix: "u1-", title: "Upper round 1" },
   { prefix: "u2-", title: "Upper round 2", advance: true },
   { prefix: "l1-", title: "Lower round 1" },
   { prefix: "l2-", title: "Lower round 2", advance: true },
+  { prefix: "l3-", title: "Lower round 3", advance: true }, // Opens 2, 3, 5 et 6
 ];
 
-/** Vrai pour un match du tableau à double élimination des qualifs (ids u1-1 à l2-16, voir tournament/formats/qualifier.js). */
-export const isQualifierLine = (/** @type {{ id?: string | null }} */ line) => /^[ul][12]-\d+$/.test(line.id ?? "");
+/** Vrai pour un match du tableau à double élimination des qualifs (ids u1-1 à l3-8, voir tournament/formats/qualifier.js). */
+export const isQualifierLine = (/** @type {{ id?: string | null }} */ line) => /^(u[12]|l[123])-\d+$/.test(line.id ?? "");
 
 /** Match compact : deux équipes, score, gagnant en clair (classes .mm de liveMatch.css). */
 export function miniMatchHTML(l, uid, played = true) {
@@ -32,11 +33,12 @@ export function miniMatchHTML(l, uid, played = true) {
  * dans chaque colonne (le tableau complet fait 80 matchs).
  */
 export function qualifierBracketHTML(lines, uid, { mineOnly = false } = {}) {
+  const long = lines.some((l) => l.id?.startsWith("l3-"));
   const columns = ROUNDS.map((r) => {
     const all = lines.filter((l) => l.id?.startsWith(r.prefix));
     const shown = mineOnly ? all.filter((l) => l.a === uid || l.b === uid) : all;
     if (!all.length) return "";
-    const note = r.advance ? `<p class="hint">${t("Winners go to the Swiss stage.")}</p>` : "";
+    const note = r.advance && !(long && r.prefix === "l2-") ? `<p class="hint">${t("Winners go to the Swiss stage.")}</p>` : "";
     const body = shown.length ? shown.map((l) => miniMatchHTML(l, uid)).join("") : `<p class="hint">${t("{n} matches", { n: all.length })}</p>`;
     return `<div class="sw-col"><div class="bk-title">${t(r.title)}</div>${note}${body}</div>`;
   }).join("");

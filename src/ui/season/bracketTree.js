@@ -37,7 +37,7 @@ export const PLAYIN_TREE = {
   ],
 };
 
-// LCQ régional, et Opens d'avant le 26/12/2026.
+// Opens et LCQ d'avant le 26/12/2026.
 export const OPEN_TREE = {
   columns: [
     { title: "Quarterfinals", ids: ["qf1", "qf2", "qf3", "qf4"] },

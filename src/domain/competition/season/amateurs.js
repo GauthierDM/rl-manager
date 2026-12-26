@@ -1,6 +1,6 @@
 // @ts-check
 // Équipes amateurs des qualifs ouvertes (Gauthier 04/12/2026) : en plus des 16 équipes pro, chaque région a
-// 48 équipes amateurs, 16 de niveau moyen et 32 faibles, qui ne jouent que les qualifs des Opens.
+// 56 équipes amateurs, 16 de niveau moyen et 40 faibles, qui ne jouent que les qualifs des Opens.
 // Pas de mercato, de budget ni de Major pour elles. Leur nom et leurs 3 joueurs viennent de leur id
 // (toujours les mêmes d'une partie à l'autre ; noms : vrais noms de la région, amateurNames.js) ; leur note est tirée à chaque saison, sous la plus faible
 // équipe pro de la région, et gardée dans la saison (run.amateurs).
@@ -12,6 +12,7 @@ import { REAL_AMATEUR_NAMES, FILL_AMATEUR_NAMES } from "./amateurNames.js";
 /** @typedef {{ id: string, name: string, teamId: string, stats: Record<string, number> }} AmateurPlayer */
 
 const PREFIX = "am-";
+const FIRST_NAMED = 48;
 const FIRST = ["Nova", "Apex", "Vortex", "Lunar", "Crimson", "Iron", "Shadow", "Rapid", "Atomic", "Echo", "Frost", "Pulse", "Zenith", "Rogue", "Nebula", "Titan", "Blaze", "Storm", "Onyx", "Vanguard", "Solar", "Hydra", "Comet", "Phantom"];
 const SECOND = ["Esports", "Gaming", "Squad", "Rising", "Collective", "Club", "Union", "Wolves", "Falcons", "Kings", "Legion", "Crew"];
 const SYLLABLES = ["ka", "zu", "ri", "mo", "ne", "vix", "lo", "ta", "shi", "ro", "dex", "fi", "ky", "no", "ra", "zen", "ve", "ox", "li", "tor"];
@@ -59,8 +60,11 @@ function namesOf(/** @type {string} */ region) {
     const real = invented ? [] : [...(REAL_AMATEUR_NAMES[region] ?? [])];
     const fill = shuffle([...(FILL_AMATEUR_NAMES[region] ?? [])]);
     const generic = shuffle(FIRST.flatMap((a) => SECOND.map((b) => `${a} ${b}`)));
-    const all = [...real, ...fill, ...generic].slice(0, Math.max(real.length, AMATEURS.perRegion));
-    namesCache.set(region, shuffle(all).slice(0, AMATEURS.perRegion));
+    const all = [...real, ...fill, ...generic];
+    // Les 48 premières gardent le nom qu'elles avaient avant l'arrivée des 8 autres (26/12/2026).
+    const first = shuffle(all.slice(0, Math.max(real.length, FIRST_NAMED))).slice(0, FIRST_NAMED);
+    const taken = new Set(first);
+    namesCache.set(region, [...first, ...all.filter((n) => !taken.has(n))].slice(0, AMATEURS.perRegion));
   }
   return namesCache.get(region);
 }

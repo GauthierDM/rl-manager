@@ -14,8 +14,8 @@ import { isOrg } from "../../src/domain/players/players.js";
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
 buildBaseData(readJson("teams.json"), readJson("stats.json"), readJson("careers.json"));
 const players = /** @type {Record<string, any>} */ (state.players);
-// Une org faible : elle n'ira pas aux Worlds.
-const user = state.teams.filter((t) => isOrg(t) && t.region === "EU").sort((a, b) => a.rating - b.rating)[0];
+// Une org faible d'une région sans LCQ : elle n'ira pas aux Worlds (le LCQ est ouvert à toute sa région).
+const user = state.teams.filter((t) => isOrg(t) && t.region === "APAC").sort((a, b) => a.rating - b.rating)[0];
 state.career = /** @type {any} */ ({
   season: 1, userTeamId: user.id, budgets: Object.fromEntries(state.teams.map((t) => [t.id, 3000])), worlds: {}, history: [], seenSeason: true, prospects: [], retired: {},
 });
@@ -37,7 +37,9 @@ while (liveRun()?.run.stepIndex !== 9) {
 const period = /** @type {any} */ (preContractPeriod(state.career));
 assert.ok(period && !Object.values(players).some((p) => preContractOf(p)), "ouvert après le Major 2, sans signature IA avant le LCQ");
 const stillIn = state.teams.length - period.outIds.length;
-assert.equal(stillIn, 16 + 32, "16 qualifiés et 4 LCQ de 8 encore en course");
+const outRegions = new Set(state.teams.filter((t) => period.outIds.includes(t.id)).map((t) => t.region));
+assert.equal(outRegions.size, 3, "4 régions ont un LCQ, ouvert à toutes leurs équipes");
+assert.equal(stillIn, state.teams.filter((t) => !outRegions.has(t.region)).length + 3, "et un qualifié aux points dans chacune des 3 autres");
 assert.ok(period.outIds.includes(user.id), "l'équipe de test est éliminée");
 
 const own = expiringOwn(world(), user.id).find((p) => p.role !== "coach");

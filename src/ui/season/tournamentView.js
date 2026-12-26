@@ -1,6 +1,6 @@
 import { esc, rangeText, topText } from "../../shared/format.js";
 import { eventRange } from "../../domain/competition/placeRange.js";
-import { t } from "../../shared/i18n/i18n.js";
+import { t, tr } from "../../shared/i18n/i18n.js";
 import { teamById } from "../../app/state.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
@@ -30,7 +30,7 @@ function swissHTML(matches, uid) {
 
 const swissGridHTML = (matches, uid) => `<div class="swiss-grid">${swissHTML(matches, uid)}</div>`;
 
-// Playoffs d'un Open (Top 8) : tableau style Liquipedia.
+// Playoffs d'un Open ou d'un LCQ : tableau style Liquipedia.
 function openPlayoffsHTML(rounds, uid) {
   const direct = rounds.length === 3; // élimination directe, avant le 26/12/2026
   const names = direct ? ["qf1", "qf2", "qf3", "qf4", "sf1", "sf2", "final"] : ["uq1", "uq2", "lr1a", "lr1b", "lqf1", "lqf2", "sf1", "sf2", "gf"];
@@ -49,7 +49,7 @@ function rankingHTML(open, uid) {
     .map((id, i) => {
       const t = teamById(id);
       const mine = id === uid ? " mine" : "";
-      return `<li class="${mine.trim()}"><span>${rangeText(eventRange("open", open, i + 1))}</span>${logoHTML(t)}<span>${teamLinkHTML(t)}</span><span class="pts">${open.points[id] ?? 0} pts</span></li>`;
+      return `<li class="${mine.trim()}"><span>${rangeText(eventRange("open", open, i + 1))}</span>${logoHTML(t)}<span>${teamLinkHTML(t)}</span><span class="pts">${open.points ? `${open.points[id] ?? 0} pts` : id === open.winnerId ? tr("Worlds play-in") : ""}</span></li>`;
     })
     .join("");
   return `<ol class="ranking">${items}</ol>`;
@@ -62,7 +62,7 @@ const qualifierLine = (/** @type {any[]} */ [a, b, scoreA, scoreB]) => ({ a, b, 
 // Sans détail des matchs (autre région), seulement le format et les équipes qualifiées.
 function qualifierHTML(q, uid) {
   if (!q) return "";
-  const hint = `<p class="hint">${t("Open qualifiers: {n} teams, the 16 pro teams and {m} amateur teams. Double elimination BO3 down to 32 (2 wins before 2 losses), then 2 Swiss groups of 16 in BO3: 3 wins to reach the Open, 3 losses to go out.", { n: q.size, m: q.size - 16 })}</p>`;
+  const hint = `<p class="hint">${t("{n} teams start: the pro teams and the amateur teams of the region. Double elimination: 2 losses and you are out.", { n: q.size })} ${q.size === 72 ? `${t("The 8 best seeds go straight to the Swiss stage.")} ` : ""}${t("Then 2 Swiss groups of 16: 3 wins to reach the groups, 3 losses to go out.")}</p>`;
   if (!q.bracket) return `<details><summary>${t("Open qualifiers ({n} teams)", { n: q.size })}</summary>${hint}</details>`;
   const bracket = q.bracket.map(([id, ...m]) => ({ id, ...qualifierLine(m) }));
   // Phase suisse : 2 groupes de 16 ([groupe, ronde, ...match]).
@@ -70,10 +70,10 @@ function qualifierHTML(q, uid) {
   (q.swissMatches ?? []).forEach(([g, round, ...m], i) => groups[g]?.push({ id: `q-swiss-r${round}-${i}`, label: "Qualifier", round, ...qualifierLine(m) }));
   const swiss = groups
     .filter((lines) => lines.length)
-    .map((lines, g) => `<h5>${t("Swiss stage, group {id} (BO3)", { id: "AB"[g] })}</h5>${swissBracketHTML(lines, uid)}`)
+    .map((lines, g) => `<h5>${t("Swiss group {id}", { id: "AB"[g] })}</h5>${swissBracketHTML(lines, uid)}`)
     .join("");
   return `<details><summary>${t("Open qualifiers ({n} teams)", { n: q.size })}</summary>${hint}
-    <h5>${t("Double elimination (BO3)")}</h5>${qualifierBracketHTML(bracket, uid)}
+    <h5>${t("Double elimination")}</h5>${qualifierBracketHTML(bracket, uid)}
     ${swiss}
   </details>`;
 }
@@ -81,7 +81,7 @@ function qualifierHTML(q, uid) {
 // Résultat de l'utilisateur : place à l'Open, ou place dans les qualifs (17e à 64e, sans points).
 function openResultText(open, uid) {
   const place = open.ranking.indexOf(uid) + 1;
-  if (place) return `${topText(eventRange("open", open, place))}, ${open.points[uid] ?? 0} pts`;
+  if (place) return `${topText(eventRange("open", open, place))}${open.points ? `, ${open.points[uid] ?? 0} pts` : ""}`;
   const out = open.qualifier?.eliminated?.indexOf(uid) ?? -1;
   return out >= 0 ? t("Out in the qualifiers ({place}), 0 pts", { place: topText(eventRange("open", open, 17 + out)) }) : t("Did not play");
 }
@@ -91,23 +91,23 @@ export function openCard(open, uid, expanded = false) {
   const o = expanded ? " open" : "";
   return `<details class="open"${o}>
     <summary><span>${t("Your result")}</span><span class="open-result">${openResultText(open, uid)}</span></summary>
-    <p class="hint">${t(open.hybrid ? "Format: 16 teams. 2 GSL groups of 8 (BO3, upper final BO5, top 4 advance). In the playoffs (BO5, final BO7), the top 2 of each group start in the upper bracket and get a second chance; the 3rd and 4th start in the lower bracket. 5th-6th lose in the lower quarterfinals, 7th-8th in lower round 1." : open.groups ? "Format: 16 teams. 2 GSL groups of 8 (BO3, upper final BO5, double elimination, top 4 advance), then single-elimination playoffs (BO5, final BO7). Teams out in lower round 2 finish 9th to 12th, those out in lower round 1 13th to 16th." : "Format: 16 teams. Swiss BO3 (top 8 advance), then single-elimination playoffs (BO5, final BO7). Teams 9 to 16 are ranked by their Swiss record.")}</p>
+    <p class="hint">${t(open.rules ? "2 GSL groups of 8 in BO5: 2 wins to go through, 2 losses to go out. Playoffs in BO7: the first 2 of each group start in the upper bracket and get a second chance, the 3rd and 4th start in the lower bracket." : open.hybrid ? "Format: 16 teams. 2 GSL groups of 8 (BO3, upper final BO5, top 4 advance). In the playoffs (BO5, final BO7), the top 2 of each group start in the upper bracket and get a second chance; the 3rd and 4th start in the lower bracket. 5th-6th lose in the lower quarterfinals, 7th-8th in lower round 1." : open.groups ? "Format: 16 teams. 2 GSL groups of 8 (BO3, upper final BO5, double elimination, top 4 advance), then single-elimination playoffs (BO5, final BO7). Teams out in lower round 2 finish 9th to 12th, those out in lower round 1 13th to 16th." : "Format: 16 teams. Swiss BO3 (top 8 advance), then single-elimination playoffs (BO5, final BO7). Teams 9 to 16 are ranked by their Swiss record.")}</p>
     ${qualifierHTML(open.qualifier, uid)}
     <details${o}><summary>${t("Final ranking and points")}</summary>${rankingHTML(open, uid)}</details>
     ${open.groups
-      ? `<details${o}><summary>${t("Group stage (GSL, BO3)")}</summary><div class="groups">${open.groups.map((g) => groupHTML(g, uid, g.standings.length / 2)).join("")}</div></details>`
-      : `<details${o}><summary>${t("Swiss stage (BO3)")}</summary>${swissGridHTML(open.swissMatches ?? [], uid)}</details>`}
-    <details${o}><summary>${t("Playoffs (BO5, final BO7)")}</summary>${openPlayoffsHTML(open.playoffRounds, uid)}</details>
+      ? `<details${o}><summary>${t("Group stage")}</summary><div class="groups">${open.groups.map((g) => groupHTML(g, uid, g.standings.length / 2)).join("")}</div></details>`
+      : `<details${o}><summary>${t("Swiss stage")}</summary>${swissGridHTML(open.swissMatches ?? [], uid)}</details>`}
+    <details${o}><summary>${t("Playoffs")}</summary>${openPlayoffsHTML(open.playoffRounds, uid)}</details>
   </details>`;
 }
 
-// Table d'un groupe de 4 et ses cartes de match. Vert = Upper QF, jaune = Lower R1, rouge = éliminé.
+// Table d'un groupe de 4 et ses cartes de match. Vert = Upper QF, jaune = Lower R1 (jusqu'à `through`), rouge = éliminé.
 // qualified (Open) : les N premiers passent (vert), les autres sont éliminés.
-function groupHTML(g, uid, qualified = 0) {
+function groupHTML(g, uid, qualified = 0, through = 3) {
   const rows = g.standings
     .map((r, i) => {
       const t = teamById(r.id);
-      const cls = qualified ? (i < qualified ? "adv-upper" : "elim") : i === 0 ? "adv-upper" : i < 3 ? "adv-lower" : "elim";
+      const cls = qualified ? (i < qualified ? "adv-upper" : "elim") : i === 0 ? "adv-upper" : i < through ? "adv-lower" : "elim";
       const mine = r.id === uid ? " mine" : "";
       const diff = r.gw - r.gl;
       return `<tr class="${cls}${mine}"><td>${i + 1}</td><td><span class="cell-team">${logoHTML(t)} ${teamLinkHTML(t)}</span></td><td class="num">${r.w}-${r.l}</td><td class="num">${diff > 0 ? "+" : ""}${diff}</td></tr>`;
@@ -129,11 +129,12 @@ export function playoffsHTML(matches, uid, tree = MAJOR_TREE) {
 
 // Groupes puis playoffs (Major, et Worlds sans play-in).
 export function groupsPlayoffsHTML(stage, uid, _title) {
-  const groups = stage.groups.map((g) => groupHTML(g, uid)).join("");
-  const tree = stage.playoffs.matches.some((m) => m.id === "lr2a") ? WORLDS_TREE : MAJOR_TREE;
+  const twelve = stage.playoffs.matches.some((m) => m.id === "lr2a"); // Major 2 et Worlds : 3 équipes par groupe
+  const groups = stage.groups.map((g) => groupHTML(g, uid, 0, twelve ? 3 : 2)).join("");
+  const tree = twelve ? WORLDS_TREE : MAJOR_TREE;
   return `<div class="stage-view">
     <h3>${t("Group stage")}</h3>
-    <p class="group-key"><span>${t("<b>1st</b> Upper bracket")}</span><span>${t("2nd and 3rd: Lower bracket")}</span><span>${t("4th: eliminated")}</span></p>
+    <p class="group-key"><span>${t("<b>1st</b> Upper bracket")}</span><span>${t(twelve ? "2nd and 3rd: Lower bracket" : "2nd: Lower bracket")}</span><span>${t(twelve ? "4th: eliminated" : "3rd and 4th: eliminated")}</span></p>
     <div class="groups">${groups}</div>
     <h3>Playoffs</h3>
     ${playoffsHTML(stage.playoffs.matches, uid, tree)}
@@ -157,7 +158,7 @@ export function lcqSummaryHTML(result, uid) {
       (l) => `<div class="lcq-block">
         <h4>LCQ ${esc(l.region)}</h4>
         <p class="hint">${t("Winner: {team}", { team: teamLinkHTML(l.winnerId) })}</p>
-        ${playoffsHTML(l.bracket.matches, uid, OPEN_TREE)}
+        ${l.bracket ? playoffsHTML(l.bracket.matches, uid, OPEN_TREE) : openPlayoffsHTML(l.playoffRounds, uid)}
       </div>`
     )
     .join("");

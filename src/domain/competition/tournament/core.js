@@ -1,16 +1,7 @@
 // Briques communes à tous les formats : matchs, arbres de slots, classements.
 
-export const BO = {
-  swiss: 3,
-  group: 3,
-  open: { qf: 5, sf: 5, final: 7, upperQf: 5, lowerR1: 5, lowerQf: 5, semi: 5, grand: 7 },
-  gsl: { regular: 3, upperFinal: 5, qualifier: 3 },
-  qualifier: 3,
-  major: { upperQf: 7, lowerR1: 7, lowerQf: 5, semi: 7, grand: 7 },
-  worlds: { upperQf: 5, lowerR1: 5, lowerR2: 5, lowerQf: 5, semi: 7, grand: 7 },
-  playIn: { upperQf: 5, upperSemi: 5, lowerQf: 5, lowerSemi: 5 },
-  lcq: { upperQf: 5, lowerR1: 5, lowerQf: 5, semi: 5, grand: 7 },
-};
+/** Règlement RLCS 2026, 2.2 : BO5 jusqu'aux playoffs, BO7 ensuite, dans tous les tournois. */
+export const BO = { qualifier: 5, swiss: 5, gsl: 5, group: 5, playIn: 5, playoffs: 7 };
 
 export const LETTERS = ["A", "B", "C", "D"];
 
@@ -116,6 +107,21 @@ export function standingsOf(teamIds, matches) {
   return rows.sort((x, y) => y.w - x.w || (y.gw - y.gl) - (x.gw - x.gl) || x.seed - y.seed);
 }
 
+/**
+ * Classement d'un groupe de 4 (règlement 2.3.5.2) : victoires, puis entre équipes à égalité le bilan et l'écart de manches
+ * de leurs matchs entre elles, puis l'écart de manches du groupe, puis la tête de série (ordre de teamIds).
+ */
+export function groupStandings(teamIds, matches) {
+  const rows = standingsOf(teamIds, matches);
+  const among = {};
+  for (const r of rows) {
+    const tied = rows.filter((x) => x.w === r.w).map((x) => x.id);
+    among[r.id] = standingsOf(tied, matches.filter((m) => tied.includes(m.teamA) && tied.includes(m.teamB))).find((x) => x.id === r.id);
+  }
+  const diff = (r) => r.gw - r.gl;
+  return rows.sort((x, y) => y.w - x.w || among[y.id].w - among[x.id].w || diff(among[y.id]) - diff(among[x.id]) || diff(y) - diff(x) || x.seed - y.seed);
+}
+
 export function gameDiffOf(teamId, matches) {
   let diff = 0;
   for (const m of matches) {
@@ -137,31 +143,6 @@ export function shuffle(list, rng = Math.random) {
     [out[i], out[j]] = [out[j], out[i]];
   }
   return out;
-}
-
-/**
- * Tirage au sort d'un arbre de playoffs. Les équipes de chaque chapeau (liste de clés, ex. ["A1", "B1", "C1", "D1"])
- * sont mélangées entre les places de ce chapeau : aucun chemin figé, seuls les chapeaux comptent.
- * pairs : affiches du premier tour ([clé, clé]) ; clash(a, b) vrai si deux équipes ne doivent pas s'y croiser
- * (même groupe, déjà affrontées...). On retire au plus `tries` fois, puis on garde le tirage le moins mauvais.
- * @param {Record<string, string>} keys clé -> équipe avant tirage
- * @param {string[][]} pots
- * @param {{ pairs?: string[][], clash?: (a: string, b: string) => boolean, rng?: () => number, tries?: number }} [options]
- * @returns {Record<string, string>}
- */
-export function drawBracketKeys(keys, pots, { pairs = [], clash = () => false, rng = Math.random, tries = 60 } = {}) {
-  let best = keys;
-  let bestCost = Infinity;
-  for (let k = 0; k < tries && bestCost > 0; k++) {
-    const drawn = { ...keys };
-    for (const pot of pots) shuffle(pot.map((key) => keys[key]), rng).forEach((id, i) => (drawn[pot[i]] = id));
-    const cost = pairs.filter(([a, b]) => clash(drawn[a], drawn[b])).length;
-    if (cost < bestCost) {
-      best = drawn;
-      bestCost = cost;
-    }
-  }
-  return best;
 }
 
 // Répartition en serpentin : seeds[0] = seed 1.
@@ -250,16 +231,4 @@ export function groupKeys(groups) {
   const keys = {};
   for (const g of groups) g.standings.forEach((r, i) => (keys[`${g.id}${i + 1}`] = r.id));
   return keys;
-}
-
-/**
- * Places de playoffs après les groupes, tirées au sort par chapeau (1ers, 2es, 3es) :
- * deux équipes du même groupe ne se recroisent pas au premier tour si on peut l'éviter.
- * draw : { pots, pairs } (formats/playoffs.js, DRAWS).
- */
-export function playoffKeys(groups, draw, rng = Math.random) {
-  const keys = groupKeys(groups);
-  const groupOf = {};
-  for (const g of groups) for (const id of g.teamIds) groupOf[id] = g.id;
-  return drawBracketKeys(keys, draw.pots, { pairs: draw.pairs, clash: (a, b) => groupOf[a] === groupOf[b], rng });
 }
