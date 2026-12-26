@@ -359,7 +359,11 @@ function targetsHTML(market) {
     // Rien de choisi : le premier que le club peut payer, et sa page du carrousel.
     const budget = state.career.budgets?.[market.userTeamId] ?? 0;
     chosen = found.find((r) => r.price.total <= budget) ?? found[0];
-    if (chosen) shelf = Math.floor(found.indexOf(chosen) / PER_SHELF);
+    // Gardé comme un choix : sinon chaque affichage ramènerait à sa page, et les flèches ne feraient rien.
+    if (chosen) {
+      targetId = chosen.player.id;
+      shelf = Math.floor(found.indexOf(chosen) / PER_SHELF);
+    }
   }
   const filters = `<div class="filters">
       <select data-search="kind" aria-label="${t("Players or coaches")}" style="width:auto">${kindOptions}</select>

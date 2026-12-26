@@ -1,5 +1,9 @@
 # Journal
 
+## 26/12/2026 — Pages du mercato
+
+- Panne : tant qu'aucun joueur n'était choisi, chaque affichage ramenait à la page du joueur proposé, donc les flèches ne faisaient rien. Le joueur proposé compte maintenant comme choisi. Vérifié dans `npm run test:browser`.
+
 ## 26/12/2026 — Barrages
 
 - À égalité de points pour les dernières places d'un Major ou des Worlds, les équipes jouent un barrage en BO7 (docs/design.md, section 12). Test : tests/competition/tiebreak.test.js.

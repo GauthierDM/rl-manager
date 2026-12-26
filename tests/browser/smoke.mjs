@@ -69,6 +69,16 @@ try {
   await screen(390, 844, true);
   await run("nouvelle carrière", `(await until(() => $("#setup")?.style.display === "block" && $("#new-career"), "écran de départ")).click();
     await until(() => $("#game").style.display === "block", "écran du club"); await wait(300); await closeAll();`);
+  // Mercato : les flèches changent bien de page, sans avoir choisi de joueur. Elles restaient bloquées sur la page 1 (26/12/2026).
+  const pages = `$('#sub-nav [data-tab="market"]').click(); await wait(200); await closeAll();
+    const seen = () => $(".shelf-nav span").textContent + $(".shelf .target").dataset.target;
+    const first = seen(); $('[data-shelf="1"]').click(); await wait(100);
+    const second = seen(); if (second === first || !second.startsWith("2 /")) throw new Error("page suivante sans effet : " + second);
+    $('[data-shelf="-1"]').click(); await wait(100); if (seen() !== first) throw new Error("page précédente sans effet : " + seen());`;
+  await run("pages du mercato sur téléphone", pages);
+  await screen(1870, 925, false);
+  await run("pages du mercato sur ordinateur", pages);
+  await screen(390, 844, true);
   await run("tous les onglets, sans débordement sur mobile", `for (const b of document.querySelectorAll("#sub-nav [data-tab]")) { b.click(); await wait(60); await closeAll();
       const panel = $('[data-tab-panel="' + b.dataset.tab + '"]');
       if (panel.hidden || !panel.textContent.trim()) throw new Error("onglet vide : " + b.dataset.tab);
