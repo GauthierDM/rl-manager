@@ -3,7 +3,7 @@
 import { statsForOvr, regionLevel } from "./players.js";
 import { randInt, pickByWeight } from "../../shared/random.js";
 import { progressPlayer } from "./progression.js";
-import { REGEN_NORMAL, STARTING_YOUTH, REGEN_CRACK, REPLACEMENT, RANKED_GAIN, RANKED_POOL, STAR_PSEUDOS } from "../rules/playerRules.js";
+import { REGEN_NORMAL, STARTING_YOUTH, REGEN_CRACK, REPLACEMENT, RANKED_GAIN, RANKED_POOL } from "../rules/playerRules.js";
 import { drawNationality } from "./nationality.js";
 import { newPseudo, newStarPseudo } from "./pseudos.js";
 
@@ -39,8 +39,8 @@ export const isContestedPepite = (p) => Boolean(p?.pepite) && !p.teamId && !(p.p
  * @returns {Player}
  */
 function makePlayer(rng, { id, region, age, ovr, potential, star = false }) {
-  // Pépite (ou régen à très gros potentiel) : un pseudo réservé de sa région, avec sa nationalité.
-  const reserved = star || Math.max(potential, ovr) >= STAR_PSEUDOS.minPotential ? newStarPseudo(rng, region) : null;
+  // Pépite de ranked seulement (Gauthier 26/12/2026) : un pseudo réservé de sa région, avec sa nationalité.
+  const reserved = star ? newStarPseudo(rng, region) : null;
   // Nationalité d'abord : elle oriente les prénoms du pseudo (sim/pseudos.js, 02/12/2026).
   const nationality = reserved?.nationality ?? drawNationality(id, region);
   return {

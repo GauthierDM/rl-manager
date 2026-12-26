@@ -10,6 +10,11 @@
 - Panne : un joueur vendu à la mi-saison gardait toute sa saison dans les records du club, et la moitié dans les légendes. Chaque changement de club pose maintenant un repère (`marks`, domain/clubs/seasonClubs.js) : manches, buts, arrêts et note sont comptés par club. Le bilan de saison suit la même règle. Les totaux du club comptent aussi la saison en cours : avant, un joueur resté au club ne dépassait un joueur vendu qu'à la fin de la saison.
 - Sauvegardes : la dernière saison et celle en cours sont estimées d'après les manches des deux équipes ; les plus anciennes, sans détail des matchs, sont réparties à parts égales. Test : tests/clubs/clubParts.test.js.
 
+## 26/12/2026 — Pseudos réservés de nouveau rares
+
+- Cause : tout régen à 95 de potentiel et plus prenait un pseudo réservé (Pat, agent_flemme, Kyotaro54…), soit déjà un par région (EU et NA) en moyenne au début de la carrière. Seules les pépites de ranked (1 %) les portent maintenant.
+- Anciennes sauvegardes : au chargement, une seule fois, les joueurs aux pseudos réservés quittent la partie et leurs pseudos peuvent de nouveau sortir (src/domain/players/starNames.js). Un joueur libre disparaît ; un joueur sous contrat ou en académie laisse sa place à un joueur ordinaire du même âge. Test : tests/players/starNames.test.js.
+
 ## 26/12/2026 — Pages du mercato
 
 - Panne : tant qu'aucun joueur n'était choisi, chaque affichage ramenait à la page du joueur proposé, donc les flèches ne faisaient rien. Le joueur proposé compte maintenant comme choisi. Vérifié dans `npm run test:browser`.

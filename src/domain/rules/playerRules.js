@@ -221,11 +221,10 @@ export const RANKED_POOL = {
 export const PEPITE_CONTEST = { academyWeight: 3, amateurWeight: 1, amateurSeasons: 2 };
 
 /**
- * Pseudos réservés (Gauthier 04/12/2026) aux pépites de ranked (1 %) et aux régens d'au moins minPotential de potentiel :
- * jamais donnés à un autre joueur. Chacun ne sert qu'une fois, à un joueur de sa région, qui prend sa nationalité.
+ * Pseudos réservés aux pépites de ranked (1 %) (Gauthier 04/12/2026 ; plus aux régens à 95 de potentiel depuis le 26/12/2026,
+ * ils sortaient presque tous dès le début) : jamais donnés à un autre joueur. Chacun ne sert qu'une fois, à un joueur de sa région, qui prend sa nationalité.
  */
 export const STAR_PSEUDOS = {
-  minPotential: 95,
   names: [
     { name: "SamDaSeal", nationality: "us", region: "NA" },
     { name: "Kyotaro54", nationality: "fr", region: "EU" },

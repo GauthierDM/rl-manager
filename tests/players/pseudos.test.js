@@ -21,15 +21,11 @@ const regions = ["EU", "NA", "SAM", "MENA", "OCE", "APAC", "SSA"];
 const makers = [createNormalRegen, createCrack, createReplacement];
 const regens = Array.from({ length: 3000 }, (_, i) => makers[i % 3](Math.random, `pseudo-${i}`, regions[i % regions.length]));
 
-// Pseudos réservés aux pépites (STAR_PSEUDOS, Gauthier 04/12/2026) : donnés tels quels aux régens à 95+ de potentiel.
+// Pseudos réservés aux pépites de ranked (STAR_PSEUDOS) : jamais donnés à un régen, même à 95+ de potentiel (26/12/2026).
 const starKeys = new Set(STAR_PSEUDOS.names.map((s) => pseudoKey(s.name)));
 const stars = regens.filter((r) => starKeys.has(pseudoKey(r.name)));
-assert.ok(stars.every((r) => r.potential >= STAR_PSEUDOS.minPotential), "pseudo réservé : seulement à 95+ de potentiel");
-for (const r of stars) {
-  const star = STAR_PSEUDOS.names.find((s) => s.name === r.name);
-  assert.ok(star?.region === r.region && star.nationality === r.nationality, `${r.name} : sa région et sa nationalité`);
-}
-assert.ok(stars.length <= STAR_PSEUDOS.names.length, "chaque pseudo réservé ne sert qu'une fois");
+assert.ok(regens.some((r) => r.potential >= 95), "l'échantillon contient de très gros potentiels");
+assert.equal(stars.length, 0, "aucun régen ne porte un pseudo réservé");
 for (const r of regens.filter((x) => !starKeys.has(pseudoKey(x.name)))) {
   assert.ok(/^[A-Za-z0-9]{3,8}$/.test(r.name), `style Pro : ${r.name}`);
   assert.ok(!realKeys.has(pseudoKey(r.name)), `${r.name} n'est pas un vrai joueur`);

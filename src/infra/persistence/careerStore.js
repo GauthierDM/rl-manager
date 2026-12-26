@@ -12,6 +12,7 @@ import { archiveOldSeasons } from "./historyArchive.js";
 import { backfillSeasonClubs, estimateClubParts } from "../../domain/clubs/seasonClubs.js";
 import { adaptEveryoneInPlace } from "../../domain/players/adaptation.js";
 import { reservePeople } from "../../domain/players/pseudos.js";
+import { removeStarPlayers } from "../../domain/players/starNames.js";
 import { applyUserOrgLogo } from "../../domain/clubs/userOrg.js";
 import { applyMyTeamLogo } from "../../domain/clubs/myTeam.js";
 import { applyLogos } from "../../domain/career/customDatabase.js";
@@ -62,11 +63,14 @@ export function snapshotWorld(/** @type {any} */ career) {
 export function restoreWorld(/** @type {any} */ career) {
   useInventedNames(Boolean(career.invented));
   if (!career.players) {
+    career.starPlayersRemoved = true; // rien à corriger
     career.adaptationSince ??= career.season; // nouvelle carrière : chacun est adapté à sa région d'origine
     return snapshotWorld(career);
   }
   // Sauvegarde d'avant l'archivage (01/12/2026) : les anciennes saisons perdent le détail des matchs, jamais relu.
   archiveOldSeasons(career.history);
+  // Sauvegarde d'avant le 26/12/2026 : les joueurs aux pseudos réservés quittent la partie.
+  removeStarPlayers(career);
   state.players = clone(career.players);
   dropMorbidRules(career);
   // Sauvegarde d'avant la réactivité (29/11/2026) : on l'ajoute sans changer les OVR.
