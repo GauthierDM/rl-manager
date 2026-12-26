@@ -1,6 +1,6 @@
 // Réglages d'affichage gardés dans ce navigateur (pas dans la carrière) : son, animations, taille du texte, couleurs, vitesse.
 const KEY = "rlManager.prefs";
-export const PREF_DEFAULTS = { volume: 40, motion: "auto", text: 100, palette: "default", speed: 1 };
+export const PREF_DEFAULTS = { volume: 40, motion: "auto", text: 100, palette: "default", speed: 1, matchLayout: 2 };
 
 function read() {
   try {
@@ -20,6 +20,7 @@ export function setPref(key, value) {
     /* stockage bloqué : le réglage vaut pour cette visite */
   }
   applyPrefs();
+  dispatchEvent(new Event("prefs"));
 }
 
 /** Couleurs des deux équipes en match : bleu et orange, ou une paire que les daltoniens distinguent mieux. */
@@ -29,7 +30,9 @@ export const reducedMotion = () => prefs.motion === "reduced" || (prefs.motion =
 /** Pose les réglages sur la page (attributs lus par styles/career.css). */
 export function applyPrefs() {
   const root = document.documentElement;
-  root.style.fontSize = prefs.text === 100 ? "" : `${prefs.text}%`;
+  // Texte agrandi : taille fixe, et les pages défilent. Sinon la taille suit la fenêtre sur ordinateur (ui/components/fit.js).
+  root.style.fontSize = prefs.text > 100 ? `${prefs.text}%` : "";
+  root.style.setProperty("--text-scale", String(Math.min(1, prefs.text / 100)));
   root.dataset.motion = reducedMotion() ? "reduced" : "full";
   root.dataset.palette = prefs.palette;
   const [a, b] = sideColors();

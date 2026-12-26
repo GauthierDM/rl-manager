@@ -1,5 +1,13 @@
 # Journal
 
+## 26/12/2026 — Écrans d'ordinateur sans défilement (lot 1)
+
+- Gauthier joue en 1920 × 1080 et ne veut pas faire défiler une page. Ses choix parmi trois maquettes par page : accueil « Les casiers », effectif « Trois cartes », mercato « Le duel », avant-match « Face à face ». Le joueur peut prendre « Le bandeau » ou « L'arène » à la place (page du match ou Réglages, `matchLayout` dans shared/prefs.js).
+- Sur ordinateur, ui/components/fit.js pose `html.pc` et styles/fit.css donne à l'écran 96 rem sur 46,25 rem : le texte suit la taille de la fenêtre. Téléphone, petite fenêtre et texte agrandi gardent les pages qui défilent.
+- Le reste passe dans des onglets (ui/components/miniTabs.js) ou des fenêtres (`<dialog class="fold">`). Les sous-onglets entrent dans la barre du haut. Une liste longue peut encore défiler dans son cadre, jamais la page.
+- Mesuré à 1920 × 940 et 1536 × 740. Restent à refaire : bureau, messages, panthéon, qualification, monde, match en direct (lot 2, maquettes envoyées).
+- Corrigé : un portrait sans fond et le même avec fond partageaient la même image en mémoire (ui/components/face.js).
+
 ## 25/12/2026 — Match en direct : le tableau du coach
 
 - Gauthier a choisi la maquette A parmi trois, avec la hauteur en plus. Terrain vu du dessus avec les visages, passes fléchées et numérotées, courses en pointillés ; un joueur en l'air monte au-dessus de son ombre, et une vue de côté compare les hauteurs (ui/season/coachBoard.js, styles/liveBoard.css).

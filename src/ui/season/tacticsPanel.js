@@ -57,7 +57,9 @@ function coachPlanHTML() {
 }
 
 /** Plan de jeu avant un match : le tien (gardé d'un match à l'autre) ou celui du coach, et qui gère quoi. */
-export const tacticsHTML = (team) => `<div>${coachChargeHTML()}${bossOf("tactics") ? coachPlanHTML() : ownTacticsHTML(team)}</div>`;
+export const tacticsHTML = (team) => `<div>${coachChargeHTML()}${gamePlanHTML(team)}</div>`;
+/** Plan de jeu seul, sans le réglage du coaching. */
+export const gamePlanHTML = (team) => (bossOf("tactics") ? coachPlanHTML() : ownTacticsHTML(team));
 
 function ownTacticsHTML(team) {
   const tactics = userTactics();

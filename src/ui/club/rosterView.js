@@ -22,7 +22,10 @@ import { ratingHTML, ovrTone, injuryBadge, worldTitlesOf, majorTitlesOf } from "
 import { faceHTML } from "../components/face.js";
 import { stackTable } from "../components/stackTable.js";
 import { statBarsHTML } from "../components/statBars.js";
-import { playerLifeHTML } from "./teamLifeView.js";
+import { playerLifeHTML, teamStripHTML } from "./teamLifeView.js";
+import { coachAllButton } from "./coachCharge.js";
+import { foldButton } from "../components/fit.js";
+import { proProgress } from "../../domain/clubs/myTeam.js";
 
 /** Bouton d'action du Roster ; app.js lit data-roster et data-id. */
 const actionButton = (action, id, label, cls = "btn--quiet") =>
@@ -120,6 +123,22 @@ function coachCardHTML(p, plays) {
     <dl class="facts">${fact(t("Coaching"), Math.round(coachingOf(p)))}${fact(t("Potential"), p.coachPotential ?? "-")}${fact(t("Pressure"), Math.round(p.stats.pressure))}${fact(t("Salary"), formatMoney(p.contract.salary))}${fact(t("Contract"), seasons(p.contract.seasonsLeft))}</dl>${actionsCell(p, true)}</article>`;
 }
 
+/** Cartes affichées à la fois sur ordinateur : les autres joueurs sont sur la page suivante. */
+const PER_PAGE = 3;
+let page = 0;
+export const setSquadPage = (/** @type {number} */ n) => void (page = n);
+
+/** Bas de l'écran sur ordinateur : coach, capitaine, offres et vie de l'équipe dans des fenêtres. */
+function stripHTML(team, coach, plays) {
+  const players = team.playerIds.map((id) => state.players[id]).filter(Boolean);
+  const offers = rosterAlertCount();
+  const pages = Math.ceil(players.length / PER_PAGE);
+  const pager = pages > 1 ? `<div class="pager" role="group" aria-label="${t("Players")}">${Array.from({ length: pages }, (_, i) => `<button type="button" data-squad-page="${i}" aria-pressed="${i === page}">${i + 1}</button>`).join("")}</div>` : "";
+  return `<div class="squad-strip">${coach ? `<span class="fx">${faceHTML(coach, "xl")}</span><div><h3>${playerNameHTML(coach)}</h3><p>${t(plays ? "Coach (plays)" : "Coach")}, ${t("{n} coaching", { n: Math.round(coachingOf(coach)) })}, ${formatMoney(coach.contract.salary)}</p></div>${releaseButton(coach.id, true)}` : `<p>${t("No coach")}</p><button type="button" class="btn btn--secondary" data-goto-tab="market">${t("Recruit")}</button>`}
+    ${teamStripHTML(team, players, Math.round(teamRating(team, state.players)))}<span class="grow"></span>${pager}
+    ${foldButton("squad-offers", offers ? `${t("Offers")}<span class="count">${offers}</span>` : t("Offers and loans"), offers ? "btn--primary" : "btn--quiet")}${foldButton("squad-life", proProgress() ? t("Turn pro") : t("Team life"))}${coach ? coachAllButton() : ""}</div>`;
+}
+
 /** Contenu de #roster : une carte par joueur (titulaires d'abord, dans l'ordre des postes), le coach, les joueurs prêtés. */
 export function rosterHTML(team, sp) {
   const market = openMarket();
@@ -129,11 +148,12 @@ export function rosterHTML(team, sp) {
   const planned = (id) => (squad.starters.includes(id) ? "starter" : squad.bench.includes(id) ? "bench" : "reserve");
   const rank = { starter: 0, bench: 1, reserve: 2 };
   const order = (id) => 10 * rank[planned(id)] + POSITIONS.list.indexOf(assignedPosition(state.players[id]));
+  page = Math.min(page, Math.max(0, Math.ceil(team.playerIds.length / PER_PAGE) - 1));
   const cards = [...team.playerIds].sort((a, b) => order(a) - order(b))
-    .map((id) => playerCardHTML(state.players[id], { role: planned(id), starter: starters.has(id), stats: sp[id], market })).join("");
+    .map((id, i) => `<div class="card-slot${Math.floor(i / PER_PAGE) === page ? "" : " is-other-page"}">${ playerCardHTML(state.players[id], { role: planned(id), starter: starters.has(id), stats: sp[id], market })}</div>`).join("");
   const coach = team.coachId ? state.players[team.coachId] : null;
   return `<header class="page-head"><h2>${t("Your trio is worth {n}", { n: Math.round(teamRating(team, state.players)) })}</h2></header>
-    <div class="cards-grid">${cards}</div>${coach ? coachCardHTML(coach, starters.has(coach.id)) : ""}${loanedOutHTML(team)}`;
+    <div class="cards-grid">${cards}</div>${stripHTML(team, coach, starters.has(coach?.id))}${coach ? coachCardHTML(coach, starters.has(coach.id)) : ""}`;
 }
 
 /**
@@ -143,7 +163,8 @@ export function rosterHTML(team, sp) {
 export function rosterOffersHTML() {
   const market = openMarket();
   const help = `<p class="hint">${t("Transfer list: the AI teams pay {pct} % less and make more offers. Loan list: clubs he would make stronger ask to take him until the end of the season (your club pays {owner} % of his salary, the host {host} %). Offers arrive at the next transfer window, or right away if it is open.", { pct: 20, owner: Math.round(100 * LOANS.ownerShare), host: Math.round(100 * LOANS.hostShare) })}</p>`;
-  if (!market) return help;
+  const away = loanedOutHTML(teamById(state.career.userTeamId));
+  if (!market) return help + away;
   const nameOf = (id) => playerNameHTML(state.players[id] ?? { id, name: id });
   const transfers = pendingOffers(market).map((o) => `<tr><td><b>${nameOf(o.playerId)}</b></td><td>${t("Transfer")}</td><td>${teamLinkHTML(o.toTeamId, { region: true })}</td>
     <td class="num">${o.fee}</td><td class="num"><b>${o.total}</b></td>
@@ -155,9 +176,9 @@ export function rosterOffersHTML() {
     <td class="num dim">–</td><td class="num dim">–</td>
     <td><span class="actions">${actionButton("acceptLoan", o.id, t("Accept"), "btn--primary")}${actionButton("refuseLoan", o.id, t("Refuse"))}</span></td></tr>`;
   });
-  if (!transfers.length && !loans.length) return help;
+  if (!transfers.length && !loans.length) return help + away;
   return `<h3>${t("Offers for your players")}</h3>
-    ${stackTable(`<th>${t("Player")}</th><th>${t("Offer")}</th><th>${t("Club")}</th><th class="num">${t("Fee ($K)")}</th><th class="num">${t("You receive ($K)")}</th><th></th>`, transfers.join("") + loans.join(""))}${help}`;
+    ${stackTable(`<th>${t("Player")}</th><th>${t("Offer")}</th><th>${t("Club")}</th><th class="num">${t("Fee ($K)")}</th><th class="num">${t("You receive ($K)")}</th><th></th>`, transfers.join("") + loans.join(""))}${help}${away}`;
 }
 
 /** Offres et demandes de prêt en attente : pastille de l'onglet Roster. */

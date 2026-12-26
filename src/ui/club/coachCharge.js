@@ -37,6 +37,12 @@ export function coachChargeHTML({ jobs = COACH_JOBS, intro = true } = {}) {
     </section>`;
 }
 
+/** Bouton seul : tout confier au coach, ou tout reprendre. */
+export function coachAllButton() {
+  const all = COACH_JOBS.every((j) => bossOf(j));
+  return `<button type="button" class="btn btn--secondary" data-coach-all="${all ? "off" : "on"}" data-coach-jobs="${COACH_JOBS.join(" ")}">${t(all ? "I'll take it from here" : "You sort it out, coach")}</button>`;
+}
+
 /** Réglage lu sur la case ou le bouton touché : [travail, confié au coach]. Vide si l'élément n'en est pas un. */
 export function readCoachCharge(el) {
   if (el?.dataset.coachJob) return [[el.dataset.coachJob, el.checked]];

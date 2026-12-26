@@ -27,7 +27,8 @@ import { mountTeamPicker } from "./ui/club/teamPicker.js";
 import { t, tr, translatePage, mountLanguageSelect } from "./shared/i18n/i18n.js";
 import { styleOf } from "./domain/market/recruiting.js";
 import { teamGoal } from "./domain/clubs/objectives.js";
-import { initTabs, selectTab, setTabBadge, onTabSelect, currentTab } from "./ui/components/tabs.js";
+import { initFit } from "./ui/components/fit.js";
+import { initTabs, placeSubNav, selectTab, setTabBadge, onTabSelect, currentTab } from "./ui/components/tabs.js";
 import { showTransferBoard } from "./ui/market/transferBoard.js";
 import { overviewHTML } from "./ui/club/overviewView.js";
 import { seasonYear } from "./domain/history/honours.js";
@@ -35,7 +36,7 @@ import { qualificationHTML } from "./ui/season/qualificationView.js";
 import { confirmRelease } from "./ui/market/releaseDialog.js";
 import { releaseCost } from "./domain/market/transfers.js";
 import { allRostersHTML, initRostersFilter } from "./ui/club/rostersView.js";
-import { rosterHTML, rosterOffersHTML, rosterAlertCount } from "./ui/club/rosterView.js";
+import { rosterHTML, rosterOffersHTML, rosterAlertCount, setSquadPage } from "./ui/club/rosterView.js";
 import { renderOffice, initOffice, officeAlert, openJobs } from "./ui/club/officeView.js";
 import { renderTeamLife, initTeamLife } from "./ui/club/teamLifeView.js";
 import { renderClubProjects, initClubProjects } from "./ui/club/clubProjectsView.js";
@@ -519,6 +520,14 @@ const onRosterAction = async (e) => {
   if (error) alert(tr(error));
 };
 $("roster").addEventListener("click", onRosterAction);
+// Ordinateur : joueurs suivants de l'effectif.
+$("roster").addEventListener("click", (e) => {
+  const n = /** @type {HTMLElement} */ (e.target).closest?.("[data-squad-page]")?.getAttribute("data-squad-page");
+  if (n == null) return;
+  setSquadPage(Number(n));
+  drawSquad();
+  /** @type {HTMLElement | null} */ ($("roster").querySelector(`[data-squad-page="${n}"]`))?.focus();
+});
 $("roster-offers").addEventListener("click", onRosterAction);
 
 // Onglet Roster : bouton « Libérer » -> modale avec le coût, puis libération (sim/transfers.js) si confirmée.
@@ -590,6 +599,14 @@ window.addEventListener("online", () => isSaving() && saveCareer()); // réseau 
 initAllPlayersSort($("all-players"), () => {
   const team = teamById(state.career.userTeamId);
   $("all-players").innerHTML = allPlayersHTML(shownStats(), team);
+});
+
+// Fenêtre agrandie, réduite ou texte agrandi : la disposition change, l'écran affiché est redessiné.
+initFit(() => {
+  placeSubNav();
+  if (!state.career) return;
+  if ($("season-flow").style.display === "block") return $("season-flow").classList.contains("is-live") ? undefined : renderFlow();
+  if ($("home").style.display !== "none") render();
 });
 
 // Textes fixes de index.html et choix de la langue, avant le premier rendu.

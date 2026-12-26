@@ -94,11 +94,11 @@ function championsHTML() {
 
 /** Contenu complet de l'onglet d'accueil : le vestiaire, le guide et le défi, puis l'historique. */
 export function overviewHTML(team, stats = {}, figures = "") {
-  const now = tutorialHTML(team) + scenarioHTML();
-  return `${lockerRoomHTML(team, stats, figures)}${now ? `<div class="home-now">${now}</div>` : ""}
+  const now = scenarioHTML();
+  return `${lockerRoomHTML(team, stats, figures, tutorialHTML(team))}<dialog id="home-history" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button>${now ? `<div class="home-now">${now}</div>` : ""}
     <div class="overview-grid">
       <section class="panel overview-recent"><h2>${t("Latest tournaments")}</h2>${recentHTML(team)}</section>
       <section class="panel overview-orgs"><h2>${t("Most titled organizations")}</h2>${orgsHTML()}</section>
       <section class="panel overview-champions"><h2>${t("World champions")}</h2>${championsHTML()}</section>
-    </div>`;
+    </div></div></dialog>`;
 }

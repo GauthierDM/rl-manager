@@ -41,6 +41,7 @@
   <link rel="stylesheet" href="styles/career.css">
   <link rel="stylesheet" href="styles/face.css">
   <link rel="stylesheet" href="styles/vestiaire.css">
+  <link rel="stylesheet" href="styles/fit.css">
 </head>
 <body>
   <header class="topbar">
@@ -68,6 +69,7 @@
           <summary class="btn btn--icon" aria-label="Menu" data-i18n-attr="aria-label"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg></summary>
           <div class="more-list">
             <button id="view-season" style="display:none" data-i18n>Last season recap</button>
+            <button type="button" class="fold-open" data-fold="season-guide" data-i18n>How the season works</button>
             <button type="button" id="careers" data-i18n>My careers</button>
             <button type="button" id="editor" data-i18n hidden>Editor</button>
             <button type="button" id="settings" data-i18n>Settings</button>
@@ -87,7 +89,7 @@
       <button type="button" role="tab" data-tab="inbox" data-i18n>Messages</button>
       <button type="button" role="tab" data-tab="office" data-i18n>Office</button>
       <button type="button" role="tab" data-tab="records" data-i18n>Hall of fame</button>
-      <button type="button" role="tab" data-tab="summary" data-i18n>Season summary</button>
+      <button type="button" role="tab" data-tab="summary" data-i18n>Recap</button>
       <button type="button" role="tab" data-tab="roster" data-i18n>Roster</button>
       <button type="button" role="tab" data-tab="academy" data-i18n>Academy</button>
       <button type="button" role="tab" data-tab="market" data-i18n>Transfer window</button>
@@ -171,7 +173,7 @@
       <div class="container tab-panels">
         <div data-tab-panel="overview">
           <div id="overview"></div>
-          <details class="panel guide">
+          <dialog id="season-guide" class="fold"><details class="panel guide">
             <summary data-i18n>How the season works</summary>
             <div class="guide-body">
               <div>
@@ -194,7 +196,7 @@
                 <p data-i18n>“Last season recap” shows every event of the previous season on its own page.</p>
               </div>
             </div>
-          </details>
+          </details><button type="button" class="btn btn--quiet fold-close" data-fold-close data-i18n>Close</button></dialog>
         </div>
 
         <!-- Messages, presse, réseaux : ui/club/inboxView.js -->
@@ -222,10 +224,11 @@
 
         <section class="squad" data-tab-panel="roster" hidden>
           <h2 class="visually-hidden" data-i18n>Your roster</h2>
-          <div id="roster-offers" class="roster-offers"></div>
           <div id="roster"></div>
+          <!-- Fenêtres sur ordinateur, en ligne ailleurs (ui/components/fit.js) -->
+          <dialog id="squad-offers" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close data-i18n>Close</button><div id="roster-offers" class="roster-offers"></div></div></dialog>
           <!-- Entraînement, moral, entente, capitaine : rempli par ui/club/teamLifeView.js -->
-          <div id="team-life"></div>
+          <dialog id="squad-life" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close data-i18n>Close</button><div id="team-life"></div><div id="club-projects"></div></div></dialog>
         </section>
 
         <!-- Académie : #academy est rempli par ui/academyView.js -->

@@ -10,7 +10,12 @@ import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
 import { matchCardHTML } from "../components/matchCard.js";
 import { LiveSeriesView } from "./liveMatchView.js";
-import { scoutReportHTML, tacticsHTML, applyTactic, seriesStatsHTML } from "./tacticsPanel.js";
+import { scoutReportHTML, tacticsHTML, gamePlanHTML, applyTactic, seriesStatsHTML } from "./tacticsPanel.js";
+import { matchupHTML, eventEndHTML } from "./matchup.js";
+import { coachChargeHTML } from "../club/coachCharge.js";
+import { isPc, markScreen } from "../components/fit.js";
+import { pickTab } from "../components/miniTabs.js";
+import { setPref } from "../../shared/prefs.js";
 import { openBracket, bracketPanelHTML } from "./bracketModal.js";
 import { SEASON_STEPS } from "../../domain/competition/season/seasonRunner.js";
 import { PRESSURE } from "../../domain/competition/season/config.js";
@@ -39,6 +44,7 @@ import {
 import { withFace } from "../components/face.js";
 
 let live = null; // LiveSeriesView en cours
+let shownLast = null; // dernier résultat déjà montré en premier (matchup.js)
 let lastSeen = null; // dernière série terminée, rappelée en haut de l'écran suivant
 let exitFlow = () => {};
 let seasonEnd = () => {};
@@ -87,6 +93,13 @@ function leaveFlow() {
 
 // ---------- Actions (délégation sur le contenu) ----------
 async function onAction(e) {
+  const layout = e.target.closest("[data-match-layout]")?.dataset.matchLayout;
+  if (layout) {
+    setPref("matchLayout", layout);
+    renderFlow();
+    $("f-content").querySelector(`[data-match-layout="${layout}"]`)?.focus();
+    return;
+  }
   const act = e.target.closest("[data-act]")?.dataset.act;
   if (!act || busy) return;
   busy = true;
@@ -175,6 +188,7 @@ function startLive(series) {
   $("f-title").textContent = tr(liveView().eventName ?? liveView().title);
   $("f-content").innerHTML = `<div id="live-root"></div>`;
   $("season-flow").classList.add("is-live");
+  markScreen("live");
   live = new LiveSeriesView($("live-root"), series, {
     onBracket: (resume) => openBracket(liveView(), playedLines(), userTeam().id, resume),
     onDecide: () => saveCareer(),
@@ -192,6 +206,8 @@ function startLive(series) {
 export function renderFlow() {
   $("season-flow").classList.remove("is-live");
   const view = liveView();
+  // Sans défilement (fit.css) : avant un match et en fin d'événement. L'ouverture de saison et le mercato défilent si besoin.
+  markScreen(view && view.kind !== "window" ? "event" : "flow");
   // Majors et Worlds : plusieurs régions, la région de chaque structure s'affiche à côté de son nom (teamLink.js).
   $("season-flow").classList.toggle("show-regions", view?.kind === "major" || view?.kind === "worlds");
   renderBar();
@@ -240,7 +256,22 @@ function renderPreview(view) {
   const [a, b] = [teamById(s.a), teamById(s.b)];
   const meanwhile = resultsSince(view, view.cursor);
   const pressure = PRESSURE[view.kind] ?? 0;
-  $("f-title").textContent = tr(view.eventName ?? view.title);
+  const title = tr(view.eventName ?? view.title);
+  const actions = `<div class="actions">${button("watch", t("Watch live"))}${button("result", t("Show result"), "btn--secondary")}${button("skipStep", t("Skip to end of event"), "btn--quiet")}</div>`;
+  const opponent = a.id === team.id ? b : a;
+  $("f-title").textContent = title;
+  if (isPc()) {
+    if (lastSeen && lastSeen !== shownLast) pickTab("match", "last"); // résultat montré une fois, puis l'onglet choisi reste
+    else if (!lastSeen) pickTab("match", "plan");
+    shownLast = lastSeen;
+    $("f-content").innerHTML = matchupHTML({
+      mine: team, theirs: opponent, pressure, actions, hot: isHot,
+      label: `${esc(title)}, ${esc(tr(s.label))}, ${t("Best of {n}", { n: s.bestOf })}`,
+      plan: gamePlanHTML(team), report: scoutReportHTML(opponent, team, s.theirStyle), coach: coachChargeHTML(), roster: rosterPanelHTML(pressure),
+      bracket: bracketPanelHTML(view, playedLines(view), upcomingLines(view), team.id), standings: liveStandingsHTML(view, team.id), last: lastSeenHTML(),
+    });
+    return;
+  }
   $("f-content").innerHTML = layoutHTML({
     top: `<section class="flow-card flow-match">
       <p class="flow-kicker">${t("Your next match")} · ${esc(tr(s.label))} · ${t("Best of {n}", { n: s.bestOf })}</p>
@@ -249,10 +280,10 @@ function renderPreview(view) {
         <span class="flow-vs">vs</span>
         ${sideHTML(b, team.id, pressure)}
       </div>
-      <div class="actions">${button("watch", t("Watch live"))}${button("result", t("Show result"), "btn--secondary")}${button("skipStep", t("Skip to end of event"), "btn--quiet")}</div>
+      ${actions}
     </section>`,
     side: lastSeenHTML(),
-    main: `<div class="tac-prep">${tacticsHTML(team)}${scoutReportHTML(a.id === team.id ? b : a, team, s.theirStyle)}</div>`,
+    main: `<div class="tac-prep">${tacticsHTML(team)}${scoutReportHTML(opponent, team, s.theirStyle)}</div>`,
     bracket: bracketPanelHTML(view, playedLines(view), upcomingLines(view), team.id) + foldedResultsHTML(t("Meanwhile"), meanwhile),
     below: liveStandingsHTML(view, team.id),
   }, pressure);
@@ -360,6 +391,7 @@ function renderEventEnd(view) {
   const meanwhile = view.series.length ? resultsSince(view, view.series.length) : [];
 
   let body;
+  /** @type {{ news: string, ranking: string } | null} */ let end = null;
   if (view.kind === "window") {
     body = `<section class="flow-card"><p>${esc(t(STEP_TEXT.window))}</p>
       ${blocking ? `<p class="flow-alert">${t("You have offers or roster decisions waiting. Answer them on the club page before the season resumes.")}</p>` : `<p class="hint">${t(transferWindowUnfinished() ? "Finish your transfer window to resume the season." : "Nothing waiting. The season can resume.")}</p>`}
@@ -372,8 +404,8 @@ function renderEventEnd(view) {
     const worldsWindow = absent && view.kind === "worlds" ? `<p class="flow-note">${t("Transfer window open during the Worlds: go back to the club page to buy, sell or release.")}</p>` : "";
     const atRisk = finished ? 0 : preContractAlertCount();
     const preContracts = atRisk ? `<div class="callout"><p>${t("{n} of your players can sign elsewhere for next season.", { n: atRisk })}</p>${button("preContracts", t("Open pre-contracts"), "btn--secondary")}</div>` : "";
-    body = `${intro}${worldsWindow}${preContracts}${lifeReportHTML(view.life)}
-      <section class="flow-event"><div class="flow-event-head"><h3>${t("Final ranking")}</h3></div>${rankingHTML(view, data, uid)}</section>`;
+    end = { news: `${intro}${worldsWindow}${preContracts}${lifeReportHTML(view.life)}`, ranking: `<h3>${t("Final ranking")}</h3>${rankingHTML(view, data, uid)}` };
+    body = `${end.news}<section class="flow-event">${end.ranking}</section>`;
   }
 
   const actions = finished
@@ -382,6 +414,19 @@ function renderEventEnd(view) {
   $("f-title").textContent = tr(view.eventName ?? view.title);
   // Panneau du bracket aussi en fin d'événement, y compris quand l'équipe n'y joue pas (ex. Worlds sans qualification).
   const top = `<div class="flow-next actions">${actions}</div>`;
+  if (end && isPc()) {
+    const pressure = PRESSURE[view.kind] ?? 0;
+    pickTab("eventEnd", lastSeen ? "last" : "news");
+    $("f-content").innerHTML = eventEndHTML({
+      title: esc(tr(view.eventName ?? view.title)), actions: `<div class="actions">${actions}</div>`, ranking: end.ranking,
+      bracket: bracketPanelHTML(view, playedLines(view), [], uid),
+      tabs: [
+        { key: "last", label: t("Last match"), html: lastSeenHTML() }, { key: "news", label: t("This week"), html: end.news },
+        { key: "standings", label: t("Standings"), html: standingsHTML(uid) }, { key: "roster", label: t("Roster"), html: rosterPanelHTML(pressure) },
+      ],
+    });
+    return;
+  }
   $("f-content").innerHTML = view.kind === "window" ? `${top}${body}${standingsHTML(uid)}` : layoutHTML({
     top, side: lastSeenHTML(), main: body, below: standingsHTML(uid),
     bracket: bracketPanelHTML(view, playedLines(view), [], uid) + foldedResultsHTML(t("Other results"), meanwhile),

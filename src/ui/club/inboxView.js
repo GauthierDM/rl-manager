@@ -46,6 +46,9 @@ function postHTML(p) {
   return `<li class="post"><b>${esc(p.author)}</b><p>${esc(t(p.key, local(p.params)))}</p><small>♥ ${p.likes}</small>${replies}${said}</li>`;
 }
 
+/** Dernières publications, sur l'accueil. */
+export const latestPostsHTML = (n = 3) => (state.career.feed ?? []).slice(0, n).map((p) => `<li><b>${esc(p.author)}</b> ${esc(t(p.key, local(p.params)))}</li>`).join("");
+
 export function renderInbox() {
   const { inbox = [], feed = [] } = state.career;
   const posts = feed.map(postHTML).join("");

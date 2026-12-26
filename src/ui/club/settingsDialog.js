@@ -4,6 +4,7 @@ import { t } from "../../shared/i18n/i18n.js";
 import { state } from "../../app/state.js";
 import { getPrefs, setPref } from "../../shared/prefs.js";
 import { DIFFICULTY } from "../../domain/rules/careerRules.js";
+import { MATCH_LAYOUTS } from "../season/matchup.js";
 import { playSound } from "../components/sound.js";
 
 let dialog = null;
@@ -21,6 +22,7 @@ export function openSettings(onCareerChange) {
       <label>${t("Animations")} ${select("motion", [["auto", t("As on my device")], ["full", t("All")], ["reduced", t("Reduced")]], p.motion)}</label>
       <label>${t("Text size")} ${select("text", [[90, "90 %"], [100, "100 %"], [115, "115 %"], [130, "130 %"]], p.text)}</label>
       <label>${t("Team colours in matches")} ${select("palette", [["default", t("Blue and orange")], ["colorblind", t("Colour-blind friendly")]], p.palette)}</label>
+      <label>${t("Match screen (computer)")} ${select("matchLayout", Object.entries(MATCH_LAYOUTS).map(([k, l]) => [k, `${k}. ${t(l)}`]), p.matchLayout)}</label>
     </div>
     ${state.career ? `<h3>${t("This career")}</h3><p>${t("Difficulty: {level}. Chosen at the start.", { level: t((DIFFICULTY[s.difficulty] ?? DIFFICULTY.normal).label) })}</p>
       <label class="deal-check"><input type="checkbox" data-setting="sacking"${s.sacking === false ? "" : " checked"}> ${t("The board can dismiss me")}</label>` : ""}
@@ -29,7 +31,7 @@ export function openSettings(onCareerChange) {
   d.onchange = (e) => {
     const { pref, setting } = e.target.dataset;
     if (pref) {
-      setPref(pref, ["volume", "speed", "text"].includes(pref) ? Number(e.target.value) : e.target.value);
+      setPref(pref, ["volume", "speed", "text", "matchLayout"].includes(pref) ? Number(e.target.value) : e.target.value);
       if (pref === "volume") playSound("save");
     }
     if (setting) onCareerChange({ [setting]: e.target.checked });

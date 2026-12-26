@@ -58,17 +58,25 @@ export function playerLifeHTML(p) {
   };
 }
 
+/** Bandeau sous les cartes, sur ordinateur : capitaine, entente et note d'équipe. */
+export function teamStripHTML(team, players, rating) {
+  const life = teamLifeOf(state.career);
+  const trio = lineupIds(team, state.players).map((id) => state.players[id]).filter(Boolean);
+  return `<label><span>${t("Captain")}</span>${captainSelect(life, players)}</label>
+    <dl class="facts"><div><dt>${t("Trio chemistry")}</dt><dd>${signed(chemistryBonus(life, trio))}</dd></div><div><dt>${t("Team rating")}</dt><dd>${rating}</dd></div></dl>`;
+}
+const captainSelect = (life, players) => `<select data-life="captain" aria-label="${t("Captain")}"><option value="">${t("No captain")}</option>${players.map((p) => `<option value="${esc(p.id)}"${p.id === life.captainId ? " selected" : ""}>${esc(p.name)} · ${t("Mental")} ${Math.round(p.stats.mental)}</option>`).join("")}</select>`;
+
 function teamHTML(team, players) {
   const life = teamLifeOf(state.career);
   const trio = lineupIds(team, state.players).map((id) => state.players[id]).filter(Boolean);
   const captain = players.find((p) => p.id === life.captainId);
-  const options = players.map((p) => `<option value="${esc(p.id)}"${p.id === life.captainId ? " selected" : ""}>${esc(p.name)} · ${t("Mental")} ${Math.round(p.stats.mental)}</option>`).join("");
   const pairs = pairsOf(trio).map(({ a, b, value }) => `<li><span>${esc(a.name)} + ${esc(b.name)}</span> <b class="${value < -0.3 ? "is-neg" : ""}">${t(value > 0.45 ? "Friends" : value > 0 ? "Get along" : value > -0.3 ? "Neutral" : "Rivals")}</b></li>`).join("");
   const languages = sharedLanguages(trio);
   const promises = life.promises.map((x) => `<li>${esc(state.players[x.playerId]?.name ?? "")} : ${x.kind === "starter" ? t("starting place, {n} events left", { n: x.left }) : t("reach the next Major")}</li>`).join("");
   return `<div class="life-cards">
       ${coachChargeHTML()}
-      <section><h4>${t("Captain")}</h4><select data-life="captain" aria-label="${t("Captain")}"><option value="">${t("No captain")}</option>${options}</select>
+      <section><h4>${t("Captain")}</h4>${captainSelect(life, players)}
         <p class="hint">${captain ? t("{value} team rating, twice that in Majors, LCQ and Worlds.", { value: signed(captainBonus(captain, 0)) }) : t("A player with a strong mental carries the others, above all under pressure.")}</p></section>
       <section><h4>${t("Trio chemistry")}</h4><p><b class="life-big">${signed(chemistryBonus(life, trio))}</b> ${t("team rating")}</p><ul class="life-list">${pairs}</ul>
         <p class="hint">${languages.length ? t("Common language: {list}.", { list: languages.map(languageName).join(", ") }) : t("No common native language.")} ${t("It grows with every event played together, and drops when a player changes.")}</p></section>

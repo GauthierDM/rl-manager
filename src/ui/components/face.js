@@ -41,7 +41,7 @@ const drawn = new Map();
 
 function sourceOf(/** @type {DOMStringMap} */ d) {
   const [primary, secondary] = (d.kit ?? "").split(" ");
-  const key = [d.id, d.name, d.nat, d.age, d.kit, d.invented, d.bare].join("|");
+  const key = [d.id, d.name, d.nat, d.age, d.kit, d.invented != null, d.bare != null].join("|");
   let src = drawn.get(key);
   if (!src) {
     const { svg } = personFace({ id: d.id ?? "", name: d.name, nationality: d.nat, age: Number(d.age), kit: primary ? { primary, secondary } : undefined, ...(d.invented != null ? { inventedOnly: true } : {}), ...(d.bare != null ? { background: "none" } : {}) });

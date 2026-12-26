@@ -3,6 +3,8 @@
 // puis les onglets du groupe ouvert juste en dessous. Chaque onglet montre un seul [data-tab-panel] ; l'onglet choisi est
 // gardé dans le navigateur, et chaque groupe rouvre son dernier onglet.
 
+import { isPc, markScreen } from "./fit.js";
+
 /** @typedef {"overview" | "office" | "summary" | "roster" | "academy" | "market" | "academyTransfers" | "qualification" | "leaders" | "players" | "rosters" | "records" | "inbox" | "offCircuit"} TabId */
 /** @typedef {"club" | "squad" | "transfers" | "competitions" | "world"} GroupId */
 
@@ -77,7 +79,17 @@ export function selectTab(id) {
   document.querySelectorAll("[data-tab-panel]").forEach((p) => {
     /** @type {HTMLElement} */ (p).hidden = /** @type {HTMLElement} */ (p).dataset.tabPanel !== current;
   });
+  placeSubNav();
+  markScreen(current);
   listeners.forEach((fn) => fn(current));
+}
+
+/** Ordinateur : les onglets du groupe ouvert prennent la place de son bouton dans la barre du haut. Ailleurs : une barre à part. */
+export function placeSubNav() {
+  if (!nav || !subNav) return;
+  const button = isPc() ? nav.querySelector('[aria-current="true"]') : null;
+  if (button) button.after(subNav);
+  else nav.closest("header")?.after(subNav);
 }
 
 /**
@@ -127,6 +139,8 @@ export function initTabs(navEl, subEl, homeEl, { onLeave } = {}) {
     const bar = navEl.closest(".topbar");
     bar?.classList.toggle("in-game", !navEl.hidden);
     bar?.classList.toggle("is-away", away);
+    if (!away) markScreen(current);
+    else if (document.getElementById("season-flow")?.style.display === "none") markScreen("viewer");
   };
   const observer = new MutationObserver(sync);
   observer.observe(homeEl, { attributes: true, attributeFilter: ["style"] });
