@@ -4,7 +4,7 @@
 import { isRankedTeam, isRankedPlayer, amateurContract } from "../clubs/myTeam.js";
 import { ovrOf, newContract, regionLevel, isOrg } from "../players/players.js";
 import { PRO_MIN_AGE, PROSPECT_READY_GAP, ROSTER } from "../rules/playerRules.js";
-import { TRANSFER_FEE_TIERS, TRANSFER_FEE_CAP, TRANSFER_YOUTH_AGE, SIGNING_CHOICES } from "../rules/economy.js";
+import { TRANSFER_FEE_CURVE, TRANSFER_FEE_CAP, TRANSFER_TALENT, TRANSFER_YOUTH_AGE, SIGNING_CHOICES } from "../rules/economy.js";
 import { rosterTarget, squadOf } from "../clubs/lineup.js";
 import { createReplacement, isContestedPepite } from "../players/regens.js";
 
@@ -15,11 +15,17 @@ import { createReplacement, isContestedPepite } from "../players/regens.js";
 /** @typedef {import("./transfers.js").World} World */
 /** Valeur marchande d'un joueur. */
 export const playerValue = (/** @type {Player} */ p) =>
-  p.age <= TRANSFER_YOUTH_AGE ? (ovrOf(p) + p.potential) / 2 : ovrOf(p);
+  ovrOf(p) + Math.max(0, p.potential - ovrOf(p)) * (p.age <= TRANSFER_YOUTH_AGE ? 0.5 : p.age <= TRANSFER_TALENT.maxAge ? TRANSFER_TALENT.share : 0);
 
-/** Indemnité de base selon la valeur. */
-export const transferFee = (/** @type {Player} */ p) =>
-  Math.min(TRANSFER_FEE_CAP, TRANSFER_FEE_TIERS.find((t) => playerValue(p) >= t.minValue)?.fee ?? 0);
+/** Indemnité de base selon la valeur : elle monte point par point, et très vite pour les cracks. */
+export function transferFee(/** @type {Player} */ p) {
+  const v = playerValue(p), C = TRANSFER_FEE_CURVE;
+  const i = C.findIndex(([value]) => v < value);
+  if (i === 0) return C[0][1];
+  if (i < 0) return TRANSFER_FEE_CAP;
+  const [[v0, f0], [v1, f1]] = [C[i - 1], C[i]];
+  return Math.round(f0 + ((f1 - f0) * (v - v0)) / (v1 - v0));
+}
 
 /** Salaire restant du contrat, payé par l'acheteur. */
 export const salaryLeft = (/** @type {Player} */ p) => p.contract.salary * Math.max(0, p.contract.seasonsLeft);

@@ -2015,4 +2015,5 @@ export const FR = {
   "First season at the club": "Première saison au club",
   "Legends, page {n}": "Légendes, page {n}",
   "Club totals": "Totaux du club",
+  "His club wants to keep him. With a replacement of {ovr} OVR or more in exchange, the fee drops to {fee}.": "Son club veut le garder. En échange d'un remplaçant d'au moins {ovr} d'OVR, l'indemnité descend à {fee}.",
 };

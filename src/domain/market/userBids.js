@@ -4,11 +4,11 @@
 import { isRankedTeam, isRankedPlayer, amateurContract } from "../clubs/myTeam.js";
 import { amateurDemand, judgePromise, cleanGoal, promiseSeason, bonusSteps, AMATEUR_GOALS } from "../clubs/amateurTalks.js";
 import { cleanTitleBonus, withTitleBonus, salaryDemandWithBonus } from "./contractBonus.js";
-import { ovrOf, regionLevel, isOrg, proSalaryFor } from "../players/players.js";
+import { ovrOf, regionLevel, isOrg, proSalaryFor, structureRevenue } from "../players/players.js";
 import { isContestedPepite } from "../players/regens.js";
 import { PRO_MIN_AGE, CONTRACT_TALKS, RELEASE, POSITIONS, TRIO_PITCH } from "../rules/playerRules.js";
 import { acceptsOffer } from "./lowOffer.js";
-import { USER_BIDS, COACH_HIRING } from "../rules/economy.js";
+import { USER_BIDS, COACH_HIRING, TRANSFER_FEE_CAP } from "../rules/economy.js";
 import { lineupIds, teamRating, recordSigningFee } from "../clubs/lineup.js";
 import { isOnLoan } from "./loans.js";
 import { fillRoster } from "./offseason.js";
@@ -72,7 +72,8 @@ export function pitchChance(world, p, team) {
  * Un club vendeur en dette brade ses joueurs (indemnité × DEBT.fireSale, au moins moitié prix).
  * @param {Market | null} [market] fenêtre en cours (règle de fin de contrat pendant les Worlds)
  * @param {Record<string, number>} [budgets] budgets des équipes (dette du vendeur)
- * @returns {{ fee: number, salaryLeft: number, total: number }}
+ * @returns {{ fee: number, salaryLeft: number, total: number, hold?: { fee: number, minOvr: number } }} hold : le club tient à sa star ;
+ *   fee est alors son prix fort, hold.fee le prix normal qu'il accepte contre un remplaçant d'au moins hold.minOvr
  */
 export function askingPrice(world, p, market = null, budgets = state.career?.budgets ?? {}) {
   const seller = teamOfPlayer(world, p);
@@ -89,8 +90,14 @@ export function askingPrice(world, p, market = null, budgets = state.career?.bud
   const isStarter = starters.includes(p.id);
   const isBest = starters[0] === p.id;
   // Joueur sur la liste des transferts : son club le cède moins cher.
-  const fee = Math.round(transferFee(p) * (1 + (isStarter ? USER_BIDS.starterMarkup : 0) + (isBest ? USER_BIDS.bestPlayerMarkup : 0)) * listedPriceFactor(p) * sale);
-  return { fee, salaryLeft: left, total: fee + left };
+  const H = USER_BIDS.hold;
+  const lastSeason = p.contract.seasonsLeft <= 1;
+  const normal = Math.min(TRANSFER_FEE_CAP, Math.round(transferFee(p) * (1 + (isStarter ? USER_BIDS.starterMarkup : 0) + (isBest ? USER_BIDS.bestPlayerMarkup : 0)) * listedPriceFactor(p) * (lastSeason ? USER_BIDS.lastSeasonFactor : 1) * sale));
+  // Entre clubs IA (market absent), pas de prix fort : leur mercato a ses propres règles.
+  const holds = market && sale === 1 && !lastSeason && listedPriceFactor(p) === 1 && !(/** @type {any} */ (p).wantsOut) && (isBest || (isStarter && ovrOf(p) >= H.minOvr)) && structureRevenue(seller) >= H.minRevenue;
+  if (!holds) return { fee: normal, salaryLeft: left, total: normal + left };
+  const fee = Math.min(TRANSFER_FEE_CAP, Math.round(normal * H.factor));
+  return { fee, salaryLeft: left, total: fee + left, hold: { fee: normal, minOvr: Math.round(ovrOf(p)) - H.replacementGap } };
 }
 
 /**
@@ -226,7 +233,8 @@ export function placeBid(world, market, playerId, fee, budgets, deal = null) {
   const terms = price.total > 0 && kind === "player" && deal ? { ...deal, bonus: Math.max(0, Math.round(deal.bonus ?? 0)) } : null;
   const swap = terms?.swapId ? world.players[terms.swapId] : undefined;
   if (terms?.swapId && (!swap || !user.playerIds.includes(swap.id) || isOnLoan(swap) || swap.contract.seasonsLeft <= 0)) return { error: "This player cannot be part of a swap." };
-  const asking = askingWith(price.fee, terms);
+  // Un gros club cède sa star au prix normal s'il reçoit un remplaçant assez fort.
+  const asking = askingWith(price.hold && swap && ovrOf(swap) >= price.hold.minOvr ? price.hold.fee : price.fee, terms);
   const blocker = bidBlocker(world, market, upfront(offered + price.salaryLeft, terms), budgets, kind);
   if (blocker) return { error: blocker };
   /** @type {Bid} */

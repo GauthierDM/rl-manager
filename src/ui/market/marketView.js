@@ -301,7 +301,7 @@ function dealCardHTML({ player: p, team, price }, coach) {
     <div class="deal-body"><h3>${playerNameHTML(p)}</h3>
       <p class="deal-who">${t("{age} y.o.", { age: p.age })}, ${coach ? t("Coach") : t(POSITIONS.label[positionOf(p)])}, ${clubHTML(team)}${coach ? "" : `<br>${traitHTML(p)}${moodHTML(p)}`}</p>
       <dl class="facts">${facts}</dl>
-      <dl class="deal-price"><div><dt>${t("Asking fee")}</dt><dd>${price.fee ? formatMoney(price.fee) : t("Free of charge")}</dd></div>${price.salaryLeft ? `<div><dt>${t("Salary left to pay")}</dt><dd>${formatMoney(price.salaryLeft)}</dd></div>` : ""}</dl>
+      <dl class="deal-price"><div><dt>${t("Asking fee")}</dt><dd>${price.fee ? formatMoney(price.fee) : t("Free of charge")}</dd></div>${price.salaryLeft ? `<div><dt>${t("Salary left to pay")}</dt><dd>${formatMoney(price.salaryLeft)}</dd></div>` : ""}</dl>${holdHTML(price)}
       <div class="deal-offer"><label><span>${t("Your fee ($K)")}</span><input type="number" min="0" step="5" value="${price.fee}" data-fee-for="${esc(p.id)}" aria-label="${t("Your fee for {name}", { name: esc(p.name) })}"></label>
       ${button("bid", p.id, t(price.total ? "Make offer" : "Talk (free)"), "btn--primary")}</div>
       ${coach ? "" : compareHTML(p)}</div></aside>`;
@@ -313,6 +313,8 @@ function targetCardHTML({ player: p, team, price }, coach, chosen) {
     <span class="target-info"><b>${esc(p.name)}</b><span>${t("{age} y.o.", { age: p.age })}, ${coach ? t("Coach") : t(POSITIONS.short[positionOf(p)])}</span><span>${esc(team?.name ?? t("Free"))}</span><strong>${price.total ? formatMoney(price.total) : t("Free of charge")}${isListed(p) ? ` <em>${t("Listed")}</em>` : ""}</strong></span></button>`;
 }
 
+/** Un gros club tient à sa star : ce qu'il accepterait à la place du prix fort. */
+const holdHTML = (price) => (price.hold ? `<p class="deal-hold">${t("His club wants to keep him. With a replacement of {ovr} OVR or more in exchange, the fee drops to {fee}.", { ovr: price.hold.minOvr, fee: formatMoney(price.hold.fee) })}</p>` : "");
 const COACH_STATS = { coaching: "Coaching", mental: "Mental", pressure: "Pressure" };
 
 /** Ordinateur : ton titulaire face à la cible, et le carrousel des autres joueurs en bas. */
@@ -334,7 +336,7 @@ function duelHTML({ filters, found, chosen, coaches, build }) {
       <div class="duel-side"><span class="fx">${mine ? faceHTML(mine, "xl") : ""}</span><footer><div><h3>${mine ? playerNameHTML(mine) : t("Free place")}</h3><p>${mine ? (coaches ? t("Your coach") : `${t(POSITIONS.label[assignedPosition(mine)]).split(" · ")[0]}, ${t("{age} y.o.", { age: mine.age })}`) : ""}</p></div>${mine ? big(mine) : ""}</footer></div>
       <div class="duel-middle"><ul>${rows}</ul><p class="duel-facts">${facts}</p>
         <dl class="facts"><div><dt>${t("Asking fee")}</dt><dd>${price.fee ? formatMoney(price.fee) : t("Free of charge")}</dd></div><div><dt>${t("Salary left to pay")}</dt><dd>${price.salaryLeft ? formatMoney(price.salaryLeft) : "-"}</dd></div></dl>
-        <div class="deal-offer"><label><span>${t("Your fee ($K)")}</span><input type="number" min="0" step="5" value="${price.fee}" data-fee-for="${esc(p.id)}" aria-label="${t("Your fee for {name}", { name: esc(p.name) })}"></label>${button("bid", p.id, t(price.total ? "Make offer" : "Talk (free)"), "btn--primary")}${build ? foldButton("deal-build", t("Swap, bonus")) : ""}</div></div>
+        ${holdHTML(price)}<div class="deal-offer"><label><span>${t("Your fee ($K)")}</span><input type="number" min="0" step="5" value="${price.fee}" data-fee-for="${esc(p.id)}" aria-label="${t("Your fee for {name}", { name: esc(p.name) })}"></label>${button("bid", p.id, t(price.total ? "Make offer" : "Talk (free)"), "btn--primary")}${build ? foldButton("deal-build", t("Swap, bonus")) : ""}</div></div>
       <div class="duel-side is-target"><span class="fx">${faceHTML(p, "xl")}</span><footer><div><h3>${playerNameHTML(p)}</h3><p>${coaches ? t("Coach") : t(POSITIONS.label[positionOf(p)]).split(" · ")[0]}, ${t("{age} y.o.", { age: p.age })}, ${clubHTML(team)}${coaches ? "" : `<br>${traitHTML(p)}${moodHTML(p)}`}</p></div>${big(p)}</footer></div></div>
     <div class="shelf">${filters}<div class="shelf-cards">${found.slice(shelf * PER_SHELF, (shelf + 1) * PER_SHELF).map((r) => targetCardHTML(r, coaches, r === chosen)).join("")}</div>
       <div class="shelf-nav"><button type="button" data-shelf="-1" aria-label="${t("Previous")}"${shelf ? "" : " disabled"}>‹</button><span>${shelf + 1} / ${pages}</span><button type="button" data-shelf="1" aria-label="${t("Next")}"${shelf < pages - 1 ? "" : " disabled"}>›</button></div></div>

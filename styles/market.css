@@ -26,3 +26,5 @@
 .ps-track circle { fill: var(--color-accent); stroke: var(--color-paper); stroke-width: 2; }
 .ps-track text { fill: var(--color-muted); font: 500 11px var(--font-body); }
 .ps-track .is-value { fill: var(--color-ink); font-weight: 700; }
+
+.deal-hold { margin: 0; padding: 0.5rem 0.75rem; border-radius: 0.6rem; background: var(--color-paper-3); color: var(--color-ink-2); font-size: 0.8rem; line-height: 1.35; }

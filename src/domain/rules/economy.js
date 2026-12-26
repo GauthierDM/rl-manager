@@ -220,16 +220,12 @@ export const LOANS = { ownerShare: 0.6, hostShare: 0.4, maxPerHost: 1, aiReserve
  * Indemnité de transfert par valeur (docs/design.md, section 3).
  * Valeur = OVR, ou (OVR + potentiel) / 2 pour un joueur de 18 ans ou moins.
  */
-export const TRANSFER_FEE_TIERS = [
-  { minValue: 90, fee: 330 },
-  { minValue: 85, fee: 180 },
-  { minValue: 80, fee: 90 },
-  { minValue: 75, fee: 40 },
-  { minValue: -Infinity, fee: 15 },
-];
+export const TRANSFER_FEE_CURVE = /** @type {[number, number][]} */ ([[72, 15], [77, 40], [82, 90], [87, 180], [91, 330], [94, 560], [97, 850], [99, 1000]]);
 export const TRANSFER_FEE_CAP = 1000;
 /** Âge jusqu'auquel la valeur tient compte du potentiel. */
 export const TRANSFER_YOUTH_AGE = 18;
+/** De 19 à 21 ans : part du potentiel restant ajoutée à l'OVR. */
+export const TRANSFER_TALENT = { maxAge: 21, share: 0.25 };
 
 /** Offres de l'IA pour les joueurs de l'utilisateur, à chaque fenêtre de transferts. */
 export const AI_OFFERS = {
@@ -293,6 +289,13 @@ export const COACH_HIRING = {
 export const USER_BIDS = {
   starterMarkup: 0.3, // un titulaire coûte 30 % de plus que l'indemnité de base
   bestPlayerMarkup: 0.2, // + 20 % pour le meilleur joueur de l'équipe
+  lastSeasonFactor: 0.8, // contrat dans sa dernière saison : le club vend moins cher plutôt que de le perdre gratuitement
+  /**
+   * Un gros club (revenus de structure) tient à sa star : son meilleur joueur, ou un titulaire de ce niveau, sous contrat
+   * pour deux saisons ou plus. Il ne cède qu'à ce prix, ou au prix normal contre un remplaçant à `replacementGap` points au plus.
+   * Jamais au-dessus de TRANSFER_FEE_CAP : personne n'est inachetable (Gauthier, 26/12/2026).
+   */
+  hold: { minRevenue: 400, minOvr: 88, factor: 1.5, replacementGap: 6 },
   counterFrom: 0.75, // offre entre 75 % et 100 % du prix demandé : contre-proposition au prix demandé
   freeAgentMinOvrGap: 18, // agents libres proposés : OVR ≥ niveau de la région − cet écart
   maxSearchResults: 30,

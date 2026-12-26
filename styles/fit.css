@@ -333,3 +333,4 @@ html.pc {
 .pc .room-guide .todo-list li { padding: 0.12rem 0; font-size: 0.72rem; line-height: 1.2; }
 .pc .room-guide .btn { min-height: 1.45rem; }
 .pc .room-guide .todo-list { margin: 0; }
+.duel-middle:has(.deal-hold) li { min-height: 1.6rem; }

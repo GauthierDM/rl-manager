@@ -1,5 +1,11 @@
 # Journal
 
+## 26/12/2026 — Mercato plus dur
+
+- Avant, les 20 meilleurs joueurs se vendaient au prix demandé pour 234 à 495 K$. Le prix monte maintenant point par point, et un gros club demande 1,5 fois plus pour sa star, ou un remplaçant (docs/design.md, section 3). Jamais plus de 1 000 K$ : Gauthier ne veut personne d'inachetable.
+- Mesuré sur 2 carrières de 12 saisons (tools/measureBalance.js) : 7 champions du monde différents, niveau des titulaires inchangé, argent total stable.
+- Test : tests/market/starPrice.test.js.
+
 ## 26/12/2026 — Messages et panthéon sans défilement
 
 - Messages, version B : qui parle et sa question au centre, champ libre, puis les autres messages et les réseaux à droite. Portrait du coach réduit et aucun grand aplat blanc, à la demande de Gauthier. Un brouillon est gardé quand on ouvre un autre message (ui/club/inboxView.js).

@@ -209,16 +209,26 @@ Exemple : Zen quitte Team Vitality pour Karmine Corp. Karmine Corp paie le salai
 
 ### Indemnité de transfert
 - Calibrage réel : Gentle Mates a payé ~1 M$ d'indemnités pour un trio élite, soit ≈ 330 K$ par joueur.
-- Calculée sur une **valeur** : l'OVR, ou (OVR + potentiel) / 2 pour un joueur de 18 ans ou moins.
+- Calculée sur une **valeur** : l'OVR, ou (OVR + potentiel) / 2 pour un joueur de 18 ans ou moins. De 19 à 21 ans, un quart du potentiel restant s'ajoute à l'OVR.
 - **Plafond : 1 000 $K.**
 
 | Valeur | Indemnité ($K) |
 |---|---|
-| Élite 90+ | 330 |
-| Très bon 85‑89 | 180 |
-| Bon 80‑84 | 90 |
-| Correct 75‑79 | 40 |
-| < 75 | 15 |
+| 72 et moins | 15 |
+| 77 | 40 |
+| 82 | 90 |
+| 87 | 180 |
+| 91 | 330 |
+| 94 | 560 |
+| 97 | 850 |
+| 99 | 1 000 |
+
+Entre deux lignes, le prix monte point par point (`TRANSFER_FEE_CURVE`).
+
+### Prix demandé à l'utilisateur (Gauthier, 26/12/2026 : plus dur, mais personne d'inachetable)
+- Titulaire +30 %, meilleur joueur de son équipe +20 %. Contrat dans sa dernière saison : −20 %.
+- **Un gros club tient à sa star** (`USER_BIDS.hold`, revenus de 400 K$ ou plus) : son meilleur joueur, ou un titulaire à 88 ou plus, sous contrat pour deux saisons ou plus. Il demande 1,5 fois le prix, ou le prix normal contre un remplaçant à 6 points d'OVR au plus.
+- Pas de prix fort si le club est endetté, si le joueur est sur la liste des transferts ou veut partir, ni le dernier jour en promotion. Jamais plus de 1 000 K$.
 
 ### Fin de contrat (pré-contrat)
 - Un joueur dans la **dernière saison** de son contrat peut négocier librement **dès que son équipe ne peut plus se qualifier aux Worlds**.

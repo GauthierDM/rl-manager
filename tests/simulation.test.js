@@ -406,6 +406,7 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
     assert.ok(user.playerIds.includes(second.playerId), "offre refusée : le joueur reste");
   }
   const userBudget = budgets[userId];
+  budgets[first.toTeamId] = 1e4; // l'offre a été tirée avec des clubs riches : l'acheteur peut payer
   const buyerBudget = budgets[first.toTeamId];
   acceptOffer(world, market, first.id, budgets);
   const buyer = state.teams.find((t) => t.id === first.toTeamId);
@@ -493,13 +494,13 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
   const market = openTransferWindow(world, { window: "preseason", season: 1, userTeamId: user.id, budgets }, Math.random);
   assert.equal(market.offers.length, 0, "pas d'offre IA en pré-saison");
   const target = state.players["eu-vatira"];
-  const price = askingPrice(world, target, null, budgets);
+  const price = askingPrice(world, target, market, budgets);
   assert.ok(price.fee > 330, "la star d'une équipe coûte plus que l'indemnité de base");
   const low = placeBid(world, market, target.id, Math.round(price.fee * 0.5), budgets);
   assert.equal("status" in low && low.status, "refused", "offre trop basse refusée");
   assert.ok("error" in placeBid(world, market, target.id, price.fee, budgets), "le club ne rediscute plus après un refus");
   const zen = state.players["eu-zen"];
-  const zenPrice = askingPrice(world, zen, null, budgets);
+  const zenPrice = askingPrice(world, zen, market, budgets);
   const counter = placeBid(world, market, zen.id, Math.round(zenPrice.fee * 0.9), budgets);
   assert.equal("status" in counter && counter.status, "countered", "offre proche : contre-proposition");
   const before = budgets[user.id];
