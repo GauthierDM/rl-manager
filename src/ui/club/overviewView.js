@@ -1,7 +1,8 @@
 // Onglet d'accueil : derniers tournois, orgs les plus titrées, historique des champions du monde.
 // Lecture seule : les titres réels viennent de data/worldChampions.js, ceux de la carrière de la sauvegarde.
 import { state, teamById } from "../../app/state.js";
-import { esc } from "../../shared/format.js";
+import { esc, rangeText } from "../../shared/format.js";
+import { placeRange } from "../../domain/competition/placeRange.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { playerName } from "../../infra/persistence/careerStore.js";
 import { championHistory, championOrgs, seasonYear } from "../../domain/history/honours.js";
@@ -53,7 +54,7 @@ function recentHTML(team) {
   const rows = events
     .map((e) => {
       const place = e.ranking.indexOf(team.id);
-      const yours = place < 0 ? `<span class="dim">-</span>` : `#${place + 1}`;
+      const yours = place < 0 ? `<span class="dim">-</span>` : rangeText(placeRange(e.kind, place + 1));
       return `<tr class="ev-${e.kind}"><td><b>${esc(tr(e.name))}</b><small class="dim"> · ${careerLabel(e.season)}</small></td><td>${teamCell(e.ranking[0], team.id)}</td><td>${teamCell(e.ranking[1], team.id)}</td><td class="num">${yours}</td></tr>`;
     })
     .join("");

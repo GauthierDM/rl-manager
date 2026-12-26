@@ -1,6 +1,7 @@
+import { placeRange } from "../../domain/competition/placeRange.js";
 import { state, teamById } from "../../app/state.js";
 import { playerName } from "../../infra/persistence/careerStore.js";
-import { esc, ordinal, sortByPoints, topText, formatMoney } from "../../shared/format.js";
+import { esc, ordinal, rangeText, sortByPoints, topText, formatMoney } from "../../shared/format.js";
 import { REGIONS } from "../../domain/rules/constants.js";
 import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { positionOf } from "../../domain/players/positions.js";
@@ -49,11 +50,11 @@ const ovrHTML = ratingHTML;
 
 // Potentiel affiché : celui de coach pour un coach, sinon celui de joueur.
 
-// Libellé "Top N" d'une équipe dans un classement (1er en premier). rank = 0 si absente.
-export function placement(ranking, id) {
+// Place d'une équipe dans un tournoi (« Top 5-8 »). rank = 0 si absente.
+function placement(kind, ranking, id) {
   const i = ranking.indexOf(id);
   if (i < 0) return { rank: 0, text: t("Not qualified") };
-  return { rank: i + 1, text: topText(i + 1) };
+  return { rank: i + 1, text: topText(placeRange(kind, i + 1)) };
 }
 
 // Pastille de place : vert pour une victoire, discrète si non qualifié.
@@ -104,11 +105,11 @@ export function summaryHTML(result, team) {
   const splitRows = result.splits
     .map((s) => {
       const pts = s.splitPoints[team.id] ?? 0;
-      return `<tr><td>${esc(tr(s.major.name))}</td><td>${placeHTML(placement(s.major.ranking, team.id))}</td><td class="num">${pts}</td></tr>`;
+      return `<tr><td>${esc(tr(s.major.name))}</td><td>${placeHTML(placement("major", s.major.ranking, team.id))}</td><td class="num">${pts}</td></tr>`;
     })
     .join("");
   const wRow = status
-    ? `<tr><td>${t("World Championship")}</td><td>${placeHTML(placement(result.worlds.ranking, team.id))}</td><td class="num dim">-</td></tr>`
+    ? `<tr><td>${t("World Championship")}</td><td>${placeHTML(placement("worlds", result.worlds.ranking, team.id))}</td><td class="num dim">-</td></tr>`
     : "";
 
   return `${figures}
@@ -124,8 +125,8 @@ export function summaryHTML(result, team) {
 export function seasonPosterHTML(result, team) {
   const rank = sortByPoints(state.teams.filter((x) => x.region === team.region), result.totals).findIndex((x) => x.id === team.id) + 1;
   const short = (e) => tr(e.name).replace(/ \(.*/, "");
-  const events = result.splits.flatMap((s) => [...(s.opens ?? []).filter((o) => o.region === team.region).map((o) => [short(o), o.ranking.indexOf(team.id) + 1]), [tr(s.major.name), s.major.ranking.indexOf(team.id) + 1]]);
-  events.push([t("Worlds"), result.worlds.qualifiedVia[team.id] ? result.worlds.ranking.indexOf(team.id) + 1 : 0]);
+  const events = result.splits.flatMap((s) => [...(s.opens ?? []).filter((o) => o.region === team.region).map((o) => [short(o), o.ranking.indexOf(team.id) + 1, "open"]), [tr(s.major.name), s.major.ranking.indexOf(team.id) + 1, "major"]]);
+  events.push([t("Worlds"), result.worlds.qualifiedVia[team.id] ? result.worlds.ranking.indexOf(team.id) + 1 : 0, "worlds"]);
   // Le trio de cette saison-là : ceux qui ont joué le plus de manches pour le club, même partis depuis.
   const played = Object.entries(result.players ?? {}).filter(([, s]) => s.teamIds?.includes(team.id)).sort((a, b) => b[1].games - a[1].games).slice(0, 3).map(([id]) => findPerson(id)?.person).filter(Boolean);
   const trio = played.length ? played : rosterGroups(team).starters.map((id) => state.players[id]).filter(Boolean);
@@ -135,7 +136,7 @@ export function seasonPosterHTML(result, team) {
   }).join("");
   return `<div class="year"><section class="year-top"><div class="year-rank"><b>${ordinal(rank)}</b><div><h2>${t("in {region} with {n} points", { region: esc(team.region), n: result.totals[team.id] ?? 0 })}</h2><p>${t("{year} champion", { year: seasonYear(result.season) })} : ${teamLinkHTML(result.champion)}</p><p>${foldButton("year-details", t("Details"))} <button type="button" class="btn btn--quiet" data-poster>${t("Download as an image")}</button></p></div></div>
       ${trio.map((p) => `<article><span class="fx">${faceHTML(p, "xl")}</span><footer><h3>${playerNameHTML(p)}</h3><b>${noteOf(result.players?.[p.id])}</b></footer></article>`).join("")}</section>
-    <ol class="year-events">${events.map(([name, place]) => `<li class="${place ? (place === 1 ? "is-won" : "") : "is-out"}"><b>${place ? ordinal(place) : t("Absent")}</b>${esc(name)}</li>`).join("")}</ol>
+    <ol class="year-events">${events.map(([name, place, kind]) => `<li class="${place ? (place === 1 ? "is-won" : "") : "is-out"}"><b>${place ? rangeText(placeRange(kind, place)) : t("Absent")}</b>${esc(name)}</li>`).join("")}</ol>
     <section class="year-awards">${awards}</section></div>
     <dialog id="year-details" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button>${summaryHTML(result, team)}</div></dialog>`;
 }

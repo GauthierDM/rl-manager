@@ -99,7 +99,7 @@ export const EVENT_PRIZES = {
   worlds: places([[1, 300], [1, 153], [2, 99], [2, 84], [2, 66], [4, 37.5], [4, 17.25], [2, 9], [2, 6]]),
   major: places([[1, 102], [1, 51], [2, 36], [2, 22.5], [2, 15], [4, 9], [4, 4.5]]),
   /** Open EU/NA ; les autres régions appliquent OPEN_PRIZE_FACTOR. */
-  open: places([[1, 21], [1, 12], [2, 8.1], [2, 4.8], [2, 3.6], [4, 2.4], [4, 1.8]]),
+  open: places([[1, 21], [1, 12], [2, 8.1], [4, 4.2], [4, 2.4], [4, 1.8]]),
 };
 
 /** Cash prizes des Opens : coefficient par région (base EU = 133,2 K$, Liquipedia RLCS 2026). */

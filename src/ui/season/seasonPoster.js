@@ -3,7 +3,8 @@ import { t, tr } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { generatedLogoSrc, hasLogoImage } from "../components/logo.js";
-import { ordinal } from "../../shared/format.js";
+import { topText } from "../../shared/format.js";
+import { placeRange } from "../../domain/competition/placeRange.js";
 
 const COLORS = { bg: "#0b1220", panel: "#142036", ink: "#eef2f8", muted: "#93a1b8", accent: "#c8f02e" };
 const image = (src) => new Promise((ok) => {
@@ -17,13 +18,13 @@ const placeOf = (event, id) => (event?.ranking?.indexOf(id) ?? -1) + 1;
 /** Faits affichés : { label, value }. */
 export function posterFacts(season, teamId) {
   const opens = season.splits.flatMap((s) => s.opens ?? []).map((o) => placeOf(o, teamId)).filter(Boolean);
-  const place = (n) => (n ? ordinal(n) : t("Not qualified"));
+  const place = (kind, n) => (n ? topText(placeRange(kind, n)) : t("Not qualified"));
   const mates = Object.entries(season.players).filter(([, s]) => s.games >= 10 && s.teamIds?.includes(teamId)).sort(([, a], [, b]) => b.score / b.games - a.score / a.games);
   const [bestId, best] = mates[0] ?? [];
   return [
-    { label: t("Best Open"), value: opens.length ? ordinal(Math.min(...opens)) : "-" },
-    ...season.splits.map((s) => ({ label: tr(s.major?.name ?? ""), value: place(placeOf(s.major, teamId)) })),
-    { label: t("World Championship"), value: place(placeOf(season.worlds, teamId)) },
+    { label: t("Best Open"), value: opens.length ? place("open", Math.min(...opens)) : "-" },
+    ...season.splits.map((s) => ({ label: tr(s.major?.name ?? ""), value: place("major", placeOf(s.major, teamId)) })),
+    { label: t("World Championship"), value: place("worlds", placeOf(season.worlds, teamId)) },
     { label: t("Points"), value: String(season.totals[teamId] ?? 0) },
     { label: t("Player of the season"), value: bestId ? `${state.players[bestId]?.name ?? state.career.retired?.[bestId]?.name ?? "-"} (${(best.score / best.games).toFixed(2)})` : "-" },
   ];

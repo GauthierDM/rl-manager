@@ -2,7 +2,7 @@
    Couleur selon le ton : good (vert boost), bad (rouge), neutral (bleu), new (or, nouvelle structure). */
 .event-dialog {
   --tone: var(--color-accent); --tone-wash: var(--color-accent-wash);
-  width: min(440px, calc(100vw - 32px)); padding: 0; border: 0; background: transparent; color: var(--color-ink); overflow: visible;
+  width: min(27.5rem, calc(100vw - 2rem)); padding: 0; border: 0; background: transparent; color: var(--color-ink); overflow: visible;
 }
 .event-dialog[data-tone="bad"] { --tone: var(--color-error); --tone-wash: var(--color-error-wash); }
 .event-dialog[data-tone="neutral"] { --tone: oklch(74% 0.110 245); --tone-wash: oklch(27% 0.060 250); }
@@ -20,7 +20,7 @@
 
 /* Rayons qui tournent lentement derrière l'icône. */
 .event-burst {
-  position: absolute; top: -140px; left: 50%; width: 360px; height: 360px; margin-left: -180px; pointer-events: none; opacity: 0.22;
+  position: absolute; top: -8.75rem; left: 50%; width: 22.5rem; height: 22.5rem; margin-left: -11.25rem; pointer-events: none; opacity: 0.22;
   background: repeating-conic-gradient(from 0deg, var(--tone) 0deg 7deg, transparent 7deg 24deg);
   mask-image: radial-gradient(circle, #000 15%, transparent 62%);
   animation: event-spin 18s linear infinite;
@@ -29,22 +29,22 @@
 
 .event-tag { position: relative; display: flex; justify-content: space-between; align-items: center; width: 100%; margin: 0 0 var(--space-sm); }
 .event-tag span:first-child {
-  padding: 2px var(--space-xs); background: var(--tone); color: var(--color-accent-ink);
+  padding: 0.125rem var(--space-xs); background: var(--tone); color: var(--color-accent-ink);
   font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-xs);}
 .event-count { font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); }
 
 .event-icon {
-  position: relative; display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: var(--space-sm);
-  border-radius: 50%; border: 2px solid var(--tone); background: var(--color-paper-2); color: var(--tone);
-  box-shadow: 0 0 0 6px color-mix(in oklch, var(--tone) 18%, transparent), 0 0 32px color-mix(in oklch, var(--tone) 45%, transparent);
+  position: relative; display: grid; place-items: center; width: 5.25rem; height: 5.25rem; margin-bottom: var(--space-sm);
+  border-radius: 50%; border: 0.125rem solid var(--tone); background: var(--color-paper-2); color: var(--tone);
+  box-shadow: 0 0 0 0.375rem color-mix(in oklch, var(--tone) 18%, transparent), 0 0 2rem color-mix(in oklch, var(--tone) 45%, transparent);
   animation: event-pop 620ms 140ms var(--ease-out) both;
 }
-.event-icon svg { width: 44px; height: 44px; }
+.event-icon svg { width: 2.75rem; height: 2.75rem; }
 
 /* Étincelles qui jaillissent autour de l'icône (bonnes nouvelles et nouvelles structures). */
 .event-sparks { position: absolute; inset: 0; pointer-events: none; }
 .event-sparks i {
-  position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--tone); opacity: 0;
+  position: absolute; top: 50%; left: 50%; width: 0.375rem; height: 0.375rem; margin: -0.1875rem; border-radius: 50%; background: var(--tone); opacity: 0;
   animation: event-spark 900ms 420ms var(--ease-out) both;
 }
 .event-sparks i:nth-child(1) { --a: 0deg; } .event-sparks i:nth-child(2) { --a: 45deg; } .event-sparks i:nth-child(3) { --a: 90deg; }
@@ -63,12 +63,12 @@
 .event-actions button { min-width: 9rem; }
 
 @keyframes event-fade { from { opacity: 0; } }
-@keyframes event-in { from { opacity: 0; transform: translateY(28px) scale(0.92); } }
+@keyframes event-in { from { opacity: 0; transform: translateY(1.75rem) scale(0.92); } }
 @keyframes event-pop { 0% { opacity: 0; transform: scale(0.3) rotate(-25deg); } 70% { transform: scale(1.12) rotate(4deg); } 100% { opacity: 1; transform: none; } }
 @keyframes event-title { from { opacity: 0; transform: scale(1.35); letter-spacing: 0.08em; } }
-@keyframes event-spark { 0% { opacity: 1; transform: rotate(var(--a)) translateX(30px) scale(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(78px) scale(0.3); } }
+@keyframes event-spark { 0% { opacity: 1; transform: rotate(var(--a)) translateX(1.875rem) scale(1); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(4.875rem) scale(0.3); } }
 @keyframes event-spin { to { transform: rotate(360deg); } }
-@keyframes event-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@keyframes event-shake { 20%, 60% { transform: translateX(-0.375rem); } 40%, 80% { transform: translateX(0.375rem); } }
 
 /* Mouvement réduit : pas de rayons qui tournent, d'étincelles ni de secousse ; la carte apparaît simplement. */
 @media (prefers-reduced-motion: reduce) {
@@ -83,36 +83,36 @@
 .event-card { z-index: 1; }
 
 .event-confetti i {
-  position: absolute; top: -4vh; left: var(--x); width: 9px; height: 14px; background: var(--c); opacity: 0;
+  position: absolute; top: -4vh; left: var(--x); width: 0.5625rem; height: 0.875rem; background: var(--c); opacity: 0;
   animation: event-confetti var(--t) var(--d) cubic-bezier(0.25, 0.6, 0.45, 1) forwards;
 }
-.event-confetti i.is-strip { width: 5px; height: 20px; border-radius: 3px; }
+.event-confetti i.is-strip { width: 0.3125rem; height: 1.25rem; border-radius: 0.1875rem; }
 @keyframes event-confetti {
   0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) rotateY(0deg); }
   85% { opacity: 1; }
   100% { opacity: 0; transform: translate3d(var(--drift), 108vh, 0) rotate(var(--r)) rotateY(720deg); }
 }
-.event-dialog[data-fx="confetti"] .event-card { box-shadow: 0 0 0 1px var(--tone), 0 0 48px color-mix(in oklch, var(--tone) 35%, transparent); }
+.event-dialog[data-fx="confetti"] .event-card { box-shadow: 0 0 0 0.0625rem var(--tone), 0 0 3rem color-mix(in oklch, var(--tone) 35%, transparent); }
 
 /* Néons rouges : cadre de tubes lumineux autour de l'écran, fond teinté rouge, carte et titre qui brillent. */
 .event-dialog[data-fx="neon"] { --neon: oklch(64% 0.250 25); --tone: var(--neon); }
 .event-dialog[data-fx="neon"]::backdrop { background: radial-gradient(ellipse at center, rgb(40 4 8 / 0.82), rgb(5 2 4 / 0.92)); }
 .event-neon span {
-  position: absolute; inset: 14px; border: 3px solid var(--neon); border-radius: 10px;
-  box-shadow: 0 0 8px var(--neon), 0 0 24px var(--neon), 0 0 60px color-mix(in oklch, var(--neon) 60%, transparent),
-    inset 0 0 8px var(--neon), inset 0 0 40px color-mix(in oklch, var(--neon) 45%, transparent);
+  position: absolute; inset: 0.875rem; border: 0.1875rem solid var(--neon); border-radius: 0.625rem;
+  box-shadow: 0 0 0.5rem var(--neon), 0 0 1.5rem var(--neon), 0 0 3.75rem color-mix(in oklch, var(--neon) 60%, transparent),
+    inset 0 0 0.5rem var(--neon), inset 0 0 2.5rem color-mix(in oklch, var(--neon) 45%, transparent);
   animation: event-neon-on 1.1s steps(1, end) both, event-neon-pulse 2.4s 1.1s ease-in-out infinite;
 }
 .event-dialog[data-fx="neon"] .event-card {
   border-color: var(--neon); border-top-color: var(--neon);
-  box-shadow: 0 0 0 1px var(--neon), 0 0 22px var(--neon), 0 0 70px color-mix(in oklch, var(--neon) 50%, transparent);
+  box-shadow: 0 0 0 0.0625rem var(--neon), 0 0 1.375rem var(--neon), 0 0 4.375rem color-mix(in oklch, var(--neon) 50%, transparent);
 }
 .event-dialog[data-fx="neon"] .event-title {
   color: oklch(90% 0.080 25);
-  text-shadow: 0 0 4px var(--neon), 0 0 12px var(--neon), 0 0 28px var(--neon), 0 0 52px var(--neon);
+  text-shadow: 0 0 0.25rem var(--neon), 0 0 0.75rem var(--neon), 0 0 1.75rem var(--neon), 0 0 3.25rem var(--neon);
   animation: event-title 560ms 260ms var(--ease-out) both, event-neon-on 1.1s 300ms steps(1, end) both;
 }
-.event-dialog[data-fx="neon"] .event-icon { border-color: var(--neon); color: var(--neon); box-shadow: 0 0 14px var(--neon), inset 0 0 12px color-mix(in oklch, var(--neon) 50%, transparent); }
+.event-dialog[data-fx="neon"] .event-icon { border-color: var(--neon); color: var(--neon); box-shadow: 0 0 0.875rem var(--neon), inset 0 0 0.75rem color-mix(in oklch, var(--neon) 50%, transparent); }
 /* Allumage d'un tube : quelques grésillements avant de rester allumé. */
 @keyframes event-neon-on { 0% { opacity: 0; } 12% { opacity: 1; } 18% { opacity: 0.15; } 30% { opacity: 1; } 38% { opacity: 0.3; } 46%, 100% { opacity: 1; } }
 @keyframes event-neon-pulse { 50% { opacity: 0.7; } }

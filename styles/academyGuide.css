@@ -1,17 +1,17 @@
 /* Tuto « Créer son équipe académique » (ui/academyGuide.js) : fenêtre en étapes, frise numérotée en haut. */
-.guide-dialog { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border: 0; background: transparent; color: var(--color-ink); }
+.guide-dialog { width: min(38.75rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 0; border: 0; background: transparent; color: var(--color-ink); }
 .guide-dialog::backdrop { background: rgb(5 9 18 / 0.75); }
 .guide-card { display: grid; gap: var(--space-md); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper-2); }
 .guide-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); }
 .guide-head h2 { margin: 0; font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-xl); letter-spacing: var(--tracking-display); }
-.btn.guide-close { min-width: 36px; padding-inline: var(--space-xs); font-family: var(--font-body); font-size: 1.5rem; line-height: 1; }
+.btn.guide-close { min-width: 2.25rem; padding-inline: var(--space-xs); font-family: var(--font-body); font-size: 1.5rem; line-height: 1; }
 
 .guide-rail { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-2xs); margin: 0; padding: 0; list-style: none; }
 .guide-rail button { display: grid; justify-items: center; gap: var(--space-2xs); width: 100%; padding: var(--space-xs) var(--space-2xs); border: 0; border-bottom: var(--rule-bar) solid var(--color-rule); background: none; color: var(--color-muted); font: inherit; font-size: var(--text-xs); text-align: center; cursor: pointer; }
 .guide-rail button:hover { color: var(--color-ink); }
 .guide-rail button.is-done { color: var(--color-ink-2); border-bottom-color: var(--color-accent-deep); }
 .guide-rail button.is-current { color: var(--color-ink); border-bottom-color: var(--color-accent); }
-.guide-dot { display: grid; place-items: center; width: 28px; height: 28px; border: var(--rule-bar) solid currentColor; border-radius: 50%; font-family: var(--font-outlier); font-weight: 700; }
+.guide-dot { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: var(--rule-bar) solid currentColor; border-radius: 50%; font-family: var(--font-outlier); font-weight: 700; }
 .guide-rail .is-done .guide-dot { border-color: var(--color-accent-deep); background: var(--color-accent-wash); color: var(--color-accent); }
 .guide-rail .is-current .guide-dot { border-color: var(--color-accent); background: var(--color-accent); color: var(--color-accent-ink); }
 
@@ -23,7 +23,7 @@
 .guide-ok { color: var(--color-success) !important; font-weight: 600; }
 .guide-warn { color: var(--color-error) !important; }
 
-.guide-meter { height: 8px; margin-bottom: var(--space-xs); background: var(--color-paper-3); }
+.guide-meter { height: 0.5rem; margin-bottom: var(--space-xs); background: var(--color-paper-3); }
 .guide-meter span { display: block; height: 100%; background: var(--color-accent); transition: width var(--dur-long) var(--ease-out); }
 
 .guide-choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); margin-bottom: var(--space-sm); }
@@ -37,7 +37,7 @@
 
 .guide-actions { display: flex; justify-content: space-between; gap: var(--space-sm); }
 
-@media (max-width: 560px) {
+@media (max-width: 35rem) {
   .guide-card { padding: var(--space-md); }
   .guide-step-name { display: none; }
   .guide-choices { grid-template-columns: 1fr; }

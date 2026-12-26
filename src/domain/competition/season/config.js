@@ -1,7 +1,10 @@
 // Règles de la saison RLCS. Modifier les valeurs ici uniquement.
 export const PRESSURE = { open: 0, major: 2, lcq: 1, worlds: 3 };
 // Points RLCS officiels d'un Open (barème 2026) : 1er 15, 2e 10, 3-4 7, 5-6 5, 7-8 3, 9-12 2, 13-16 1.
-export const OPEN_POINTS = [15, 10, 7, 7, 5, 5, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1];
+/** Open : les quatre perdants des quarts partagent leurs points (barème officiel : 5, 5, 3, 3, pour un tableau à double élimination). */
+export const OPEN_POINTS = [15, 10, 7, 7, 4, 4, 4, 4, 2, 2, 2, 2, 1, 1, 1, 1];
+/** Major : double élimination, donc des 5-6 et des 7-8. Doublé (MAJOR_MULTIPLIER). */
+export const MAJOR_BASE_POINTS = [15, 10, 7, 7, 5, 5, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1];
 // Qualifs ouvertes des Opens (Gauthier 04/12/2026) : 16 pros + 48 amateurs par région = 64 équipes.
 // Double élimination jusqu'à 32 (2 victoires avant 2 défaites), Suisse jusqu'à 16, puis l'Open (groupes et Top 8).
 // Amateurs : 16 de niveau moyen (1 à 7 points sous la plus faible équipe pro de la région), 32 faibles (8 à 18 sous).

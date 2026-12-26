@@ -1,5 +1,5 @@
 import { OpenStage, MajorStage, OpenQualifier } from "../tournament/engine.js";
-import { OPEN_POINTS, MAJOR_MULTIPLIER } from "./config.js";
+import { OPEN_POINTS, MAJOR_BASE_POINTS, MAJOR_MULTIPLIER } from "./config.js";
 
 const byRating = (x, y) => y.rating - x.rating;
 
@@ -58,7 +58,7 @@ export function simulateMajor(teams, playSeries) {
   const stage = new MajorStage("Major", seeds, regionOf).play(playSeries).toData();
   return {
     ranking: stage.ranking,
-    points: Object.fromEntries(stage.ranking.map((id, i) => [id, (OPEN_POINTS[i] ?? 0) * MAJOR_MULTIPLIER])),
+    points: Object.fromEntries(stage.ranking.map((id, i) => [id, (MAJOR_BASE_POINTS[i] ?? 0) * MAJOR_MULTIPLIER])),
     stage,
   };
 }

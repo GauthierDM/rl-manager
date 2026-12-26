@@ -11,7 +11,8 @@ import { assignedPosition } from "../../domain/players/positions.js";
 import { POSITIONS, ROSTER } from "../../domain/rules/playerRules.js";
 import { noteOf } from "../../domain/competition/match/stats.js";
 import { overall } from "../../infra/persistence/loader.js";
-import { esc, ordinal, sortByPoints } from "../../shared/format.js";
+import { esc, ordinal, rangeText, sortByPoints } from "../../shared/format.js";
+import { placeRange } from "../../domain/competition/placeRange.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { faceHTML } from "../components/face.js";
 import { playerNameHTML } from "../components/flag.js";
@@ -61,7 +62,7 @@ function roadHTML(team, figures) {
     const place = i < at ? placeAt(run, step, team) : null;
     const now = i === at;
     const label = SHORT[step.id] ?? tr(step.title);
-    const mark = place ? ordinal(place) : i < at && step.kind !== "window" ? "–" : "";
+    const mark = place ? rangeText(placeRange(step.kind, place)) : i < at && step.kind !== "window" ? "–" : "";
     return `<li class="${now ? "is-now" : i < at ? "is-done" : ""}"${now ? ` aria-current="step"` : ""}><i>${mark}</i><span>${label}</span></li>`;
   }).join("");
   return `<section><h2>${t("Your {year} season", { year: seasonYear(state.career.season) })}</h2><ol class="road">${steps}</ol><dl class="club-figures">${figures}</dl>${foldButton("home-history", t("History and titles"))}</section>`;

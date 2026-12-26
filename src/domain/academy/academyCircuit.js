@@ -4,7 +4,7 @@
 // du split le Major, les meilleures de la saison les Worlds. Aucun gain d'OVR : seulement +1 de potentiel possible.
 // Fonctions pures, rng injectable. Réglages : ACADEMY.circuit (data/economy.js).
 import { ACADEMY } from "../rules/economy.js";
-import { OPEN_POINTS, MAJOR_MULTIPLIER } from "../competition/season/config.js";
+import { MAJOR_BASE_POINTS, MAJOR_MULTIPLIER } from "../competition/season/config.js";
 import { ovrOf } from "../players/players.js";
 import { raisePotential } from "../players/progression.js";
 
@@ -86,7 +86,7 @@ export function playCircuitStep(circuit, step, squads, rng = Math.random) {
   const boosted = [];
   ranking.forEach((id, place) => {
     if (kind !== "worlds") {
-      const pts = (OPEN_POINTS[place] ?? 0) * (kind === "major" ? MAJOR_MULTIPLIER : 1);
+      const pts = (MAJOR_BASE_POINTS[place] ?? 0) * (kind === "major" ? MAJOR_MULTIPLIER : 1);
       circuit.points[id] = (circuit.points[id] ?? 0) + pts;
       if (kind === "open") split[id] = (split[id] ?? 0) + pts;
     }

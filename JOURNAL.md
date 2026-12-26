@@ -1,5 +1,12 @@
 # Journal
 
+## 26/12/2026 — Places partagées et CSS en rem
+
+- Les équipes sorties au même tour ont la même place partout : « Top 3-4 », « Top 5-8 » (domain/competition/placeRange.js, docs/design.md section 12). À l'Open, les quatre quarts de finale rapportent maintenant 4 points et 4,2 K$ chacun, au lieu de 5, 5, 3, 3. Les saisons déjà jouées gardent leurs points.
+- Plus de px dans les feuilles de style, sauf les textes des dessins SVG, dont l'unité est celle du dessin.
+- Bureau : confiance et supporters en pourcentage.
+- Test : tests/competition/placeRange.test.js.
+
 ## 26/12/2026 — Téléphone
 
 - Le téléphone reprend les écrans de l'ordinateur, empilés : onglets, fenêtres et rangées de cartes à faire glisser (styles/phone.css, `isTabbed()` et `isPhone()` dans ui/components/fit.js). Le mercato passe d'environ 6 000 à 1 600 px de haut, l'avant-match de 4 100 à moins de la moitié. Tablette, petite fenêtre et texte agrandi gardent les longues pages.

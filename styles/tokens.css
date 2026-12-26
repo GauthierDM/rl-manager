@@ -1,11 +1,11 @@
 :root {
   color-scheme: dark;
-  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --space-3xs: 0.125rem; --space-2xs: 0.25rem; --space-xs: 0.5rem; --space-sm: 0.75rem; --space-md: 1rem; --space-lg: 1.5rem; --space-xl: 2.5rem; --space-2xl: 4rem; --space-3xl: 6rem; --space-4xl: 9rem;
   --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
   --text-display-s: 1.44rem; --text-display: 2.488rem; --text-hero: clamp(3rem, 7vw, 5.5rem); --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --container: 1600px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --container: 100rem; --gutter: 4rem; --gap-columns: 2rem; --section-gap-s: 7.5rem; --section-gap: 9rem; --section-gap-l: 11rem;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
   /* Sport, passé en sombre : le "paper" est le fond bleu-noir, l'"ink" le texte clair. */
   --color-paper: oklch(16.5% 0.040 260); --color-paper-2: oklch(20.5% 0.045 260); --color-paper-3: oklch(25% 0.050 259);
@@ -20,7 +20,7 @@
   --color-paper-muted: oklch(42% 0.035 258); --color-success-deep: oklch(45% 0.130 145); --color-error-deep: oklch(48% 0.180 27);
   --font-display: "Bricolage Grotesque", sans-serif; --font-body: "Albert Sans", ui-sans-serif, sans-serif;
   --font-outlier: var(--font-body);
-  --radius-s: 8px; --radius-card: 12px; --radius-l: 18px; --radius-pill: 22px; --rule-hair: 1px; --rule-bar: 2px;
+  --radius-s: 0.5rem; --radius-card: 0.75rem; --radius-l: 1.125rem; --radius-pill: 1.375rem; --rule-hair: 0.0625rem; --rule-bar: 0.125rem;
   --shadow-card: none;
   --tracking-display: -0.02em; --display-weight: 800;
 }

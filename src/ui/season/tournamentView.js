@@ -1,4 +1,5 @@
-import { esc, ordinal, topText } from "../../shared/format.js";
+import { esc, rangeText, topText } from "../../shared/format.js";
+import { placeRange } from "../../domain/competition/placeRange.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { teamById } from "../../app/state.js";
 import { logoHTML } from "../components/logo.js";
@@ -47,7 +48,7 @@ function rankingHTML(open, uid) {
     .map((id, i) => {
       const t = teamById(id);
       const mine = id === uid ? " mine" : "";
-      return `<li class="${mine.trim()}"><span>${i + 1}.</span>${logoHTML(t)}<span>${teamLinkHTML(t)}</span><span class="pts">${open.points[id] ?? 0} pts</span></li>`;
+      return `<li class="${mine.trim()}"><span>${rangeText(placeRange("open", i + 1))}</span>${logoHTML(t)}<span>${teamLinkHTML(t)}</span><span class="pts">${open.points[id] ?? 0} pts</span></li>`;
     })
     .join("");
   return `<ol class="ranking">${items}</ol>`;
@@ -79,9 +80,9 @@ function qualifierHTML(q, uid) {
 // Résultat de l'utilisateur : place à l'Open, ou place dans les qualifs (17e à 64e, sans points).
 function openResultText(open, uid) {
   const place = open.ranking.indexOf(uid) + 1;
-  if (place) return `${ordinal(place)}, ${topText(place)}, ${open.points[uid] ?? 0} pts`;
+  if (place) return `${topText(placeRange("open", place))}, ${open.points[uid] ?? 0} pts`;
   const out = open.qualifier?.eliminated?.indexOf(uid) ?? -1;
-  return out >= 0 ? t("Out in the qualifiers ({place}), 0 pts", { place: ordinal(17 + out) }) : t("Did not play");
+  return out >= 0 ? t("Out in the qualifiers ({place}), 0 pts", { place: topText(placeRange("open", 17 + out)) }) : t("Did not play");
 }
 
 // Un Open complet. expanded = toutes les parties ouvertes par défaut (sauf les qualifs, très longues).

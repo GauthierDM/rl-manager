@@ -21,7 +21,8 @@
 .desk h3 { margin: 0; font-size: 1.05rem; }
 .desk-dials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
 .desk-dial { display: flex; align-items: center; gap: 1rem; padding: 0 1.1rem; background: var(--color-paper-2); border-radius: var(--radius-l); }
-.desk-dial > b { font: 800 2.6rem/1 var(--font-display); }
+.desk-dial > b { font: 800 2.6rem/1 var(--font-display); white-space: nowrap; }
+.desk-dial > b small { font-size: 0.45em; }
 .desk-dial > div { flex: 1; min-width: 0; }
 .desk-dial .bar, .kid-bar { display: block; overflow: hidden; background: var(--color-rule); border-radius: 0.3rem; }
 .desk-dial .bar { height: 0.45rem; margin-top: 0.4rem; }

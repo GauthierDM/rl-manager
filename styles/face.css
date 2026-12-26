@@ -10,4 +10,4 @@
 .with-face > span:last-child { min-width: 0; }
 .face-center { display: flex; justify-content: center; margin: 0 0 var(--space-xs); }
 .search-dialog button small { margin-left: auto; }
-@media (max-width: 560px) { .face--s { width: 2rem; height: 2rem; } }
+@media (max-width: 35rem) { .face--s { width: 2rem; height: 2rem; } }

@@ -5,9 +5,9 @@
 .tac-report li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2xs) var(--space-md); padding: var(--space-xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
 .tac-report li span:first-child { color: var(--color-muted); }
 .tac-styles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--space-xs); }
-.tac-style { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--space-xs); align-items: center; padding: var(--space-xs) var(--space-sm); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); cursor: pointer; }
+.tac-style { display: grid; grid-template-columns: auto 1fr; gap: 0.125rem var(--space-xs); align-items: center; padding: var(--space-xs) var(--space-sm); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); cursor: pointer; }
 .tac-style:has(:checked) { border-color: var(--color-accent); background: var(--color-accent-wash); }
-.tac-style:has(:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.tac-style:has(:focus-visible) { outline: 0.125rem solid var(--color-accent); outline-offset: 0.125rem; }
 .tac-style small { grid-column: 1 / -1; color: var(--color-muted); font-size: var(--text-xs); }
 .tac-fit { grid-column: 1 / -1; font-size: var(--text-xs); color: var(--color-accent); }
 .tac-fit.is-neg { color: var(--color-error); }
@@ -33,7 +33,7 @@
 .series-stats th { font-weight: 500; text-align: center; padding: var(--space-2xs) var(--space-xs); }
 .series-stats thead th { font-weight: 700; }
 .series-stats .num { width: 4rem; text-align: center; font-family: var(--font-outlier); }
-.stat-bar { display: block; height: 4px; margin-top: 3px; background: #ff8a1f; border-radius: 2px; overflow: hidden; }
+.stat-bar { display: block; height: 0.25rem; margin-top: 0.1875rem; background: #ff8a1f; border-radius: 0.125rem; overflow: hidden; }
 .stat-bar i { display: block; height: 100%; background: #3d8bfd; }
 .shot-map { margin: 0; }
 .shot-map svg { display: block; width: 100%; max-width: 26rem; }
@@ -46,4 +46,4 @@
 .shot-map .shot--1.is-goal { fill: #ff8a1f; }
 .shot-map figcaption { font-size: var(--text-xs); color: var(--color-muted); }
 .live-bench-head label { display: inline-flex; align-items: center; gap: var(--space-xs); }
-.live-bench-head input[type="checkbox"], .tac-style input[type="radio"] { width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--color-accent); }
+.live-bench-head input[type="checkbox"], .tac-style input[type="radio"] { width: 1.125rem; height: 1.125rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--color-accent); }

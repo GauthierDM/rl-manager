@@ -4,12 +4,12 @@
 // petite fenêtre ou texte agrandi, les pages gardent leur disposition qui défile.
 import { getPrefs } from "../../shared/prefs.js";
 
-const query = typeof matchMedia === "function" ? matchMedia("(min-width: 1240px) and (min-height: 600px) and (min-aspect-ratio: 4/3)") : null;
+const query = typeof matchMedia === "function" ? matchMedia("(min-width: 77.5rem) and (min-height: 37.5rem) and (min-aspect-ratio: 4/3)") : null;
 
 /** Vrai si l'écran d'ordinateur sans défilement est actif. */
 export const isPc = () => Boolean(query?.matches) && getPrefs().text <= 100;
 
-const phoneQuery = typeof matchMedia === "function" ? matchMedia("(max-width: 700px)") : null;
+const phoneQuery = typeof matchMedia === "function" ? matchMedia("(max-width: 43.75rem)") : null;
 /** Vrai sur un téléphone : mêmes écrans que l'ordinateur, empilés (styles/phone.css). */
 export const isPhone = () => Boolean(phoneQuery?.matches);
 /** Écrans en onglets et fenêtres : ordinateur et téléphone. Tablette, petite fenêtre et texte agrandi gardent les longues pages. */

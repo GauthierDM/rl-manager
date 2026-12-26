@@ -1,6 +1,7 @@
 // Onglet Hors circuit : tournois d'intersaison (domain/competition/offCircuit.js), inscriptions et résultats.
 import { $ } from "../../shared/dom.js";
-import { esc, formatMoney, ordinal } from "../../shared/format.js";
+import { esc, formatMoney, rangeText, topText } from "../../shared/format.js";
+import { placeRange } from "../../domain/competition/placeRange.js";
 import { t, tr, getLang } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
 import { OFF_CIRCUIT, isInvited, soloRating } from "../../domain/competition/offCircuit.js";
@@ -31,10 +32,10 @@ const entryHTML = (e, id) => (id === "nations" ? `${flag(e.key)} ${esc(nation(e.
 
 function resultHTML(event) {
   const place = event.ranking.findIndex((i) => event.entries[i].mine) + 1;
-  const rows = event.ranking.slice(0, 8).map((i, k) => `<li class="${event.entries[i].mine ? "mine" : ""}"><span>${k + 1}.</span><span>${entryHTML(event.entries[i], event.id)}</span></li>`).join("");
+  const rows = event.ranking.slice(0, 8).map((i, k) => `<li class="${event.entries[i].mine ? "mine" : ""}"><span>${rangeText(placeRange("cup", k + 1))}</span><span>${entryHTML(event.entries[i], event.id)}</span></li>`).join("");
   const last = event.matches.at(-1);
   const final = last ? `<p>${t("Final:")} <b>${last.sa} – ${last.sb}</b></p>` : "";
-  return `${place ? `<p class="summary-why">${t("Your result: {place}.", { place: ordinal(place) })}${event.prize ? ` ${t("Prize: {amount}.", { amount: formatMoney(event.prize) })}` : ""}</p>` : ""}${final}<ol class="flow-ranking cup-ranking">${rows}</ol>`;
+  return `${place ? `<p class="summary-why">${t("Your result: {place}.", { place: topText(placeRange("cup", place)) })}${event.prize ? ` ${t("Prize: {amount}.", { amount: formatMoney(event.prize) })}` : ""}</p>` : ""}${final}<ol class="flow-ranking cup-ranking">${rows}</ol>`;
 }
 
 function entryForm(event, team) {

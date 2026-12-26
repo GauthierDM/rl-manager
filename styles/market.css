@@ -1,11 +1,11 @@
 /* Compléments du mercato (ui/market/marketExtras.js), comparateur et courbe d'évolution. */
 .pot-range { white-space: nowrap; font-size: 0.85em; color: var(--color-muted); background: var(--color-rule); }
 .deal-builder { margin: var(--space-sm) 0; padding: var(--space-sm) var(--space-md); background: var(--color-paper-3); border-radius: var(--radius-card); }
-.deal-builder summary, .rumours summary { line-height: 32px; cursor: pointer; font-weight: 600; }
+.deal-builder summary, .rumours summary { line-height: 2rem; cursor: pointer; font-weight: 600; }
 .deal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-sm) var(--space-lg); margin-top: var(--space-sm); font-size: var(--text-sm); }
 .deal-grid label { display: grid; gap: var(--space-2xs); }
 .deal-grid .deal-check { display: flex; align-items: flex-start; gap: var(--space-xs); }
-.deal-check input[type="checkbox"], .rn-check input[type="checkbox"] { flex: none; width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; padding: 0; accent-color: var(--color-accent); }
+.deal-check input[type="checkbox"], .rn-check input[type="checkbox"] { flex: none; width: 1.125rem; height: 1.125rem; min-height: 0; margin: 0.125rem 0 0; padding: 0; accent-color: var(--color-accent); }
 .deadline { margin: var(--space-md) 0; padding: var(--space-md); background: var(--color-paper-3); border-radius: var(--radius-card); }
 .deadline-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 .deadline-head h3 { margin: 0; }
@@ -13,7 +13,7 @@
 .is-neg { color: var(--color-error); }
 #watchlist { margin-bottom: var(--space-lg); }
 
-.compare-dialog { width: min(640px, calc(100vw - 32px)); }
+.compare-dialog { width: min(40rem, calc(100vw - 2rem)); }
 .compare-pick { display: grid; gap: var(--space-2xs); margin-bottom: var(--space-md); }
 .compare { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 .compare th, .compare td { padding: var(--space-xs); border-bottom: var(--rule-hair) solid var(--color-rule); text-align: center; font-weight: 500; }
@@ -24,7 +24,7 @@
 .ps-track { display: block; width: 100%; max-width: 46rem; }
 .ps-track polyline { fill: none; stroke: var(--color-accent); stroke-width: 2; }
 .ps-track circle { fill: var(--color-accent); stroke: var(--color-paper); stroke-width: 2; }
-.ps-track text { fill: var(--color-muted); font: 500 11px var(--font-body); }
+.ps-track text { fill: var(--color-muted); font: 500 0.6875rem var(--font-body); }
 .ps-track .is-value { fill: var(--color-ink); font-weight: 700; }
 
 .deal-hold { margin: 0; padding: 0.5rem 0.75rem; border-radius: 0.6rem; background: var(--color-paper-3); color: var(--color-ink-2); font-size: 0.8rem; line-height: 1.35; }

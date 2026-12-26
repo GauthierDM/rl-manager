@@ -3,7 +3,7 @@
    Récap : réutilise la pop-up « Qui va où ? » (transferBoard.css) ; ce que devient le retraité en badge. */
 .retirement-dialog {
   --tone: oklch(84% 0.150 85); --tone-wash: oklch(29% 0.065 80);
-  width: min(460px, calc(100vw - 32px)); padding: 0; border: 0; background: transparent; color: var(--color-ink); overflow: visible;
+  width: min(28.75rem, calc(100vw - 2rem)); padding: 0; border: 0; background: transparent; color: var(--color-ink); overflow: visible;
 }
 .retirement-dialog::backdrop { background: radial-gradient(ellipse at 50% 0%, rgb(30 24 8 / 0.78), rgb(5 9 18 / 0.92) 70%); animation: event-fade var(--dur-long) var(--ease-out); }
 
@@ -17,11 +17,11 @@
 .rm-tag span:first-child { background: var(--tone); }
 
 /* Maillot : monte depuis le bas de la carte puis se balance doucement, comme un maillot hissé au plafond. */
-.rm-jersey { width: 128px; height: 128px; margin: var(--space-2xs) 0 var(--space-sm); color: var(--tone); animation: rm-raise 1100ms 150ms var(--ease-out) both, rm-sway 5s 1.3s ease-in-out infinite; transform-origin: 50% 0; }
+.rm-jersey { width: 8rem; height: 8rem; margin: var(--space-2xs) 0 var(--space-sm); color: var(--tone); animation: rm-raise 1100ms 150ms var(--ease-out) both, rm-sway 5s 1.3s ease-in-out infinite; transform-origin: 50% 0; }
 .rm-jersey svg { width: 100%; height: 100%; overflow: visible; }
 .rm-shirt { fill: var(--color-paper-2); stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; }
-.rm-shirt-name { fill: var(--color-ink); font-family: var(--font-display); font-weight: 800; font-size: 12px; }
-.rm-shirt-num { fill: currentColor; font-family: var(--font-display); font-weight: 800; font-size: 30px; }
+.rm-shirt-name { fill: var(--color-ink); font-family: var(--font-display); font-weight: 800; font-size: 0.75rem; }
+.rm-shirt-num { fill: currentColor; font-family: var(--font-display); font-weight: 800; font-size: 1.875rem; }
 .retirement-dialog[data-legend="true"] .rm-shirt { fill: color-mix(in oklch, var(--tone) 22%, var(--color-paper-2)); }
 
 .rm-title {
@@ -36,7 +36,7 @@
 .rm-figures dt { color: var(--color-muted); font-size: var(--text-xs); }
 .rm-figures dd { margin: 0; font-family: var(--font-outlier); font-size: var(--text-lg); color: var(--color-ink); }
 
-.rm-next { display: grid; gap: 2px; width: 100%; margin: var(--space-md) 0 0; padding: var(--space-sm); border: var(--rule-hair) dashed var(--color-rule-2); animation: rm-fade 500ms 950ms var(--ease-out) both; }
+.rm-next { display: grid; gap: 0.125rem; width: 100%; margin: var(--space-md) 0 0; padding: var(--space-sm); border: var(--rule-hair) dashed var(--color-rule-2); animation: rm-fade 500ms 950ms var(--ease-out) both; }
 .rm-next span { color: var(--color-muted); font-size: var(--text-xs); }
 .rm-next b { font-family: var(--font-display); font-size: var(--text-lg); }
 .rm-next small { color: var(--color-ink-2); font-size: var(--text-sm); }
@@ -47,16 +47,16 @@
 .rm-beam {
   position: absolute; top: -10vh; left: 50%; width: 70vw; height: 120vh; margin-left: -35vw;
   background: conic-gradient(from 180deg at 50% 0%, transparent 160deg, color-mix(in oklch, var(--tone) 26%, transparent) 172deg 188deg, transparent 200deg);
-  filter: blur(14px); animation: rm-beam 1400ms var(--ease-out) both;
+  filter: blur(0.875rem); animation: rm-beam 1400ms var(--ease-out) both;
 }
 .rm-fx i {
   position: absolute; bottom: -2vh; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: var(--tone); opacity: 0;
   animation: rm-dust var(--t) var(--d) linear infinite;
 }
 
-@keyframes rm-in { from { opacity: 0; transform: translateY(32px) scale(0.94); } }
-@keyframes rm-fade { from { opacity: 0; transform: translateY(8px); } }
-@keyframes rm-raise { 0% { opacity: 0; transform: translateY(70px) scale(0.6); } 70% { opacity: 1; transform: translateY(-6px) scale(1.04); } 100% { transform: none; } }
+@keyframes rm-in { from { opacity: 0; transform: translateY(2rem) scale(0.94); } }
+@keyframes rm-fade { from { opacity: 0; transform: translateY(0.5rem); } }
+@keyframes rm-raise { 0% { opacity: 0; transform: translateY(4.375rem) scale(0.6); } 70% { opacity: 1; transform: translateY(-0.375rem) scale(1.04); } 100% { transform: none; } }
 @keyframes rm-sway { 50% { transform: rotate(-2.5deg); } }
 @keyframes rm-beam { from { opacity: 0; transform: scaleY(0.4); transform-origin: 50% 0; } }
 @keyframes rm-dust { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 0.8; } 100% { opacity: 0; transform: translate(var(--drift), -100vh); } }
@@ -66,12 +66,12 @@
 .rb-summary { margin: 0 0 var(--space-md); color: var(--color-ink-2); }
 .rb-count { margin-left: var(--space-2xs); color: var(--color-muted); font-family: var(--font-outlier); font-size: var(--text-sm); }
 .rb-route { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); min-width: 0; }
-.rb-fate { padding: 2px var(--space-xs); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill); color: var(--color-ink-2); font-size: var(--text-sm); white-space: nowrap; }
+.rb-fate { padding: 0.125rem var(--space-xs); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill); color: var(--color-ink-2); font-size: var(--text-sm); white-space: nowrap; }
 .rb-fate.is-coach { border-color: var(--color-accent-deep); background: var(--color-accent-wash); color: var(--color-accent); font-weight: 600; }
 .tb-badge.rb-legend { background: oklch(29% 0.065 80); color: oklch(84% 0.150 85); font-weight: 600; }
 
-@media (max-width: 560px) {
-  .rm-jersey { width: 96px; height: 96px; }
+@media (max-width: 35rem) {
+  .rm-jersey { width: 6rem; height: 6rem; }
   .rm-figures { flex-wrap: wrap; }
   .rb-route { flex-direction: column; align-items: flex-start; }
   .rb-fate { white-space: normal; }

@@ -43,7 +43,7 @@ let act = null;
 
 const button = (kind, id, label, { cls = "btn--secondary", disabled = false } = {}) =>
   `<button type="button" class="btn ${cls}" data-office="${kind}" data-id="${esc(id)}"${disabled ? " disabled" : ""}>${label}</button>`;
-const meter = (value, bad) => `<div class="office-meter${bad ? " is-bad" : ""}" role="img" aria-label="${value} / 100"><i style="width:${value}%"></i><b>${value}</b></div>`;
+const meter = (value, bad) => `<div class="office-meter${bad ? " is-bad" : ""}" role="img" aria-label="${value} / 100"><i style="width:${value}%"></i><b>${value} %</b></div>`;
 
 /** Prochain Major ou Worlds pas encore joué de la saison en cours. */
 function nextBigEvent() {
@@ -125,7 +125,7 @@ function accountsHTML(office) {
 }
 
 // ---------- Ordinateur : tout le bureau sur un écran ----------
-const dialHTML = (label, value, help, bad = false, extra = "") => `<div class="desk-dial${bad ? " is-bad" : ""}" title="${esc(help)}"><b>${value}</b><div><h3>${label}</h3><span class="bar"><i style="width:${value}%"></i></span></div>${extra}</div>`;
+const dialHTML = (label, value, help, bad = false, extra = "", unit = " %") => `<div class="desk-dial${bad ? " is-bad" : ""}" title="${esc(help)}"><b>${value}<small>${unit}</small></b><div><h3>${label}</h3><span class="bar"><i style="width:${value}%"></i></span></div>${extra}</div>`;
 
 /** Visage d'un membre du staff : toujours le même dans un club. */
 function staffFace(team, role) {
@@ -156,7 +156,7 @@ function deskHTML(office, team, budget) {
     return `<li><div><h3>${t(FACILITY_LABEL[k])}</h3><p>${t(FACILITY_HELP[k], { n: FACILITY_VALUE[k] })}</p><span class="desk-level" role="img" aria-label="${t("level {n} / {max}", { n: level, max: OFFICE.facilities.costs.length })}">${OFFICE.facilities.costs.map((_, i) => `<i${i < level ? ' class="is-on"' : ""}></i>`).join("")}</span></div>${cost == null ? `<span class="role">${t("Top level")}</span>` : button("facility", k, formatMoney(cost), { disabled: budget < cost })}</li>`;
   }).join("");
   return `<div class="desk"><div class="desk-main">
-      <div class="desk-dials">${dialHTML(t("Board"), office.confidence, `${t("Season goal: {goal}.", { goal })} ${state.career.settings?.sacking === false ? "" : t("Below {n} at the end of a season, you lose your job.", { n: OFFICE.board.fire })}`, office.confidence < OFFICE.board.warn)}${dialHTML(t("Supporters"), office.fans, t("Results and stars bring fans. They buy shirts and attract sponsors, but a popular club forgives failure less."))}${dialHTML(t("Your reputation"), managerReputation().total, t("Reputation: titles and the players you managed. The higher it is, the bigger the clubs that call you after the Worlds."), false, jobs)}</div>
+      <div class="desk-dials">${dialHTML(t("Board"), office.confidence, `${t("Season goal: {goal}.", { goal })} ${state.career.settings?.sacking === false ? "" : t("Below {n} at the end of a season, you lose your job.", { n: OFFICE.board.fire })}`, office.confidence < OFFICE.board.warn)}${dialHTML(t("Supporters"), office.fans, t("Results and stars bring fans. They buy shirts and attract sponsors, but a popular club forgives failure less."))}${dialHTML(t("Your reputation"), managerReputation().total, t("Reputation: titles and the players you managed. The higher it is, the bigger the clubs that call you after the Worlds."), false, jobs, " / 100")}</div>
       ${sponsorHTML(office)}<div class="desk-team">${staff}</div></div>
     <div class="desk-side">${cashHTML(office, budget)}<section class="tile desk-rooms"><h2>${t("Facilities")}</h2><ul>${rooms}</ul></section>${bootcampHTML(office, budget)}</div></div>
     ${office.accounts.length ? `<dialog id="office-accounts" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button>${accountsHTML(office)}</div></dialog>` : ""}`;
