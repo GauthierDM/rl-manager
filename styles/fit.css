@@ -318,9 +318,6 @@ html.pc {
 .mx-end :is(.shot-map figcaption, .flow-games) { display: none; }
 .mx-end .series-stats-body { gap: 0.5rem; margin-top: 0.3rem; }
 .mx-end .series-stats th, .mx-end .series-stats td { padding-block: 0.12rem; }
-.pc #market [data-mini-panel="squad"] .hint { font-size: 0.7rem; max-width: none; margin-bottom: 0.3rem; }
-.pc #market [data-mini-panel="squad"] .btn { min-height: 1.9rem; }
-.pc #market [data-mini-panel="squad"] select { min-height: 1.9rem; }
 
 
 /* Joueurs suivis : les onglets restent au-dessus de la liste. */

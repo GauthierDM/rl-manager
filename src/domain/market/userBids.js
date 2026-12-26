@@ -515,15 +515,6 @@ export function releaseCoach(/** @type {World} */ world, /** @type {Market} */ m
   return null;
 }
 
-/** Change le poste tenu par un joueur de l'utilisateur dans l'équipe. */
-export function setPosition(/** @type {World} */ world, /** @type {Market} */ market, /** @type {string} */ playerId, /** @type {string} */ position) {
-  const user = teamOf(world, market.userTeamId);
-  if (!user.playerIds.includes(playerId) || !POSITIONS.list.includes(position)) return { error: "Unknown position." };
-  world.players[playerId].contract.position = position;
-  user.rating = teamRating(user, world.players);
-  return null;
-}
-
 /**
  * Poste tenu par un joueur de l'utilisateur, à tout moment (onglet Roster). Si un autre titulaire tenait ce poste,
  * il prend l'ancien poste du joueur : les 3 titulaires restent répartis sur les 3 postes.

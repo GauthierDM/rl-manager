@@ -111,8 +111,6 @@ export function traitHTML(p) {
 }
 const findPerson = (id) =>
   state.players[id] ?? state.career.prospects?.find((x) => x.id === id) ?? state.career.coachPool?.find((x) => x.id === id) ?? { name: id, stats: {} };
-const positionSelect = (attr, id, selected) =>
-  `<select ${attr}="${esc(id)}" aria-label="${t("Position")}" style="width:auto">${positionOptions(selected)}</select>`;
 const button = (action, id, label, cls = "btn--secondary") =>
   `<button class="btn ${cls}" data-market="${action}" data-id="${esc(id)}">${label}</button>`;
 
@@ -186,47 +184,6 @@ function exitRequestsHTML(market) {
 }
 
 // Prêt d'un joueur de la réserve : clubs qui l'accepteraient, puis bouton « Prêter ».
-function loanCell(p, market) {
-  const world = { players: state.players, teams: state.teams, prospects: [], retired: {}, coachPool: [] };
-  const hosts = loanHosts(world, market, p, state.career.budgets ?? {});
-  if (!hosts.length) return `<span class="dim">${t("No club wants him on loan")}</span>`;
-  const options = hosts.slice(0, 12).map((h) => optionHTML(h.id, h.name, { detail: h.region })).join("");
-  return `<span class="actions"><select data-loan-host-for="${esc(p.id)}" aria-label="${t("Loan {name} to", { name: esc(p.name) })}" style="width:auto">${options}</select>
-    ${button("loan", p.id, t("Loan"))}</span>`;
-}
-
-// Ses propres joueurs : rôle dans l'effectif, poste tenu, liste des transferts, prêt (réserve) et libération (coût affiché).
-function releaseHTML(team, market) {
-  const cost = (p) => releaseCost(p, market.window);
-  const costText = (c) => (c.total ? formatMoney(c.total) : t("free"));
-  const squad = squadOf(team, state.players);
-  const roleOf = (id) => (squad.starters.includes(id) ? "Starter" : squad.bench.includes(id) ? "Bench" : "Reserve");
-  const rows = team.playerIds
-    .map((id) => state.players[id])
-    .map((p) => `<tr><td>${playerLine(p)}</td><td>${t(roleOf(p.id))}</td><td>${positionSelect("data-position-for", p.id, assignedPosition(p))}</td>
-      <td class="num">${p.contract.salary}</td><td class="num">${p.contract.seasonsLeft}</td>
-      <td><span class="actions">${!isListed(p) && inContractTalks(market, p.id) ? `<button class="btn btn--secondary" disabled title="${esc(t("You are negotiating his contract"))}">${t("Transfer-list")}</button>` : button("list", p.id, t(isListed(p) ? "Remove from transfer list" : "Transfer-list"))}
-      ${squad.reserve.includes(p.id) && p.contract.seasonsLeft > 0 ? loanCell(p, market) : ""}
-      ${button("release", p.id, t("Release ({cost})", { cost: costText(cost(p)) }), "btn--danger")}</span></td></tr>`)
-    .join("");
-  const away = loanedOut(state.players, team.id)
-    .map((p) => `<tr class="dim"><td>${playerLine(p)}</td><td colspan="2">${t("On loan at {team}", { team: esc(teamById(p.loan.toTeamId)?.name ?? "") })}</td>
-      <td class="num">${Math.round(p.contract.salary * LOANS.ownerShare)}</td><td class="num">${p.contract.seasonsLeft}</td><td class="dim">${t("Back at the end of the season")}</td></tr>`)
-    .join("");
-  const coach = team.coachId ? state.players[team.coachId] : null;
-  const coachRow = coach
-    ? `<tr><td>${playerLine(coach)}</td><td class="dim">${t("Coach")}</td><td></td><td class="num">${coach.contract.salary}</td><td class="num">${coach.contract.seasonsLeft}</td>
-      <td>${button("releaseCoach", coach.id, t("Release ({cost})", { cost: costText(cost(coach)) }), "btn--danger")}</td></tr>`
-    : "";
-  return `<details><summary>${t("Your squad: roles, positions, loans, transfer list and releases")}</summary>
-    <p class="hint">${t("A transfer-listed player costs {pct} % less and gets more offers from the AI teams.", { pct: 20 })}
-    ${t("No limit on contracts: 3 starters and 1 bench player play, the others are in the reserve. Only the 3 starters, the bench player and the coach get titles and cash prizes. Choose roles in the Roster tab.")}
-    ${t("A reserve player can be loaned until the end of the season to a club he makes stronger (one loan per club): your club pays {owner} % of his salary, the host {host} %. He gets no titles or cash prizes there.", { owner: Math.round(100 * LOANS.ownerShare), host: Math.round(100 * LOANS.hostShare) })}</p>
-    <p class="hint">${t("Cover the 3 positions with your starters: each missing one costs {missing} team rating. A player out of his preferred position plays {min} to {max} OVR lower, depending on how well his stats fit the new position.", { missing: POSITIONS.missingMalus, ...POSITIONS.outOfPosition })}
-    ${t("Releasing costs the salary left this season plus {share} % of the following seasons; a contract ending this season is released for its salary only at mid-season or during the Worlds.", { share: Math.round(100 * RELEASE.severanceShare) })}</p>
-    ${table(`<th>${t("Player")}</th><th>${t("Role")}</th><th>${t("Position")}</th><th class="num">${t("Salary ($K)")}</th><th class="num">${t("Seasons left")}</th><th></th>`, rows + away + coachRow)}</details>`;
-}
-
 // Fins de contrat de ses joueurs : prolonger (durée, salaire, poste) ou laisser partir.
 function renewalsHTML(market) {
   const pending = pendingRenewals(market);
@@ -516,7 +473,7 @@ export function renderMarket() {
   el.innerHTML = `<h2>${t(WINDOW_LABEL[market.window])}</h2>${debtBannerHTML(market)}${worldsHint}
     ${todo ? `<p class="hint">${t("Answer every offer, settle ending contracts and complete your roster before the next matches.")}</p>` : ""}
     ${notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : ""}
-    <div class="market-now">${phasesHTML(market, todo)}${deadlineHTML(market)}${retiredHTML(market)}${aiTransfersHTML(market)}</div>${forecastHTML(team)}${rumoursHTML(market)}${clubNewsHTML(market)}${exitRequestsHTML(market)}${renewalsHTML(market)}${offersHTML(market)}${candidatesHTML(market)}${coachesHTML(market)}${bidsHTML(market)}${targetsHTML(market)}${releaseHTML(team, market)}`;
+    <div class="market-now">${phasesHTML(market, todo)}${deadlineHTML(market)}${retiredHTML(market)}${aiTransfersHTML(market)}</div>${forecastHTML(team)}${rumoursHTML(market)}${clubNewsHTML(market)}${exitRequestsHTML(market)}${renewalsHTML(market)}${offersHTML(market)}${candidatesHTML(market)}${coachesHTML(market)}${bidsHTML(market)}${targetsHTML(market)}`;
 }
 
 /** Ordinateur : un onglet à la fois. Ce qui presse (offres, contrats, effectif incomplet) porte un compteur. */
@@ -529,7 +486,6 @@ function marketTabsHTML(market, team, todo, worldsHint) {
     { key: "buy", label: t("Buy"), html: targetsHTML(market) },
     { key: "offers", label: t("Offers received"), count: offers, html: `${exitRequestsHTML(market)}${offersHTML(market)}` || `<p class="hint">${t("No offer for your players.")}</p>` },
     { key: "deals", label: t("Talks and contracts"), count: deals, html: `${candidatesHTML(market)}${renewalsHTML(market)}${bidsHTML(market)}${coachesHTML(market)}` || `<p class="hint">${t("No talks in progress. Make an offer in the Buy tab.")}</p>` },
-    { key: "squad", label: t("My squad"), html: releaseHTML(team, market).replace("<details>", "<details open>") },
     // Le contenu vient de #pre-contracts et #watchlist, que styles/fit.css affiche avec cet onglet.
     { key: "watch", label: t("Players you follow"), count: watchAlertCount(), html: state.career.watchlist?.length ? "<i></i>" : `<p class="hint">${t("You follow nobody yet. Open a player's sheet to follow them.")}</p>` },
     { key: "news", label: t("News"), html: `${worldsHint}<div class="market-now">${deadlineHTML(market)}${retiredHTML(market)}${aiTransfersHTML(market)}</div>${forecastHTML(team)}<div class="market-news">${`${rumoursHTML(market)}${clubNewsHTML(market)}`.replaceAll("<details", "<details open")}</div>` },
@@ -619,11 +575,9 @@ export function initMarket(onAction) {
     const value =
       kind === "contract" || kind === "renew"
         ? { seasons: Number(field("seasons")), salary: Number(field("salary") ?? 0), position: field("position"), bench }
-        : kind === "loan"
-          ? el.querySelector(`[data-loan-host-for="${CSS.escape(id)}"]`)?.value ?? ""
-          : kind === "bid"
-            ? { fee: Number(el.querySelector(`[data-fee-for="${CSS.escape(id)}"]`)?.value ?? 0), deal: currentDeal() }
-            : 0;
+        : kind === "bid"
+          ? { fee: Number(el.querySelector(`[data-fee-for="${CSS.escape(id)}"]`)?.value ?? 0), deal: currentDeal() }
+          : 0;
     // Pas assez d'argent : pop-up rouge avec le montant qui manque, l'offre n'est pas envoyée.
     const short = moneyShortfall(kind, id, value);
     if (short) {
@@ -640,8 +594,7 @@ export function initMarket(onAction) {
     // Phase 3 jouée : la pop-up « Qui va où ? » montre les réactions des IA.
     if (kind === "finish" && !notice) openTransferBoard();
   });
-  // Changement de poste d'un joueur de l'utilisateur.
-  el.addEventListener("change", async (e) => {
+  el.addEventListener("change", (e) => {
     // Les listes de la recherche (type, région, poste, tri) s'appliquent tout de suite.
     if (e.target.matches?.("select[data-search]")) return applySearch();
     if (e.target.matches?.("[data-deal]")) {
@@ -649,10 +602,6 @@ export function initMarket(onAction) {
       deal[key] = e.target.type === "checkbox" ? e.target.checked : key === "bonus" ? Math.max(0, Number(e.target.value) || 0) : e.target.value;
       return;
     }
-    const select = e.target.closest?.("select[data-position-for]");
-    if (!select) return;
-    notice = (await onAction("position", select.dataset.positionFor, select.value)) ?? "";
-    renderMarket();
   });
   el.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && e.target.matches?.('[data-search="query"]')) el.querySelector('[data-market="search"]')?.click();

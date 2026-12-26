@@ -1,5 +1,11 @@
 # Journal
 
+## 26/12/2026 — Moins de pages
+
+- Mercato : « Mon effectif » retiré, c'était un doublon de la page Effectif. Sur la carte d'un joueur de la réserve, on choisit le club du prêt (« Prêter à ») ; le prix est écrit sur chaque bouton « Libérer » pendant une fenêtre.
+- Transferts académiques : deuxième vue de l'onglet Académie (« Vos jeunes », « Recruter »).
+- Leaders : fusionné avec Tous les joueurs, qui gagne les buts et les arrêts. Triés par note, les joueurs à moins de la moitié des manches du plus utilisé passent après les autres.
+
 ## 26/12/2026 — Listes déroulantes « La fiche »
 
 - Choix de Gauthier parmi 3 maquettes (style C). Chaque ligne montre un nom, un détail dessous, un chiffre à droite, et le visage pour un joueur. Lignes : `optionHTML`, `playerOption`, `positionOptions`, `regionOptions` (ui/components/dropdown.js) ; style : styles/controls.css.

@@ -4,7 +4,7 @@ import { ovrOf } from "../domain/players/players.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { coachingOf } from "../domain/clubs/coachInfluence.js";
 import {
-  acceptCounter, acceptLoanOffer, acceptOffer, advanceDeadline, hireCoach, letContractExpire, loanOut, offerContract, offerPreContract, offerRenewal, openPreContracts, pitchProject, placeBid, refuseLoanOffer, refuseOffer, releaseCoach, releasePlayer, runAiPreContracts, scoutListedPlayer, setLinePosition, setPosition, setSquadRole, signCandidate, toggleLoanList,
+  acceptCounter, acceptLoanOffer, acceptOffer, advanceDeadline, hireCoach, letContractExpire, loanOut, offerContract, offerPreContract, offerRenewal, openPreContracts, pitchProject, placeBid, refuseLoanOffer, refuseOffer, releaseCoach, releasePlayer, runAiPreContracts, scoutListedPlayer, setLinePosition, setSquadRole, signCandidate, toggleLoanList,
 } from "../domain/market/transfers.js";
 import { answerExitRequest, toggleTransferList } from "../domain/players/morale.js";
 import { dealFor, recordDeal, recordTalksFailure } from "../domain/market/deals.js";
@@ -185,8 +185,6 @@ function promiseAnswer(p, res, terms) {
 export const releaseFromRoster = (playerId) => guarded((w, m) => releasePlayer(w, m, playerId, budgets()));
 
 export const releaseTeamCoach = () => guarded((w, m) => releaseCoach(w, m, budgets()));
-
-export const changePosition = (playerId, position) => guarded((w, m) => setPosition(w, m, playerId, position));
 
 // Rôle dans l'effectif (titulaire, remplaçant, réserve, ou "" = automatique) : à tout moment, même fenêtre fermée.
 export function changeSquadRole(playerId, role) {

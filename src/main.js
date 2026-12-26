@@ -10,7 +10,7 @@ import { snapshotWorld, restoreWorld } from "./infra/persistence/careerStore.js"
 import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
   answerPressQuestion, replyOnSocial, replyToMessage, chooseDilemma, playCup, setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, nextDeadlineHour, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
-  proposeContract, proposePreContract, releaseTeamCoach, changePosition, renewContract, letGo, changeSquadRole, loanPlayer,
+  proposeContract, proposePreContract, releaseTeamCoach, renewContract, letGo, changeSquadRole, loanPlayer,
   changeTraining, chooseCaptain, talkToPlayer, toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./app/career.js";
 import { renderMarket, initMarket } from "./ui/market/marketView.js";
@@ -21,7 +21,7 @@ import { enterViewer, exitViewer, goPage, closeViewer, initViewer } from "./ui/s
 import { readCoachCharge } from "./ui/club/coachCharge.js";
 import { initSeasonFlow, enterSeasonFlow, closeSeasonFlow, renderFlow } from "./ui/season/seasonFlow.js";
 import { handOverCoaching, liveRun } from "./app/liveSeason.js";
-import { summaryHTML, seasonPosterHTML, leadersHTML, allPlayersHTML, playersPageHTML, initPlayersPage, clubFiguresHTML, initAllPlayersSort } from "./ui/club/homeView.js";
+import { summaryHTML, seasonPosterHTML, allPlayersHTML, playersPageHTML, initPlayersPage, clubFiguresHTML, initAllPlayersSort } from "./ui/club/homeView.js";
 import { logoHTML } from "./ui/components/logo.js";
 import { mountTeamPicker } from "./ui/club/teamPicker.js";
 import { t, tr, translatePage, mountLanguageSelect } from "./shared/i18n/i18n.js";
@@ -180,21 +180,15 @@ const PANELS = {
     drawSquad(team);
     renderClubProjects();
   },
-  // Académie (circuit complet en bas de l'onglet) ; recrutement dans l'onglet Transferts académiques (04/12/2026).
+  // Académie (circuit complet en bas de l'onglet)  et recrutement (Gauthier, 26/12/2026).
   office: () => renderOffice(),
   records: () => renderRecords(),
   inbox: () => renderInbox(),
   offCircuit: () => renderOffCircuit(),
   academy: () => {
     renderAcademy();
+    renderAcademyTransfers();
     renderCircuit();
-  },
-  academyTransfers: () => renderAcademyTransfers(),
-  // Leaders : saison en cours uniquement ; entre deux saisons (mercato), rien tant qu'aucun match n'est joué.
-  leaders: () => {
-    const sp = liveRun()?.seasonStats ?? {};
-    const played = Object.values(sp).some((s) => s.games > 0);
-    $("leaders").innerHTML = played ? leadersHTML(sp) : `<p class="hint">${t("No match played yet this season.")}</p>`;
   },
   players: drawPlayers,
   rosters: (team) => ($("all-rosters").innerHTML = allRostersHTML(team)),
@@ -435,16 +429,10 @@ const MARKET_ACTIONS = {
   bid: bidForPlayer,
   counter: acceptCounterOffer,
   pitch: pitchToPlayer,
-  release: releaseFromRoster,
-  releaseCoach: releaseTeamCoach,
   hire: hireStaffCoach,
   contract: proposeContract,
-  position: changePosition,
-  loan: loanPlayer,
   renew: renewContract,
   letGo,
-  // Mercato en 3 phases et liste des transferts (sim/morale.js).
-  list: toggleListed,
   deadline: nextDeadlineHour,
   exitAccept: (id) => answerExit(id, true),
   exitRefuse: (id) => answerExit(id, false),
@@ -527,6 +515,8 @@ const ROSTER_ACTIONS = {
   refuse: refuseTransfer,
   acceptLoan,
   refuseLoan,
+  // Prêt direct : le club vient de la liste de la carte.
+  loanTo: (id) => loanPlayer(id, $("roster").querySelector(`[data-loan-to="${CSS.escape(id)}"]`)?.value ?? ""),
 };
 const onRosterAction = async (e) => {
   const btn = e.target.closest("button[data-roster]");

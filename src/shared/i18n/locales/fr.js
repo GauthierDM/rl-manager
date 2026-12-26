@@ -827,6 +827,7 @@ export const FR = {
   "No club wants him on loan": "Aucun club ne veut de lui en prêt",
   "Loan {name} to": "Prêter {name} à",
   "Loan": "Prêter",
+  "Loan to": "Prêter à",
   "Your squad: roles, positions, loans, transfer list and releases": "Votre effectif : rôles, postes, prêts, liste des transferts et ruptures de contrat",
   "No limit on contracts: 3 starters and 1 bench player play, the others are in the reserve. Only the 3 starters, the bench player and the coach get titles and cash prizes. Choose roles in the Roster tab.": "Pas de limite de contrats : 3 titulaires et 1 remplaçant jouent, les autres sont en réserve. Seuls les 3 titulaires, le remplaçant et le coach reçoivent titres et cash prizes. Choisissez les rôles dans l'onglet Effectif.",
   "A reserve player can be loaned until the end of the season to a club he makes stronger (one loan per club): your club pays {owner} % of his salary, the host {host} %. He gets no titles or cash prizes there.": "Un joueur de la réserve peut être prêté jusqu'à la fin de la saison à un club qu'il renforce (un prêté par club) : votre club paie {owner} % de son salaire, l'hôte {host} %. Il n'y gagne ni titres ni cash prizes.",

@@ -6,7 +6,7 @@ import { positionOf } from "../../domain/players/positions.js";
 import { RESERVES } from "../../domain/rules/economy.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { noteOf } from "../../domain/competition/match/stats.js";
-import { seasonLeaders } from "../../domain/competition/match/leaders.js";
+import { minGamesForNote } from "../../domain/competition/match/leaders.js";
 import { titlesOf, awardsOf, awardCount } from "../../app/career.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { realMajorTitles, realWorldTitles, seasonYear } from "../../domain/history/honours.js";
@@ -147,23 +147,6 @@ export function injuryBadge(p) {
   return ` <span class="injury" title="${t("Out for {n} more event(s)", { n: left })}">${t(absenceLabel(p))} · ${left}</span>`;
 }
 
-// Panneau des leaders : classements de la saison en cours, joueurs en activité seulement (sim/leaders.js).
-export function leadersHTML(sp) {
-  const leaders = seasonLeaders(sp, state.players);
-  const block = (title, rows, fmt) => {
-    const lines = rows
-      .map((r, i) => `<tr><td class="rank">${i + 1}</td><td>${playerNameHTML(state.players[r.id] ?? { id: r.id, name: playerName(r.id) })}</td><td class="num">${fmt(r)}</td></tr>`)
-      .join("");
-    return `<div><h3>${t(title)}</h3><table><tbody>${lines}</tbody></table></div>`;
-  };
-  return (
-    block("Note", leaders.note, (r) => r.note.toFixed(2)) +
-    block("Points", leaders.points, (r) => r.points) +
-    block("Goals", leaders.goals, (r) => r.goals) +
-    block("Saves", leaders.saves, (r) => r.saves)
-  );
-}
-
 // ---------- Tableau de tous les joueurs, triable ----------
 
 // Trophées individuels de la saison (sim/awards.js) : un par ligne, avec la note ou la stat qui l'a fait gagner.
@@ -214,7 +197,10 @@ const SORT_COLUMNS = {
   majors: { label: "Majors won", firstDir: -1, num: true, value: (p) => majorTitlesOf(p) },
   awards: { label: "Awards", firstDir: -1, num: true, value: (p) => awardCount(p.id) },
   earnings: { label: "Earnings", firstDir: -1, num: true, value: (p) => p.careerEarnings ?? 0 },
-  note: { label: "Note", firstDir: -1, num: true, value: (p, sp) => (sp[p.id]?.games ? sp[p.id].score / sp[p.id].games : -1) },
+  goals: { label: "Goals", firstDir: -1, num: true, value: (p, sp) => sp[p.id]?.goals ?? -1 },
+  saves: { label: "Saves", firstDir: -1, num: true, value: (p, sp) => sp[p.id]?.saves ?? -1 },
+  // Trop peu de manches : classé après les autres, une bonne manche ne suffit pas pour être premier.
+  note: { label: "Note", firstDir: -1, num: true, value: (p, sp, min) => (sp[p.id]?.games ? sp[p.id].score / sp[p.id].games - (sp[p.id].games < min ? 100 : 0) : -1000) },
 };
 const playersSort = { key: "note", dir: -1 };
 
@@ -232,8 +218,9 @@ export function initAllPlayersSort(/** @type {HTMLElement} */ table, /** @type {
 /** Joueurs en activité, dans l'ordre choisi. Un coach, même ancien joueur, n'y est pas. */
 function sortedPlayers(sp) {
   const col = SORT_COLUMNS[playersSort.key];
+  const min = minGamesForNote(sp);
   return Object.values(state.players).filter((p) => p.role !== "coach").sort((a, b) => {
-    const [x, y] = [col.value(a, sp), col.value(b, sp)];
+    const [x, y] = [col.value(a, sp, min), col.value(b, sp, min)];
     return (typeof x === "string" ? x.localeCompare(y) : x - y) * playersSort.dir || overall(b) - overall(a);
   });
 }
@@ -241,7 +228,7 @@ function sortedPlayers(sp) {
 // ---------- Ordinateur : tous les joueurs en deux tableaux par page ----------
 const PER_PAGE = 28;
 const wanted = { region: "", position: "", query: "", page: 0 };
-const PC_COLUMNS = ["player", "team", "age", "ovr", "pot", "note"];
+const PC_COLUMNS = ["player", "team", "age", "ovr", "pot", "goals", "saves", "note"];
 
 export function playersPageHTML(sp, team) {
   const mine = new Set(team?.playerIds ?? []);
@@ -252,7 +239,7 @@ export function playersPageHTML(sp, team) {
   const from = wanted.page * PER_PAGE;
   const select = (name, label, options) => `<select data-players="${name}" aria-label="${label}">${options}</select>`;
   const head = `<thead><tr><th>#</th>${PC_COLUMNS.map((k) => { const c = SORT_COLUMNS[k], on = playersSort.key === k; return `<th${c.num ? ' class="num"' : ""}${on ? ` aria-sort="${playersSort.dir === 1 ? "ascending" : "descending"}"` : ""}><button type="button" data-sort="${k}">${t(c.label)}${on ? (playersSort.dir === 1 ? " ▲" : " ▼") : ""}</button></th>`; }).join("")}</tr></thead>`;
-  const half = (start) => `<table>${head}<tbody>${list.slice(from + start, from + start + PER_PAGE / 2).map((p, i) => `<tr${mine.has(p.id) ? ' class="mine"' : ""}><td class="dim">${from + start + i + 1}</td><td>${playerNameHTML(p)}</td><td>${teamLinkHTML(p.teamId || p.teamName || "", { fallback: p.teamName ?? "" })}</td><td class="num">${p.age}</td><td class="num">${ovrHTML(overall(p))}</td><td class="num">${potPill(p)}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`).join("")}</tbody></table>`;
+  const half = (start) => `<table>${head}<tbody>${list.slice(from + start, from + start + PER_PAGE / 2).map((p, i) => `<tr${mine.has(p.id) ? ' class="mine"' : ""}><td class="dim">${from + start + i + 1}</td><td>${playerNameHTML(p)}</td><td>${teamLinkHTML(p.teamId || p.teamName || "", { fallback: p.teamName ?? "" })}</td><td class="num">${p.age}</td><td class="num">${ovrHTML(overall(p))}</td><td class="num">${potPill(p)}</td><td class="num">${sp[p.id]?.goals ?? "-"}</td><td class="num">${sp[p.id]?.saves ?? "-"}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`).join("")}</tbody></table>`;
   return `<div class="world-tools"><span>${t("{n} players", { n: list.length })}</span>${select("region", t("Region"), regionOptions(wanted.region))}${select("position", t("Position"), optionHTML("", t("All positions")) + positionOptions(wanted.position))}<input type="search" data-players="query" value="${esc(wanted.query)}" placeholder="${t("Name or team")}" aria-label="${t("Name or team")}"></div>
     <div class="world-list">${half(0)}${half(PER_PAGE / 2)}</div>${pagerHTML("players-page", wanted.page, pages)}`;
 }
@@ -299,7 +286,7 @@ export function allPlayersHTML(sp, team) {
   };
   const head = `<thead><tr>${Object.keys(SORT_COLUMNS).map(th).join("")}</tr></thead>`;
   const rows = list
-    .map((p) => `<tr${mine.has(p.id) ? ` class="mine"` : ""}><td>${playerNameHTML(p)}</td><td class="dim">${teamLinkHTML(p.teamId || p.teamName || "", { fallback: p.teamName ?? "" })}</td><td class="dim">${esc(p.region ?? "")}</td><td class="num">${p.age}</td><td class="num">${ovrHTML(overall(p))}</td><td class="num">${potPill(p)}</td><td class="num">${worldTitlesOf(p)}</td><td class="num">${majorTitlesOf(p)}</td>${awardsCell(p.id)}<td class="num">${formatMoney(p.careerEarnings ?? 0)}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`)
+    .map((p) => `<tr${mine.has(p.id) ? ` class="mine"` : ""}><td>${playerNameHTML(p)}</td><td class="dim">${teamLinkHTML(p.teamId || p.teamName || "", { fallback: p.teamName ?? "" })}</td><td class="dim">${esc(p.region ?? "")}</td><td class="num">${p.age}</td><td class="num">${ovrHTML(overall(p))}</td><td class="num">${potPill(p)}</td><td class="num">${worldTitlesOf(p)}</td><td class="num">${majorTitlesOf(p)}</td>${awardsCell(p.id)}<td class="num">${formatMoney(p.careerEarnings ?? 0)}</td><td class="num">${sp[p.id]?.goals ?? "-"}</td><td class="num">${sp[p.id]?.saves ?? "-"}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`)
     .join("");
   return `${head}<tbody>${rows}</tbody>`;
 }

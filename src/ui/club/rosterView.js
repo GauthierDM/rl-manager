@@ -5,7 +5,7 @@ import { state, teamById } from "../../app/state.js";
 import { esc, formatMoney } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { overall } from "../../infra/persistence/loader.js";
-import { POSITIONS } from "../../domain/rules/playerRules.js";
+import { POSITIONS, RELEASE } from "../../domain/rules/playerRules.js";
 import { LOANS } from "../../domain/rules/economy.js";
 import { lineupIds, squadOf, teamRating } from "../../domain/clubs/lineup.js";
 import { loanedOut } from "../../domain/market/loans.js";
@@ -14,7 +14,7 @@ import { coachingOf } from "../../domain/clubs/coachInfluence.js";
 import { windowIsOpen } from "../../app/career.js";
 import { assignedPosition, positionOf, positionMalus } from "../../domain/players/positions.js";
 import { isListed, inContractTalks } from "../../domain/players/morale.js";
-import { pendingOffers, pendingLoanOffers, isLoanListed, mustAcceptOffers } from "../../domain/market/transfers.js";
+import { pendingOffers, pendingLoanOffers, isLoanListed, loanHosts, mustAcceptOffers, releaseCost } from "../../domain/market/transfers.js";
 import { ROLE_LABEL } from "./teamSheet.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
@@ -26,7 +26,7 @@ import { playerLifeHTML, teamStripHTML } from "./teamLifeView.js";
 import { coachAllButton } from "./coachCharge.js";
 import { foldButton } from "../components/fit.js";
 import { proProgress } from "../../domain/clubs/myTeam.js";
-import { positionOptions } from "../components/dropdown.js";
+import { optionHTML, positionOptions } from "../components/dropdown.js";
 
 /** Bouton d'action du Roster ; app.js lit data-roster et data-id. */
 const actionButton = (action, id, label, cls = "btn--quiet") =>
@@ -36,9 +36,22 @@ const actionButton = (action, id, label, cls = "btn--quiet") =>
 const openMarket = () => (windowIsOpen() ? state.career?.market ?? null : null);
 
 // Bouton « Libérer » d'une ligne : actif seulement pendant une fenêtre de transferts (app.js ouvre la modale).
+// Le prix est écrit dessus dès que la fenêtre est ouverte (Gauthier, 26/12/2026) : il dépend de la fenêtre.
 function releaseButton(id, coach) {
-  const attrs = windowIsOpen() ? "" : ` disabled title="${t("Only during a transfer window.")}"`;
-  return `<button type="button" class="btn btn--danger" data-release="${esc(id)}"${coach ? " data-coach" : ""}${attrs}>${t("Release")}</button>`;
+  const market = openMarket();
+  const attrs = market ? "" : ` disabled title="${t("Only during a transfer window.")}"`;
+  const total = market ? releaseCost(state.players[id], market.window).total : 0;
+  const label = market ? t("Release ({cost})", { cost: total ? formatMoney(total) : t("free") }) : t("Release");
+  return `<button type="button" class="btn btn--danger" data-release="${esc(id)}"${coach ? " data-coach" : ""}${attrs}>${label}</button>`;
+}
+
+/** Joueur de la réserve, fenêtre ouverte : le club où le prêter, parmi ceux qu'il renforcerait. */
+function loanSelect(p, role) {
+  const market = openMarket();
+  if (!market || role !== "reserve" || !(p.contract.seasonsLeft > 0) || p.loan) return "";
+  const hosts = loanHosts({ players: state.players, teams: state.teams, prospects: [], retired: {}, coachPool: [] }, market, p, state.career.budgets ?? {});
+  const options = hosts.slice(0, 12).map((h) => optionHTML(h.id, h.name, { detail: h.region })).join("");
+  return `<label><span>${t("Loan to")}</span><select data-loan-to="${esc(p.id)}" aria-label="${t("Loan {name} to", { name: esc(p.name) })}"${hosts.length ? "" : " disabled"}>${options || `<option>${t("Nobody")}</option>`}</select></label>`;
 }
 
 // Rôle choisi dans l'effectif (sim/transfers.js setSquadRole) : automatique, titulaire, remplaçant ou réserve.
@@ -68,7 +81,7 @@ function statusTags(p, market) {
 }
 
 // Actions d'un joueur : listes des transferts et des prêts (à tout moment), libération (pendant une fenêtre).
-function actionsCell(p, coach) {
+function actionsCell(p, coach, canLoan = false) {
   if (coach) return `<div class="card-actions">${releaseButton(p.id, true)}</div>`;
   // Pas de liste des transferts pendant la négociation de son contrat (Gauthier 03/12/2026).
   const talks = !isListed(p) && windowIsOpen() && inContractTalks(state.career?.market, p.id);
@@ -76,7 +89,8 @@ function actionsCell(p, coach) {
     ? `<button type="button" class="btn btn--quiet" disabled title="${esc(t("You are negotiating his contract"))}">${t("Transfer-list")}</button>`
     : actionButton("list", p.id, t(isListed(p) ? "Unlist (transfer)" : "Transfer-list"));
   const loan = actionButton("loanList", p.id, t(isLoanListed(p) ? "Unlist (loan)" : "Loan-list"));
-  return `<div class="card-actions">${list}${loan}${releaseButton(p.id, false)}</div>`;
+  const send = canLoan ? actionButton("loanTo", p.id, t("Loan"), "btn--secondary") : "";
+  return `<div class="card-actions">${list}${loan}${send}${releaseButton(p.id, false)}</div>`;
 }
 
 const fact = (label, value, title = "") => `<div${title ? ` title="${esc(title)}"` : ""}><dt>${label}</dt><dd>${value}</dd></div>`;
@@ -95,6 +109,7 @@ function loanedOutHTML(team) {
 // Carte d'un joueur : portrait, note, stats, contrat, saison, puis tous ses réglages.
 function playerCardHTML(p, { role, starter, stats, market }) {
   const life = playerLifeHTML(p);
+  const loan = loanSelect(p, role);
   return `<article class="card${starter ? " is-starter" : ""}">
     <header class="card-top">${faceHTML(p, "xl")}<div><b class="card-ovr${ovrTone(overall(p))}">${Math.round(overall(p))}</b><h3>${playerNameHTML(p)}</h3></div></header>
     <div class="card-body">
@@ -106,9 +121,9 @@ function playerCardHTML(p, { role, starter, stats, market }) {
       <div class="card-set">
         <label><span>${t("Role")}</span>${squadRoleSelect(p)}</label>
         <label><span>${t("Position")}</span>${positionSelect(p)}</label>
-        ${life.controls}
+        ${life.controls}${loan}
       </div>
-      ${actionsCell(p, false)}
+      ${actionsCell(p, false, loan.includes("value="))}
     </div></article>`;
 }
 
@@ -157,7 +172,9 @@ export function rosterHTML(team, sp) {
  */
 export function rosterOffersHTML() {
   const market = openMarket();
-  const help = `<p class="hint">${t("Transfer list: the AI teams pay {pct} % less and make more offers. Loan list: clubs he would make stronger ask to take him until the end of the season (your club pays {owner} % of his salary, the host {host} %). Offers arrive at the next transfer window, or right away if it is open.", { pct: 20, owner: Math.round(100 * LOANS.ownerShare), host: Math.round(100 * LOANS.hostShare) })}</p>`;
+  const help = `<p class="hint">${t("Transfer list: the AI teams pay {pct} % less and make more offers. Loan list: clubs he would make stronger ask to take him until the end of the season (your club pays {owner} % of his salary, the host {host} %). Offers arrive at the next transfer window, or right away if it is open.", { pct: 20, owner: Math.round(100 * LOANS.ownerShare), host: Math.round(100 * LOANS.hostShare) })}</p>
+    <p class="hint">${t("Cover the 3 positions with your starters: each missing one costs {missing} team rating. A player out of his preferred position plays {min} to {max} OVR lower, depending on how well his stats fit the new position.", { missing: POSITIONS.missingMalus, ...POSITIONS.outOfPosition })}
+    ${t("Releasing costs the salary left this season plus {share} % of the following seasons; a contract ending this season is released for its salary only at mid-season or during the Worlds.", { share: Math.round(100 * RELEASE.severanceShare) })}</p>`;
   const away = loanedOutHTML(teamById(state.career.userTeamId));
   if (!market) return help + away;
   const nameOf = (id) => playerNameHTML(state.players[id] ?? { id, name: id });

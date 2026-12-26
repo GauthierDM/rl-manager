@@ -231,11 +231,6 @@ tr.qualified td:last-child { color: var(--color-accent); font-weight: 600; }
 .injury { font-size: var(--text-xs); color: var(--color-error); white-space: nowrap; margin-left: var(--space-2xs); }
 
 /* ---------- Leaders ---------- */
-.leaders { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-lg); }
-.leaders h3 { margin-top: 0; }
-.leaders table td { padding-block: var(--space-2xs); }
-.leaders .rank { color: var(--color-muted); width: 1.5em; }
-.leaders tr:first-child td { color: var(--color-ink); font-weight: 600; }
 
 /* ---------- Guide repliable ---------- */
 .guide { margin-bottom: var(--space-2xl); padding-block: var(--space-md); }
@@ -674,7 +669,6 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 /* Onglet Transferts académiques (Gauthier 04/12/2026) : les listes de recrutement l'une sous l'autre, pleine largeur. */
 .academy-transfers .academy-recruit { grid-template-columns: minmax(0, 1fr); }
 .academy-transfers .academy-recruit-box .sheet { font-size: var(--text-base, 1rem); }
-.academy-all { margin-top: var(--space-xl, 2rem); }
 .academy-circuit-full { margin-top: var(--space-lg); }
 .academy-circuit-full > summary { cursor: pointer; font-weight: 600; padding: var(--space-xs) 0; }
 /* Pop-up de tous les jeunes des académies (ui/academy/allAcademiesModal.js). */

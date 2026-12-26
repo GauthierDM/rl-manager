@@ -29,7 +29,6 @@ import { openAcademyGuide } from "./academyGuide.js";
 import { playerNameHTML } from "../components/flag.js";
 import { potText } from "../components/potential.js";
 import { findPerson } from "../players/playerSheet.js";
-import { selectTab } from "../components/tabs.js";
 import { homegrownDemand } from "../../domain/academy/homegrownPay.js";
 import { openAllAcademies } from "./allAcademiesModal.js";
 import { openContract } from "../market/contractModal.js";
@@ -53,9 +52,11 @@ import { optionHTML } from "../components/dropdown.js";
 const ALUMNUS_LABEL = { promoted: "Promoted to the roster", released: "Released", aged: "Left at 19", sold: "Sold", loaned: "Loaned out" };
 
 let notice = "";
+/** Vue affichée : les jeunes, ou les listes de recrutement (seulement avec une académie). @type {"kids" | "recruit"} */
+let view = "kids";
 
 const root = () => document.getElementById("academy");
-/** Onglet Transferts académiques (Gauthier 04/12/2026) : recrutement de l'académie, à la place de l'onglet Circuit. */
+/** Recrutement de l'académie : deuxième vue de l'onglet (Gauthier, 26/12/2026), avant dans un onglet à part. */
 const transfersRoot = () => document.getElementById("academy-transfers");
 
 const button = (/** @type {string} */ action, /** @type {string} */ id, /** @type {string} */ label, cls = "btn--secondary", disabled = false) =>
@@ -292,7 +293,7 @@ function circuitHTML(/** @type {string} */ teamId) {
   const entered = teamId in circuit.points;
   const head = `<h3>${t("Academy circuit")} <span class="dim">· ${seasonYear(circuit.season)}${entered ? ` · ${t("{n} pts", { n: circuit.points[teamId] })}` : ""}</span></h3>`;
   const intro = `<p class="hint">${t("Academy Opens, Majors and Worlds are played alongside the RLCS. No OVR gain: only a small potential boost for the best placed.")}</p>`;
-  const more = `<p>${button("showCircuit", "circuit", t("See the whole circuit"), "btn--quiet")}</p>`;
+  const more = `<p>${button("showCircuit", "circuit", t("See the whole circuit"), "btn--quiet")} ${button("allAcademies", "academy", t("See all academy players"), "btn--quiet")}</p>`;
   if (!circuit.events.length) return `${head}${intro}<p class="dim">${t("No academy event played yet this season.")}</p>${more}`;
   const names = Object.assign({}, ...circuit.events.map((/** @type {any} */ e) => e.names));
   const events = circuit.events
@@ -418,7 +419,7 @@ function academyPageHTML(/** @type {any} */ team) {
   const academy = academyOf();
   const open = windowIsOpen();
   const trio = rosterGroups(team).starters.map((id) => state.players[id]).filter(Boolean).map((p) => `<li>${faceHTML(p)}<b>${playerNameHTML(p)}</b><strong>${ovr(p)}</strong></li>`).join("");
-  const circuit = `<section><h3>${t("Academy circuit")}</h3><p class="hint">${academyCircuit().events.length ? t("{n} events played this season", { n: academyCircuit().events.length }) : t("No academy event played yet this season.")}</p><div class="actions">${foldButton("academy-year", t("Standings"))}${button("showCircuit", "circuit", t("Whole circuit"), "btn--quiet")}</div></section>`;
+  const circuit = `<section><h3>${t("Academy circuit")}</h3><p class="hint">${academyCircuit().events.length ? t("{n} events played this season", { n: academyCircuit().events.length }) : t("No academy event played yet this season.")}</p><div class="actions">${foldButton("academy-year", t("Standings"))}${button("showCircuit", "circuit", t("Whole circuit"), "btn--quiet")}${button("allAcademies", "academy", t("See all academy players"), "btn--quiet")}</div></section>`;
   const side = (/** @type {string} */ html) => `<aside class="race-side kids-side"><section><h3>${t("Level of your trio")}</h3><ul>${trio}</ul></section>${html}${circuit}</aside>${foldHTML("academy-year", circuitHTML(team.id))}`;
   if (!academy) return `<div class="race"><section class="race-main kids-none"><h2>${t("Train your own champions")}</h2>${foundingHTML(team)}</section>${side("")}</div>`;
   const roles = academyRoles();
@@ -466,8 +467,7 @@ function lostBidsHTML(/** @type {boolean} */ open) {
 }
 
 /**
- * Onglet Transferts académiques : les trois listes de recrutement l'une sous l'autre (pleine largeur), puis le bouton
- * de la pop-up de tous les jeunes des académies, IA comprises (allAcademiesModal.js).
+ * Vue « Recruter » : les trois listes de recrutement, et le choix de la vue. Sans académie, seule la vue des jeunes existe.
  */
 export function renderAcademyTransfers() {
   const el = transfersRoot();
@@ -476,19 +476,29 @@ export function renderAcademyTransfers() {
   const team = teamById(state.career.userTeamId);
   const academy = academyOf();
   const intro = notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : "";
-  const recruit = academy
-    ? prospectsHTML(academy, team, windowIsOpen())
-    : `<p class="hint">${t("Found an academy to recruit young players.")} ${button("guide", "academy", t("Guide"), "btn--quiet")}</p>`;
-  const lost = academy && !isTabbed() ? lostBidsHTML(windowIsOpen()) : "";
-  el.innerHTML = `${intro}<div class="academy-transfers">${lost ? `<div class="academy-recruit">${lost}</div>` : ""}${recruit}</div>
-    <section class="academy-all">
-      <h2 class="academy-section">${t("All academy players")}</h2>
-      <p class="hint">${t("Every young player of your academy and of the AI academies, ranked by potential.")}</p>
-      ${button("allAcademies", "academy", t("See all academy players"), "btn--primary")}
-    </section>`;
+  const recruiting = Boolean(academy) && view === "recruit";
+  const pills = document.getElementById("academy-view");
+  if (pills) {
+    pills.hidden = !academy;
+    pills.innerHTML = [["kids", t("Your young players")], ["recruit", t("Recruit")]].map(([key, label]) => `<button type="button" data-academy-view="${key}" aria-pressed="${(key === "recruit") === recruiting}">${label}</button>`).join("");
+  }
+  el.hidden = !recruiting;
+  const kids = root();
+  if (kids) kids.hidden = recruiting;
+  if (!academy) return void (el.innerHTML = "");
+  const lost = isTabbed() ? "" : lostBidsHTML(windowIsOpen());
+  el.innerHTML = `${intro}<div class="academy-transfers">${lost ? `<div class="academy-recruit">${lost}</div>` : ""}${prospectsHTML(academy, team, windowIsOpen())}</div>`;
 }
 
-/** Redessine les deux onglets de l'académie après une action (message compris). */
+/** Affiche les jeunes ou le recrutement. */
+function showView(/** @type {"kids" | "recruit"} */ next) {
+  view = next;
+  notice = "";
+  renderBoth();
+  /** @type {HTMLElement | null} */ (document.querySelector(`#academy-view [data-academy-view="${next}"]`))?.focus();
+}
+
+/** Redessine les deux vues de l'académie après une action (message compris). */
 function renderBoth() {
   renderAcademy();
   renderAcademyTransfers();
@@ -496,6 +506,10 @@ function renderBoth() {
 
 /** Branche les boutons de l'onglet (délégation, une seule fois). onAction(kind, id) est async et renvoie un message ou null. */
 export function initAcademy(/** @type {(kind: string, id: string) => Promise<string | null>} */ onAction) {
+  document.getElementById("academy-view")?.addEventListener("click", (e) => {
+    const next = /** @type {HTMLElement} */ (e.target).closest("[data-academy-view]")?.getAttribute("data-academy-view");
+    if (next) showView(next === "recruit" ? "recruit" : "kids");
+  });
   for (const el of [root(), transfersRoot()]) {
     // Titulaire / banc au circuit académique : data-id = "id|rôle" (rôle vide = automatique).
     el?.addEventListener("change", async (e) => {
@@ -518,7 +532,7 @@ export function initAcademy(/** @type {(kind: string, id: string) => Promise<str
           renderBoth();
         });
       }
-      if (btn.dataset.club === "gotoTransfers") return selectTab("academyTransfers");
+      if (btn.dataset.club === "gotoTransfers") return showView("recruit");
       if (btn.dataset.club === "showCircuit") {
         const full = /** @type {HTMLDetailsElement | null} */ (document.getElementById("academy-circuit-full"));
         if (full) full.open = true;

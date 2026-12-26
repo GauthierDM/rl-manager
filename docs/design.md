@@ -523,7 +523,7 @@ Onglet Club, puis Bureau, pour une org. Réglages : domain/rules/officeRules.js 
 
 ## 17. Navigation (25/12/2026)
 
-Les onglets sont regroupés en 5 menus (ui/components/tabs.js) : Club (Accueil, Bureau, Bilan), Effectif (Effectif, Académie), Mercato (Mercato, Transferts académiques), Compétitions (Qualification, Leaders), Monde (Tous les joueurs, Tous les rosters). Sur mobile, le menu est fixé en bas de l'écran.
+Les onglets sont regroupés en 5 menus (ui/components/tabs.js) : Club (Accueil, Messages, Bureau, Panthéon, Bilan), Effectif (Effectif, Académie), Mercato, Compétitions (Qualification, Hors circuit), Monde (Tous les joueurs, Tous les effectifs). Sur mobile, le menu est fixé en bas de l'écran.
 
 ## 18. Mercato avancé (25/12/2026)
 

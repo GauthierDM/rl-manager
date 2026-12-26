@@ -99,9 +99,7 @@
       <button type="button" role="tab" data-tab="roster" data-i18n>Roster</button>
       <button type="button" role="tab" data-tab="academy" data-i18n>Academy</button>
       <button type="button" role="tab" data-tab="market" data-i18n>Transfer window</button>
-      <button type="button" role="tab" data-tab="academyTransfers" data-i18n>Academy transfers</button>
       <button type="button" role="tab" data-tab="qualification" data-i18n>Qualification</button>
-      <button type="button" role="tab" data-tab="leaders" data-i18n>Leaders</button>
       <button type="button" role="tab" data-tab="offCircuit" data-i18n>Off circuit</button>
       <button type="button" role="tab" data-tab="players" data-i18n>All players</button>
       <button type="button" role="tab" data-tab="rosters" data-i18n>All rosters</button>
@@ -242,25 +240,16 @@
         <!-- Académie : #academy est rempli par ui/academyView.js -->
         <section class="panel" data-tab-panel="academy" hidden>
           <h2 data-i18n>Academy</h2>
+          <div id="academy-view" class="seg-pills" role="group" aria-label="Academy" data-i18n-attr="aria-label" hidden></div>
           <div id="academy"></div>
+          <!-- Recrutement de l'académie : renderAcademyTransfers (ui/academy/academyView.js) -->
+          <div id="academy-transfers" hidden></div>
           <!-- Circuit académique complet (toutes régions, visible sans académie) : rempli par ui/circuitView.js -->
           <dialog id="academy-circuit-fold" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close data-i18n>Close</button>
           <details id="academy-circuit-full" class="academy-circuit-full">
             <summary data-i18n>Whole academy circuit</summary>
             <div id="academy-circuit"></div>
           </details></div></dialog>
-        </section>
-
-        <!-- Transferts académiques (Gauthier 04/12/2026) : recrutement de l'académie et tous les jeunes des académies,
-             #academy-transfers est rempli par ui/academy/academyView.js (renderAcademyTransfers) -->
-        <section class="panel" data-tab-panel="academyTransfers" hidden>
-          <h2 data-i18n>Academy transfers</h2>
-          <div id="academy-transfers"></div>
-        </section>
-
-        <section class="panel" data-tab-panel="leaders" hidden>
-          <h2 data-i18n>Leaders (this season)</h2>
-          <div id="leaders" class="leaders"></div>
         </section>
 
         <section class="panel" data-tab-panel="summary" hidden>

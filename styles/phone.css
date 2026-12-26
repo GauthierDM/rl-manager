@@ -2,7 +2,7 @@
    le reste passe dans des onglets ou des fenêtres. html.phone est posé par ui/components/fit.js. */
 .phone .tab-panels { padding-block: 0.8rem 1.5rem; }
 .phone .tab-panels .panel { margin: 0; padding: 0; background: none; border: 0; }
-.phone :is([data-tab-panel="office"], [data-tab-panel="summary"], [data-tab-panel="qualification"], [data-tab-panel="academy"], [data-tab-panel="academyTransfers"], [data-tab-panel="players"], [data-tab-panel="rosters"]) > h2, .phone [data-tab-panel="players"] > .scroll { display: none; }
+.phone :is([data-tab-panel="office"], [data-tab-panel="summary"], [data-tab-panel="qualification"], [data-tab-panel="academy"], [data-tab-panel="players"], [data-tab-panel="rosters"]) > h2, .phone [data-tab-panel="players"] > .scroll { display: none; }
 .phone .fold[open] { width: calc(100vw - 1rem); max-height: calc(100dvh - 2rem); padding: 1rem; }
 .phone .fold[open] .overview-grid { grid-template-columns: minmax(0, 1fr); }
 .phone :is(.mini-tabs, .seg-pills) { flex-wrap: nowrap; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scrollbar-width: none; }
@@ -140,13 +140,12 @@
 .phone .world-list table + table thead { display: none; }
 .phone .world-list tbody { grid-template-rows: none; grid-auto-rows: minmax(2.6rem, auto); }
 .phone .world-list tr { grid-template-columns: 1.8rem minmax(0, 1fr) 3.2rem 4rem 3rem; }
-.phone .world-list :is(td, th):is(:nth-child(3), :nth-child(4)) { display: none; }
+.phone .world-list :is(td, th):is(:nth-child(3), :nth-child(4), :nth-child(7), :nth-child(8)) { display: none; }
 .phone .world-pager { justify-content: center; }
 .phone .crews { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
 .phone .crew ul { gap: 0.5rem; padding: 0.7rem 0; }
 
 /* Transferts académiques */
-.phone .academy-all { margin-top: 1rem; }
 .phone .academy-transfers .mini-panel h3 { display: none; }
 .phone .academy-transfers .academy-recruit-box { padding: 0.9rem; border: 0; background: var(--color-paper-2); }
 .phone .academy-transfers .scroll { max-height: none; overflow: visible; }
