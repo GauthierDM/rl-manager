@@ -5,12 +5,18 @@ import { t, tr } from "../../shared/i18n/i18n.js";
 import { saveCareer } from "../../infra/supabase/auth.js";
 import { lastSeason } from "../../app/career.js";
 import { openCard, groupsPlayoffsHTML, playInHTML, lcqSummaryHTML, playoffsHTML, LCQ_COLUMNS } from "./tournamentView.js";
+import { sapinHTML } from "./bracketSapin.js";
 import { majorTablesHTML, worldsTablesHTML } from "./qualifyTables.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 
 // ---------- Contenu de chaque page ----------
 function openPageHTML(open, uid) {
   return openCard(open, uid, true);
+}
+
+function kickoffPageHTML(kickoff, uid) {
+  const byId = Object.fromEntries(kickoff.matches.map((m) => [m.id, { ...m, a: m.teamA, b: m.teamB }]));
+  return `<p>${t("{team} win the Kick-Off: {region} gets one more place at both Majors and the Worlds.", { team: teamLinkHTML(kickoff.ranking[0]), region: esc(kickoff.region) })}</p>${sapinHTML("kickoff", byId, uid, "full")}`;
 }
 
 function majorPageHTML(result, split, team) {
@@ -45,10 +51,12 @@ export function buildPages(result, team) {
   const uid = team.id;
   const pages = [];
 
+  const kickoff = result.kickoff?.ranking.includes(uid) ? result.kickoff : null;
   for (const s of result.splits) {
     s.opens
       .filter((o) => o.region === team.region)
       .forEach((o) => pages.push({ title: o.name, phase: `Split ${s.split}`, step: o.name, html: () => openPageHTML(o, uid) }));
+    if (kickoff && s.split === 1) pages.splice(1, 0, { title: "Kick-Off", phase: "Split 1", step: "Kick-Off", html: () => kickoffPageHTML(kickoff, uid) });
     if (s.major.field.includes(uid)) {
       pages.push({ title: s.major.name, phase: `Split ${s.split}`, step: s.major.name, html: () => majorPageHTML(result, s, team) });
     }

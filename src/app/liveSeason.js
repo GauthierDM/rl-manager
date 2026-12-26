@@ -37,7 +37,7 @@ import { seriesTimeouts } from "../domain/competition/match/matchEngine.js";
 import { RULES } from "../domain/competition/season/tournaments.js";
 import {
   SEASON_STEPS, createSeasonRun, currentStep, isRunFinished, playNextStep, seasonResult,
-  outOfWorlds, openName, majorName, lcqName, WORLDS_NAME,
+  outOfWorlds, openName, majorName, KICKOFF_NAME, lcqName, WORLDS_NAME,
 } from "../domain/competition/season/seasonRunner.js";
 
 const userTeam = () => teamById(state.career.userTeamId);
@@ -68,6 +68,7 @@ export const stepNumber = () => (liveRun()?.run.stepIndex ?? 0);
 /** Nom de l'événement suivi par l'utilisateur pour une étape (son Open régional, le Major, etc.). */
 function userEventName(step, team) {
   if (step.kind === "open") return openName(step.open, team.region);
+  if (step.kind === "kickoff") return KICKOFF_NAME;
   if (step.kind === "major") return majorName(step.split);
   if (step.kind === "lcq") return lcqName(team.region);
   if (step.kind === "worlds") return WORLDS_NAME;
@@ -104,9 +105,9 @@ export function playNext() {
 
 /** Ce qu'une étape change dans la saison, pour la rejouer depuis son début. */
 function snapshotStep({ run, seasonStats }) {
-  const { stepIndex, totals, majorPoints, hot, amateurs } = run;
+  const { stepIndex, totals, majorPoints, hot, amateurs, slots, kickoff } = run;
   const split = run.splits[(currentStep(run)?.split ?? 1) - 1];
-  return structuredClone({ stepIndex, totals, majorPoints, hot: hot ?? null, amateurs: amateurs ?? null, splitPoints: split.splitPoints, opens: split.opens.length, worldsPrep: run.worldsPrep, seasonStats });
+  return structuredClone({ slots, kickoff: kickoff ?? null, stepIndex, totals, majorPoints, hot: hot ?? null, amateurs: amateurs ?? null, splitPoints: split.splitPoints, opens: split.opens.length, worldsPrep: run.worldsPrep, seasonStats });
 }
 
 function rewindStep(live, step) {
@@ -181,7 +182,7 @@ function simulateStep() {
         if (boss) {
           const before = lineupAt(plan.lineup, plan, games.length);
           coachBeforeGame(boss, plan, {
-            games, side, bestOf: s.bestOf, big: ["major", "worlds"].includes(step.kind), trio: before.map(personOf), bench: benchOf(before).filter((id) => id !== boss.id).map(personOf),
+            games, side, bestOf: s.bestOf, big: ["kickoff", "major", "worlds"].includes(step.kind), trio: before.map(personOf), bench: benchOf(before).filter((id) => id !== boss.id).map(personOf),
             level: (p) => ovrOf(p) - fatigueMalus(p), theirStyle, gap: () => rateTeam(team, s.pressure, before).avg - s.rate(opponent, s.pressure).avg, rng: coachRng(games.length), jobs,
           });
         }
@@ -214,6 +215,8 @@ function completeStep() {
   delete live.pending;
   // Les timelines ne servent plus : on allège la sauvegarde. La dernière série reste, pour ses statistiques.
   for (const s of view.series.slice(0, -1)) s.games = s.games.map(({ ball, events, form, ratings, ...rest }) => rest);
+  // Kick-Off : un week-end en plus dans la semaine de l'Open 1. Il compte pour la forme et les stats, pas pour l'usure.
+  if (step.kind === "kickoff") return completeKickoff(view, team, before);
   progressDuringSeason(step.kind); // progression continue après chaque Open et Major (sim/career.js)
   // Adaptation des joueurs arrivés d'une autre région : un pas après chaque événement (pas après la fenêtre).
   if (step.kind !== "window") {
@@ -260,6 +263,18 @@ function completeStep() {
   updatePreContracts(outOfWorlds(live.run, state.teams), step.kind);
   snapshotWorld(state.career);
   if (step.kind === "worlds") openWorldsWindow(live.run.worlds.field); // équipe non qualifiée : mercato pendant les Worlds
+}
+
+/** Effets du Kick-Off : forme, rivalités et réactions, si le club y était. */
+function completeKickoff(view, team, before) {
+  recordForm(state.players, state.seasonStats, before);
+  for (const s of view.series) recordSeries(state.career, s.a === team.id ? s.b : s.a, s.winnerId === team.id);
+  const ranking = eventData(view)?.ranking ?? [];
+  const best = [...team.playerIds].sort((a, b) => (state.players[b]?.recent?.at(-1) ?? 0) - (state.players[a]?.recent?.at(-1) ?? 0))[0];
+  eventNews(state.career, {
+    kind: "kickoff", title: view.title, next: currentStep(liveRun().run), place: ranking.indexOf(team.id) + 1 || null, played: view.series.length > 0,
+    winner: teamById(ranking[0])?.name ?? "", team, players: state.players, star: state.players[best]?.name ?? "", life: null, injuries: [], debuts: [],
+  });
 }
 
 // ---------- Choix de l'utilisateur pendant l'événement (domain/competition/match/tactics.js) ----------
@@ -447,6 +462,7 @@ export function eventData(view = liveView()) {
   if (!run || !view) return null;
   const step = SEASON_STEPS.find((s) => s.id === view.stepId);
   if (step.kind === "open") return run.splits[step.split - 1].opens.find((o) => o.name === view.eventName) ?? null;
+  if (step.kind === "kickoff") return run.kickoff ?? null;
   if (step.kind === "major") return run.splits[step.split - 1].major;
   if (step.kind === "lcq") return run.worldsPrep?.lcq.find((l) => lcqName(l.region) === view.eventName) ?? null;
   if (step.kind === "worlds") return run.worlds;

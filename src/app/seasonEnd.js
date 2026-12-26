@@ -224,6 +224,7 @@ export function applySeason(result) {
     championRoster,
     championSquad,
     slots: result.slots,
+    kickoff: result.kickoff ?? null,
     splits: result.splits,
     totals: result.totals,
     majorPoints: result.majorPoints,

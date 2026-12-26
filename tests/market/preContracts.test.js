@@ -30,9 +30,9 @@ const step = () => {
   skipStep();
   for (const o of state.career.market?.offers ?? []) refuseTransfer(o.id);
 };
-while (liveRun()?.run.stepIndex !== 9) {
+while (liveRun()?.run.stepIndex !== 10) {
   step();
-  if (liveRun().run.stepIndex < 9) assert.equal(preContractPeriod(state.career), null, "fermé avant la fin du Major 2");
+  if (liveRun().run.stepIndex < 10) assert.equal(preContractPeriod(state.career), null, "fermé avant la fin du Major 2");
 }
 const period = /** @type {any} */ (preContractPeriod(state.career));
 assert.ok(period && !Object.values(players).some((p) => preContractOf(p)), "ouvert après le Major 2, sans signature IA avant le LCQ");

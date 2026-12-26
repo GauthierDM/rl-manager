@@ -16,6 +16,7 @@ import { applyUserOrgLogo } from "../../domain/clubs/userOrg.js";
 import { applyMyTeamLogo } from "../../domain/clubs/myTeam.js";
 import { applyLogos } from "../../domain/career/customDatabase.js";
 import { useInventedNames } from "../../domain/competition/season/amateurs.js";
+import { upgradeCalendar } from "../../domain/competition/season/seasonRunner.js";
 import { restoreAdoptedAmateur } from "../../domain/clubs/amateurClub.js";
 
 /** @typedef {import("../../domain/economy/clubEvents.js").NewOrgEntry} NewOrgEntry */
@@ -85,6 +86,7 @@ export function restoreWorld(/** @type {any} */ career) {
   if (!state.teams.some((t) => t.formerTeamId)) state.formerTeams = [];
   // Équipe amateur des qualifs reprise par l'utilisateur : absente de teams.json (domain/clubs/amateurClub.js).
   restoreAdoptedAmateur(career);
+  upgradeCalendar(career.currentRun);
   state.teams.forEach((base, i) => {
     // Nouvelle structure arrivée en cours de carrière : elle prend la place de l'équipe dont elle a repris le roster.
     const newOrg = career.newOrgs?.[base.id];

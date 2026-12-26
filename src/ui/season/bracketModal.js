@@ -13,6 +13,7 @@ import { isQualifierLine, qualifierBracketHTML, miniMatchHTML } from "./qualifie
 /** Étapes affichées selon le type d'événement, dans l'ordre où elles se jouent. */
 const STAGES_BY_KIND = {
   open: ["qualifier", "swiss", "groups", "playoffs"], // qualifs ouvertes (double élimination, Suisse), puis l'Open
+  kickoff: ["playoffs"],
   major: ["groups", "playoffs"],
   lcq: ["qualifier", "swiss", "groups", "playoffs"],
   worlds: ["playIn", "groups", "playoffs"],
@@ -74,7 +75,7 @@ export function openBracket(view, lines, uid, onClose) {
     </div>
     <div class="bd-tabs" role="tablist">${tabs}</div>
     <div class="bd-body">${panels}</div>`;
-  d.classList.toggle("show-regions", view.kind === "major" || view.kind === "worlds"); // région à côté des noms
+  d.classList.toggle("show-regions", ["kickoff", "major", "worlds"].includes(view.kind)); // région à côté des noms
   d.onclose = () => onClose?.();
   d.showModal();
 }

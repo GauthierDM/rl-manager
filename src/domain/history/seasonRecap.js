@@ -9,7 +9,7 @@ import { sortByPoints } from "../../shared/format.js";
 /** @typedef {{ id: string, games: number, goals: number, assists: number, saves: number, note: number }} Mate */
 /** @typedef {{ teamId: string, w: number, l: number }} Rival */
 
-const TIER = { open: 0, openDirect: 0, openLong: 0, cup: 0, major: 1, worlds: 2 };
+const TIER = { open: 0, openDirect: 0, openLong: 0, kickoff: 0, cup: 0, major: 1, worlds: 2 };
 
 /** Place du club dans un événement, qualifications de l'Open comprises. @returns {[number, number] | null} */
 function rangeIn(/** @type {any} */ event, /** @type {EventKind} */ kind, /** @type {string} */ teamId) {

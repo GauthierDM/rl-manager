@@ -2,7 +2,7 @@
 // Run with: & "C:\Program Files\nodejs\node.exe" tournament/test.js
 import assert from "node:assert/strict";
 import { groupStandings, MajorStage, OpenStage, SwissStage, WorldsStage, serpentineGroups } from "../../src/domain/competition/tournament/engine.js";
-import { seedBySlot, slotsAfter } from "../../src/domain/competition/season/regionSlots.js";
+import { firstSlots, seedBySlot, slotsAfter } from "../../src/domain/competition/season/regionSlots.js";
 import { lcqRegions } from "../../src/domain/competition/season/qualification.js";
 
 /** Fausse série : pile ou face par manche. */
@@ -148,6 +148,7 @@ for (let k = 0; k < 300; k++) {
   const field = [..."12345"].map((n) => ({ id: `eu${n}`, region: "EU" })).concat([..."1234"].map((n) => ({ id: `na${n}`, region: "NA" })), { id: "sam1", region: "SAM" });
   assert.deepEqual(seedBySlot(field, null).map((t) => t.id), ["na1", "eu1", "eu2", "na2", "eu3", "sam1", "na3", "eu4", "na4", "eu5"], "premier Major : ordre du règlement");
   const regionOf = Object.fromEntries(field.map((t) => [t.id, t.region]));
+  assert.deepEqual(seedBySlot(field, firstSlots("NA")).at(-1)?.id, "eu5", "Kick-Off gagné par NA : pas de EU5 prévu");
   const after = slotsAfter(null, ["sam1", "eu3", "eu1", "na1", "na2", "eu2", "eu4", "eu5", "na3", "na4"], regionOf);
   assert.deepEqual([after.SAM1, after.EU1, after.NA1], [{ score: 4, place: 1, seed: 7 }, { score: 2.5, place: 2, seed: 3 }, { score: 2.5, place: 4, seed: 1 }]);
   assert.deepEqual(seedBySlot(field, after).slice(0, 4).map((t) => t.id), ["eu1", "na1", "eu2", "sam1"], "moyenne de la place et du score d'avant");

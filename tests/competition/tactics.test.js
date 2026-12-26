@@ -90,10 +90,13 @@ const max = Math.max(...user.playerIds.map((/** @type {string} */ id) => state.s
 assert.ok(max <= mine, `${max} manches comptées pour ${mine} jouées`);
 assert.equal([...user.playerIds, user.coachId].reduce((n, id) => n + (state.seasonStats[id]?.games ?? 0), 0), 3 * mine, "chaque manche comptée une fois");
 assert.ok(sum("goals") > 0);
+playNext(); // Kick-Off
+skipStep();
+assert.equal(liveRun().run.kickoff.ranking.length, 8);
 playNext();
 skipStep();
 assert.ok(!liveRun().pending && viewDone());
-assert.equal(liveRun().run.stepIndex, 2);
+assert.equal(liveRun().run.stepIndex, 3, "Open 1, Kick-Off, Open 2");
 assert.equal(liveRun().run.splits[0].opens.length, 2 * liveRun().run.regions.length);
 console.log(`OK : tactiques (${decisions} choix).`);
 

@@ -47,6 +47,7 @@ function lockerHTML(p, stats) {
 function rangeAt(run, step, team) {
   const split = run?.splits?.[step.split - 1];
   const event = step.kind === "open" ? split?.opens?.find((o) => o.region === team.region && o.name.startsWith(`${step.title} `))
+    : step.kind === "kickoff" ? run?.kickoff
     : step.kind === "major" ? split?.major
     : step.kind === "worlds" ? run?.worlds : null;
   const i = event?.ranking?.indexOf(team.id) ?? -1;

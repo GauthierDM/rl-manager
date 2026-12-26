@@ -45,6 +45,13 @@ export const SAPIN_TREES = {
       lr2a: "Lower R2 · 1", lr2b: "Lower R2 · 2", lr1c: "Lower R1 · 3", lr1d: "Lower R1 · 4",
     },
   },
+  kickoff: {
+    roots: ["kf"],
+    feeders: { kf: ["ks1", "ks2"], ks1: ["kq1"], ks2: ["kq2"], kq1: ["ko1"], kq2: ["ko2"] },
+    labels: {
+      kf: "Grand final", ks1: "Semi-final 1", ks2: "Semi-final 2", kq1: "Quarter-final 1", kq2: "Quarter-final 2", ko1: "Round 1 · 1", ko2: "Round 1 · 2",
+    },
+  },
   playIn: {
     roots: ["pus1", "pus2", "pls1", "pls2"],
     feeders: { pus1: ["pu1", "pu2"], pus2: ["pu3", "pu4"], pls1: ["pl1"], pls2: ["pl2"] },

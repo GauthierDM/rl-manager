@@ -756,7 +756,7 @@ export const FR = {
   "Major {n} ranking": "Classement Major {n}",
   "Worlds ranking": "Classement Worlds",
   "Points from the Opens of this split only. Back to zero for the next Major.": "Points des Opens de ce split uniquement. Remise à zéro pour le Major suivant.",
-  "Total of the season: every Open and both Majors. The best region at the Majors gets a bonus place; the 4 best regions hold an LCQ.": "Total de la saison : tous les Opens et les deux Majors. La meilleure région aux Majors gagne une place bonus ; les 4 meilleures régions organisent un LCQ.",
+  "Total of the season: every Open and both Majors. The region that wins the Kick-Off gets a bonus place; the 4 best regions at the Majors hold an LCQ.": "Total de la saison : tous les Opens et les deux Majors. La région qui gagne le Kick-Off a une place bonus ; les 4 meilleures régions aux Majors organisent un LCQ.",
   "{quota} Worlds place(s) on points{bonus}.": "{quota} place(s) aux Worlds aux points{bonus}.",
   "In the zone": "En état de grâce",
   "This team plays well above its level during this event.": "Cette équipe joue bien au-dessus de son niveau pendant cet événement.",
@@ -2158,4 +2158,8 @@ export const FR = {
   "2 GSL groups of 8 in BO5: 2 wins to go through, 2 losses to go out. Playoffs in BO7: the first 2 of each group start in the upper bracket and get a second chance, the 3rd and 4th start in the lower bracket.": "2 groupes GSL de 8 en BO5 : 2 victoires pour passer, 2 défaites pour sortir. Playoffs en BO7 : les 2 premiers de chaque groupe commencent en upper et ont une seconde chance, les 3es et 4es commencent en lower.",
   "Regional online tournament: double elimination, Swiss stage, groups, then playoffs.": "Tournoi régional en ligne : double élimination, phase suisse, groupes, puis playoffs.",
   "Last Chance Qualifier: same format as an Open, and only the winner goes to the Worlds play-in.": "Last Chance Qualifier : même format qu'un Open, et seul le vainqueur va au play-in des Worlds.",
+  "Kick-Off": "Kick-Off",
+  "Round 1 · {n}": "Tour 1 · {n}",
+  "The 4 best teams of Open 1 in Europe and North America. The winning region gets one more place at both Majors and the Worlds.": "Les 4 premiers de l'Open 1 en Europe et en Amérique du Nord. La région gagnante a une place de plus aux deux Majors et aux Worlds.",
+  "{team} win the Kick-Off: {region} gets one more place at both Majors and the Worlds.": "{team} gagne le Kick-Off : {region} a une place de plus aux deux Majors et aux Worlds.",
 };

@@ -9,6 +9,7 @@ import { OpenQualifier } from "../../src/domain/competition/tournament/engine.js
 import { seedOrder } from "../../src/domain/competition/tournament/formats/qualifier.js";
 import { simulateLcq, simulateOpen } from "../../src/domain/competition/season/tournaments.js";
 import { simulateSeason } from "../../src/domain/competition/season/simulateSeason.js";
+import { createSeasonRun, upgradeCalendar } from "../../src/domain/competition/season/seasonRunner.js";
 import { makeSeriesResolver } from "../../src/domain/competition/season/series.js";
 import { amateurIds, amateurTeam, amateurPlayer, amateursOf, drawAmateurRatings, isAmateurId } from "../../src/domain/competition/season/amateurs.js";
 import { AMATEURS } from "../../src/domain/competition/season/config.js";
@@ -98,6 +99,21 @@ for (const split of result.splits) {
   assert.ok(split.major.field.every((/** @type {string} */ id) => !isAmateurId(id)), "Major sans amateur");
 }
 
+// Kick-Off : EU contre NA, un slot de plus pour la région gagnante, son équipe au Major 1.
+const ko = result.kickoff;
+assert.deepEqual(ko.matches.map((/** @type {any} */ m) => m.bestOf), [5, 5, 5, 5, 7, 7, 7]);
+assert.equal(new Set(ko.ranking).size, 8);
+assert.equal(Object.values(result.slots).reduce((a, b) => a + b, 0), 16, "16 places au Major");
+assert.equal(result.slots[ko.region], 5);
+if (ko.teamId) assert.ok(result.splits[0].major.field.includes(ko.teamId), "le vainqueur va au Major 1");
+assert.equal(result.worlds.bonusRegion, ko.region, "et sa région a la place bonus aux Worlds");
+const early = { run: { ...createSeasonRun(state.teams), calendar: undefined, slots: { EU: 5, NA: 4 }, stepIndex: 1 } };
+upgradeCalendar(early);
+assert.deepEqual([early.run.stepIndex, early.run.slots.EU], [1, 4], "Open 1 joué : le Kick-Off suit");
+const late = { run: { ...createSeasonRun(state.teams), calendar: undefined, slots: { EU: 5, NA: 4 }, stepIndex: 6 }, pending: { before: { stepIndex: 5 } } };
+upgradeCalendar(late);
+upgradeCalendar(late);
+assert.deepEqual([late.run.stepIndex, late.pending.before.stepIndex, late.run.slots.EU], [7, 6, 5], "saison avancée : décalée une seule fois");
 assert.equal(result.worlds.lcq.length, 4, "4 LCQ");
 assert.equal(new Set(result.worlds.field).size, 20);
 assert.ok(result.slotSeeds?.EU1, "têtes de série gardées pour la saison suivante");

@@ -5,4 +5,5 @@ export { Group4, GslGroup } from "./groups.js";
 export { OpenStage } from "./formats/open.js";
 export { OpenQualifier } from "./formats/qualifier.js";
 export { MajorStage } from "./formats/major.js";
+export { KickoffStage } from "./formats/kickoff.js";
 export { WorldsStage } from "./formats/worlds.js";

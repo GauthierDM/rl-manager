@@ -19,7 +19,7 @@ import { pickTab } from "../components/miniTabs.js";
 import { setPref } from "../../shared/prefs.js";
 import { openBracket, bracketPanelHTML } from "./bracketModal.js";
 import { SEASON_STEPS } from "../../domain/competition/season/seasonRunner.js";
-import { PRESSURE } from "../../domain/competition/season/config.js";
+import { PRESSURE, WORLDS_BONUS_SLOTS } from "../../domain/competition/season/config.js";
 import { lineupIds, teamRating, squadOf } from "../../domain/clubs/lineup.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { seasonYear } from "../../domain/history/honours.js";
@@ -47,6 +47,8 @@ import {
   transferWindowBlocking, transferWindowUnfinished, finishTransferWindow, coachImpact,
 } from "../../app/liveSeason.js";
 import { withFace } from "../components/face.js";
+import { worldsBonusRegion, kickoffTeam, qualifyingZone } from "../../domain/competition/season/qualification.js";
+
 
 let live = null; // LiveSeriesView en cours
 let shownLast = null; // dernier résultat déjà montré en premier (matchup.js)
@@ -58,6 +60,7 @@ let busy = false;
 const userTeam = () => teamById(state.career.userTeamId);
 const STEP_TEXT = {
   open: "Regional online tournament: double elimination, Swiss stage, groups, then playoffs.",
+  kickoff: "The 4 best teams of Open 1 in Europe and North America. The winning region gets one more place at both Majors and the Worlds.",
   major: "International LAN: 16 teams, groups then double-elimination playoffs.",
   window: "Transfer window between the two splits. Offers for your players arrive here.",
   lcq: "Last Chance Qualifier: same format as an Open, and only the winner goes to the Worlds play-in.",
@@ -224,7 +227,7 @@ export function renderFlow() {
   // Sans défilement (fit.css) sur ordinateur, y compris l'ouverture de saison et le mercato (betweenView.js).
   markScreen(isTabbed() || (view && view.kind !== "window") ? "event" : "flow");
   // Majors et Worlds : plusieurs régions, la région de chaque structure s'affiche à côté de son nom (teamLink.js).
-  $("season-flow").classList.toggle("show-regions", view?.kind === "major" || view?.kind === "worlds");
+  $("season-flow").classList.toggle("show-regions", ["kickoff", "major", "worlds"].includes(view?.kind));
   renderBar();
   if (!view) renderIntro();
   else if (!viewDone(view)) renderPreview(view);
@@ -480,10 +483,11 @@ function standingsHTML(uid) {
   if (!run) return "";
   const team = userTeam();
   const split = run.splits.find((s) => !s.major);
+  const byRegion = Object.fromEntries(run.regions.map((r) => [r, state.teams.filter((x) => x.region === r)]));
   const major = split
-    ? raceTableHTML(t("Major {n} ranking", { n: split.split }), split.splitPoints, run.slots?.[team.region] ?? 0, uid)
+    ? raceTableHTML(t("Major {n} ranking", { n: split.split }), split.splitPoints, run.slots?.[team.region] ?? 0, uid, kickoffTeam(run, split.split, team.region))
     : "";
-  const worlds = raceTableHTML(t("Worlds ranking"), run.totals, run.worldsQuota?.[team.region] ?? 0, uid);
+  const worlds = raceTableHTML(t("Worlds ranking"), run.totals, (run.worldsQuota?.[team.region] ?? 0) + (worldsBonusRegion(run, byRegion) === team.region ? WORLDS_BONUS_SLOTS : 0), uid);
   return `<div class="flow-races">${major}${worlds}</div>`;
 }
 
@@ -498,16 +502,17 @@ function liveStandingsHTML(view, uid) {
     ${standingsHTML(uid)}</section>`;
 }
 
-function raceTableHTML(title, points, slots, uid) {
+function raceTableHTML(title, points, slots, uid, first = null) {
   const team = userTeam();
   const list = state.teams.filter((t) => t.region === team.region).sort((x, y) => (points[y.id] ?? 0) - (points[x.id] ?? 0) || y.rating - x.rating);
+  const zone = qualifyingZone(list, slots, first);
   const rank = list.findIndex((t) => t.id === uid);
   const shown = list.slice(0, 8);
   if (rank >= 8) shown.push(list[rank]);
   const rows = shown
     .map((t) => {
       const i = list.indexOf(t);
-      const cls = [t.id === uid && "mine", i < slots && "qualified"].filter(Boolean).join(" ");
+      const cls = [t.id === uid && "mine", zone.has(t.id) && "qualified"].filter(Boolean).join(" ");
       return `<tr${cls ? ` class="${cls}"` : ""}><td>${ordinal(i + 1)}</td><td><span class="cell-team">${logoHTML(t)} ${teamLinkHTML(t)}</span></td><td class="num">${points[t.id] ?? 0}</td></tr>`;
     })
     .join("");

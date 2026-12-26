@@ -13,6 +13,12 @@ export function resolveSlots(activeRegions, base = null) {
   return slots;
 }
 
+/** Slots avant le Kick-Off : le slot en jeu est retiré à la région qui l'avait (ou à la plus servie). */
+export function withoutKickoffSlot(slots) {
+  const from = slots[EXTRA_SLOT_REGION] > 1 ? EXTRA_SLOT_REGION : Object.keys(slots).sort((a, b) => slots[b] - slots[a])[0];
+  return { ...slots, [from]: slots[from] - 1 };
+}
+
 // Même principe pour les quotas Worlds. Le slot bonus est ajouté plus tard.
 export function resolveWorldsQuota(activeRegions, base = null) {
   const quota = {};

@@ -29,7 +29,7 @@ function slimEvent(event) {
 export function archiveSeason(season) {
   if (!season?.splits || season.archived) return season;
   // Champs relus seulement pour la dernière saison (résumé, objectifs, qualification, événements de club) : retirés. L'intersaison reste (bilans sur plusieurs saisons).
-  const { objectives, clubEvents, totals, slots, academyCircuit, ...kept } = season;
+  const { objectives, clubEvents, totals, slots, academyCircuit, kickoff, ...kept } = season;
   return {
     ...kept,
     archived: true,

@@ -33,15 +33,31 @@ export function bestRegionAtMajors(majorPts, byRegion) {
   return best;
 }
 
+/** Région qui a la place bonus aux Worlds : celle qui a gagné le Kick-Off, sinon la meilleure aux Majors déjà joués (null avant). */
+export function worldsBonusRegion(run, byRegion) {
+  if (run.kickoff) return run.kickoff.region;
+  return Object.values(run.majorPoints ?? {}).some((p) => p > 0) ? bestRegionAtMajors(run.majorPoints, byRegion) : null;
+}
+
+/** Équipe qualifiée d'office au Major 1 par sa victoire au Kick-Off, dans une région donnée. */
+export const kickoffTeam = (run, split, region) => (split === 1 && run.kickoff?.region === region ? run.kickoff.teamId : null);
+
+/** Ids des équipes qualifiées pour l'instant, dans une liste rangée aux points. first : gagnante du Kick-Off, qui a déjà sa place. */
+export function qualifyingZone(list, n, first = null) {
+  const others = list.filter((x) => x.id !== first).slice(0, first ? n - 1 : n);
+  return new Set([...(first ? [first] : []), ...others.map((x) => x.id)]);
+}
+
 // Top N de chaque région selon les points du split (départage : points de la saison, puis note).
-export function qualifyForMajor(byRegion, splitPoints, slots, totals = {}) {
+export function qualifyForMajor(byRegion, splitPoints, slots, totals = {}, auto = (_region) => null) {
   const field = [];
   for (const [region, teams] of Object.entries(byRegion)) {
     const n = slots[region] ?? 0;
     const sorted = [...teams].sort(
       (a, b) => (splitPoints[b.id] ?? 0) - (splitPoints[a.id] ?? 0) || (totals[b.id] ?? 0) - (totals[a.id] ?? 0) || b.rating - a.rating
     );
-    field.push(...sorted.slice(0, n));
+    const zone = qualifyingZone(sorted, n, auto(region));
+    field.push(...sorted.filter((t) => zone.has(t.id)));
   }
   return field;
 }

@@ -1,5 +1,5 @@
 // Règles de la saison RLCS. Modifier les valeurs ici uniquement.
-export const PRESSURE = { open: 0, major: 2, lcq: 1, worlds: 3 };
+export const PRESSURE = { open: 0, kickoff: 2, major: 2, lcq: 1, worlds: 3 };
 /** Points par place, règlement RLCS 2026, annexe A. Clé : split (Opens 1 à 3 et Major 1, puis Opens 4 à 6 et Major 2). */
 export const OPEN_POINTS = {
   1: [15, 10, 7, 7, 5, 5, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1],
@@ -28,18 +28,23 @@ export const AMATEURS = {
 // Worlds 20 = 16 aux points (mêmes quotas + 1 bonus) + 4 vainqueurs de LCQ des 4 meilleures régions de la saison.
 // Résultat réel 2026 : EU 6, NA 5, MENA 3, SAM 3, OCE 1, APAC 1, SSA 1.
 export const MAJOR_SLOTS = { EU: 4, NA: 4, MENA: 2, SAM: 2, OCE: 1, APAC: 1, SSA: 1 };
-export const EXTRA_SLOT_REGION = "EU"; // reçoit le 16e slot et les slots des régions absentes
+/** Régions du Kick-Off : la gagnante a un slot de plus aux deux Majors et aux Worlds (règlement 2.2.3). */
+export const KICKOFF_REGIONS = ["EU", "NA"];
+export const KICKOFF_TEAMS = 4; // par région, les premiers de l'Open 1
+export const EXTRA_SLOT_REGION = "EU"; // reçoit les slots des régions absentes, et le 16e s'il n'y a pas de Kick-Off
 export const WORLDS_QUOTA = { EU: 4, NA: 4, MENA: 2, SAM: 2, OCE: 1, APAC: 1, SSA: 1 };
-export const WORLDS_BONUS_SLOTS = 1; // attribué à la région la plus performante aux Majors (le Kickoff réel)
+export const WORLDS_BONUS_SLOTS = 1; // à la région qui gagne le Kick-Off ; sans Kick-Off, à la plus performante aux Majors
 export const WORLDS_DIRECT = 12; // seeds 1 à 12 : groupes directs
 export const PLAY_IN_SIZE = 8; // seeds 13 à 20 : play-in, 4 qualifiés pour les groupes
 export const LCQ_COUNT = 4; // un LCQ dans chacune des 4 régions les plus performantes de la saison (points aux Majors)
 export const LCQ_REGIONS = ["EU", "NA", "MENA", "SAM"]; // ordre de départage à égalité de points
 /**
- * Têtes de série du premier Major (règlement 2.3.5.1, slot bonus à l'EU) : « NA1 » = la 1re équipe NA aux points.
+ * Têtes de série du premier Major (règlement 2.3.5.1) : « NA1 » = la 1re équipe NA aux points.
  * Ensuite, chaque slot suit les résultats de sa région (regionSlots.js).
  */
-export const FIRST_SLOT_SEEDS = ["NA1", "MENA1", "EU1", "EU2", "NA2", "EU3", "SAM1", "OCE1", "NA3", "EU4", "MENA2", "SAM2", "NA4", "EU5", "APAC1", "SSA1"];
+const SAME_SEEDS = ["NA1", "MENA1", "EU1", "EU2", "NA2", "EU3", "SAM1", "OCE1", "NA3", "EU4", "MENA2", "SAM2", "NA4"];
+/** @type {Record<string, string[]>} selon la région qui gagne le Kick-Off */
+export const FIRST_SLOT_SEEDS = { EU: [...SAME_SEEDS, "EU5", "APAC1", "SSA1"], NA: [...SAME_SEEDS, "APAC1", "SSA1", "NA5"] };
 // Exploits (cahier des charges, section 1) : à chaque événement, une équipe hors du top 3 de l'événement peut être
 // « en état de grâce » et jouer bien au-dessus de son niveau tout l'événement. Très rare, mesuré dans
 // 2_travail/simulation-exploits.mjs : voir JOURNAL.md.

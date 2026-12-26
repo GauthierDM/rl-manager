@@ -12,8 +12,8 @@ const UNKNOWN = 21;
 
 const byScore = (/** @type {Slot} */ a, /** @type {Slot} */ b) => a.score - b.score || a.place - b.place || a.seed - b.seed;
 
-/** Scores avant le premier Major : l'ordre fixé par le règlement. @returns {Slots} */
-const firstSlots = () => Object.fromEntries(FIRST_SLOT_SEEDS.map((slot, i) => [slot, { score: i + 1, place: i + 1, seed: i + 1 }]));
+/** Scores avant le premier Major : l'ordre fixé par le règlement, selon la région qui gagne le Kick-Off. @returns {Slots} */
+export const firstSlots = (extra = "EU") => Object.fromEntries((FIRST_SLOT_SEEDS[extra] ?? FIRST_SLOT_SEEDS.EU).map((slot, i) => [slot, { score: i + 1, place: i + 1, seed: i + 1 }]));
 
 /** Scores après un tournoi. ranking : ids du premier au dernier. @returns {Slots} */
 export function slotsAfter(/** @type {Slots | null | undefined} */ slots, /** @type {string[]} */ ranking, /** @type {Record<string, string>} */ regionOf) {

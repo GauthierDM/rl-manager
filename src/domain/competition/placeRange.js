@@ -2,7 +2,7 @@
 // Places partagées (Gauthier, 26/12/2026) : les équipes sorties au même tour ont la même place, sans départage.
 // L'ordre interne d'un `ranking` reste celui du moteur ; ici, la tranche à afficher.
 
-/** @typedef {"open" | "openLong" | "openDirect" | "major" | "worlds" | "cup"} EventKind cup : tournoi hors circuit, élimination directe */
+/** @typedef {"open" | "openLong" | "openDirect" | "major" | "worlds" | "kickoff" | "cup"} EventKind cup : tournoi hors circuit, élimination directe */
 
 /** Dernière place de chaque tranche. */
 const ENDS = /** @type {Record<EventKind, number[]>} */ ({
@@ -15,6 +15,7 @@ const ENDS = /** @type {Record<EventKind, number[]>} */ ({
   // Playoffs à double élimination : quart du Lower (5-6), tour 1 du Lower (7-8), 3es puis 4es de groupe.
   major: [1, 2, 4, 6, 8, 12, 16],
   worlds: [1, 2, 4, 6, 8, 12, 16, 18, 20],
+  kickoff: [1, 2, 4, 6, 8],
   cup: [1, 2, 4, 8, 16],
 });
 

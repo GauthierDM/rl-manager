@@ -1,18 +1,19 @@
 // Saison découpée en étapes jouables une par une.
 // L'état (run) ne contient que des données sérialisables : il est sauvegardé entre deux étapes.
-import { WorldsStage } from "../tournament/engine.js";
-import { PRESSURE, WORLDS_BONUS_SLOTS, WORLDS_DIRECT, PLAY_IN_SIZE } from "./config.js";
-import { resolveSlots, resolveWorldsQuota } from "./slots.js";
-import { qualifyForMajor, bestRegionAtMajors, regionalWorldsQualifiers, lcqRegions } from "./qualification.js";
+import { KickoffStage, WorldsStage } from "../tournament/engine.js";
+import { PRESSURE, WORLDS_BONUS_SLOTS, WORLDS_DIRECT, PLAY_IN_SIZE, KICKOFF_REGIONS, KICKOFF_TEAMS } from "./config.js";
+import { resolveSlots, resolveWorldsQuota, withoutKickoffSlot } from "./slots.js";
+import { qualifyForMajor, worldsBonusRegion, kickoffTeam, regionalWorldsQualifiers, lcqRegions } from "./qualification.js";
 import { makeSeriesResolver, drawEventForm } from "./series.js";
 import { simulateOpen, simulateMajor, simulateLcq } from "./tournaments.js";
 import { QUALIFIER_SIZE, PROTECTED_SEEDS } from "../tournament/formats/qualifier.js";
-import { seedBySlot, slotsAfter } from "./regionSlots.js";
+import { firstSlots, seedBySlot, slotsAfter } from "./regionSlots.js";
 import { drawAmateurRatings, amateursOf, amateurIds, amateurRate } from "./amateurs.js";
 
 // Ordre de la saison. "window" = fenêtre de transferts entre les deux splits (rien n'y est simulé).
 export const SEASON_STEPS = [
   { id: "open1", kind: "open", split: 1, open: 1, title: "Open 1" },
+  { id: "kickoff", kind: "kickoff", split: 1, title: "Kick-Off" },
   { id: "open2", kind: "open", split: 1, open: 2, title: "Open 2" },
   { id: "open3", kind: "open", split: 1, open: 3, title: "Open 3" },
   { id: "major1", kind: "major", split: 1, title: "Major 1" },
@@ -27,6 +28,7 @@ export const SEASON_STEPS = [
 
 export const openName = (n, region) => `Open ${n} (${region})`;
 export const majorName = (split) => `Major ${split}`;
+export const KICKOFF_NAME = "Kick-Off";
 export const lcqName = (region) => `LCQ ${region}`;
 export const WORLDS_NAME = "World Championship";
 
@@ -41,11 +43,14 @@ const zeros = (teams) => Object.fromEntries(teams.map((t) => [t.id, 0]));
 // slotSeeds : scores des slots de région après les derniers Worlds (regionSlots.js), sinon l'ordre du règlement.
 export function createSeasonRun(teams, season = 1, regionSlots = null, slotSeeds = null) {
   const regions = Object.keys(groupByRegion(teams));
+  const slots = resolveSlots(regions, regionSlots?.major);
   return {
+    calendar: CALENDAR,
+    kickoff: null,
     season,
     stepIndex: 0,
     regions,
-    slots: resolveSlots(regions, regionSlots?.major),
+    slots: hasKickoff(regions) ? withoutKickoffSlot(slots) : slots,
     worldsQuota: resolveWorldsQuota(regions, regionSlots?.worlds),
     slotSeeds,
     totals: zeros(teams),
@@ -54,6 +59,24 @@ export function createSeasonRun(teams, season = 1, regionSlots = null, slotSeeds
     worldsPrep: null,
     worlds: null,
   };
+}
+
+/** Version du calendrier : 2 depuis que le Kick-Off suit l'Open 1 (26/12/2026). */
+const CALENDAR = 2;
+const hasKickoff = (regions) => KICKOFF_REGIONS.every((r) => regions.includes(r));
+
+/** Saison sauvegardée avant l'arrivée du Kick-Off : il se joue si l'Open 2 n'a pas commencé, sinon il est sauté. */
+export function upgradeCalendar(currentRun) {
+  const run = currentRun?.run;
+  if (!run || run.calendar === CALENDAR) return;
+  run.calendar = CALENDAR;
+  run.kickoff = null;
+  if (run.stepIndex <= 1) {
+    if (hasKickoff(run.regions)) run.slots = withoutKickoffSlot(run.slots);
+    return;
+  }
+  run.stepIndex++;
+  if (currentRun.pending) currentRun.pending.before.stepIndex++;
 }
 
 export const currentStep = (run) => SEASON_STEPS[run.stepIndex] ?? null;
@@ -87,6 +110,7 @@ export function playNextStep(run, teams, { rate, onGame, onSeries, direct } = {}
   const ctx = { run, teams, teamById, byRegion: groupByRegion(teams), amateurs: groupByRegion(amateurs), resolver };
 
   if (step.kind === "open") playOpen(ctx, step);
+  else if (step.kind === "kickoff") playKickoff(ctx);
   else if (step.kind === "major") playMajor(ctx, step);
   else if (step.kind === "lcq") playLcq(ctx);
   else if (step.kind === "worlds") playWorlds(ctx);
@@ -138,18 +162,29 @@ function playOpen({ run, byRegion, amateurs, resolver }, step) {
   }
 }
 
+// Kick-Off : EU contre NA. La région gagnante a un slot de plus, son équipe va au Major 1 (jamais une équipe amateur).
+function playKickoff({ run, teamById, resolver }) {
+  if (!hasKickoff(run.regions)) return;
+  const [eu, na] = KICKOFF_REGIONS.map((region) => run.splits[0].opens.find((o) => o.region === region).ranking.slice(0, KICKOFF_TEAMS));
+  const field = [...eu, ...na].map((id) => teamById[id]);
+  const stage = new KickoffStage(eu, na).play(resolver(PRESSURE.kickoff, KICKOFF_NAME, field));
+  const winner = teamById[stage.ranking[0]];
+  run.kickoff = { region: winner.region, teamId: winner.amateur ? null : winner.id, ranking: stage.ranking, matches: stage.bracket.matches };
+  run.slots = { ...run.slots, [winner.region]: run.slots[winner.region] + 1 };
+}
+
 const regionsOf = (teams) => Object.fromEntries(teams.map((t) => [t.id, t.region]));
 
 /** Scores des slots de région après les Majors déjà joués de la saison. */
 function currentSlots(run, teams) {
-  return run.splits.reduce((slots, s) => (s.major?.ranking ? slotsAfter(slots, s.major.ranking, regionsOf(teams)) : slots), run.slotSeeds ?? null);
+  return run.splits.reduce((slots, s) => (s.major?.ranking ? slotsAfter(slots, s.major.ranking, regionsOf(teams)) : slots), run.slotSeeds ?? firstSlots(run.kickoff?.region));
 }
 
 // Major du split : seuls les points de ce split comptent pour la qualification, et pour le rang dans la région (2.3.5.1, 2.3.6.1).
 function playMajor({ run, teams, byRegion, resolver }, step) {
   const split = run.splits[step.split - 1];
   const name = majorName(step.split);
-  const qualified = seedBySlot(qualifyForMajor(byRegion, split.splitPoints, run.slots, run.totals), currentSlots(run, teams));
+  const qualified = seedBySlot(qualifyForMajor(byRegion, split.splitPoints, run.slots, run.totals, (region) => kickoffTeam(run, step.split, region)), currentSlots(run, teams));
   const major = simulateMajor(qualified, resolver(PRESSURE.major, name, qualified), step.split);
   for (const [id, pts] of Object.entries(major.points)) {
     run.totals[id] += pts;
@@ -162,7 +197,7 @@ function playMajor({ run, teams, byRegion, resolver }, step) {
 function worldsEntry(run, byRegion) {
   const byTotals = (a, b) => run.totals[b.id] - run.totals[a.id] || b.rating - a.rating;
   const quota = { ...(run.worldsQuota ?? resolveWorldsQuota(run.regions)) };
-  const bonusRegion = bestRegionAtMajors(run.majorPoints, byRegion);
+  const bonusRegion = worldsBonusRegion(run, byRegion);
   if (bonusRegion) quota[bonusRegion] = (quota[bonusRegion] ?? 0) + WORLDS_BONUS_SLOTS;
 
   const qualifiers = [...regionalWorldsQualifiers(byRegion, quota, run.totals)].sort(byTotals);
@@ -264,6 +299,7 @@ export function seasonResult(run) {
     totals: run.totals,
     majorPoints: run.majorPoints,
     worlds: run.worlds,
+    kickoff: run.kickoff ?? null,
     slotSeeds: run.slotsAfter ?? null,
     hot: run.hot ?? {},
   };

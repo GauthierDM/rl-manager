@@ -7,7 +7,7 @@ import { esc, formatMoney, ordinal, sortByPoints, topText } from "../../shared/f
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { seasonRecap } from "../../domain/history/seasonRecap.js";
-import { bestRegionAtMajors } from "../../domain/competition/season/qualification.js";
+import { worldsBonusRegion } from "../../domain/competition/season/qualification.js";
 import { WORLDS_BONUS_SLOTS } from "../../domain/competition/season/config.js";
 import { teamGoal } from "../../domain/clubs/objectives.js";
 import { teamRating } from "../../domain/clubs/lineup.js";
@@ -52,9 +52,9 @@ function raceHTML(team) {
   const value = (x) => (started ? totals[x.id] ?? 0 : Math.round(teamRating(x, state.players)));
   const list = started ? sortByPoints(region, totals) : [...region].sort((a, b) => value(b) - value(a));
   const at = list.findIndex((x) => x.id === team.id);
-  // Même quota que l'onglet Qualification : la meilleure région aux Majors a une place de plus.
+  // Même quota que l'onglet Qualification, place bonus comprise.
   const byRegion = Object.fromEntries((run?.regions ?? []).map((r) => [r, state.teams.filter((x) => x.region === r)]));
-  const bonus = Object.values(run?.majorPoints ?? {}).some((p) => p > 0) && bestRegionAtMajors(run.majorPoints, byRegion) === team.region ? WORLDS_BONUS_SLOTS : 0;
+  const bonus = run && worldsBonusRegion(run, byRegion) === team.region ? WORLDS_BONUS_SLOTS : 0;
   const quota = started ? (run.worldsQuota?.[team.region] ?? 0) + bonus : 0;
   const inside = at < quota;
   const other = list[inside ? quota : quota - 1];

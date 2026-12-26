@@ -210,7 +210,7 @@ assert.equal(academyCircuit().season, state.career.season);
   assert.ok(overview.regions.length >= 2, `circuit commun à plusieurs régions (${overview.regions.join(", ")})`);
   assert.ok(overview.entrants.every((e, i, all) => i === 0 || all[i - 1].points >= e.points), "classement aux points");
   assert.ok(overview.previous && overview.previous.season === state.career.season - 1 && overview.previous.events.length >= 8, "saison précédente gardée");
-  for (const step of SEASON_STEPS.slice(0, 2)) academyAfterStep(step);
+  for (const step of SEASON_STEPS.slice(0, 3)) academyAfterStep(step);
   const after = circuitOverview();
   assert.equal(after.events.length, after.running ? 2 : 0, "événements joués de la saison");
   assert.ok(after.upcoming.every((u) => !after.events.some((e) => e.id === u.id)), "à venir = pas encore joué");
