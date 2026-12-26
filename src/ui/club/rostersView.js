@@ -16,6 +16,8 @@ import { rosterGroups, loanTag } from "./teamSheet.js";
 import { teamLinkHTML, ratingPill } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
 import { faceHTML } from "../components/face.js";
+import { isPc } from "../components/fit.js";
+import { pagerHTML } from "./homeView.js";
 
 const STORAGE_KEY = "rlManager.rostersRegion";
 const MODE_KEY = "rlManager.rostersMode";
@@ -78,9 +80,28 @@ function rankingHTML(/** @type {string | undefined} */ uid) {
     <tbody>${rows}</tbody></table></div>`;
 }
 
+// ---------- Ordinateur : huit équipes par page ----------
+const TEAMS_PER_PAGE = 8;
+let page = 0;
+
+function teamsPageHTML(/** @type {string | undefined} */ uid) {
+  const list = state.teams.filter((x) => !region || x.region === region).map((team) => ({ team, rating: teamRating(team, state.players) })).sort((a, b) => b.rating - a.rating);
+  const pages = Math.ceil(list.length / TEAMS_PER_PAGE);
+  page = Math.max(0, Math.min(page, pages - 1));
+  const cards = list.slice(page * TEAMS_PER_PAGE, (page + 1) * TEAMS_PER_PAGE).map(({ team, rating }) => {
+    const { starters, bench, reserve, coach, coachPlays } = rosterGroups(team);
+    const others = [coach && !coachPlays ? `${t("Coach")} ${playerNameHTML(coach)}` : "", ...[...bench, ...reserve].slice(0, 2).map((id) => playerNameHTML(state.players[id]))].filter(Boolean).join(", ");
+    return `<article class="crew${team.id === uid ? " is-mine" : ""}"><header>${logoHTML(team)}<h3>${teamLinkHTML(team)}</h3><b>${Math.round(rating)}</b></header>
+      <ul>${starters.map((id) => state.players[id]).filter(Boolean).map((p) => `<li>${faceHTML(p)}<span>${playerNameHTML(p)}${injuryEventsLeft(p) ? ` <span class="injury">${t(absenceLabel(p))}</span>` : ""}</span>${ratingPill(overall(p))}</li>`).join("")}</ul><p>${others || t("No coach.")}</p></article>`;
+  }).join("");
+  const pills = [["", t("All regions")], ...REGIONS.map((r) => [r, r])].map(([v, l]) => `<button type="button" data-rosters-pick="${v}" aria-pressed="${v === region}">${esc(l)}</button>`).join("");
+  return `<div class="world-tools"><span>${t("{n} teams", { n: list.length })}</span><div class="seg-pills">${pills}</div></div><div class="crews">${cards}</div>${pagerHTML("rosters-page", page, pages)}`;
+}
+
 /** Contenu de l'onglet : filtre de région et choix d'affichage, puis les cartes par région ou le classement. */
 export function allRostersHTML(/** @type {any} */ userTeam) {
   const uid = userTeam?.id;
+  if (isPc()) return teamsPageHTML(uid);
   const regions = region ? [region] : REGIONS;
   const options = [["", t("All regions")], ...REGIONS.map((r) => [r, r])]
     .map(([v, l]) => `<option value="${v}"${v === region ? " selected" : ""}>${esc(l)}</option>`)
@@ -103,7 +124,24 @@ export function allRostersHTML(/** @type {any} */ userTeam) {
 
 /** Changement de région ou d'affichage : seul l'onglet est redessiné. */
 export function initRostersFilter(/** @type {HTMLElement} */ el, /** @type {() => void} */ onChange) {
+  const pick = (/** @type {string} */ value) => {
+    region = value;
+    page = 0;
+    try {
+      localStorage.setItem(STORAGE_KEY, region);
+    } catch {
+      /* stockage bloqué : filtre gardé jusqu'au rechargement */
+    }
+    onChange();
+  };
   el.addEventListener("click", (e) => {
+    const pill = /** @type {HTMLElement} */ (e.target).closest?.("[data-rosters-pick]");
+    if (pill) return pick(pill.getAttribute("data-rosters-pick") ?? "");
+    const go = /** @type {HTMLElement} */ (e.target).closest?.("[data-rosters-page]");
+    if (go) {
+      page = Number(go.getAttribute("data-rosters-page"));
+      return onChange();
+    }
     const m = /** @type {HTMLElement} */ (e.target).closest?.("[data-rosters-mode]")?.getAttribute("data-rosters-mode");
     if (!m || m === mode) return;
     mode = m === "ranking" ? "ranking" : "cards";
@@ -117,12 +155,6 @@ export function initRostersFilter(/** @type {HTMLElement} */ el, /** @type {() =
   el.addEventListener("change", (e) => {
     const sel = /** @type {HTMLSelectElement} */ (e.target);
     if (!sel.matches?.("[data-rosters-region]")) return;
-    region = sel.value;
-    try {
-      localStorage.setItem(STORAGE_KEY, region);
-    } catch {
-      /* stockage bloqué : filtre gardé jusqu'au rechargement */
-    }
-    onChange();
+    pick(sel.value);
   });
 }

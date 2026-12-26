@@ -24,7 +24,7 @@ export const topText = (place) => (place === 1 ? t("Top 1 (winner)") : `Top ${ne
 
 // Tri par points (objet id -> points), puis par rating.
 export const sortByPoints = (list, points) =>
-  [...list].sort((a, b) => points[b.id] - points[a.id] || b.rating - a.rating);
+  [...list].sort((a, b) => (points[b.id] ?? 0) - (points[a.id] ?? 0) || b.rating - a.rating);
 
 /**
  * Montant en milliers de dollars, lisible : 900 -> "$900K", 1000 -> "$1M", 1540 -> "$1.5M", -300 -> "-$300K".

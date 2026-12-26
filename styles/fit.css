@@ -322,8 +322,6 @@ html.pc {
 .pc #market [data-mini-panel="squad"] .btn { min-height: 1.9rem; }
 .pc #market [data-mini-panel="squad"] select { min-height: 1.9rem; }
 
-/* Match en direct : taille d'origine, sa page a son propre agencement. */
-html.pc[data-screen="live"] { font-size: calc(var(--text-scale, 1) * 100%); }
 
 /* Joueurs suivis : les onglets restent au-dessus de la liste. */
 .pc #market:has(> .mini) { order: -1; }

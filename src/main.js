@@ -21,18 +21,18 @@ import { enterViewer, exitViewer, goPage, closeViewer, initViewer } from "./ui/s
 import { readCoachCharge } from "./ui/club/coachCharge.js";
 import { initSeasonFlow, enterSeasonFlow, closeSeasonFlow, renderFlow } from "./ui/season/seasonFlow.js";
 import { handOverCoaching, liveRun } from "./app/liveSeason.js";
-import { summaryHTML, leadersHTML, allPlayersHTML, clubFiguresHTML, initAllPlayersSort } from "./ui/club/homeView.js";
+import { summaryHTML, seasonPosterHTML, leadersHTML, allPlayersHTML, playersPageHTML, initPlayersPage, clubFiguresHTML, initAllPlayersSort } from "./ui/club/homeView.js";
 import { logoHTML } from "./ui/components/logo.js";
 import { mountTeamPicker } from "./ui/club/teamPicker.js";
 import { t, tr, translatePage, mountLanguageSelect } from "./shared/i18n/i18n.js";
 import { styleOf } from "./domain/market/recruiting.js";
 import { teamGoal } from "./domain/clubs/objectives.js";
-import { initFit } from "./ui/components/fit.js";
+import { initFit, isPc } from "./ui/components/fit.js";
 import { initTabs, placeSubNav, selectTab, setTabBadge, onTabSelect, currentTab } from "./ui/components/tabs.js";
 import { showTransferBoard } from "./ui/market/transferBoard.js";
 import { overviewHTML } from "./ui/club/overviewView.js";
 import { seasonYear } from "./domain/history/honours.js";
-import { qualificationHTML } from "./ui/season/qualificationView.js";
+import { qualificationHTML, initQualification } from "./ui/season/qualificationView.js";
 import { confirmRelease } from "./ui/market/releaseDialog.js";
 import { releaseCost } from "./domain/market/transfers.js";
 import { allRostersHTML, initRostersFilter } from "./ui/club/rostersView.js";
@@ -163,6 +163,7 @@ const PANELS = {
   qualification: (team) => ($("qualification").innerHTML = qualificationHTML(team, lastSeason())),
   summary: (team) => {
     const last = lastSeason();
+    if (last && isPc()) return void ($("summary").innerHTML = seasonPosterHTML(last, team));
     $("summary").innerHTML = last ? `<div class="actions poster-action"><button type="button" class="btn btn--secondary" data-poster>${t("Download the season as an image")}</button></div>${summaryHTML(last, team)}` : `<p class="summary-why">${t("No season played yet.")}</p>`;
   },
   // Roster et primes de performance en dessous.
@@ -187,9 +188,14 @@ const PANELS = {
     const played = Object.values(sp).some((s) => s.games > 0);
     $("leaders").innerHTML = played ? leadersHTML(sp) : `<p class="hint">${t("No match played yet this season.")}</p>`;
   },
-  players: (team) => ($("all-players").innerHTML = allPlayersHTML(shownStats(), team)),
+  players: drawPlayers,
   rosters: (team) => ($("all-rosters").innerHTML = allRostersHTML(team)),
 };
+/** Tous les joueurs : deux tableaux par page sur ordinateur, une seule longue liste ailleurs. */
+function drawPlayers(team = teamById(state.career.userTeamId)) {
+  $("players-page").innerHTML = isPc() ? playersPageHTML(shownStats(), team) : "";
+  $("all-players").innerHTML = isPc() ? "" : allPlayersHTML(shownStats(), team);
+}
 /** Cartes des joueurs et vie de l'équipe, redessinées ensemble : un réglage de l'un se voit dans l'autre. */
 function drawSquad(team = teamById(state.career.userTeamId)) {
   $("roster").innerHTML = rosterHTML(team, shownStats());
@@ -596,10 +602,10 @@ onSaveStatus(showSaveStatus);
 window.addEventListener("online", () => isSaving() && saveCareer()); // réseau revenu : nouvel essai tout de suite
 
 // Tri du tableau de tous les joueurs : seul le tableau est redessiné.
-initAllPlayersSort($("all-players"), () => {
-  const team = teamById(state.career.userTeamId);
-  $("all-players").innerHTML = allPlayersHTML(shownStats(), team);
-});
+initAllPlayersSort($("all-players"), () => drawPlayers());
+initAllPlayersSort($("players-page"), () => drawPlayers());
+initPlayersPage($("players-page"), () => drawPlayers());
+initQualification($("qualification"), () => PANELS.qualification(teamById(state.career.userTeamId)));
 
 // Fenêtre agrandie, réduite ou texte agrandi : la disposition change, l'écran affiché est redessiné.
 initFit(() => {

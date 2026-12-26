@@ -2001,4 +2001,7 @@ export const FR = {
   "{n} demos": "{n} démos",
   "Nothing yet": "Rien pour l'instant",
   "Major {n}": "Major {n}",
+  "Lost bids": "Enchères perdues",
+  "Under {age}": "Moins de {age} ans",
+  "Young talents": "Jeunes talents",
 };

@@ -35,6 +35,9 @@ import { openAllAcademies } from "./allAcademiesModal.js";
 import { openContract } from "../market/contractModal.js";
 import { TRAIT_LABEL, TRAIT_HELP } from "../market/marketView.js";
 import { faceHTML, withFace } from "../components/face.js";
+import { isPc, foldButton } from "../components/fit.js";
+import { miniTabsHTML } from "../components/miniTabs.js";
+import { rosterGroups } from "../club/teamSheet.js";
 
 /** @typedef {import("../../domain/players/players.js").Player} Player */
 /** @typedef {{ season: number, event: string, title: string, place: number, of: number, potential: number }} CircuitLogEntry */
@@ -262,6 +265,16 @@ function prospectsHTML(/** @type {any} */ academy, /** @type {any} */ team, /** 
     t("Substitutes and reserve players aged {min} to {max} of other clubs. Harder to bring in: you pay his club a fee, he keeps part of his salary and he may say no (one try per window).", { min: PRO_MIN_AGE, max: ACADEMY.maxAge }),
     youngProsTable(canBid),
   );
+  // Ordinateur : une liste à la fois, en pleine largeur.
+  if (isPc()) {
+    const lost = lostBidsHTML(open);
+    return `${why ? `<p class="hint">${why}</p>` : ""}${miniTabsHTML("recruit", [
+      { key: "lost", label: t("Lost bids"), html: lost },
+      { key: "ranked", label: t("Under {age}", { age: ACADEMY.prospects.underAge }), html: ranked },
+      { key: "talents", label: t("Young talents"), html: talents },
+      { key: "pros", label: t("Young pros"), html: pros },
+    ])}`;
+  }
   return `<h2 class="academy-section">${t("Players to recruit")}</h2>${why ? `<p class="hint">${why}</p>` : ""}<div class="academy-recruit">${ranked}${talents}${pros}</div>`;
 }
 
@@ -386,13 +399,49 @@ function academyHTML(/** @type {any} */ team) {
     ${alumniHTML(academy)}`, team.id);
 }
 
+// ---------- Ordinateur : les jeunes en barres, le reste à droite ----------
+const foldHTML = (/** @type {string} */ id, /** @type {string} */ html) => `<dialog id="${id}" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button>${html}</div></dialog>`;
+
+/** Une ligne par jeune : niveau et potentiel sur la même barre, rôle au circuit, promotion ou départ. */
+function youngRow(/** @type {any} */ p, /** @type {any} */ team, /** @type {boolean} */ open, /** @type {Record<string, string>} */ roles, /** @type {boolean} */ startersFull, /** @type {boolean} */ injured) {
+  const tooYoung = p.age < PRO_MIN_AGE, aged = p.age > ACADEMY.maxAge;
+  const { salary } = homegrownDemand(p, team);
+  const state_ = isGraduate(p) ? t("Too strong for the academy") : aged ? t("Age limit reached") : p.age === ACADEMY.maxAge ? t("Last season in the academy") : tooYoung ? t("Promotion from {age}", { age: PRO_MIN_AGE }) : `${t("Asks for")} ${formatMoney(salary)}`;
+  const exit = isGraduate(p) && open ? graduateHTML(p, open) : "";
+  return `<li class="kid"><span class="fx">${faceHTML(p, "xl")}</span><div class="kid-who"><h3>${playerNameHTML(p)}</h3><p>${t("{age} y.o.", { age: p.age })}, ${t(POSITIONS.label[positionOf(p)]).split(" · ")[0]}</p><p class="${isGraduate(p) || aged ? "is-warn" : ""}">${state_}</p></div>
+    <div class="kid-bar" role="img" aria-label="OVR ${ovr(p)}, ${t("Potential")} ${p.potential}"><i style="width:${p.potential}%"><b>${p.potential}</b></i><i style="width:${ovr(p)}%"><b>${ovr(p)}</b></i></div>
+    <div class="kid-acts">${injured ? button("callUp", p.id, t("Replace the injured"), "btn--primary") : ""}${circuitRoleSelect(p, roles, startersFull)}${button("promoteOpen", p.id, t(aged ? "Sign him" : "Promote"), "btn--secondary", !open || (tooYoung && !aged))}${foldButton(`kid-${p.id}`, t("Journey"))}</div>
+    ${foldHTML(`kid-${p.id}`, `<h2>${playerNameHTML(p)}</h2>${journeyHTML(p.academyJoin, p.academyLog)}${exit}<p class="actions">${button("releaseYoung", p.id, t(aged ? "Confirm his exit" : "Release"), "btn--quiet")}</p>`)}</li>`;
+}
+
+function academyPageHTML(/** @type {any} */ team) {
+  const academy = academyOf();
+  const open = windowIsOpen();
+  const trio = rosterGroups(team).starters.map((id) => state.players[id]).filter(Boolean).map((p) => `<li>${faceHTML(p)}<b>${playerNameHTML(p)}</b><strong>${ovr(p)}</strong></li>`).join("");
+  const circuit = `<section><h3>${t("Academy circuit")}</h3><p class="hint">${academyCircuit().events.length ? t("{n} events played this season", { n: academyCircuit().events.length }) : t("No academy event played yet this season.")}</p><div class="actions">${foldButton("academy-year", t("Standings"))}${button("showCircuit", "circuit", t("Whole circuit"), "btn--quiet")}</div></section>`;
+  const side = (/** @type {string} */ html) => `<aside class="race-side kids-side"><section><h3>${t("Level of your trio")}</h3><ul>${trio}</ul></section>${html}${circuit}</aside>${foldHTML("academy-year", circuitHTML(team.id))}`;
+  if (!academy) return `<div class="race"><section class="race-main kids-none"><h2>${t("Train your own champions")}</h2>${foundingHTML(team)}</section>${side("")}</div>`;
+  const roles = academyRoles();
+  const startersFull = academy.players.filter((/** @type {Player} */ p) => roles[p.id] === "starter").length >= ACADEMY_STARTERS;
+  const injured = !open && callUpNeeds().length > 0;
+  const kids = academy.players.map((/** @type {any} */ p) => youngRow(p, team, open, roles, startersFull, injured)).join("");
+  const free = Math.max(0, ACADEMY.maxPlayers - academy.players.length);
+  const called = calledUpPlayers().map((p) => `<p>${t("{kid} replaces {injured} (injured) in your roster.", { kid: playerNameHTML(p), injured: esc(state.players[p.callUp?.forId ?? ""]?.name ?? "?") })} ${button("sendBack", p.id, t("Send back"), "btn--quiet")}</p>`).join("");
+  const coach = academy.coach;
+  const coachBox = `<section><h3>${t("Academy coach")}</h3>${coach ? `<ul><li>${faceHTML(coach)}<b>${playerNameHTML(coach)}</b><strong>${Math.round(coachingOf(coach))}</strong></li></ul>` : `<p class="hint">${t("None. He makes them progress faster.")}</p>`}<div class="actions">${foldButton("academy-staff", t(coach || !open ? "Details" : "Hire a coach"))}</div></section>`;
+  const more = `<section><h3>${esc(academyRegion() ?? team.region)}, ${t("{cost} per season", { cost: formatMoney(academyCost()) })}</h3><div class="actions">${open ? foldButton("academy-move", t("Move")) : ""}${academy.alumni?.length ? foldButton("academy-alumni", t("Former players")) : ""}${button("guide", "academy", t("Guide"), "btn--quiet")}</div></section>`;
+  return `<div class="race"><section class="race-main"><header><h2>${t("Who will be ready for the first team?")}</h2>${button("gotoTransfers", "academy", t("Recruit a young player"), "btn--primary")}</header>${called}
+      <ol class="kids">${kids}${free ? `<li class="kid kid--free">${t(free > 1 ? "{n} free places in the academy" : "1 free place in the academy", { n: free })}</li>` : ""}</ol></section>${side(`${coachBox}${more}`)}</div>
+    ${foldHTML("academy-staff", `<h2>${t("Academy coach")}</h2>${coachHTML(academy, open)}`)}${open ? foldHTML("academy-move", moveHTML(team, open)) : ""}${academy.alumni?.length ? foldHTML("academy-alumni", alumniHTML(academy)) : ""}`;
+}
+
 /** Remplit l'onglet Académie. */
 export function renderAcademy() {
   const el = root();
   if (!el) return;
   if (!state.career) return void (el.innerHTML = "");
   const team = teamById(state.career.userTeamId);
-  el.innerHTML = `${notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : ""}${academyHTML(team)}`;
+  el.innerHTML = `${notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : ""}${isPc() ? academyPageHTML(team) : academyHTML(team)}`;
 }
 
 /**
@@ -430,7 +479,7 @@ export function renderAcademyTransfers() {
   const recruit = academy
     ? prospectsHTML(academy, team, windowIsOpen())
     : `<p class="hint">${t("Found an academy to recruit young players.")} ${button("guide", "academy", t("Guide"), "btn--quiet")}</p>`;
-  const lost = academy ? lostBidsHTML(windowIsOpen()) : "";
+  const lost = academy && !isPc() ? lostBidsHTML(windowIsOpen()) : "";
   el.innerHTML = `${intro}<div class="academy-transfers">${lost ? `<div class="academy-recruit">${lost}</div>` : ""}${recruit}</div>
     <section class="academy-all">
       <h2 class="academy-section">${t("All academy players")}</h2>
@@ -473,6 +522,7 @@ export function initAcademy(/** @type {(kind: string, id: string) => Promise<str
       if (btn.dataset.club === "showCircuit") {
         const full = /** @type {HTMLDetailsElement | null} */ (document.getElementById("academy-circuit-full"));
         if (full) full.open = true;
+        if (isPc()) return /** @type {HTMLDialogElement | null} */ (document.getElementById("academy-circuit-fold"))?.showModal();
         return full?.scrollIntoView({ behavior: "smooth", block: "start" });
       }
       // Vente / prêt d'un jeune à 75 et déménagement : la valeur vient du menu voisin.

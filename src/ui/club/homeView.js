@@ -1,6 +1,9 @@
 import { state, teamById } from "../../app/state.js";
 import { playerName } from "../../infra/persistence/careerStore.js";
 import { esc, ordinal, sortByPoints, topText, formatMoney } from "../../shared/format.js";
+import { REGIONS } from "../../domain/rules/constants.js";
+import { POSITIONS } from "../../domain/rules/playerRules.js";
+import { positionOf } from "../../domain/players/positions.js";
 import { RESERVES } from "../../domain/rules/economy.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { noteOf } from "../../domain/competition/match/stats.js";
@@ -12,6 +15,10 @@ import { injuryEventsLeft, absenceLabel } from "../../domain/players/injuries.js
 import { teamLinkHTML } from "../components/teamLink.js";
 import { potPill, potSort } from "../components/potential.js";
 import { playerNameHTML, playerNameByIdHTML } from "../components/flag.js";
+import { faceHTML } from "../components/face.js";
+import { foldButton } from "../components/fit.js";
+import { findPerson } from "../../domain/history/people.js";
+import { rosterGroups } from "./teamSheet.js";
 
 // Worlds affichés : titres réels (données de référence) + titres gagnés dans cette carrière (sauvegarde).
 export const worldTitlesOf = (p) => realWorldTitles(p.name) + titlesOf(p.id).worlds;
@@ -113,6 +120,26 @@ export function summaryHTML(result, team) {
     ${awardsHTML(result)}`;
 }
 
+/** Ordinateur : la saison en une affiche, ses tournois, puis les récompenses. */
+export function seasonPosterHTML(result, team) {
+  const rank = sortByPoints(state.teams.filter((x) => x.region === team.region), result.totals).findIndex((x) => x.id === team.id) + 1;
+  const short = (e) => tr(e.name).replace(/ \(.*/, "");
+  const events = result.splits.flatMap((s) => [...(s.opens ?? []).filter((o) => o.region === team.region).map((o) => [short(o), o.ranking.indexOf(team.id) + 1]), [tr(s.major.name), s.major.ranking.indexOf(team.id) + 1]]);
+  events.push([t("Worlds"), result.worlds.qualifiedVia[team.id] ? result.worlds.ranking.indexOf(team.id) + 1 : 0]);
+  // Le trio de cette saison-là : ceux qui ont joué le plus de manches pour le club, même partis depuis.
+  const played = Object.entries(result.players ?? {}).filter(([, s]) => s.teamIds?.includes(team.id)).sort((a, b) => b[1].games - a[1].games).slice(0, 3).map(([id]) => findPerson(id)?.person).filter(Boolean);
+  const trio = played.length ? played : rosterGroups(team).starters.map((id) => state.players[id]).filter(Boolean);
+  const awards = awardsList(result).map((a) => {
+    const p = findPerson(a.playerId)?.person;
+    return p ? `<article class="year-award"><span class="fx">${faceHTML(p, "xl")}</span><div><small>${t(AWARD_LABELS[a.kind].label)}</small><h3>${playerNameHTML(p)}</h3><small>${teamLinkHTML(a.teamId || p.teamId || "", { fallback: p.teamName ?? "" })}</small></div></article>` : "";
+  }).join("");
+  return `<div class="year"><section class="year-top"><div class="year-rank"><b>${ordinal(rank)}</b><div><h2>${t("in {region} with {n} points", { region: esc(team.region), n: result.totals[team.id] ?? 0 })}</h2><p>${t("{year} champion", { year: seasonYear(result.season) })} : ${teamLinkHTML(result.champion)}</p><p>${foldButton("year-details", t("Details"))} <button type="button" class="btn btn--quiet" data-poster>${t("Download as an image")}</button></p></div></div>
+      ${trio.map((p) => `<article><span class="fx">${faceHTML(p, "xl")}</span><footer><h3>${playerNameHTML(p)}</h3><b>${noteOf(result.players?.[p.id])}</b></footer></article>`).join("")}</section>
+    <ol class="year-events">${events.map(([name, place]) => `<li class="${place ? (place === 1 ? "is-won" : "") : "is-out"}"><b>${place ? ordinal(place) : t("Absent")}</b>${esc(name)}</li>`).join("")}</ol>
+    <section class="year-awards">${awards}</section></div>
+    <dialog id="year-details" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button>${summaryHTML(result, team)}</div></dialog>`;
+}
+
 // Badge d'un joueur blessé : nombre d'événements avant son retour (sim/injuries.js).
 export function injuryBadge(p) {
   const left = injuryEventsLeft(p);
@@ -150,9 +177,11 @@ export const AWARD_LABELS = {
 };
 const awardValue = (a) => (AWARD_LABELS[a.kind].unit === "note" ? `${a.value.toFixed(2)} / 10` : t("{value} {unit} per game", { value: a.value.toFixed(2), unit: t(AWARD_LABELS[a.kind].unit) }));
 
+/** Récompenses d'une saison ; anciennes sauvegardes : seulement le MVP. */
+const awardsList = (result) => (result.awards ?? (result.mvp ? [{ kind: "seasonMvp", playerId: result.mvp, value: (result.players[result.mvp]?.score ?? 0) / (result.players[result.mvp]?.games || 1) }] : []));
+
 function awardsHTML(result) {
-  // Anciennes sauvegardes : seulement le MVP de saison.
-  const awards = result.awards ?? (result.mvp ? [{ kind: "seasonMvp", playerId: result.mvp, value: (result.players[result.mvp]?.score ?? 0) / (result.players[result.mvp]?.games || 1) }] : []);
+  const awards = awardsList(result);
   if (!awards.length) return "";
   const teamOf = (id) => state.players[id]?.teamName ?? state.career.retired?.[id]?.teamName ?? "";
   const rows = awards
@@ -200,16 +229,67 @@ export function initAllPlayersSort(/** @type {HTMLElement} */ table, /** @type {
   });
 }
 
+/** Joueurs en activité, dans l'ordre choisi. Un coach, même ancien joueur, n'y est pas. */
+function sortedPlayers(sp) {
+  const col = SORT_COLUMNS[playersSort.key];
+  return Object.values(state.players).filter((p) => p.role !== "coach").sort((a, b) => {
+    const [x, y] = [col.value(a, sp), col.value(b, sp)];
+    return (typeof x === "string" ? x.localeCompare(y) : x - y) * playersSort.dir || overall(b) - overall(a);
+  });
+}
+
+// ---------- Ordinateur : tous les joueurs en deux tableaux par page ----------
+const PER_PAGE = 28;
+const wanted = { region: "", position: "", query: "", page: 0 };
+const PC_COLUMNS = ["player", "team", "age", "ovr", "pot", "note"];
+
+export function playersPageHTML(sp, team) {
+  const mine = new Set(team?.playerIds ?? []);
+  const query = wanted.query.trim().toLowerCase();
+  const list = sortedPlayers(sp).filter((p) => (!wanted.region || p.region === wanted.region) && (!wanted.position || positionOf(p) === wanted.position) && (!query || `${p.name} ${p.teamName ?? ""}`.toLowerCase().includes(query)));
+  const pages = Math.max(1, Math.ceil(list.length / PER_PAGE));
+  wanted.page = Math.max(0, Math.min(wanted.page, pages - 1));
+  const from = wanted.page * PER_PAGE;
+  const select = (name, label, options) => `<select data-players="${name}" aria-label="${label}">${options.map(([v, l]) => `<option value="${esc(v)}"${v === wanted[name] ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  const head = `<thead><tr><th>#</th>${PC_COLUMNS.map((k) => { const c = SORT_COLUMNS[k], on = playersSort.key === k; return `<th${c.num ? ' class="num"' : ""}${on ? ` aria-sort="${playersSort.dir === 1 ? "ascending" : "descending"}"` : ""}><button type="button" data-sort="${k}">${t(c.label)}${on ? (playersSort.dir === 1 ? " ▲" : " ▼") : ""}</button></th>`; }).join("")}</tr></thead>`;
+  const half = (start) => `<table>${head}<tbody>${list.slice(from + start, from + start + PER_PAGE / 2).map((p, i) => `<tr${mine.has(p.id) ? ' class="mine"' : ""}><td class="dim">${from + start + i + 1}</td><td>${playerNameHTML(p)}</td><td>${teamLinkHTML(p.teamId || p.teamName || "", { fallback: p.teamName ?? "" })}</td><td class="num">${p.age}</td><td class="num">${ovrHTML(overall(p))}</td><td class="num">${potPill(p)}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`).join("")}</tbody></table>`;
+  return `<div class="world-tools"><span>${t("{n} players", { n: list.length })}</span>${select("region", t("Region"), [["", t("All regions")], ...REGIONS.map((r) => [r, r])])}${select("position", t("Position"), [["", t("All positions")], ...POSITIONS.list.map((k) => [k, t(POSITIONS.label[k]).split(" · ")[0]])])}<input type="search" data-players="query" value="${esc(wanted.query)}" placeholder="${t("Name or team")}" aria-label="${t("Name or team")}"></div>
+    <div class="world-list">${half(0)}${half(PER_PAGE / 2)}</div>${pagerHTML("players-page", wanted.page, pages)}`;
+}
+
+/** Pages d'une liste : première, dernière et voisines de la page affichée. */
+export function pagerHTML(attr, page, pages) {
+  if (pages < 2) return `<div class="world-pager"></div>`;
+  const shown = [...new Set([0, page - 1, page, page + 1, pages - 1])].filter((i) => i >= 0 && i < pages);
+  return `<div class="world-pager pager">${shown.map((i, k) => `${k && i > shown[k - 1] + 1 ? "<span>…</span>" : ""}<button type="button" data-${attr}="${i}" aria-pressed="${i === page}">${i + 1}</button>`).join("")}</div>`;
+}
+
+/** Filtres et pages de la liste ; le tri passe par initAllPlayersSort. */
+export function initPlayersPage(/** @type {HTMLElement} */ el, /** @type {() => void} */ onChange) {
+  const change = (name, value) => {
+    wanted[name] = value;
+    if (name !== "page") wanted.page = 0;
+    onChange();
+  };
+  el.addEventListener("click", (e) => {
+    const page = e.target.closest?.("[data-players-page]")?.dataset.playersPage;
+    if (page != null) change("page", Number(page));
+  });
+  el.addEventListener("change", (e) => e.target.matches?.("select[data-players]") && change(e.target.dataset.players, e.target.value));
+  el.addEventListener("input", (e) => {
+    if (!e.target.matches?.("input[data-players]")) return;
+    const at = e.target.selectionStart;
+    change("query", e.target.value);
+    const input = el.querySelector("input[data-players]");
+    input?.focus();
+    input?.setSelectionRange(at, at);
+  });
+}
+
 // Trié selon la colonne choisie (par défaut : note de saison, puis OVR). Les joueurs du club sont surlignés.
 export function allPlayersHTML(sp, team) {
   const mine = new Set(team?.playerIds ?? []);
-  const col = SORT_COLUMNS[playersSort.key];
-  const cmp = (a, b) => {
-    const [x, y] = [col.value(a, sp), col.value(b, sp)];
-    return (typeof x === "string" ? x.localeCompare(y) : x - y) * playersSort.dir || overall(b) - overall(a);
-  };
-  // Joueurs actifs seulement : un coach (même ancien joueur ou coach-joueur) n'apparaît plus ici.
-  const list = Object.values(state.players).filter((p) => p.role !== "coach").sort(cmp);
+  const list = sortedPlayers(sp);
   const th = (key) => {
     const c = SORT_COLUMNS[key];
     const active = playersSort.key === key;

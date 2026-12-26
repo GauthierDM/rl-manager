@@ -1,7 +1,7 @@
 // Onglet Qualification : bilan des régions en haut, puis les deux classements de la saison en cours
 // (classement Major : points du split ; classement Worlds : total de la saison), puis la saison précédente.
 import { state } from "../../app/state.js";
-import { esc, sortByPoints } from "../../shared/format.js";
+import { esc, ordinal, sortByPoints } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { REGION_ORDER } from "../../domain/rules/constants.js";
 import { seasonYear } from "../../domain/history/honours.js";
@@ -9,6 +9,12 @@ import { majorTablesHTML, worldsTablesHTML } from "./qualifyTables.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { regionReviewHTML } from "./regionReviewView.js";
+import { isPc, foldButton } from "../components/fit.js";
+import { faceHTML } from "../components/face.js";
+import { playerNameHTML } from "../components/flag.js";
+import { noteOf } from "../../domain/competition/match/stats.js";
+import { rosterGroups } from "../club/teamSheet.js";
+import { liveRun } from "../../app/liveSeason.js";
 import { bestRegionAtMajors, lcqRegions } from "../../domain/competition/season/qualification.js";
 import { WORLDS_BONUS_SLOTS, LCQ_ENTRANTS } from "../../domain/competition/season/config.js";
 
@@ -80,8 +86,69 @@ function lastSeasonHTML(result, team) {
   return `<h3>${t("{year}: final qualification", { year: seasonYear(result.season) })}</h3>${worldsTablesHTML(result, team)}${majors}`;
 }
 
+// ---------- Ordinateur : une région à la fois, en barres ----------
+/** Course affichée : "worlds" ou numéro de split, et région ("" = celle du club). */
+const shown = { race: "worlds", region: "" };
+
+/** @returns {{ key: string, label: string, points: Record<string, number>, quota: (r: string) => number, lcq: (r: string) => boolean }[]} */
+function racesOf(run, last) {
+  const live = run?.splits && run.stepIndex > 0;
+  const src = live ? run : last;
+  if (!src) return [];
+  const byRegion = Object.fromEntries(regionsInPlay().map((r) => [r, state.teams.filter((x) => x.region === r)]));
+  const anyMajor = Object.values(run?.majorPoints ?? {}).some((p) => p > 0);
+  const bonus = live ? (anyMajor ? bestRegionAtMajors(run.majorPoints, byRegion) : null) : null;
+  const lcq = new Set(live && anyMajor ? lcqRegions(run.majorPoints, byRegion) : []);
+  const quota = live ? (r) => (run.worldsQuota?.[r] ?? 0) + (r === bonus ? WORLDS_BONUS_SLOTS : 0) : (r) => last.worlds.quota[r] ?? 0;
+  const splits = src.splits.filter((s) => (live ? s.opens?.length : true));
+  return [
+    { key: "worlds", label: t("Worlds"), points: src.totals, quota, lcq: (r) => lcq.has(r) },
+    ...splits.map((s) => ({ key: String(s.split), label: t("Major {n}", { n: s.split }), points: s.splitPoints, quota: (r) => src.slots?.[r] ?? 0, lcq: () => false })),
+  ];
+}
+
+function raceHTML(team, last) {
+  const run = state.career?.currentRun?.run;
+  const races = racesOf(run, last);
+  if (!races.length) return `<p class="hint">${t("No season played yet.")}</p>${regionReviewHTML()}`;
+  const race = races.find((x) => x.key === shown.race) ?? races[0];
+  const region = regionsInPlay().includes(shown.region) ? shown.region : team.region;
+  const quota = race.quota(region);
+  const pts = (x) => race.points[x.id] ?? 0;
+  const list = sortByPoints(state.teams.filter((x) => x.region === region), race.points);
+  const max = Math.max(...list.map(pts), 1);
+  const cut = (label) => `<li class="race-cut">${label}</li>`;
+  const rows = list.map((x, i) => `<li class="${[x.id === team.id && "is-mine", i < quota && "is-in"].filter(Boolean).join(" ")}"><span>${i + 1}</span>${logoHTML(x)}<b>${teamLinkHTML(x)}</b><div><i style="width:${((100 * pts(x)) / max).toFixed(1)}%"></i><em>${pts(x)}</em></div></li>${quota && i === quota - 1 ? cut(t("The first {n} qualify", { n: quota })) : ""}${race.lcq(region) && i === quota + LCQ_ENTRANTS - 1 ? cut(t("Then {n} teams play the LCQ", { n: LCQ_ENTRANTS })) : ""}`).join("");
+  const pill = (attr, value, label, on) => `<button type="button" data-race-${attr}="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
+  // À droite : la place du club dans sa région, même quand une autre est affichée.
+  const home = sortByPoints(state.teams.filter((x) => x.region === team.region), race.points);
+  const at = home.findIndex((x) => x.id === team.id), homeQuota = race.quota(team.region);
+  const inside = at < homeQuota;
+  const other = home[inside ? homeQuota : homeQuota - 1];
+  const gap = other ? Math.abs(pts(home[at]) - pts(other)) : 0;
+  const stats = liveRun()?.seasonStats ?? last?.players ?? {};
+  const trio = rosterGroups(team).starters.map((id) => state.players[id]).filter(Boolean).map((p) => `<li>${faceHTML(p)}<b>${playerNameHTML(p)}</b><strong>${noteOf(stats[p.id])}</strong></li>`).join("");
+  const dialog = (id, html) => `<dialog id="${id}" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button>${html}</div></dialog>`;
+  return `<div class="race"><section class="race-main"><header><h2>${t(race.key === "worlds" ? "Who goes to the Worlds?" : "Who goes to the Major?")}</h2><div class="seg-pills">${races.map((x) => pill("kind", x.key, x.label, x === race)).join("")}</div><div class="seg-pills">${regionsInPlay().map((r) => pill("region", r, r, r === region)).join("")}</div></header><ol class="race-bars">${rows}</ol></section>
+    <aside class="race-side"><div><b class="race-rank">${ordinal(at + 1)}</b><h3>${t(inside ? "{n} points ahead of the first team out" : "{n} points short of a place", { n: gap })}</h3><p class="hint">${esc(team.region)}, ${race.label}</p></div><ul>${trio}</ul>
+      <div class="race-links">${foldButton("race-regions", t("Places per region"))}${last ? foldButton("race-past", t("{year} season", { year: seasonYear(last.season) })) : ""}</div></aside></div>
+    ${dialog("race-regions", regionReviewHTML())}${last ? dialog("race-past", lastSeasonHTML(last, team)) : ""}`;
+}
+
+/** Choix de la course et de la région (ordinateur). */
+export function initQualification(/** @type {HTMLElement} */ el, /** @type {() => void} */ onChange) {
+  el.addEventListener("click", (e) => {
+    const b = e.target.closest?.("[data-race-kind], [data-race-region]");
+    if (!b) return;
+    if (b.dataset.raceKind) shown.race = b.dataset.raceKind;
+    else shown.region = b.dataset.raceRegion;
+    onChange();
+  });
+}
+
 /** Contenu de l'onglet. last = dernière saison terminée (ou null). */
 export function qualificationHTML(team, last) {
+  if (isPc()) return raceHTML(team, last);
   const run = state.career?.currentRun?.run;
   // Classement en direct dès qu'au moins une étape de la saison a été jouée.
   const live = run?.splits && run.stepIndex > 0 ? liveHTML(run, team.id) : "";

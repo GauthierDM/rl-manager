@@ -9,6 +9,7 @@ import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { playerNameByIdHTML } from "../components/flag.js";
 import { faceHTML, faceSource } from "../components/face.js";
+import { isPc } from "../components/fit.js";
 import { getPrefs, sideColors } from "../../shared/prefs.js";
 import { playSound, startCrowd, stopCrowd } from "../components/sound.js";
 import { goalLine, openingLine } from "./commentary.js";
@@ -411,7 +412,20 @@ export class LiveSeriesView {
     this.el.pips.innerHTML = `${row(0)}<li class="live-pips-gap">${this.wins[0]}-${this.wins[1]}</li>${row(1)}`;
   }
 
+  /** Ordinateur : une carte par joueur, de chaque côté du terrain. */
+  renderCards() {
+    const words = (l) => [["g", "{n} goal", "{n} goals"], ["a", "{n} assist", "{n} assists"], ["s", "{n} save", "{n} saves"], ["d", "{n} demo", "{n} demos"]].filter(([k]) => l[k]).slice(0, 2).map(([k, one, many]) => t(l[k] > 1 ? many : one, { n: l[k] })).join(", ");
+    this.cardsKey ??= "";
+    const key = this.game.rosters.flat().join();
+    if (key !== this.cardsKey) {
+      this.cardsKey = key;
+      this.el.lines.innerHTML = this.game.rosters.map((ids, side) => `<div class="live-men live-men--${side ? "b" : "a"}" style="--c:${SIDE_COLORS[side]}">${ids.map((id) => `<article><span class="fx">${faceHTML(personOf(id), "xl")}</span><div><b>${playerNameByIdHTML(id)}</b><small data-line="${esc(id)}"></small></div></article>`).join("")}</div>`).join("");
+    }
+    for (const el of this.el.lines.querySelectorAll("[data-line]")) el.textContent = words(this.lines[el.dataset.line]) || t("Nothing yet");
+  }
+
   renderLines() {
+    if (isPc()) return this.renderCards();
     const table = (side) => {
       const rows = this.game.rosters[side]
         .map((id) => {

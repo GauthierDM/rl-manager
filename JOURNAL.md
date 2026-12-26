@@ -1,5 +1,14 @@
 # Journal
 
+## 26/12/2026 — Écrans d'ordinateur sans défilement (lot 2)
+
+- Choix de Gauthier : bureau 1, bilan 1, qualification 3 (barres), académie 3 (progression), monde 1 pour les joueurs et 2 pour les équipes, match en direct 3 (plein terrain). Styles : styles/fitPages.css. Chaque vue a une version ordinateur (`isPc()`) et garde l'ancienne ailleurs.
+- Match en direct : la vue de côté est un second SVG sous le terrain (ui/season/coachBoard.js), une carte par joueur de chaque côté.
+- Transferts académiques : une liste à la fois, en onglets.
+- Bilan : le trio est celui de la saison terminée, même si un joueur est parti depuis.
+- Corrigé : une équipe absente d'une saison passée faussait le classement de sa région (`sortByPoints`, shared/format.js).
+- Restent le panthéon et les messages : nouvelles maquettes envoyées.
+
 ## 26/12/2026 — Réponses écrites librement et staff de départ
 
 - Presse et réseaux : on écrit sa réponse, le jeu la lit sans service extérieur et en tire les effets (domain/career/replyReader.js et freeReplies.js, docs/design.md section 20). Les réponses à choix des anciennes sauvegardes restent lisibles pour la presse. Test : tests/career/replyReader.test.js.

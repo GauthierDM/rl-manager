@@ -13,6 +13,8 @@ import { liveRun } from "../../app/liveSeason.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
+import { faceHTML } from "../components/face.js";
+import { isPc, foldButton } from "../components/fit.js";
 import { styleOf } from "../../domain/market/recruiting.js";
 
 const FACILITY_LABEL = { house: "Gaming house", training: "Training room", mental: "Mental care" };
@@ -122,6 +124,44 @@ function accountsHTML(office) {
     <table class="office-accounts"><tbody>${bars}</tbody></table></section>`;
 }
 
+// ---------- Ordinateur : tout le bureau sur un écran ----------
+const dialHTML = (label, value, help, bad = false, extra = "") => `<div class="desk-dial${bad ? " is-bad" : ""}" title="${esc(help)}"><b>${value}</b><div><h3>${label}</h3><span class="bar"><i style="width:${value}%"></i></span></div>${extra}</div>`;
+
+/** Visage d'un membre du staff : toujours le même dans un club. */
+function staffFace(team, role) {
+  const i = Object.keys(OFFICE.staff).indexOf(role);
+  return faceHTML({ id: `staff-${role}-${team.id}`, name: role, teamId: team.id, nationality: ["fr", "de", "es", "gb-eng"][i], age: 32 + i * 5 }, "xl");
+}
+
+function cashHTML(office, budget) {
+  const last = office.accounts.at(-1);
+  const lines = Object.entries(last ? last.lines : office.ledger).filter(([, v]) => v).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 4).sort((a, b) => b[1] - a[1]);
+  const max = Math.max(...lines.map(([, v]) => Math.abs(v)), 1);
+  const rows = lines.map(([k, v]) => `<li${v < 0 ? ' class="is-out"' : ""}><span>${t(ACCOUNT_LABEL[k] ?? k)}</span><b>${v < 0 ? "−" : "+"}${esc(formatMoney(Math.abs(v)))}</b><i style="width:${((100 * Math.abs(v)) / max).toFixed(1)}%"></i></li>`).join("");
+  return `<section class="tile desk-cash"><header><h3>${last ? t("Accounts of {year}", { year: seasonYear(last.season) }) : t("Accounts")}</h3><b>${esc(formatMoney(Math.round(budget)))}</b></header>
+    ${rows ? `<ul>${rows}</ul>` : `<p class="hint">${t("Your first accounts arrive at the end of the season.")}</p>`}${last ? foldButton("office-accounts", t("Every account")) : ""}</section>`;
+}
+
+function deskHTML(office, team, budget) {
+  const goal = tr(teamGoal(team, state.teams, state.players));
+  const jobs = state.career.jobOffers?.length ? button("jobs", "", t("{n} offer(s)", { n: state.career.jobOffers.length }), { cls: "btn--primary" }) : "";
+  const staff = Object.entries(OFFICE.staff).map(([k, s]) => {
+    const on = office.staff.includes(k);
+    const salary = officePrice(office, s.salary);
+    return `<article class="desk-staff${on ? " is-on" : ""}"><span class="fx">${staffFace(team, k)}</span><div><h3>${t(STAFF_LABEL[k])}</h3><p>${t(STAFF_HELP[k])}</p>${button("staff", k, on ? `${t("Let go")} · ${formatMoney(salary)}` : t("Hire, {cost}", { cost: formatMoney(salary) }), { cls: on ? "btn--quiet" : "btn--secondary", disabled: !on && budget < salary })}</div></article>`;
+  }).join("");
+  const rooms = Object.keys(FACILITY_LABEL).map((k) => {
+    const cost = facilityCost(office, k);
+    const level = office.facilities[k];
+    return `<li><div><h3>${t(FACILITY_LABEL[k])}</h3><p>${t(FACILITY_HELP[k], { n: FACILITY_VALUE[k] })}</p><span class="desk-level" role="img" aria-label="${t("level {n} / {max}", { n: level, max: OFFICE.facilities.costs.length })}">${OFFICE.facilities.costs.map((_, i) => `<i${i < level ? ' class="is-on"' : ""}></i>`).join("")}</span></div>${cost == null ? `<span class="role">${t("Top level")}</span>` : button("facility", k, formatMoney(cost), { disabled: budget < cost })}</li>`;
+  }).join("");
+  return `<div class="desk"><div class="desk-main">
+      <div class="desk-dials">${dialHTML(t("Board"), office.confidence, `${t("Season goal: {goal}.", { goal })} ${state.career.settings?.sacking === false ? "" : t("Below {n} at the end of a season, you lose your job.", { n: OFFICE.board.fire })}`, office.confidence < OFFICE.board.warn)}${dialHTML(t("Supporters"), office.fans, t("Results and stars bring fans. They buy shirts and attract sponsors, but a popular club forgives failure less."))}${dialHTML(t("Your reputation"), managerReputation().total, t("Reputation: titles and the players you managed. The higher it is, the bigger the clubs that call you after the Worlds."), false, jobs)}</div>
+      ${sponsorHTML(office)}<div class="desk-team">${staff}</div></div>
+    <div class="desk-side">${cashHTML(office, budget)}<section class="tile desk-rooms"><h2>${t("Facilities")}</h2><ul>${rooms}</ul></section>${bootcampHTML(office, budget)}</div></div>
+    ${office.accounts.length ? `<dialog id="office-accounts" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button>${accountsHTML(office)}</div></dialog>` : ""}`;
+}
+
 /** Offres de poste d'autres clubs (intersaison), et parcours du manager. */
 function jobsHTML() {
   const { jobs = [], jobOffers = [] } = state.career;
@@ -137,7 +177,9 @@ export function renderOffice() {
   if (!isOrg(team)) return (el.innerHTML = `<p class="hint">${t("Your team has no org: no board, no sponsors, no staff. Turn pro first.")}</p>`);
   const office = officeOf(state.career);
   const budget = state.career.budgets[team.id] ?? 0;
-  el.innerHTML = `${notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : ""}
+  const said = notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : "";
+  if (isPc()) return (el.innerHTML = `${said}${deskHTML(office, team, budget)}`);
+  el.innerHTML = `${said}
     <div class="office-grid">${boardHTML(office, team)}${fansHTML(office)}${jobsHTML()}${sponsorHTML(office)}${facilitiesHTML(office, budget)}${staffHTML(office, budget)}${bootcampHTML(office, budget)}${accountsHTML(office)}</div>`;
 }
 

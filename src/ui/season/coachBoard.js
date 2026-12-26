@@ -4,9 +4,9 @@ import { alongMove, moveProgress, GOAL_HEIGHT } from "../../domain/competition/m
 import { esc } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 
-const VIEW = { w: 1550, h: 1195 };
+const VIEW = { w: 1550, h: 932 };
 /** Vue de côté : même largeur que le terrain, sol en bas, plafond en haut. */
-const SIDE = { top: 925, floor: 250, height: 205 };
+const SIDE = { floor: 250, height: 205 };
 const FACE = 44;
 /** Montée à l'écran d'un joueur au plafond. */
 const LIFT = 170;
@@ -91,9 +91,9 @@ export class CoachBoard {
     this.faceOf = faceOf;
     this.key = `cb${++boards}`;
     this.blasts = [];
-    host.innerHTML = `<svg class="coach-board" viewBox="0 0 ${VIEW.w} ${VIEW.h}" role="img" aria-label="${t("Pitch from above with the passes, then from the side with the heights")}">
-      <g transform="translate(0 -25)">${pitchHTML(colors)}<g data-l="under"></g><g data-l="stems"></g><g data-l="players"></g><g data-l="over"></g><circle data-l="ball" r="16" class="cb-ball"/></g>
-      <g transform="translate(0 ${SIDE.top})">${sideHTML(colors)}<g data-l="sideUnder"></g><g data-l="sidePlayers"></g><circle data-l="sideBall" r="13" class="cb-ball"/></g></svg>`;
+    host.innerHTML = `<svg class="coach-board" viewBox="0 5 ${VIEW.w} ${VIEW.h}" role="img" aria-label="${t("Pitch from above with the passes, then from the side with the heights")}">
+      <g transform="translate(0 -25)">${pitchHTML(colors)}<g data-l="under"></g><g data-l="stems"></g><g data-l="players"></g><g data-l="over"></g><circle data-l="ball" r="16" class="cb-ball"/></g></svg>
+      <svg class="coach-board coach-heights" viewBox="0 30 ${VIEW.w} ${SIDE.floor - 20}" aria-hidden="true"><g>${sideHTML(colors)}<g data-l="sideUnder"></g><g data-l="sidePlayers"></g><circle data-l="sideBall" r="13" class="cb-ball"/></g></svg>`;
     this.layer = Object.fromEntries([...host.querySelectorAll("[data-l]")].map((e) => [e.dataset.l, e]));
   }
 

@@ -42,6 +42,7 @@
   <link rel="stylesheet" href="styles/face.css">
   <link rel="stylesheet" href="styles/vestiaire.css">
   <link rel="stylesheet" href="styles/fit.css">
+  <link rel="stylesheet" href="styles/fitPages.css">
 </head>
 <body>
   <header class="topbar">
@@ -236,10 +237,11 @@
           <h2 data-i18n>Academy</h2>
           <div id="academy"></div>
           <!-- Circuit académique complet (toutes régions, visible sans académie) : rempli par ui/circuitView.js -->
+          <dialog id="academy-circuit-fold" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close data-i18n>Close</button>
           <details id="academy-circuit-full" class="academy-circuit-full">
             <summary data-i18n>Whole academy circuit</summary>
             <div id="academy-circuit"></div>
-          </details>
+          </details></div></dialog>
         </section>
 
         <!-- Transferts académiques (Gauthier 04/12/2026) : recrutement de l'académie et tous les jeunes des académies,
@@ -274,6 +276,8 @@
 
         <section class="panel" data-tab-panel="players" hidden>
           <h2 data-i18n>All players</h2>
+          <!-- Ordinateur : deux tableaux par page (ui/club/homeView.js, playersPageHTML) -->
+          <div id="players-page"></div>
           <div class="scroll scroll--page"><table id="all-players" class="sheet sheet--players"></table></div>
         </section>
 
