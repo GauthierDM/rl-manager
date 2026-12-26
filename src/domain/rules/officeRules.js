@@ -33,6 +33,13 @@ export const OFFICE = {
     scout: { salary: 35 }, // potentiels plus précis (market/scouting.js)
     manager: { salary: 50 }, // sponsors et maillots
   }),
+  /** Staff déjà en place à l'arrivée du manager, selon les revenus de structure du club. */
+  startingStaff: [
+    { revenue: 1000, roles: ["analyst", "psychologist", "scout", "manager"] },
+    { revenue: 600, roles: ["analyst", "psychologist", "manager"] },
+    { revenue: 400, roles: ["analyst", "manager"] },
+    { revenue: 250, roles: ["analyst"] },
+  ],
   effects: { analystEdge: 0.4, psychologistMorale: 2, managerIncome: 1.15 },
   /** Stage avant un Major ou les Worlds : bonus pendant l'événement, fatigue en plus. */
   bootcamp: { cost: 60, rating: 0.8, fatigue: 10 },

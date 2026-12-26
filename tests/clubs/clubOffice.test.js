@@ -9,7 +9,7 @@ import { restoreWorld, snapshotWorld } from "../../src/infra/persistence/careerS
 import { OFFICE } from "../../src/domain/rules/officeRules.js";
 import { startCareer, finishUserWindow, refuseTransfer, officeAction, acceptJob, declineJobs, mustHandleMarket, letGo, signRecruit } from "../../src/app/career.js";
 import { playNext, skipStep, seasonFinished, finishSeason } from "../../src/app/liveSeason.js";
-import { officeOf, officeAfterEvent, officeBonus, boardFires, trainingEffects, closeAccounts } from "../../src/domain/clubs/clubOffice.js";
+import { officeOf, officeAfterEvent, officeBonus, boardFires, startingStaff, trainingEffects, closeAccounts } from "../../src/domain/clubs/clubOffice.js";
 import { drawJobOffers } from "../../src/domain/clubs/managerJobs.js";
 import { managerReputation } from "../../src/domain/clubs/reputation.js";
 
@@ -30,6 +30,13 @@ assert.equal(career.budgets[user.id], before + (safe?.fixed ?? 0));
 assert.ok(officeAction("sponsor", safe?.id));
 assert.equal(officeAction("facility", "training"), null);
 assert.equal(office.facilities.training, 1);
+// Un grand club a déjà son staff, sans rien payer à l'arrivée ; un petit club n'a personne.
+assert.equal(office.staff.length, Object.keys(OFFICE.staff).length);
+assert.equal(office.ledger.staff, undefined);
+const starting = (/** @type {string} */ id) => startingStaff(/** @type {any} */ (state.teams.find((t) => t.id === id))).length;
+assert.ok(starting("gentle-mates") === 4 && starting("karmine-corp") === 2 && starting("white-rabbit-gaming") === 0);
+assert.equal(officeAction("staff", "psychologist"), null);
+assert.equal(trainingEffects(career, "open1").moraleGain, 0);
 assert.equal(officeAction("staff", "psychologist"), null);
 assert.equal(trainingEffects(career, "open1").moraleGain, OFFICE.effects.psychologistMorale);
 assert.ok(trainingEffects(career, "open1").gainFactor > 1);

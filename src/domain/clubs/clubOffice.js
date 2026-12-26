@@ -27,6 +27,18 @@ export const officeOf = (/** @type {any} */ career) =>
     facilities: { house: 0, training: 0, mental: 0 }, staff: [], bootcamp: null, ledger: {}, seasonStart: null, accounts: [],
   });
 
+/** Staff déjà en place dans un club à l'arrivée du manager : complet dans les plus gros, personne dans les petits. */
+export const startingStaff = (/** @type {Team} */ team) => (isOrg(team) ? OFFICE.startingStaff.find((x) => structureRevenue(team) >= x.revenue)?.roles ?? [] : []);
+
+/** Arrivée dans un club (début de carrière ou changement de poste) : son bureau, avec son staff, payé en fin de saison. */
+export function openOffice(/** @type {any} */ career, /** @type {Team} */ team) {
+  const fresh = !career.office;
+  const office = officeOf(career);
+  office.scale ??= scaleOf(team);
+  if (fresh) office.staff = [...startingStaff(team)];
+  return office;
+}
+
 export const hasStaff = (/** @type {any} */ career, /** @type {string} */ role) => Boolean(career?.office?.staff.includes(role));
 export const facilityLevel = (/** @type {any} */ career, /** @type {Facility} */ key) => career?.office?.facilities[key] ?? 0;
 

@@ -45,6 +45,7 @@ for (const p of others()) {
 }
 const width = (/** @type {any} */ p) => knownPotential(career, p, "EU").hi - knownPotential(career, p, "EU").lo;
 const seen = young.sort((a, b) => width(b) - width(a))[0];
+officeOf(career).staff = []; // un grand club en a un d'office
 assert.ok(observePlayer(seen.id), "il faut un recruteur");
 const wide = width(seen);
 officeOf(career).staff.push("scout");

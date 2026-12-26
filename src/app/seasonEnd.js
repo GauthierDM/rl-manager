@@ -15,7 +15,7 @@ import { applyPreContracts, openTransferWindow, settleDues } from "../domain/mar
 import { hireMissingCoaches, upgradeCoaches } from "../domain/clubs/coaches.js";
 import { evaluateGoals, seasonGoals } from "../domain/clubs/objectives.js";
 import {
-  boardFires, bookBootcamp, closeAccounts, closeOfficeSeason, drawSponsorOffers, officeOf, signSponsor, toggleStaff, upgradeFacility,
+  boardFires, bookBootcamp, closeAccounts, closeOfficeSeason, drawSponsorOffers, officeOf, openOffice, signSponsor, toggleStaff, upgradeFacility,
 } from "../domain/clubs/clubOffice.js";
 import { drawJobOffers, takeJob } from "../domain/clubs/managerJobs.js";
 import { managerReputation, recordManagedPlayers } from "../domain/clubs/reputation.js";
@@ -94,7 +94,7 @@ export function acceptJob(teamId) {
   Object.assign(career.market, { aiTransfers, losses, phase: 2 });
   keepLists(world);
   const team = state.teams.find((t) => t.id === teamId);
-  officeOf(career).seasonStart = Math.round(career.budgets[teamId] ?? 0);
+  openOffice(career, team).seasonStart = Math.round(career.budgets[teamId] ?? 0);
   drawSponsorOffers(career, team);
   snapshotWorld(career);
   return null;

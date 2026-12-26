@@ -10,7 +10,7 @@ import { hireMissingCoaches } from "../domain/clubs/coaches.js";
 import { runAiMarket, runAiReactions, runDebtSales, staleRosters } from "../domain/market/aiMarket.js";
 import { lastGoalResults, refreshGoals } from "../domain/clubs/objectives.js";
 import { listAiPlayers, updateMorale } from "../domain/players/morale.js";
-import { drawSponsorOffers, officeOf } from "../domain/clubs/clubOffice.js";
+import { drawSponsorOffers, openOffice } from "../domain/clubs/clubOffice.js";
 import { drawRumours } from "../domain/market/scouting.js";
 import { clubRevenue, initClubs } from "../domain/clubs/clubs.js";
 import { endAcademyCallUps, resolveAgedOut, resolveGraduates } from "../domain/academy/academy.js";
@@ -142,7 +142,7 @@ export function startCareer() {
   keepLists(world);
   const user = state.teams.find((t) => t.id === state.career.userTeamId);
   if (isOrg(user)) {
-    officeOf(state.career).seasonStart = Math.round(state.career.budgets[user.id] ?? 0);
+    openOffice(state.career, user).seasonStart = Math.round(state.career.budgets[user.id] ?? 0);
     drawSponsorOffers(state.career, user);
   }
   openWindow("preseason");
