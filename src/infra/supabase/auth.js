@@ -30,9 +30,12 @@ let onStatus = () => {};
 /** Écran prévenu à chaque changement d'état de la sauvegarde (ui/components/saveStatus.js). */
 export const onSaveStatus = (callback) => (onStatus = callback);
 
+/** Panne de réseau (et non une erreur du jeu). */
+export const isOffline = (/** @type {any} */ e) => !navigator.onLine || /failed to fetch|networkerror|load failed/i.test(e?.message ?? "");
+
 const sync = createCareerSync({
   remote, local: createLocalCopy(userId), getCareer: () => state.career,
-  isOffline: (e) => !navigator.onLine || /failed to fetch|networkerror|load failed/i.test(e?.message ?? ""), onStatus: (status, error) => onStatus(status, error),
+  isOffline, onStatus: (status, error) => onStatus(status, error),
 });
 
 /** Table « save_slots » (docs/supabase.sql) : les autres carrières et les copies automatiques. */

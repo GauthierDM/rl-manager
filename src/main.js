@@ -2,7 +2,7 @@ import { $ } from "./shared/dom.js";
 import { state, teamById } from "./app/state.js";
 import {
   saveCareer, overwriteCareer, loadCareer, openSaves, onSaveStatus, flushSaves, isSaving, sessionUser, signUp, signIn, signOut,
-  saveSlots, askPasswordReset, setPassword, onPasswordRecovery, deleteAccount,
+  saveSlots, askPasswordReset, setPassword, onPasswordRecovery, deleteAccount, isOffline,
 } from "./infra/supabase/auth.js";
 import { initSaveStatus, showSaveStatus, chooseSave } from "./ui/components/saveStatus.js";
 import { loadData } from "./infra/persistence/loader.js";
@@ -595,11 +595,12 @@ async function start() {
     const { career, fromLocal } = await loadCareer(chooseSave);
     state.career = career;
     if (career) restoreWorld(career);
+    render(); // avant d'ouvrir les sauvegardes : un écran qui plante ne peut rien écrire par-dessus la carrière
     openSaves();
     if (fromLocal) saveCareer(); // progression jamais arrivée en ligne : envoyée maintenant
-    render();
   } catch (e) {
     console.error("Chargement impossible", e);
+    if (!isOffline(e)) $("load-error-text").textContent = t("Your career is safe: nothing was changed. The game could not start: {error}", { error: String(e?.message ?? e) });
     state.career = null;
     return show("load-error");
   }

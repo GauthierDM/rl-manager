@@ -1186,6 +1186,7 @@ export const FR = {
   "Your last actions are not saved online. Log out anyway?": "Vos dernières actions ne sont pas enregistrées en ligne. Se déconnecter quand même ?",
   "Loading failed. Check your connection, then try again.": "Le chargement a échoué. Vérifiez votre connexion, puis réessayez.",
   "Loading failed": "Chargement impossible",
+  "Your career is safe: nothing was changed. The game could not start: {error}": "Votre carrière est intacte : rien n'a été modifié. Le jeu n'a pas pu démarrer : {error}",
   "Your career is safe: nothing was changed. Check your connection, then try again.": "Votre carrière est intacte : rien n'a été modifié. Vérifiez votre connexion, puis réessayez.",
   "Try again": "Réessayer",
   "Not saved.": "Non enregistré.",
