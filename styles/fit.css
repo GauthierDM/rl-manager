@@ -325,3 +325,11 @@ html.pc {
 
 /* Joueurs suivis : les onglets restent au-dessus de la liste. */
 .pc #market:has(> .mini) { order: -1; }
+
+/* Accueil : objectif long sur deux lignes, guide de première saison complet. */
+.pc .room-below .club-figures > div { min-width: 0; }
+.pc .room-below .club-figures > div:not(:last-child) { flex: none; }
+.pc .room-below .club-figures > div:last-child dd { white-space: normal; line-height: 1.15; }
+.pc .room-guide .todo-list li { padding: 0.12rem 0; font-size: 0.72rem; line-height: 1.2; }
+.pc .room-guide .btn { min-height: 1.45rem; }
+.pc .room-guide .todo-list { margin: 0; }
