@@ -270,7 +270,8 @@ export function applySeason(result) {
   openWindow("postWorlds");
   renewOfficeOffers(career);
   openOffCircuit(career, result.worlds.ranking);
-  seasonNews(career, { team: state.teams.find((t) => t.id === career.userTeamId), goalMet: objectives.met[career.userTeamId] });
+  seasonNews(career, { team: state.teams.find((t) => t.id === career.userTeamId), goalMet: objectives.met[career.userTeamId], players: state.players,
+    worldsPlace: result.worlds.ranking.indexOf(career.userTeamId) + 1, clubName: (id) => state.teams.find((t) => t.id === id)?.name ?? id });
   career.market.aiTransfers.unshift(...preMoves.map((m) => ({ ...m, phase: 1 })));
   snapshotWorld(career);
   // Une nouvelle saison ne se simule qu'après avoir été regardée.

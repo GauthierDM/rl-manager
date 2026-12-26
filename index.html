@@ -44,6 +44,8 @@
   <link rel="stylesheet" href="styles/vestiaire.css">
   <link rel="stylesheet" href="styles/fit.css">
   <link rel="stylesheet" href="styles/fitPages.css">
+  <link rel="stylesheet" href="styles/news.css">
+  <link rel="stylesheet" href="styles/offseason.css">
   <link rel="stylesheet" href="styles/between.css">
   <link rel="stylesheet" href="styles/setup.css">
   <link rel="stylesheet" href="styles/wrapped.css">
@@ -95,12 +97,10 @@
       <button type="button" role="tab" data-tab="inbox" data-i18n>Messages</button>
       <button type="button" role="tab" data-tab="office" data-i18n>Office</button>
       <button type="button" role="tab" data-tab="records" data-i18n>Hall of fame</button>
-      <button type="button" role="tab" data-tab="summary" data-i18n>Recap</button>
       <button type="button" role="tab" data-tab="roster" data-i18n>Roster</button>
       <button type="button" role="tab" data-tab="academy" data-i18n>Academy</button>
       <button type="button" role="tab" data-tab="market" data-i18n>Transfer window</button>
       <button type="button" role="tab" data-tab="qualification" data-i18n>Qualification</button>
-      <button type="button" role="tab" data-tab="offCircuit" data-i18n>Off circuit</button>
       <button type="button" role="tab" data-tab="players" data-i18n>All players</button>
       <button type="button" role="tab" data-tab="rosters" data-i18n>All rosters</button>
     </div>
@@ -179,6 +179,8 @@
       <div class="container tab-panels">
         <div data-tab-panel="overview">
           <div id="overview"></div>
+          <!-- Tournois d'intersaison, ouverts depuis le menu de fin de saison : ui/season/offCircuitView.js -->
+          <dialog id="cups" class="fold" hidden><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close data-i18n>Close</button><h2 data-i18n>Summer tournaments</h2><div id="off-circuit"></div></div></dialog>
           <dialog id="season-guide" class="fold"><details class="panel guide">
             <summary data-i18n>How the season works</summary>
             <div class="guide-body">
@@ -207,12 +209,6 @@
 
         <!-- Messages, presse, réseaux : ui/club/inboxView.js -->
         <div id="inbox" class="inbox" data-tab-panel="inbox" hidden></div>
-
-        <!-- Tournois d'intersaison : ui/season/offCircuitView.js -->
-        <section class="panel" data-tab-panel="offCircuit" hidden>
-          <h2 data-i18n>Off circuit</h2>
-          <div id="off-circuit"></div>
-        </section>
 
         <!-- Défi, succès, maillots retirés, records, rivalités : rempli par ui/club/recordsView.js -->
         <div id="records" class="records" data-tab-panel="records" hidden></div>
@@ -250,11 +246,6 @@
             <summary data-i18n>Whole academy circuit</summary>
             <div id="academy-circuit"></div>
           </details></div></dialog>
-        </section>
-
-        <section class="panel" data-tab-panel="summary" hidden>
-          <h2 data-i18n>Season summary</h2>
-          <div id="summary"></div>
         </section>
 
         <!-- Fenêtre de transferts : #market est rempli par ui/marketView.js -->

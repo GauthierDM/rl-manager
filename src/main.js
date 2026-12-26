@@ -13,7 +13,7 @@ import {
   proposeContract, proposePreContract, releaseTeamCoach, renewContract, letGo, changeSquadRole, loanPlayer,
   changeTraining, chooseCaptain, talkToPlayer, toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./app/career.js";
-import { renderMarket, initMarket } from "./ui/market/marketView.js";
+import { renderMarket, initMarket, focusRenewal } from "./ui/market/marketView.js";
 import { renderPreContracts, initPreContracts, preContractAlertCount } from "./ui/market/preContractView.js";
 import { renderWatchlist, watchAlertCount, markWatchRead } from "./ui/market/marketExtras.js";
 import { TRAIT_LABEL } from "./ui/market/marketView.js";
@@ -21,7 +21,7 @@ import { enterViewer, exitViewer, goPage, closeViewer, initViewer } from "./ui/s
 import { readCoachCharge } from "./ui/club/coachCharge.js";
 import { initSeasonFlow, enterSeasonFlow, closeSeasonFlow, renderFlow } from "./ui/season/seasonFlow.js";
 import { handOverCoaching, liveRun } from "./app/liveSeason.js";
-import { summaryHTML, seasonPosterHTML, allPlayersHTML, playersPageHTML, initPlayersPage, clubFiguresHTML, initAllPlayersSort } from "./ui/club/homeView.js";
+import { allPlayersHTML, playersPageHTML, initPlayersPage, clubFiguresHTML, initAllPlayersSort } from "./ui/club/homeView.js";
 import { logoHTML } from "./ui/components/logo.js";
 import { mountTeamPicker } from "./ui/club/teamPicker.js";
 import { t, tr, translatePage, mountLanguageSelect } from "./shared/i18n/i18n.js";
@@ -30,7 +30,10 @@ import { teamGoal } from "./domain/clubs/objectives.js";
 import { initFit, isTabbed } from "./ui/components/fit.js";
 import { initTabs, placeSubNav, selectTab, setTabBadge, onTabSelect, currentTab } from "./ui/components/tabs.js";
 import { showTransferBoard } from "./ui/market/transferBoard.js";
-import { overviewHTML } from "./ui/club/overviewView.js";
+import { lockerRoomHTML } from "./ui/club/lockerRoom.js";
+import { tutorialHTML } from "./ui/club/todoView.js";
+import { initNews } from "./ui/club/newsView.js";
+import { isOffseason, offseasonHTML } from "./ui/club/offseasonView.js";
 import { seasonYear } from "./domain/history/honours.js";
 import { qualificationHTML, initQualification } from "./ui/season/qualificationView.js";
 import { confirmRelease } from "./ui/market/releaseDialog.js";
@@ -64,12 +67,11 @@ import { exportPack } from "./domain/career/customDatabase.js";
 import { initCareers, openCareers, confirmStrong } from "./ui/club/careersDialog.js";
 import { openSettings } from "./ui/club/settingsDialog.js";
 import { openDatabase } from "./ui/club/databaseDialog.js";
-import { renderInbox, initInbox } from "./ui/club/inboxView.js";
+import { openMail, renderInbox, initInbox } from "./ui/club/inboxView.js";
 import { unreadCount, markAllRead, waitingPlayers } from "./domain/career/inbox.js";
-import { renderOffCircuit, initOffCircuit, openCups } from "./ui/season/offCircuitView.js";
+import { renderOffCircuit, initOffCircuit } from "./ui/season/offCircuitView.js";
 import { openSearch, initShortcuts } from "./ui/components/searchDialog.js";
 import { initDropdowns } from "./ui/components/dropdown.js";
-import { downloadSeasonCard } from "./ui/season/seasonCard.js";
 import { openWrapped } from "./ui/season/wrappedView.js";
 import { renderRecords, initRecords } from "./ui/club/recordsView.js";
 import { renderManagerSetup, startLabel, readManagerSetup, readCareerOptions } from "./ui/club/managerSetup.js";
@@ -130,7 +132,12 @@ function render() {
   $("view-season").style.display = last ? "inline-block" : "none";
   // Décision en attente au mercato : le bouton y mène au lieu d'être éteint sans explication.
   $("sim").disabled = mustWatchFirst();
-  $("sim").textContent = mustHandleMarket() ? t("Settle the transfers") : playersWaiting() ? t("Reply to your players") : t(liveRun() ? "Continue season" : "Play season");
+  $("sim").textContent = mustHandleMarket() ? t("Settle the transfers") : playersWaiting() ? t("Reply to your players") : liveRun() ? t("Continue season") : isOffseason() ? t("Start {year}", { year: seasonYear(state.career.season) }) : t("Play season");
+  // Entre deux saisons, l'accueil devient le menu de fin de saison (ui/club/offseasonView.js).
+  const homeTab = /** @type {HTMLElement} */ ($("sub-nav").querySelector('[data-tab="overview"]'));
+  homeTab.textContent = t(isOffseason() ? "Off-season" : "Overview");
+  $("overview").classList.toggle("is-off", isOffseason());
+  $("cups").hidden = !isOffseason();
   renderMarket();
   renderPreContracts();
   renderWatchlist();
@@ -150,7 +157,6 @@ function render() {
   setTabBadge("academy", academyAlertCount() > 0);
   setTabBadge("office", officeAlert());
   setTabBadge("inbox", unreadCount(state.career) > 0);
-  setTabBadge("offCircuit", openCups() > 0);
   if (state.career.fired) openJobs(chooseJob); // remercié : il faut un nouveau club avant toute chose
   // Seul l'onglet affiché est redessiné ; les autres le seront à leur ouverture.
   stalePanels = new Set(Object.keys(PANELS));
@@ -163,17 +169,13 @@ function render() {
  */
 const PANELS = {
   overview: (team) => {
+    if (isOffseason()) return void ($("overview").innerHTML = offseasonHTML(team));
     // Objectif de saison pour toutes les équipes (sim/objectives.js), mentalité pour les orgs seulement.
     const style = styleOf(team);
     const ambition = { label: style ? tr(style.label) : t("No org"), goal: tr(teamGoal(team, state.teams, state.players)) };
-    $("overview").innerHTML = overviewHTML(team, shownStats(), clubFiguresHTML(Math.round(state.career.budgets[team.id]), salaryCost(team), ambition));
+    $("overview").innerHTML = lockerRoomHTML(team, shownStats(), clubFiguresHTML(Math.round(state.career.budgets[team.id]), salaryCost(team), ambition), tutorialHTML(team));
   },
   qualification: (team) => ($("qualification").innerHTML = qualificationHTML(team, lastSeason())),
-  summary: (team) => {
-    const last = lastSeason();
-    if (last && isTabbed()) return void ($("summary").innerHTML = seasonPosterHTML(last, team));
-    $("summary").innerHTML = last ? `<div class="actions poster-action"><button type="button" class="btn btn--secondary" data-poster>${t("Download the season as an image")}</button></div>${summaryHTML(last, team)}` : `<p class="summary-why">${t("No season played yet.")}</p>`;
-  },
   // Roster et primes de performance en dessous.
   roster: (team) => {
     $("roster-offers").innerHTML = rosterOffersHTML();
@@ -184,7 +186,6 @@ const PANELS = {
   office: () => renderOffice(),
   records: () => renderRecords(),
   inbox: () => renderInbox(),
-  offCircuit: () => renderOffCircuit(),
   academy: () => {
     renderAcademy();
     renderAcademyTransfers();
@@ -387,10 +388,26 @@ $("overview").addEventListener("click", (e) => {
   saveCareer();
   render();
 });
-$("summary").addEventListener("click", (e) => {
-  if (e.target.closest("[data-rewind]")) openWrapped(lastSeason());
-  else if (e.target.closest("[data-poster]")) downloadSeasonCard(lastSeason());
+// Menu de fin de saison et panthéon : revoir le bilan animé, tournois d'été, répondre à un message précis, prolonger, accepter une offre.
+document.addEventListener("click", (e) => {
+  const el = /** @type {HTMLElement} */ (e.target);
+  if (el.closest?.("[data-rewind]")) openWrapped(lastSeason());
+  if (el.closest?.("[data-cups]")) {
+    renderOffCircuit();
+    /** @type {any} */ ($("cups")).showModal();
+  }
+  const mail = /** @type {HTMLElement | null} */ (el.closest?.("[data-write]"));
+  if (!mail) return;
+  /** @type {any} */ (mail.closest("dialog[open]"))?.close();
+  openMail(mail.dataset.write);
+  stalePanels.add("inbox");
+  selectTab("inbox");
 });
+$("overview").addEventListener("click", (e) => {
+  const renew = /** @type {HTMLElement} */ (e.target).closest?.("[data-renew]")?.getAttribute("data-renew");
+  if (renew) focusRenewal(renew);
+});
+initNews();
 $("editor").onclick = () => openDatabase({
   onApply: (pack) => {
     const res = changeDatabase(pack);
@@ -537,6 +554,7 @@ $("roster").addEventListener("click", (e) => {
   /** @type {HTMLElement | null} */ ($("roster").querySelector(`[data-squad-page="${n}"]`))?.focus();
 });
 $("roster-offers").addEventListener("click", onRosterAction);
+$("overview").addEventListener("click", onRosterAction); // offres du menu de fin de saison
 
 // Onglet Roster : bouton « Libérer » -> modale avec le coût, puis libération (sim/transfers.js) si confirmée.
 $("roster").addEventListener("click", async (e) => {

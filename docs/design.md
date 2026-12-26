@@ -523,7 +523,11 @@ Onglet Club, puis Bureau, pour une org. Réglages : domain/rules/officeRules.js 
 
 ## 17. Navigation (25/12/2026)
 
-Les onglets sont regroupés en 5 menus (ui/components/tabs.js) : Club (Accueil, Messages, Bureau, Panthéon, Bilan), Effectif (Effectif, Académie), Mercato, Compétitions (Qualification, Hors circuit), Monde (Tous les joueurs, Tous les effectifs). Sur mobile, le menu est fixé en bas de l'écran.
+Les onglets sont regroupés en 5 menus (ui/components/tabs.js) : Club (Accueil, Messages, Bureau, Panthéon), Effectif (Effectif, Académie), Mercato, Compétitions (Qualification), Monde (Tous les joueurs, Tous les effectifs). Sur mobile, le menu est fixé en bas de l'écran.
+
+- **News** (Gauthier, 26/12/2026) : sur l'accueil, quatre cartes avec visage et couleurs du club, des filtres et « Tout lire » (domain/career/news.js, ui/club/newsView.js). Rien n'est sauvegardé. En saison : résultats, joueurs en forme, rumeurs, transferts. Entre deux saisons : rumeurs, transferts, trophées, clubs, retraites, une de chaque à tour de rôle.
+- **Menu de fin de saison** (ui/club/offseasonView.js) : il s'ouvre après le bilan animé et remplace l'accueil jusqu'au début de la saison. Effectif de la saison, offres et contrats, messages, news, réseaux ; boutons vers le bilan animé, les détails de la saison et les tournois d'été.
+- **Messages d'intersaison** : un joueur visé par une offre ou en fin de contrat écrit au manager (domain/career/inbox.js). Il attend une réponse tant que l'offre ou le contrat n'est pas réglé.
 
 ## 18. Mercato avancé (25/12/2026)
 

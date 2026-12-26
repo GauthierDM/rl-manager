@@ -83,9 +83,6 @@ export function renderWatchlist() {
   el.innerHTML = `<h2>${t("Players you follow")}</h2><div class="scroll"><table class="sheet"><thead><tr><th>${t("Player")}</th><th>${t("Club")}</th><th>${t("News")}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
-const rumourLine = (r) => `<li><span>${esc(t(r.key, r.params))}</span></li>`;
-export const rumoursHTML = (market) => (market.rumours?.length ? `<details class="rumours"><summary>${t("Rumours ({n})", { n: market.rumours.length })}</summary><ul class="life-list">${market.rumours.map(rumourLine).join("")}</ul><p class="hint">${t("Some are true, some are not.")}</p></details>` : "");
-
 /** Dernier jour : bouton pour le lancer, puis le fil heure par heure. */
 export function deadlineHTML(market) {
   const day = market.deadline;

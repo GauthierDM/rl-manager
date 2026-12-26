@@ -106,7 +106,8 @@ try {
       if (choice) choice.click(); else if (!form) next.click(); else { form.elements.text.value = "Merci, je compte sur toi"; form.querySelector(".btn--primary").click(); } await wait(150); await closeAll(); }
     (await until(() => $("[data-resume]"), "reprendre la saison")).click(); await wait(300); await closeAll();
     $('[data-act="finish"]').click(); await wait(500); await closeAll();
-    if (s.career.season !== 2) throw new Error("saison " + s.career.season);`);
+    if (s.career.season !== 2) throw new Error("saison " + s.career.season);
+    if (!$("#overview .off") || !$(".off [data-rewind]")) throw new Error("menu de fin de saison absent après le bilan");`);
   await run("sauvegarde enregistrée", `const a = await import("/src/infra/supabase/auth.js"); if (!(await a.flushSaves())) throw new Error("pas enregistrée");`);
   await send("Page.reload", {}, sessionId);
   await new Promise((r) => setTimeout(r, 1000));

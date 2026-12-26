@@ -1,5 +1,11 @@
 # Journal
 
+## 26/12/2026 — News illustrées et menu de fin de saison
+
+- Accueil : news avec visages et logos sous le trio, à la place des réseaux et du classement (la place reste sur le bouton « 1er en EU »). « Nouvelles » a quitté le mercato.
+- Après le bilan animé, menu de fin de saison à la place de l'accueil (docs/design.md, section 17). Les onglets Bilan et Hors circuit y sont rangés ; le bilan animé s'ouvre aussi depuis le panthéon, avec l'historique et le palmarès.
+- Les joueurs écrivent à l'intersaison. Tests : tests/career/news.test.js.
+
 ## 26/12/2026 — Moins de pages
 
 - Mercato : « Mon effectif » retiré, c'était un doublon de la page Effectif. Sur la carte d'un joueur de la réserve, on choisit le club du prêt (« Prêter à ») ; le prix est écrit sur chaque bouton « Libérer » pendant une fenêtre.

@@ -120,26 +120,6 @@ export function summaryHTML(result, team) {
     ${awardsHTML(result)}`;
 }
 
-/** Ordinateur : la saison en une affiche, ses tournois, puis les récompenses. */
-export function seasonPosterHTML(result, team) {
-  const rank = sortByPoints(state.teams.filter((x) => x.region === team.region), result.totals).findIndex((x) => x.id === team.id) + 1;
-  const short = (e) => tr(e.name).replace(/ \(.*/, "");
-  const events = result.splits.flatMap((s) => [...(s.opens ?? []).filter((o) => o.region === team.region).map((o) => [short(o), o.ranking.indexOf(team.id) + 1, "open", o]), [tr(s.major.name), s.major.ranking.indexOf(team.id) + 1, "major"]]);
-  events.push([t("Worlds"), result.worlds.qualifiedVia[team.id] ? result.worlds.ranking.indexOf(team.id) + 1 : 0, "worlds"]);
-  // Le trio de cette saison-là : ceux qui ont joué le plus de manches pour le club, même partis depuis.
-  const played = Object.entries(result.players ?? {}).filter(([, s]) => s.teamIds?.includes(team.id)).sort((a, b) => b[1].games - a[1].games).slice(0, 3).map(([id]) => findPerson(id)?.person).filter(Boolean);
-  const trio = played.length ? played : rosterGroups(team).starters.map((id) => state.players[id]).filter(Boolean);
-  const awards = awardsList(result).map((a) => {
-    const p = findPerson(a.playerId)?.person;
-    return p ? `<article class="year-award"><span class="fx">${faceHTML(p, "xl")}</span><div><small>${t(AWARD_LABELS[a.kind].label)}</small><h3>${playerNameHTML(p)}</h3><small>${teamLinkHTML(a.teamId || p.teamId || "", { fallback: p.teamName ?? "" })}</small></div></article>` : "";
-  }).join("");
-  return `<div class="year"><section class="year-top"><div class="year-rank"><b>${ordinal(rank)}</b><div><h2>${t("in {region} with {n} points", { region: esc(team.region), n: result.totals[team.id] ?? 0 })}</h2><p>${t("{year} champion", { year: seasonYear(result.season) })} : ${teamLinkHTML(result.champion)}</p><p>${foldButton("year-details", t("Details"))} <button type="button" class="btn btn--quiet" data-rewind>${t("Watch the recap again")}</button></p></div></div>
-      ${trio.map((p) => `<article><span class="fx">${faceHTML(p, "xl")}</span><footer><h3>${playerNameHTML(p)}</h3><b>${noteOf(result.players?.[p.id])}</b></footer></article>`).join("")}</section>
-    <ol class="year-events">${events.map(([name, place, kind, event]) => `<li class="${place ? (place === 1 ? "is-won" : "") : "is-out"}"><b>${place ? topText(eventRange(kind, event, place)) : t("Absent")}</b>${esc(name)}</li>`).join("")}</ol>
-    <section class="year-awards">${awards}</section></div>
-    <dialog id="year-details" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button>${summaryHTML(result, team)}</div></dialog>`;
-}
-
 // Badge d'un joueur blessé : nombre d'événements avant son retour (sim/injuries.js).
 export function injuryBadge(p) {
   const left = injuryEventsLeft(p);

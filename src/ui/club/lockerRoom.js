@@ -1,5 +1,5 @@
 // Haut de l'accueil : le vestiaire. Le coach dit ce qu'il reste à faire, le trio est devant ses casiers,
-// puis la saison étape par étape et la place du club dans sa région. Lecture seule.
+// puis la saison étape par étape et les news. Lecture seule.
 import { state, teamById } from "../../app/state.js";
 import { liveRun, liveTotals, nextStep } from "../../app/liveSeason.js";
 import { windowIsOpen } from "../../app/career.js";
@@ -16,11 +16,8 @@ import { eventRange } from "../../domain/competition/placeRange.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { faceHTML } from "../components/face.js";
 import { playerNameHTML } from "../components/flag.js";
-import { logoHTML } from "../components/logo.js";
-import { teamLinkHTML } from "../components/teamLink.js";
-import { foldButton } from "../components/fit.js";
 import { injuryBadge } from "./homeView.js";
-import { latestPostsHTML } from "./inboxView.js";
+import { newsHTML } from "./newsView.js";
 import { todos } from "./todoView.js";
 
 function coachHTML(team) {
@@ -70,26 +67,16 @@ export function seasonRoadHTML(team) {
   return `<ol class="road">${steps}</ol>`;
 }
 
-function roadHTML(team, figures) {
-  return `<section><h2>${t("Your {year} season", { year: seasonYear(state.career.season) })}</h2>${seasonRoadHTML(team)}<dl class="club-figures">${figures}</dl>${foldButton("home-history", t("History and titles"))}</section>`;
-}
-
-/** Troisième bloc : le guide de la première saison, sinon les réseaux. */
-function newsHTML(guide) {
-  if (guide) return `<div class="room-guide">${guide}</div>`;
-  const posts = latestPostsHTML();
-  return `<section class="room-posts"><h2>${t("Social media")}</h2>${posts ? `<ul>${posts}</ul>` : `<p class="hint">${t("Fans react after each event.")}</p>`}<button type="button" class="btn btn--quiet" data-goto-tab="inbox">${t("Messages and social media")}</button></section>`;
-}
-
-const AROUND = 2; // équipes montrées de chaque côté du club
-function standingHTML(team) {
+/** Place dans la région, dès les premiers points : elle mène au classement. */
+function rankHTML(team) {
   const totals = liveTotals();
-  const played = Object.values(totals).some((x) => x > 0);
-  const list = sortByPoints(state.teams.filter((x) => x.region === team.region), Object.fromEntries(state.teams.map((x) => [x.id, totals[x.id] ?? 0])));
-  const rank = list.findIndex((x) => x.id === team.id);
-  const from = Math.max(0, Math.min(rank - AROUND, list.length - 2 * AROUND - 1));
-  const rows = list.slice(from, from + 2 * AROUND + 1).map((x, i) => `<li${x.id === team.id ? ` class="is-mine"` : ""}><span>${from + i + 1}</span>${logoHTML(x)}<span>${teamLinkHTML(x)}</span><b>${played ? t("{n} pts", { n: totals[x.id] ?? 0 }) : Math.round(x.rating)}</b></li>`).join("");
-  return `<section><h2>${played ? t("{rank} in {region}", { rank: ordinal(rank + 1), region: team.region }) : t("Team ratings in {region}", { region: team.region })}</h2><ol class="near">${rows}</ol></section>`;
+  if (!Object.values(totals).some((x) => x > 0)) return "";
+  const rank = sortByPoints(state.teams.filter((x) => x.region === team.region), Object.fromEntries(state.teams.map((x) => [x.id, totals[x.id] ?? 0]))).findIndex((x) => x.id === team.id) + 1;
+  return `<button type="button" class="btn btn--quiet" data-goto-tab="qualification">${t("{rank} in {region}", { rank: ordinal(rank), region: team.region })}</button>`;
+}
+
+function roadHTML(team, figures) {
+  return `<section><header><h2>${t("Your {year} season", { year: seasonYear(state.career.season) })}</h2>${rankHTML(team)}</header>${seasonRoadHTML(team)}<dl class="club-figures">${figures}</dl></section>`;
 }
 
 /** figures : chiffres du club (homeView.js) ; guide : première saison (todoView.js), s'il est encore ouvert. */
@@ -99,5 +86,5 @@ export function lockerRoomHTML(team, stats, figures, guide = "") {
   trio.sort((a, b) => order.indexOf(assignedPosition(a)) - order.indexOf(assignedPosition(b)));
   const empty = Array.from({ length: Math.max(0, ROSTER.starters - trio.length) }, () => `<article class="locker is-empty"><div class="locker-tag"><h3>${t("Free place")}</h3><button type="button" class="btn btn--secondary" data-goto-tab="market">${t("Recruit")}</button></div></article>`).join("");
   return `<div class="room">${coachHTML(team)}${trio.map((p) => lockerHTML(p, stats)).join("")}${empty}</div>
-    <div class="room-below">${roadHTML(team, figures)}${standingHTML(team)}${newsHTML(guide)}</div>`;
+    <div class="room-below${guide ? " has-guide" : ""}">${roadHTML(team, figures)}${guide ? `<div class="room-guide">${guide}</div>` : ""}${newsHTML(guide ? 2 : 4)}</div>`;
 }

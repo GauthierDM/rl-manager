@@ -16,14 +16,15 @@ import { faceHTML } from "../components/face.js";
 import { isTabbed, foldButton } from "../components/fit.js";
 import { findPerson } from "../../domain/history/people.js";
 import { rosterGroups } from "./teamSheet.js";
+import { historyDialogHTML } from "./historyView.js";
 import { downloadSeasonCard, drawSeasonCard } from "../season/seasonCard.js";
 
 const STATUS = { running: "In progress", won: "Won", lost: "Lost" };
 const RECORD_LABEL = { note: "Best season rating", goals: "Most goals in a season", saves: "Most saves in a season" };
 const TOTAL_LABEL = { games: "Games played", goals: "Goals", saves: "Saves" };
 
-/** Défi en cours, repris sur l'accueil. */
-export function scenarioHTML() {
+/** Défi en cours. */
+function scenarioHTML() {
   const s = state.career.scenario;
   const rule = s && SCENARIOS[s.id];
   if (!rule) return "";
@@ -62,8 +63,8 @@ function hallHTML(career, team) {
   const s = career.scenario, rule = s && SCENARIOS[s.id];
   return `<div class="hall"><div class="hall-roof"><h2 class="visually-hidden">${t("Club legends")}</h2><ul class="pennants">${flags.join("")}</ul>${pages > 1 ? `<div class="pager">${Array.from({ length: pages }, (_, i) => `<button type="button" data-pennants="${i}" aria-pressed="${i === pennantPage}" aria-label="${t("Legends, page {n}", { n: i + 1 })}">${i + 1}</button>`).join("")}</div>` : ""}</div>
       <div class="hall-row">${best}<section class="tile hall-rivals"><header><h3>${t("Rivalries")}</h3>${totals ? foldButton("hall-totals", t("Club totals")) : ""}</header>${rivals ? `<ul>${rivals}</ul>` : `<p class="hint">${t("Meet the same team three times to start a rivalry.")}</p>`}</section></div>
-      <section class="tile hall-cups"><header><h3>${t("Achievements")}</h3><span>${Object.keys(done).length} / ${Object.keys(ACHIEVEMENTS).length}</span>${years ? `<button type="button" class="btn btn--quiet" data-season-cards>${t("Season cards ({n})", { n: years })}</button>` : ""}${rule ? `<p>${t("Challenge")} : <b>${t(rule.label)}</b>, ${t(STATUS[s.status]).toLowerCase()}. ${t(rule.help)}</p>` : ""}</header><ul>${cups}</ul></section></div>
-    ${totals ? `<dialog id="hall-totals" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button><h2>${t("Club totals")}</h2><div class="life-cards">${totals}</div></div></dialog>` : ""}`;
+      <section class="tile hall-cups"><header><h3>${t("Achievements")}</h3><span>${Object.keys(done).length} / ${Object.keys(ACHIEVEMENTS).length}</span>${years ? `<button type="button" class="btn btn--quiet" data-season-cards>${t("Season cards ({n})", { n: years })}</button><button type="button" class="btn btn--quiet" data-rewind>${t("Watch the recap again")}</button>` : ""}${foldButton("home-history", t("History and titles"))}${rule ? `<p>${t("Challenge")} : <b>${t(rule.label)}</b>, ${t(STATUS[s.status]).toLowerCase()}. ${t(rule.help)}</p>` : ""}</header><ul>${cups}</ul></section></div>
+    ${totals ? `<dialog id="hall-totals" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button><h2>${t("Club totals")}</h2><div class="life-cards">${totals}</div></div></dialog>` : ""}${historyDialogHTML(team)}`;
 }
 
 let album = null;
@@ -111,5 +112,5 @@ export function renderRecords() {
     <section class="panel"><h2>${t("Achievements")} <span class="dim">${Object.keys(done).length} / ${Object.keys(ACHIEVEMENTS).length}</span></h2><ul class="badges">${badges}</ul></section>
     <section class="panel"><h2>${t("Club legends")}</h2>${shirts ? `<ul class="shirts">${shirts}</ul>` : `<p class="hint">${t("The game names a club legend when a player has left his mark: many games, titles, a record season, loyalty. When he retires, his shirt hangs here.")}</p>`}</section>
     <section class="panel"><h2>${t("Club records")}</h2>${best ? `<table class="sheet"><tbody>${best}</tbody></table><div class="life-cards">${totals}</div>` : `<p class="hint">${t("Your first records arrive at the end of the season.")}</p>`}</section>
-    <section class="panel"><h2>${t("Rivalries")}</h2>${rivals ? `<p class="hint">${t("Series won and lost against the teams you meet the most.")}</p><ul class="life-list">${rivals}</ul>` : `<p class="hint">${t("Meet the same team three times to start a rivalry.")}</p>`}</section>`;
+    <section class="panel"><h2>${t("Rivalries")}</h2>${rivals ? `<p class="hint">${t("Series won and lost against the teams you meet the most.")}</p><ul class="life-list">${rivals}</ul>` : `<p class="hint">${t("Meet the same team three times to start a rivalry.")}</p>`}</section>${historyDialogHTML(team)}`;
 }

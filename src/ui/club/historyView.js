@@ -1,4 +1,4 @@
-// Onglet d'accueil : derniers tournois, orgs les plus titrées, historique des champions du monde.
+// Historique et palmarès, dans le panthéon : derniers tournois, orgs les plus titrées, historique des champions du monde.
 // Lecture seule : les titres réels viennent de data/worldChampions.js, ceux de la carrière de la sauvegarde.
 import { state, teamById } from "../../app/state.js";
 import { esc, rangeText } from "../../shared/format.js";
@@ -6,9 +6,6 @@ import { eventRange } from "../../domain/competition/placeRange.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { playerName } from "../../infra/persistence/careerStore.js";
 import { championHistory, championOrgs, seasonYear } from "../../domain/history/honours.js";
-import { tutorialHTML } from "./todoView.js";
-import { lockerRoomHTML } from "./lockerRoom.js";
-import { scenarioHTML } from "./recordsView.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { personRefHTML } from "../components/flag.js";
@@ -93,10 +90,9 @@ function championsHTML() {
     <p class="hint">${t("Real results from Liquipedia. Season 9 (2020) was cancelled and RLCS X had no World Championship. Titles won in your career are saved with your career only.")}</p>`;
 }
 
-/** Contenu complet de l'onglet d'accueil : le vestiaire, le guide et le défi, puis l'historique. */
-export function overviewHTML(team, stats = {}, figures = "") {
-  const now = scenarioHTML();
-  return `${lockerRoomHTML(team, stats, figures, tutorialHTML(team))}<dialog id="home-history" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button>${now ? `<div class="home-now">${now}</div>` : ""}
+/** Fenêtre « Historique et palmarès », ouverte depuis le panthéon. */
+export function historyDialogHTML(team) {
+  return `<dialog id="home-history" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button>
     <div class="overview-grid">
       <section class="panel overview-recent"><h2>${t("Latest tournaments")}</h2>${recentHTML(team)}</section>
       <section class="panel overview-orgs"><h2>${t("Most titled organizations")}</h2>${orgsHTML()}</section>

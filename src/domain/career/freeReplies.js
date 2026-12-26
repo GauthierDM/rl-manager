@@ -63,6 +63,8 @@ export const MAIL_IDEAS = /** @type {Record<import("./inbox.js").Topic, string[]
   betrayed: ["I am sorry, I did not keep my word.", "I did what was best for the team.", "Get over it."],
   thanks: ["Thank you, I am proud of you.", "A promise is a promise. Back to work.", "Now win me a title."],
   debut: ["I am proud of you, this is only the start.", "You are going to be the best.", "Stay humble and keep working."],
+  contract: ["Thank you for this season, I want to keep you with us.", "You are important to this team, we will talk.", "Work first, we will see later."],
+  wanted: ["I count on you, you are important to this team.", "We are going to win a title together.", "You can leave if you want."],
   boardHappy: ["Thank you for your trust.", "We are going to win even more.", "The players did all the work."],
   boardAngry: ["Sorry, I take responsibility.", "We are working hard, it will come.", "The players are to blame."],
 });

@@ -1,0 +1,46 @@
+/* News illustrées (ui/club/newsView.js) : cartes de l'accueil, lignes du menu de fin de saison, liste complète. --club : couleur du club. */
+.news { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.news > header, .news-all .fold-body > header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.news > header h2 { margin: 0 auto 0 0; }
+.news-body { flex: 1; min-height: 0; }
+.news-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0.8rem; height: 100%; }
+.news-card { position: relative; display: grid; grid-template-rows: minmax(7rem, 1fr) auto; min-width: 0; min-height: 0; overflow: hidden; background: var(--color-paper-3); border-radius: var(--radius-card); }
+.news-card > div { padding: 0.55rem 0.8rem 0.65rem; }
+.news-card h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0.3rem 0 0.15rem; font-size: 1rem; line-height: 1.12; }
+.news-card p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; font-size: 0.75rem; line-height: 1.3; color: var(--color-ink-2); }
+.news-kind { display: inline-block; padding: 0.15rem 0.55rem; border-radius: var(--radius-pill); background: var(--color-slot); font-size: 0.7rem; font-weight: 700; }
+.news-kind.is-rumour { background: var(--color-gold); color: var(--color-accent-ink); }
+.news-kind.is-result { background: var(--color-accent); color: var(--color-accent-ink); }
+.news-pic { position: relative; display: block; min-height: 0; overflow: hidden; background: color-mix(in oklab, var(--club, var(--color-locker)) 48%, var(--color-paper)); }
+.news-pic:not([style]) { background: var(--color-locker); }
+.news-pic .face { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+.news-pic .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.news-pic .logo { position: absolute; top: 0.5rem; right: 0.6rem; width: 2.2rem; height: 2.2rem; }
+.news-pic.is-logo .logo { inset: 12% 0; width: 100%; height: 76%; }
+.news-pic .logo img { width: 100%; height: 100%; object-fit: contain; }
+/* Toute la carte ouvre la fiche. */
+:is(.news-card, .news-line) :is(.player-link, .team-link)::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+:is(.news-card, .news-line):hover h3 { color: var(--color-accent); }
+.news-line { position: relative; display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: 0.8rem; align-items: center; min-height: 0; }
+.news-line .news-pic { width: 4rem; height: 4rem; border-radius: 0.7rem; }
+.news-line .news-pic:not(.is-logo) .logo { display: none; }
+.news-line h3 { margin: 0; font-size: 1rem; line-height: 1.15; }
+.news-line p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0.15rem 0 0; font-size: 0.78rem; line-height: 1.3; color: var(--color-ink-2); }
+.news-posts { display: grid; gap: 0.6rem; list-style: none; margin: 0; padding: 0; }
+.post-line { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; gap: 0.8rem; align-items: start; }
+.post-line p { margin: 0; font-size: 0.85rem; line-height: 1.3; color: var(--color-ink-2); }
+.post-line small { color: var(--color-muted); }
+.news-all { width: min(84rem, calc(100vw - 3rem)); }
+.news-all .fold-body > header .grow { flex: 1; }
+.news-all .fold-body > header h2 { margin: 0; }
+.news-all .news-cards { height: auto; }
+.news-all .news-pic { height: 8rem; }
+.pc .news .btn { min-height: 1.9rem; padding: 0 0.9rem; font-size: 0.8rem; }
+.pc .news .seg-pills button { min-height: 1.8rem; }
+.pc .room-below .news-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pc .room-below.has-guide .news-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pc .room-below.has-guide .news .seg-pills { display: none; }
+.pc .room-below .news-card { grid-template-rows: minmax(0, 1fr) auto; }
+.phone .news .seg-pills { width: calc(100% + 2rem); }
+.phone .news-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.phone .news-card h3 { font-size: 0.95rem; }

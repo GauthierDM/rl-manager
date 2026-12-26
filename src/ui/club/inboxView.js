@@ -65,8 +65,10 @@ function postHTML(p) {
   return `<li class="post"><b>${esc(p.author)}</b><p>${esc(t(p.key, local(p.params)))}</p><small>♥ ${p.likes}</small>${replies}${said}</li>`;
 }
 
-/** Dernières publications, sur l'accueil. */
-export const latestPostsHTML = (n = 3) => (state.career.feed ?? []).slice(0, n).map((p) => `<li><b>${esc(p.author)}</b> ${esc(t(p.key, local(p.params)))}</li>`).join("");
+/** Textes d'un message ou d'une publication, montrés aussi sur l'accueil. */
+export const mailText = (m) => esc(t(m.key, local(m.params)));
+export const postText = mailText;
+export const senderName = (m) => t(FROM_LABEL[m.from]);
 
 // ---------- Ordinateur : la conférence de presse au centre, le reste à droite ----------
 /** Message ou publication ouvert, et nombre de messages reçus à ce moment : une nouveauté reprend la main. */
@@ -118,6 +120,11 @@ function pressRoomHTML(inbox, feed) {
   return `<div class="press"><section class="stage">${must}<header><span class="stage-face${now.otherId ? " is-duo" : ""}">${who.face}</span><div><p><b>${who.name}</b><span>${who.role}</span></p><h2>${textOf(now)}</h2></div></header>${reply}${go ? `<div class="actions">${go}</div>` : ""}
       ${past ? `<footer><h3>${t("Your last replies")}</h3><ul>${past}</ul></footer>` : ""}</section>
     <aside class="press-side"><section><h3>${t("Messages")}</h3><ul>${some(inbox).map((x) => rowHTML(x, x.id)).join("") || `<li class="hint">${t("No message yet.")}</li>`}</ul></section><section><h3>${t("Social media")}</h3><ul>${some(feed).map((x, i) => rowHTML(x, postId(x, i))).join("") || `<li class="hint">${t("Fans react after each event.")}</li>`}</ul></section></aside></div>`;
+}
+
+/** Ouvre un message ou une publication au prochain affichage de l'onglet. */
+export function openMail(id) {
+  Object.assign(opened, { id, seen: (state.career.inboxSeq ?? 0) + (state.career.feedSeq ?? 0) });
 }
 
 export function renderInbox() {

@@ -31,7 +31,7 @@ import { openRetirementBoard, lastRetirementRecap, retirementCount, fateText } f
 import { userRetirements } from "../../domain/players/retirements.js";
 import { isListed, moraleOf, pendingExitRequests, inContractTalks } from "../../domain/players/morale.js";
 import { potText } from "../components/potential.js";
-import { deal, currentDeal, dealHTML, dealText, forecastHTML, rumoursHTML, deadlineHTML, watchAlertCount } from "./marketExtras.js";
+import { deal, currentDeal, dealHTML, dealText, forecastHTML, deadlineHTML, watchAlertCount } from "./marketExtras.js";
 import { upfront } from "../../domain/market/transfers.js";
 import { CLUB_EVENT_TEXT, clubEventKey, clubEventParams, isArrival } from "./clubEventText.js";
 import { optionHTML, positionOptions, regionOptions } from "../components/dropdown.js";
@@ -343,45 +343,6 @@ function targetsHTML(market) {
 
 // Retraites de la dernière intersaison : celles du club de l'utilisateur en clair, et un bouton qui ouvre
 // le récap de toutes les retraites (ui/retirementBoard.js).
-function retiredHTML(market) {
-  if (market.window !== "postWorlds") return "";
-  const recap = lastRetirementRecap();
-  if (!recap || !retirementCount()) return "";
-  const mine = userRetirements(recap);
-  const own = mine.length
-    ? `<p class="summary-why">${t("Retired this off-season:")} ${mine.map((r) => `<b>${esc(r.name)}</b> (${r.age}, ${esc(fateText(r))})`).join(", ")}.</p>`
-    : "";
-  const summary = t("{players} players and {coaches} coaches retired this off-season.", { players: recap.players.length, coaches: recap.coaches.length });
-  return `${own}<div class="callout tb-callout"><p class="hint">${summary}</p>${button("retirements", "", t("Retirements"), "btn--secondary")}</div>`;
-}
-
-// Transferts des équipes IA : un résumé et un bouton qui ouvre la pop-up « Qui va où ? » (ui/transferBoard.js).
-function aiTransfersHTML(market) {
-  const moves = market.aiTransfers ?? [];
-  const count = transferBoardCount();
-  if (!count) return "";
-  const abroad = moves.filter((m) => m.international).length;
-  const summary = moves.length
-    ? t("{total} moves between the other teams this window, {abroad} international.", { total: moves.length, abroad })
-    : t("No other team moved this window.");
-  return `<div class="callout tb-callout"><p class="hint">${summary}</p>${button("board", "", t("Who goes where?"), "btn--secondary")}</div>`;
-}
-
-const clubEventText = (e) => t(CLUB_EVENT_TEXT[clubEventKey(e)] ?? "", clubEventParams(e));
-
-// Événements financiers des clubs de l'intersaison, ceux de l'utilisateur en premier.
-function clubNewsHTML(market) {
-  if (market.window !== "postWorlds") return "";
-  const events = state.career.history?.at(-1)?.clubEvents ?? [];
-  if (!events.length) return "";
-  const mine = events.filter((e) => e.teamId === market.userTeamId);
-  const arrivals = events.filter(isArrival);
-  const others = events.filter((e) => e.teamId !== market.userTeamId && !isArrival(e));
-  return `${arrivals.map((e) => `<p class="summary-why new-org" role="status"><b>${t("New org on the scene")}</b> · ${esc(clubEventText(e))}</p>`).join("")}
-    ${mine.map((e) => `<p class="summary-why" role="status">${esc(clubEventText(e))}</p>`).join("")}
-    ${others.length ? `<details><summary>${t("Club news this off-season ({n})", { n: others.length })}</summary><ul>${others.map((e) => `<li>${esc(clubEventText(e))}</li>`).join("")}</ul></details>` : ""}`;
-}
-
 // Affiche le panneau : la fenêtre ouverte avec toutes ses actions, ou rien quand elle est fermée.
 // ---------- Fiche joueur (ui/playerSheet.js) : bouton Négocier ----------
 const searchWorld = () => ({ players: state.players, teams: state.teams, prospects: state.career.prospects ?? [], retired: {}, coachPool: state.career.coachPool ?? [] });
@@ -473,7 +434,7 @@ export function renderMarket() {
   el.innerHTML = `<h2>${t(WINDOW_LABEL[market.window])}</h2>${debtBannerHTML(market)}${worldsHint}
     ${todo ? `<p class="hint">${t("Answer every offer, settle ending contracts and complete your roster before the next matches.")}</p>` : ""}
     ${notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : ""}
-    <div class="market-now">${phasesHTML(market, todo)}${deadlineHTML(market)}${retiredHTML(market)}${aiTransfersHTML(market)}</div>${forecastHTML(team)}${rumoursHTML(market)}${clubNewsHTML(market)}${exitRequestsHTML(market)}${renewalsHTML(market)}${offersHTML(market)}${candidatesHTML(market)}${coachesHTML(market)}${bidsHTML(market)}${targetsHTML(market)}`;
+    <div class="market-now">${phasesHTML(market, todo)}${deadlineHTML(market)}</div>${forecastHTML(team)}${exitRequestsHTML(market)}${renewalsHTML(market)}${offersHTML(market)}${candidatesHTML(market)}${coachesHTML(market)}${bidsHTML(market)}${targetsHTML(market)}`;
 }
 
 /** Ordinateur : un onglet à la fois. Ce qui presse (offres, contrats, effectif incomplet) porte un compteur. */
@@ -481,14 +442,15 @@ function marketTabsHTML(market, team, todo, worldsHint) {
   const offers = pendingOffers(market).length + pendingExitRequests({ players: state.players, teams: state.teams }, market.userTeamId).length;
   const deals = pendingRenewals(market).length + (market.candidates.length ? 1 : 0) + (market.bids ?? []).filter((b) => ["countered", "agreed", "pitch"].includes(b.status)).length;
   const finish = market.window === "worlds" ? "" : `<button class="btn btn--secondary" data-market="finish" data-id=""${todo ? ` disabled title="${esc(t("Answer every offer, settle ending contracts and complete your roster before the next matches."))}"` : ""}>${t("Finish my transfer window")}</button>`;
-  const alerts = `${debtBannerHTML(market)}${notice ? `<p class="market-notice" role="status">${esc(tr(notice))}</p>` : ""}`;
+  const alerts = `${debtBannerHTML(market)}${worldsHint}${notice ? `<p class="market-notice" role="status">${esc(tr(notice))}</p>` : ""}`;
   return `<h2 class="visually-hidden">${t(WINDOW_LABEL[market.window])}</h2><div class="market-actions">${finish}</div>${alerts}${miniTabsHTML("market", [
     { key: "buy", label: t("Buy"), html: targetsHTML(market) },
     { key: "offers", label: t("Offers received"), count: offers, html: `${exitRequestsHTML(market)}${offersHTML(market)}` || `<p class="hint">${t("No offer for your players.")}</p>` },
     { key: "deals", label: t("Talks and contracts"), count: deals, html: `${candidatesHTML(market)}${renewalsHTML(market)}${bidsHTML(market)}${coachesHTML(market)}` || `<p class="hint">${t("No talks in progress. Make an offer in the Buy tab.")}</p>` },
     // Le contenu vient de #pre-contracts et #watchlist, que styles/fit.css affiche avec cet onglet.
     { key: "watch", label: t("Players you follow"), count: watchAlertCount(), html: state.career.watchlist?.length ? "<i></i>" : `<p class="hint">${t("You follow nobody yet. Open a player's sheet to follow them.")}</p>` },
-    { key: "news", label: t("News"), html: `${worldsHint}<div class="market-now">${deadlineHTML(market)}${retiredHTML(market)}${aiTransfersHTML(market)}</div>${forecastHTML(team)}<div class="market-news">${`${rumoursHTML(market)}${clubNewsHTML(market)}`.replaceAll("<details", "<details open")}</div>` },
+    // Facultatif, une fois par fenêtre ; Gauthier doit encore dire s'il le garde.
+    { key: "deadline", label: t("Last day"), html: deadlineHTML(market) },
   ])}`;
 }
 

@@ -7,7 +7,7 @@ import { moraleOf } from "../players/morale.js";
 import { ACHIEVEMENTS } from "../rules/careerRules.js";
 import { isOrg } from "../players/players.js";
 
-/** @typedef {"unhappy" | "tired" | "injured" | "betrayed" | "thanks" | "debut" | "boardHappy" | "boardAngry"} Topic sujet d'un message auquel on peut répondre (freeReplies.js) */
+/** @typedef {"unhappy" | "tired" | "injured" | "betrayed" | "thanks" | "debut" | "contract" | "wanted" | "boardHappy" | "boardAngry"} Topic sujet d'un message auquel on peut répondre (freeReplies.js) */
 /** @typedef {"board" | "player" | "press" | "sponsor" | "club" | "award"} Sender */
 /** @typedef {{ id: string, from: Sender, season: number, step: string, key: string, params: Record<string, string | number>, read: boolean, playerId?: string, tab?: string, topic?: Topic, open?: boolean, dilemma?: import("./dilemmas.js").DilemmaKind, otherId?: string, clubId?: string, choice?: string, outcome?: any, question?: string, mood?: string, answer?: string, said?: import("./freeReplies.js").FreeReply }} Message tab : onglet où agir ; question : conférence de presse ; mood : before, win ou bad ; said : réponse écrite (freeReplies.js), sinon answer d'une ancienne sauvegarde */
 /** @typedef {{ author: string, key: string, params: Record<string, string | number>, likes: number, season: number, id?: string, mood?: import("./freeReplies.js").Mood, open?: boolean, reply?: import("./freeReplies.js").FreeReply }} Post open : réponse encore possible (dernier événement) */
@@ -24,9 +24,14 @@ export function sendMessage(career, message) {
 }
 
 export const unreadCount = (/** @type {any} */ career) => (career?.inbox ?? []).filter((/** @type {Message} */ m) => !m.read).length;
+/** Son contrat ou son offre est déjà réglé au mercato : plus la peine de lui répondre pour continuer. */
+const settled = (/** @type {any} */ career, /** @type {Message} */ m) => {
+  const list = m.topic === "contract" ? career.market?.renewals : m.topic === "wanted" ? career.market?.offers : null;
+  return Boolean(list) && !list.some((/** @type {any} */ x) => x.playerId === m.playerId && x.status === "pending");
+};
 /** Messages de joueurs du club qui attendent une réponse : la saison ne reprend pas sans (Gauthier, 26/12/2026). */
 export const waitingPlayers = (/** @type {any} */ career, /** @type {{ playerIds: string[] }} */ team) =>
-  (career?.inbox ?? []).filter((/** @type {Message} */ m) => m.from === "player" && team.playerIds.includes(m.playerId ?? "") && (m.dilemma ? !m.outcome : m.open && m.topic && !m.said));
+  (career?.inbox ?? []).filter((/** @type {Message} */ m) => m.from === "player" && team.playerIds.includes(m.playerId ?? "") && (m.dilemma ? !m.outcome : m.open && m.topic && !m.said) && !settled(career, m));
 export const markAllRead = (/** @type {any} */ career) => (career.inbox ?? []).forEach((/** @type {Message} */ m) => (m.read = m.read || !m.question || Boolean(m.answer)));
 
 /** On ne répond qu'aux messages reçus depuis le dernier événement. */
@@ -108,11 +113,33 @@ export function eventNews(career, ctx, rng = Math.random) {
   sendMessage(career, { from: "press", step, key: question, question, mood: about, params: { event: about === "before" ? next?.title ?? "" : title } });
 }
 
-/** Messages d'intersaison : conseil, sponsor, offres de poste. */
-export function seasonNews(/** @type {any} */ career, /** @type {{ team: any, goalMet: boolean | undefined }} */ { team, goalMet }) {
+/**
+ * Joueurs à l'intersaison (Gauthier, 26/12/2026) : contrat terminé, offre d'un autre club, sinon le plus fort revient sur la saison.
+ * @param {any} career @param {any} team @param {Record<string, any>} players @param {number} worldsPlace 0 : pas aux Worlds @param {(id: string) => string} clubName
+ */
+function playersOffseason(career, team, players, worldsPlace, clubName) {
+  const step = "Off-season", market = career.market;
+  const mine = team.playerIds.map((/** @type {string} */ id) => players[id]).filter((/** @type {any} */ p) => p && p.role !== "coach");
+  const said = new Set();
+  const say = (/** @type {any} */ p, /** @type {any} */ message) => {
+    said.add(p.id);
+    sendMessage(career, { from: "player", step, playerId: p.id, ...message, params: { player: p.name, ...message.params } });
+  };
+  for (const p of mine) {
+    const offer = market?.offers?.find((/** @type {any} */ o) => o.playerId === p.id && o.status === "pending");
+    if (offer) say(p, { key: "{club} wants to sign me. Do you still count on me?", params: { club: clubName(offer.toTeamId) }, topic: "wanted", open: true });
+    else if (market?.renewals?.some((/** @type {any} */ r) => r.playerId === p.id && r.status === "pending")) say(p, { key: "My contract is over. I would like to stay, can we talk about it?", topic: "contract", open: true });
+  }
+  const star = mine.filter((/** @type {any} */ p) => !said.has(p.id)).sort((/** @type {any} */ a, /** @type {any} */ b) => moraleOf(b) - moraleOf(a))[0];
+  if (star) say(star, { key: worldsPlace === 1 ? "World champions! I still can't believe it. Shall we do it again?" : worldsPlace && worldsPlace <= 4 ? "So close to the title. Next year, it is ours." : "This season hurts. Next year, I want us to do much better." });
+}
+
+/** Messages d'intersaison : joueurs, conseil, sponsor, offres de poste. worldsPlace : 0 sans Worlds ; clubName : nom d'un club acheteur. */
+export function seasonNews(/** @type {any} */ career, /** @type {{ team: any, goalMet: boolean | undefined, players?: Record<string, any>, worldsPlace?: number, clubName?: (id: string) => string }} */ { team, goalMet, players = {}, worldsPlace = 0, clubName = (id) => id }) {
   const step = "Off-season";
   closeTalks(career);
   awardNews(career, step);
+  playersOffseason(career, team, players, worldsPlace, clubName);
   if (!isOrg(team)) return;
   sendMessage(career, { from: "board", step, params: {}, tab: "office", key: goalMet === false ? "The season goal was missed. We will be watching closely." : "The season goal is reached. The board thanks you.", topic: goalMet === false ? "boardAngry" : "boardHappy", open: true });
   if (!career.office?.sponsor && career.office?.sponsorOffers?.length) sendMessage(career, { from: "sponsor", step, params: {}, tab: "office", key: "Three sponsors want their name on your shirt. Choose one." });

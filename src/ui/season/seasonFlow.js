@@ -188,6 +188,7 @@ const ACTIONS = {
     saveCareer();
     await openWrapped(lastSeason());
     seasonEnd();
+    selectTab("overview"); // le menu de fin de saison
     leaveFlow();
   },
   club() {

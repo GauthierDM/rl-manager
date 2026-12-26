@@ -2,7 +2,7 @@
    le reste passe dans des onglets ou des fenêtres. html.phone est posé par ui/components/fit.js. */
 .phone .tab-panels { padding-block: 0.8rem 1.5rem; }
 .phone .tab-panels .panel { margin: 0; padding: 0; background: none; border: 0; }
-.phone :is([data-tab-panel="office"], [data-tab-panel="summary"], [data-tab-panel="qualification"], [data-tab-panel="academy"], [data-tab-panel="players"], [data-tab-panel="rosters"]) > h2, .phone [data-tab-panel="players"] > .scroll { display: none; }
+.phone :is([data-tab-panel="office"], [data-tab-panel="qualification"], [data-tab-panel="academy"], [data-tab-panel="players"], [data-tab-panel="rosters"]) > h2, .phone [data-tab-panel="players"] > .scroll { display: none; }
 .phone .fold[open] { width: calc(100vw - 1rem); max-height: calc(100dvh - 2rem); padding: 1rem; }
 .phone .fold[open] .overview-grid { grid-template-columns: minmax(0, 1fr); }
 .phone :is(.mini-tabs, .seg-pills) { flex-wrap: nowrap; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scrollbar-width: none; }
@@ -11,15 +11,13 @@
 .phone .btn { min-height: 2.75rem; }
 
 /* Rangées de cartes qui défilent de côté */
-.phone :is(.shelf-cards, .cards-grid, .pennants, .year-awards, .desk .office-offers) { display: grid; grid-auto-flow: column; grid-template-columns: none; gap: 0.7rem; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; scrollbar-width: none; }
-.phone :is(.shelf-cards, .cards-grid, .pennants, .year-awards, .desk .office-offers) > * { scroll-snap-align: start; }
+.phone :is(.shelf-cards, .cards-grid, .pennants, .desk .office-offers) { display: grid; grid-auto-flow: column; grid-template-columns: none; gap: 0.7rem; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1rem; scrollbar-width: none; }
+.phone :is(.shelf-cards, .cards-grid, .pennants, .desk .office-offers) > * { scroll-snap-align: start; }
 
 /* Accueil */
 .phone .room-below { gap: 0.9rem; }
 .phone .room-below > * { position: relative; padding: 1rem; background: var(--color-paper-2); border-radius: var(--radius-l); }
-.phone .room-below .fold-open { margin-top: 0.6rem; }
 .phone .room-guide { padding: 0; }
-.phone .room-posts { display: block; }
 
 /* Effectif : une carte à la fois, la suivante dépasse */
 .phone .squad .page-head, .phone .squad .card-coach { display: none; }
@@ -103,16 +101,6 @@
 .phone .hall-cups ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem 0.4rem; }
 
 /* Bilan */
-.phone .year { grid-template-rows: none; }
-.phone .year-top { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.phone .year-rank { grid-column: 1 / -1; gap: 1.2rem; }
-.phone .year-rank > b { font-size: 6rem; }
-.phone .year-top article { grid-template-rows: 7.5rem auto; }
-.phone .year-top footer { display: grid; gap: 0.1rem; padding: 0.5rem 0.6rem; }
-.phone .year-top footer :is(h3, b) { font-size: 1rem; }
-.phone .year-events { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.phone .year-awards { grid-auto-columns: 45%; }
-.phone .year-award { grid-template-rows: 9rem auto; }
 
 /* Qualification et académie */
 .phone .race { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
