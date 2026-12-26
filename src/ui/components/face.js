@@ -6,6 +6,7 @@ import { state, teamById } from "../../app/state.js";
 import { esc } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { nationalityOf } from "../../domain/players/nationality.js";
+import { ageNow } from "../../domain/history/people.js";
 import { kitOf } from "./teamKit.js";
 import { personFace } from "../../lib/faceGenerator/index.js";
 
@@ -25,7 +26,7 @@ function shirtTeam(/** @type {any} */ p) {
 export function faceHTML(p, size = "s") {
   if (!p?.id) return "";
   const team = shirtTeam(p), kit = team ? kitOf(team) : null;
-  const age = p.age ?? state.players[p.id]?.age ?? 20;
+  const age = ageNow(p) ?? state.players[p.id]?.age ?? 20;
   // À côté d'un pseudo, le portrait est décoratif : le nom est déjà lu.
   const label = size === "l" ? ` role="img" aria-label="${esc(t("Drawn portrait of {name}", { name: p.name ?? "" }))}"` : ` aria-hidden="true"`;
   return `<player-face class="face face--${size}" data-id="${esc(p.id)}" data-name="${esc(p.name ?? "")}" data-nat="${esc(nationalityOf(p))}" data-age="${Math.round(age)}" data-kit="${kit ? esc(`${kit.primary} ${kit.secondary}`) : ""}"${state.career?.invented ? " data-invented" : ""}${size === "xl" ? " data-bare" : ""}${label}></player-face>`;

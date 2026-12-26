@@ -8,7 +8,7 @@ import { t, getLang } from "../../shared/i18n/i18n.js";
 import { STATS, REACTIVITY_STAT } from "../../domain/rules/constants.js";
 import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { PLAYER_PHOTOS } from "../components/playerPhotos.js";
-import { findPerson } from "../../domain/history/people.js";
+import { ageNow, findPerson } from "../../domain/history/people.js";
 import { realMajorTitles, realWorldTitles, seasonYear } from "../../domain/history/honours.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { titlesOf, awardsOf, windowIsOpen } from "../../app/career.js";
@@ -301,7 +301,7 @@ export function playerSheetHTML(/** @type {string} */ id) {
   const sub = [
     team ? teamLinkHTML(team) : retired ? esc(t("Retired (last club: {team})", { team: p.teamName ?? "-" })) : inAcademy(id) ? esc(t("Your academy")) : esc(t("Free agent")),
     esc(p.region ?? ""),
-    esc(t("{age} y.o.", { age: p.age ?? "-" })),
+    esc(t("{age} y.o.", { age: ageNow(p) ?? "-" })),
     coach ? esc(t("Coach")) : p.stats ? esc(t(POSITIONS.label[positionOf(p)])) : "",
   ].filter(Boolean).join(" · ");
   const figures = retired ? "" : `<dl class="summary-figures ps-figures">

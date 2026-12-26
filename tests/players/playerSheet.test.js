@@ -72,6 +72,15 @@ for (let s = 0; s < 2; s++) {
 let withHistory = 0;
 for (const id of Object.keys(state.players)) if (checkSheet(id, "saison 3").includes(`<td>${seasonYear(1)}</td>`)) withHistory++;
 assert.ok(withHistory > 100, `historique des saisons affiché (${withHistory} joueurs)`);
+// Un retraité continue de vieillir : dix saisons plus tard, sa fiche et son portrait ont dix ans de plus.
+const goneId = Object.keys(state.career.retired).find((id) => findPerson(id)?.retired);
+assert.ok(goneId, "un retraité après deux saisons");
+const agesOf = () => [/(\d+) y\.o\./, /data-age="(\d+)"/].map((re) => Number(re.exec(playerSheetHTML(goneId))?.[1]));
+const [sheetAge, faceAge] = agesOf();
+assert.equal(sheetAge, faceAge, "même âge sur la fiche et le portrait");
+state.career.season += 10;
+assert.deepEqual(agesOf(), [sheetAge + 10, sheetAge + 10], "dix ans de plus");
+state.career.season -= 10;
 for (const p of state.career.prospects ?? []) checkSheet(p.id, "agent libre");
 for (const c of /** @type {any[]} */ (state.career.coachPool ?? [])) checkSheet(c.id, "coach libre");
 const retiredIds = Object.keys(state.career.retired ?? {});

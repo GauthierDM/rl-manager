@@ -1,5 +1,11 @@
 # Journal
 
+## 26/12/2026 — Les visages vieillissent
+
+- Vrais joueurs et inventés : barbe entre 24 et 33 ans pour la plupart, premiers cheveux gris entre 34 et 44 ans, rides, front dégarni pour un tiers à 55 ans. Avant, les vrais joueurs gardaient la même barbe toute leur vie.
+- Un retraité continue de vieillir, sur sa fiche et son portrait (domain/history/people.js, ageNow). Rien n'est ajouté aux sauvegardes.
+- Réglages dans GenerateurdeVisages/src/traits.js, recopié dans lib/faceGenerator.
+
 ## 26/12/2026 — Écrans d'ordinateur sans défilement (lot 1)
 
 - Gauthier joue en 1920 × 1080 et ne veut pas faire défiler une page. Ses choix parmi trois maquettes par page : accueil « Les casiers », effectif « Trois cartes », mercato « Le duel », avant-match « Face à face ». Le joueur peut prendre « Le bandeau » ou « L'arène » à la place (page du match ou Réglages, `matchLayout` dans shared/prefs.js).

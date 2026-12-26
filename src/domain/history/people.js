@@ -29,6 +29,17 @@ export function findPerson(id) {
 }
 
 /**
+ * Âge d'aujourd'hui : la fiche d'un retraité garde l'âge de son départ (season), il continue de vieillir ensuite.
+ * @param {any} person
+ * @returns {number | undefined}
+ */
+export function ageNow(person) {
+  const career = /** @type {any} */ (state.career);
+  const retired = person?.season != null && career?.retired?.[person.id];
+  return retired ? person.age + Math.max(0, career.season - person.season) : person?.age;
+}
+
+/**
  * Personne retrouvée par son pseudo (palmarès réel : seuls les noms sont connus), sans tenir compte de la casse.
  * Ordre : joueurs et coachs en poste, puis coachs libres et jeunes, puis retraités.
  * @param {string} name

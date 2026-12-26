@@ -26,7 +26,7 @@ export const LAYERS = ["back", "neck", "shirt", "head", "eyes", "mouth", "front"
 
 /** Prépare un visage. @param {import("./traits.js").FaceOptions} options */
 function setup(options) {
-  const traits = { ...drawTraits(options), ...options.traits };
+  const traits = drawTraits(options);
   const kit = { primary: options.kit?.primary ?? "#3a4150", secondary: options.kit?.secondary ?? "#e6e8ec" };
   const skin = SKINS[traits.skin], id = options.idPrefix ?? "v";
   const stage = (/** @type {string} */ layer, /** @type {Pose} */ pose) => createStage({ traits, skin, kit, id, pose, rng: seededRng(`${layer}:${options.seed}`) });

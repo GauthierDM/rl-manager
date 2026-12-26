@@ -25,8 +25,17 @@ const GLASSES = { none: 86, rect: 7, round: 4, thin: 3 };
 
 const clamp = (/** @type {number} */ v, /** @type {number} */ a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
-/** @param {FaceOptions} options */
-export function drawTraits({ seed, nationality = "", age = 20 }) {
+/** Barbes portées à l'âge mûr par ceux qui n'en avaient pas, ou presque pas, à 20 ans. */
+const LATE_BEARDS = { stubble: 4, full: 4, goatee: 1.5 };
+/** Vieillir sans devenir méconnaissable : traits discrets, puis barbe, puis cheveux gris et rides. */
+const isLight = (/** @type {string} */ beard) => beard === "none" || beard === "fuzz";
+
+/**
+ * Traits d'un visage à un âge donné. Les traits imposés (vrais joueurs) décrivent la personne jeune : elle vieillit ensuite
+ * comme les autres.
+ * @param {FaceOptions} options
+ */
+export function drawTraits({ seed, nationality = "", age = 20, traits: imposed = {} }) {
   const rng = seededRng(`visage:${seed}`);
   const between = (/** @type {number} */ a, /** @type {number} */ b) => a + rng() * (b - a);
   // Tirage en cloche : la plupart des visages restent près de la moyenne, quelques-uns s'en écartent.
@@ -39,7 +48,7 @@ export function drawTraits({ seed, nationality = "", age = 20 }) {
   const cut = pickWeighted(rng, L.cut);
   const lid = pickWeighted(rng, L.lid);
   const beardRoll = rng(), beardKind = pickWeighted(rng, BEARDS), beardAge = between(17, 23);
-  const greyAge = between(36, 54), recedeAge = between(27, 70);
+  const greyRoll = rng(), recedeRoll = rng();
   const hair = mix(HAIR_COLORS[hairName], HAIR_COLORS[hairName] === HAIR_COLORS.noir ? "#2a1d18" : "#5a4030", rng() * 0.3);
   const freckleRoll = rng(), tone = rng();
   const traits = {
@@ -63,12 +72,24 @@ export function drawTraits({ seed, nationality = "", age = 20 }) {
     glasses: /** @type {string} */ (pickWeighted(rng, GLASSES)),
     hatColor: "", hat: "cap", beard: "none", grey: 0, recede: 0, child: 0, wrinkles: 0, warmth: tone,
   };
-  // Effets de l'âge
-  traits.child = clamp((18 - age) / 7);
-  traits.wrinkles = clamp((age - 25) / 22);
-  traits.grey = clamp((age - greyAge) / 14);
-  traits.recede = clamp((age - recedeAge) / 18);
+  // Tirages ajoutés après coup, à la fin : les visages déjà dessinés gardent leurs traits.
+  const lateRoll = rng(), lateAge = between(24, 33), lateKind = pickWeighted(rng, LATE_BEARDS), fullAge = between(32, 46), fullRoll = rng();
+  // Barbe de jeunesse
   if (age >= beardAge && beardRoll < L.beard) traits.beard = age < beardAge + 2 && beardKind === "full" ? "stubble" : beardKind;
   else if (age >= 14 && beardRoll < L.beard * 0.6) traits.beard = "fuzz";
+  Object.assign(traits, imposed);
+  // Effets de l'âge
+  const past = (/** @type {number} */ from, /** @type {number} */ years) => clamp((age - from) / years);
+  traits.child = imposed.child ?? past(18, -7);
+  traits.wrinkles = imposed.wrinkles ?? past(27, 24);
+  // Premiers cheveux gris entre 34 et 44 ans : à 55 ans, tout le monde grisonne nettement.
+  traits.grey = imposed.grey ?? past(34 + greyRoll * 10, 14);
+  // Un homme sur deux environ se dégarnit, jamais avant 36 ans.
+  traits.recede = imposed.recede ?? past(36 + recedeRoll * 40, 18);
+  if (isLight(traits.beard) && age >= lateAge) traits.beard = lateRoll > 0.75 + L.beard * 0.2 ? "none" : age < lateAge + 3 ? "stubble" : lateKind;
+  else if (traits.beard === "stubble" && age >= fullAge && fullRoll < 0.5) traits.beard = "full";
+  // Le visage se creuse sous les yeux et s'épaissit un peu.
+  traits.tired = clamp(traits.tired + past(28, 30) * 0.45);
+  traits.width *= 1 + past(25, 25) * 0.035;
   return traits;
 }
