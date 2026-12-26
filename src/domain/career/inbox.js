@@ -4,25 +4,15 @@
 // Les textes sont des clés anglaises, traduites à l'affichage.
 import { pickByWeight } from "../../shared/random.js";
 import { moraleOf } from "../players/morale.js";
-import { officeOf } from "../clubs/clubOffice.js";
 import { ACHIEVEMENTS } from "../rules/careerRules.js";
 import { isOrg } from "../players/players.js";
 
 /** @typedef {"board" | "player" | "press" | "sponsor" | "club" | "award"} Sender */
-/** @typedef {{ id: string, from: Sender, season: number, step: string, key: string, params: Record<string, string | number>, read: boolean, playerId?: string, tab?: string, question?: string, answer?: string }} Message tab : onglet où agir ; question : conférence de presse */
-/** @typedef {{ author: string, key: string, params: Record<string, string | number>, likes: number, season: number, id?: string, mood?: Mood, open?: boolean, reply?: { tone: Tone, key: string, back: string, effect: { fans: number, morale: number }, likes: number } }} Post open : réponse encore possible (dernier événement) ; back : ce que répondent les supporters */
-/** @typedef {"good" | "bad" | "other"} Mood */
-/** @typedef {"kind" | "joke" | "clash"} Tone */
+/** @typedef {{ id: string, from: Sender, season: number, step: string, key: string, params: Record<string, string | number>, read: boolean, playerId?: string, tab?: string, question?: string, mood?: string, answer?: string, said?: import("./freeReplies.js").FreeReply }} Message tab : onglet où agir ; question : conférence de presse ; mood : before, win ou bad ; said : réponse écrite (freeReplies.js), sinon answer d'une ancienne sauvegarde */
+/** @typedef {{ author: string, key: string, params: Record<string, string | number>, likes: number, season: number, id?: string, mood?: import("./freeReplies.js").Mood, open?: boolean, reply?: import("./freeReplies.js").FreeReply }} Post open : réponse encore possible (dernier événement) */
 
 const MAX_MESSAGES = 40;
 const MAX_POSTS = 24;
-
-/** Conférences : trois réponses possibles, effet sur le moral, les supporters et le prochain événement (note des deux équipes). */
-export const PRESS_ANSWERS = /** @type {Record<string, { morale: number, fans: number, mine: number, theirs: number }>} */ ({
-  humble: { morale: 2, fans: 0, mine: 0, theirs: -0.1 },
-  confident: { morale: 4, fans: 1, mine: 0.2, theirs: 0.2 },
-  provoke: { morale: 1, fans: 4, mine: 0.2, theirs: 0.5 },
-});
 
 /** @param {any} career @param {Omit<Message, "id" | "season" | "read">} message */
 export function sendMessage(career, message) {
@@ -34,19 +24,6 @@ export function sendMessage(career, message) {
 
 export const unreadCount = (/** @type {any} */ career) => (career?.inbox ?? []).filter((/** @type {Message} */ m) => !m.read).length;
 export const markAllRead = (/** @type {any} */ career) => (career.inbox ?? []).forEach((/** @type {Message} */ m) => (m.read = m.read || !m.question || Boolean(m.answer)));
-
-/** Répond à une conférence. L'effet sur les matchs dure jusqu'à la fin du prochain événement. */
-export function answerPress(/** @type {any} */ career, /** @type {string} */ id, /** @type {string} */ answer, /** @type {{ team: any, players: Record<string, any> }} */ { team, players }) {
-  const message = /** @type {Message | undefined} */ ((career.inbox ?? []).find((/** @type {Message} */ m) => m.id === id));
-  const effect = PRESS_ANSWERS[answer];
-  if (!message?.question || message.answer || !effect) return { error: "This press conference is over." };
-  message.answer = answer;
-  message.read = true;
-  for (const pid of team.playerIds) if (players[pid]) players[pid].morale = Math.max(0, Math.min(100, moraleOf(players[pid]) + effect.morale));
-  if (isOrg(team)) officeOf(career).fans = Math.max(0, Math.min(100, officeOf(career).fans + effect.fans));
-  career.press = { mine: effect.mine, theirs: effect.theirs };
-  return null;
-}
 
 /** Points de note de la dernière conférence, pour l'équipe de l'utilisateur et son adversaire. */
 export const pressEffect = (/** @type {any} */ career) => career?.press ?? { mine: 0, theirs: 0 };
@@ -73,42 +50,6 @@ function post(/** @type {any} */ career, /** @type {keyof typeof POSTS} */ kind,
   career.feedSeq = (career.feedSeq ?? 0) + 1;
   feed.unshift({ id: `p${career.feedSeq}`, mood: kind === "win" || kind === "deep" ? "good" : kind === "other" ? "other" : "bad", open: true, author: AUTHORS[Math.floor(rng() * AUTHORS.length)], key: keys[Math.floor(rng() * keys.length)], params, likes: Math.round(20 * 10 ** (rng() * 2.5)), season: career.season });
   feed.length = Math.min(feed.length, MAX_POSTS);
-}
-
-/** Réponses possibles à une publication, selon son humeur. */
-export const REPLIES = /** @type {Record<Mood, Record<Tone, string>>} */ ({
-  good: { kind: "Thank you all, this one is for you.", joke: "We only came for the free food.", clash: "Screenshot this. We are not done." },
-  bad: { kind: "You deserve better. We are working on it.", joke: "We are letting the others win, it is called manners.", clash: "Go on, show us how it is done." },
-  other: { kind: "Well played to them, see you next time.", joke: "We lent them our luck. We want it back.", clash: "Enjoy the trophy while it lasts." },
-});
-/** Effet d'une réponse quand elle passe, quand elle tombe à plat, et chance qu'elle passe. */
-const REPLY_EFFECT = /** @type {Record<Tone, { good: number, win: { fans: number, morale: number }, flop: { fans: number, morale: number } }>} */ ({
-  kind: { good: 1, win: { fans: 1, morale: 0 }, flop: { fans: 0, morale: 0 } },
-  joke: { good: 0.65, win: { fans: 2, morale: 1 }, flop: { fans: -1, morale: 0 } },
-  clash: { good: 0.5, win: { fans: 2, morale: 2 }, flop: { fans: -2, morale: -1 } },
-});
-const BACK = {
-  win: ["Okay, that was a good one.", "This account is the best signing of the season.", "And that is why I support this team."],
-  flop: ["Someone take the phone away from them.", "Delete this.", "Less posting, more training."],
-};
-
-/**
- * Répond à une publication du dernier événement, une fois. Provoquer passe mal après une défaite.
- * @param {any} career @param {string} id @param {string} tone
- * @param {{ team: any, players: Record<string, any> }} world
- * @param {() => number} [rng]
- */
-export function replyToPost(career, id, tone, { team, players }, rng = Math.random) {
-  const p = /** @type {Post | undefined} */ ((career.feed ?? []).find((/** @type {Post} */ x) => x.id === id));
-  const rule = REPLY_EFFECT[/** @type {Tone} */ (tone)];
-  if (!p?.open || p.reply || !p.mood || !rule) return { error: "This conversation is over." };
-  const good = rng() < rule.good - (tone === "clash" && p.mood === "bad" ? 0.3 : 0);
-  const effect = { ...(good ? rule.win : rule.flop) };
-  if (isOrg(team)) officeOf(career).fans = Math.max(0, Math.min(100, officeOf(career).fans + effect.fans));
-  else effect.fans = 0;
-  for (const pid of team.playerIds) if (players[pid]) players[pid].morale = Math.max(0, Math.min(100, moraleOf(players[pid]) + effect.morale));
-  p.reply = { tone: /** @type {Tone} */ (tone), key: REPLIES[p.mood][/** @type {Tone} */ (tone)], back: pickByWeight(rng, BACK[good ? "win" : "flop"], () => 1), effect, likes: Math.round(p.likes * (good ? 1.5 + rng() * 3 : 0.1 + rng() * 0.4)) };
-  return null;
 }
 
 const QUESTIONS = {
@@ -156,7 +97,7 @@ export function eventNews(career, ctx, rng = Math.random) {
   const about = won && kind !== "open" ? "win" : big ? "before" : !played || (place ?? 99) > 8 ? (rng() < 0.3 ? "bad" : null) : null;
   if (!about) return;
   const question = pickByWeight(rng, QUESTIONS[about], () => 1);
-  sendMessage(career, { from: "press", step, key: question, question, params: { event: about === "before" ? next?.title ?? "" : title } });
+  sendMessage(career, { from: "press", step, key: question, question, mood: about, params: { event: about === "before" ? next?.title ?? "" : title } });
 }
 
 /** Messages d'intersaison : conseil, sponsor, offres de poste. */

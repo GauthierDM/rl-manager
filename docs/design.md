@@ -507,6 +507,7 @@ Onglet Club, puis Bureau, pour une org. Réglages : domain/rules/officeRules.js 
 - **Stage** avant un Major ou les Worlds : +0,8 de note pendant l'événement, +10 de fatigue, perdu sans qualification.
 - **Comptes** : chaque saison est rangée poste par poste, avec la trésorerie en courbe. Les transferts sont le reste, donc départ + lignes = fin.
 - **Changer de club** : après les Worlds, une chance sur deux de recevoir 2 offres d'orgs à la portée de la réputation. Remercié, le manager en reçoit toujours 3 et doit choisir. L'ancien club et son académie passent à l'IA ; la réputation suit le manager (`history[].userTeamId`, `career.jobs`).
+- **Staff de départ** (Gauthier, 26/12/2026) : à l'arrivée du manager, un club établi a déjà son staff, selon ses revenus (`OFFICE.startingStaff`) : complet à partir de 1 000 K$ (Gentle Mates, Vitality, Falcons), trois rôles à 600, deux à 400 (Karmine Corp), un à 250, personne en dessous. Rien à payer à l'arrivée, les salaires tombent en fin de saison. Les carrières déjà commencées ne changent pas.
 
 ## 17. Navigation (25/12/2026)
 
@@ -543,8 +544,11 @@ Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, deal
 ## 20. Ambiance et accueil (25/12/2026)
 
 - **Accueil** : « À faire maintenant » liste les tâches du moment et mène au bon onglet (ui/club/todoView.js). Guide de première saison, masquable.
-- **Messages** (domain/career/inbox.js) : conseil, joueurs, sponsors, succès. **Conférences de presse** avant un grand événement, après un titre ou un échec : trois réponses, avec un effet sur le moral, les supporters et la note des deux équipes au prochain événement (0,5 au plus).
-- **Réseaux sociaux** inventés, qui réagissent aux résultats. On peut répondre une fois à chaque publication du dernier événement (`replyToPost`) : gentil (supporters +1, sans risque), blague (65 % : supporters +2 et moral +1, sinon supporters −1), provocation (50 %, 20 % après une défaite : +2 et +2, sinon −2 et −1). Sans org, seul le moral bouge.
+- **Messages** (domain/career/inbox.js) : conseil, joueurs, sponsors, succès. **Conférences de presse** avant un grand événement, après un titre ou un échec : une réponse libre (plus bas), avec un effet sur le moral, les supporters et la note des deux équipes au prochain événement (0,5 au plus).
+- **Réseaux sociaux** inventés, qui réagissent aux résultats. On peut répondre une fois à chaque publication du dernier événement. Sans org, seul le moral bouge.
+- **Réponses libres** (Gauthier, 26/12/2026) : on écrit ce qu'on veut, 240 caractères au plus, avec quelques idées qui remplissent le champ. domain/career/replyReader.js lit le texte en français ou en anglais, sans service extérieur : mots, tournures, négation (« pas les meilleurs » est humble) et de qui on parle (« on a été nuls » s'excuse, « mes joueurs ont été nuls » les accuse). Huit intentions : humble, confiant, provocateur, chaleureux, blagueur, désolé, reproche aux joueurs, insultant. Deux au plus par réponse ; une réponse incomprise ne change rien, et le jeu le dit.
+- Effets dans domain/career/freeReplies.js : moral, supporters, conseil (insultes), note des deux équipes au prochain événement après une conférence. Se vanter après un échec passe mal, accuser ses joueurs coûte 6 de moral. Sur les réseaux, une réponse peut tomber à plat.
+- Une vraie IA reste possible plus tard : elle remplacerait `readReply`, jamais avec une clé dans le navigateur.
 - **Commentaires** du direct selon le score, l'enjeu et la rivalité. **Cérémonie** pour un Major ou les Worlds gagnés. **Bilan de saison en image** à télécharger (onglet Bilan).
 - **Recherche** : Ctrl + K ou /. Touches 1 à 5 pour les menus.
 

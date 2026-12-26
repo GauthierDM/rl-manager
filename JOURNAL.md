@@ -1,5 +1,10 @@
 # Journal
 
+## 26/12/2026 — Réponses écrites librement et staff de départ
+
+- Presse et réseaux : on écrit sa réponse, le jeu la lit sans service extérieur et en tire les effets (domain/career/replyReader.js et freeReplies.js, docs/design.md section 20). Les réponses à choix des anciennes sauvegardes restent lisibles pour la presse. Test : tests/career/replyReader.test.js.
+- Un club établi a déjà son staff à l'arrivée du manager (`OFFICE.startingStaff`, section 16). Seulement pour une nouvelle carrière ou un changement de club.
+
 ## 26/12/2026 — Les visages vieillissent
 
 - Vrais joueurs et inventés : barbe entre 24 et 33 ans pour la plupart, premiers cheveux gris entre 34 et 44 ans, rides, front dégarni pour un tiers à 55 ans. Avant, les vrais joueurs gardaient la même barbe toute leur vie.

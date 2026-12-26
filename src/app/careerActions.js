@@ -3,7 +3,7 @@ import { state } from "./state.js";
 import { isOrg } from "../domain/players/players.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { closeOffCircuit, playOffCircuit } from "../domain/competition/offCircuit.js";
-import { answerPress, replyToPost } from "../domain/career/inbox.js";
+import { answerPressFreely, replyToPostFreely } from "../domain/career/freeReplies.js";
 import { startChallenge } from "../domain/career/challenges.js";
 import { applyPack, inventEverything } from "../domain/career/customDatabase.js";
 import { scoutPlayer, toggleWatch, tryOut } from "../domain/market/scouting.js";
@@ -11,11 +11,11 @@ import { setTraining, talkTo, teamLifeOf } from "../domain/clubs/teamLife.js";
 import { liveWorld } from "./world.js";
 import { windowIsOpen } from "./marketWindow.js";
 
-/** Conférence de presse (domain/career/inbox.js) et tournois hors circuit (domain/competition/offCircuit.js). */
-export const answerPressQuestion = (id, answer) => answerPress(state.career, id, answer, { team: state.teams.find((t) => t.id === state.career.userTeamId), players: state.players })?.error ?? null;
+/** Conférence de presse (domain/career/freeReplies.js) et tournois hors circuit (domain/competition/offCircuit.js). */
+export const answerPressQuestion = (id, text) => answerPressFreely(state.career, id, text, { team: state.teams.find((t) => t.id === state.career.userTeamId), players: state.players })?.error ?? null;
 
-/** Réponse sur les réseaux (domain/career/inbox.js). */
-export const replyOnSocial = (id, tone) => replyToPost(state.career, id, tone, { team: state.teams.find((t) => t.id === state.career.userTeamId), players: state.players })?.error ?? null;
+/** Réponse sur les réseaux (domain/career/freeReplies.js). */
+export const replyOnSocial = (id, text) => replyToPostFreely(state.career, id, text, { team: state.teams.find((t) => t.id === state.career.userTeamId), players: state.players })?.error ?? null;
 
 export function playCup(id, picks) {
   if (state.career.currentRun) return "The season has started: this tournament is over.";

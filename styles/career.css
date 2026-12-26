@@ -58,6 +58,11 @@
 .mail.is-new { padding-left: var(--space-sm); background: var(--color-paper-3); box-shadow: inset 3px 0 0 var(--color-accent); }
 .post small { color: var(--color-muted); }
 .post-reply { margin: var(--space-xs) 0 0 var(--space-md); padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-card); background: var(--color-paper-3); }
+.free-reply { display: grid; gap: var(--space-xs); margin: var(--space-sm) 0; }
+.free-reply textarea { width: 100%; resize: vertical; font: inherit; }
+.free-reply > .btn { justify-self: start; }
+.free-ideas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
+.free-read { color: var(--color-muted); font-size: var(--text-sm); }
 .press-answers { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-sm) 0; }
 .press-said { color: var(--color-ink-2); font-style: italic; }
 .search-dialog { width: min(560px, calc(100vw - 32px)); margin-top: 12vh; padding: var(--space-md); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); color: var(--color-ink); }

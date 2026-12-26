@@ -61,7 +61,7 @@ td, th, .num, #v-progress, .mcard-score, .bx-score, .ranking .pts {
 .actions { display: flex; gap: var(--space-xs); flex-wrap: wrap; align-items: center; }
 .bench-clause { display: inline-flex; gap: var(--space-2xs); align-items: center; font-size: var(--text-sm); white-space: nowrap; }
 
-input, select {
+input, select, textarea {
   width: 100%;
   min-height: 40px;
   padding: 0 var(--space-sm);
@@ -71,8 +71,8 @@ input, select {
   border-radius: var(--radius-card);
   transition: border-color var(--dur-micro) var(--ease-out);
 }
-input::placeholder { color: var(--color-muted); }
-input:hover, select:hover { border-color: var(--color-ink-2); }
+input::placeholder, textarea::placeholder { color: var(--color-muted); }
+input:hover, select:hover, textarea:hover { border-color: var(--color-ink-2); }
 input:focus-visible, select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; border-color: var(--color-paper); transition: none; }
 select option, select optgroup { background: var(--color-paper-2); color: var(--color-ink); }
 
