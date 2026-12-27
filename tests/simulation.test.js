@@ -41,6 +41,7 @@ import { SEASON_GOALS, DYNAMIC_GOALS } from "../src/domain/rules/economy.js";
 import { styleKeyOf, fitsProject, recruitValue, recruitNeed, weakLinks } from "../src/domain/market/recruiting.js";
 import { initialStyle, clubOf } from "../src/domain/clubs/clubs.js";
 import { rollClubEvents, rollNewOrgs } from "../src/domain/economy/clubEvents.js";
+import { REGION_REVIEW } from "../src/domain/competition/season/config.js";
 import { reallocateSlots } from "../src/domain/competition/season/slots.js";
 import { computeAwards, worldsStats } from "../src/domain/players/awards.js";
 import { advanceInjuries, healAll, isInjured, isIll } from "../src/domain/players/injuries.js";
@@ -862,10 +863,11 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
   state.career.clubs = saved;
 }
 
-// Bilan des régions (point 16) : saisons 5 et 10, 16 slots de Major et 15 places Worlds conservés, ±1 au plus.
+// Bilan des régions (point 16) : toutes les REGION_REVIEW.every saisons, 16 slots de Major et 15 places Worlds conservés, ±1 au plus.
 {
   const reviews = state.career.history.filter((h) => h.regionReview);
-  assert.deepEqual(reviews.map((h) => h.season), [5, 10], "un bilan toutes les 5 saisons");
+  assert.deepEqual(reviews.map((h) => h.season), state.career.history.map((h) => h.season).filter((n) => n % REGION_REVIEW.every === 0), "un bilan toutes les REGION_REVIEW.every saisons");
+  for (const { placeMove } of state.career.history) if (placeMove) assert.notEqual(placeMove.to, placeMove.from, "la place du champion vient d'une autre région");
   for (const { regionReview: r } of reviews) {
     for (const kind of ["major", "worlds"]) {
       const sum = (/** @type {Record<string, number>} */ o) => Object.values(o).reduce((a, b) => a + b, 0);

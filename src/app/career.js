@@ -6,13 +6,13 @@ export {
   finishUserWindow, openMidSeasonWindow, openWorldsWindow, startCareer, windowIsOpen, mustHandleMarket, mustFinishMarket,
 } from "./marketWindow.js";
 export {
-  toggleListed, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan, answerExit, acceptTransfer, drawSurpriseOffer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, takeLastTalks, proposeContract, releaseFromRoster, releaseTeamCoach, changeSquadRole, loanPlayer, hireStaffCoach, renewContract, updatePreContracts, proposePreContract, letGo,
+  toggleListed, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan, answerExit, acceptTransfer, drawSurpriseOffer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, cancelTalks, takeLastTalks, proposeContract, releaseFromRoster, releaseTeamCoach, changeSquadRole, loanPlayer, hireStaffCoach, renewContract, updatePreContracts, proposePreContract, letGo,
 } from "./marketActions.js";
 export {
   answerPressQuestion, replyOnSocial, replyToMessage, chooseDilemma, playCup, closeCups, setupCareer, inventDatabase, changeDatabase, changeTraining, chooseCaptain, talkToPlayer, watchPlayer, observePlayer, trialPlayer,
 } from "./careerActions.js";
 export {
-  createAcademy, turnProAction, bidAcademyPlayer, releaseAcademyPlayer, hireAcademyCoachAction, releaseAcademyCoachAction, callUpAcademyPlayer, sendBackAcademyPlayer, setAcademyRoleAction, resetAcademyRolesAction, promoteAcademyPlayer, signYoungProAction, counterYoungAction, moveAcademyAction, academyExitAction,
+  createAcademy, turnProAction, bidAcademyPlayer, releaseAcademyPlayer, hireAcademyCoachAction, releaseAcademyCoachAction, callUpAcademyPlayer, sendBackAcademyPlayer, setAcademyRoleAction, resetAcademyRolesAction, promoteAcademyPlayer, signYoungProAction, counterYoungAction, moveAcademyAction, fundAcademyAction, academyExitAction,
 } from "./academyActions.js";
 export {
   titlesOf, awardsOf, awardCount, eventPrize, progressDuringSeason,

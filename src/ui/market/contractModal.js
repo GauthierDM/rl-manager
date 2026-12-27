@@ -74,11 +74,11 @@ const AGENT_HELP = /** @type {Record<string, string>} */ ({
 /** Textes propres à chaque usage : étiquette, boutons, réponse quand il part. */
 const MODES = {
   renew: { tag: "Contract ending", main: ["renew", "Extend"], second: ["letGo", "Let him go"] },
-  recruit: { tag: "Club agreed", main: ["contract", "Offer contract"], second: null },
+  recruit: { tag: "Club agreed", main: ["contract", "Offer contract"], second: ["cancelBid", "Cancel the talks"] },
   extend: { tag: "Last season of contract", main: ["pre", "Extend"], second: null },
   preContract: { tag: "Pre-contract", main: ["pre", "Offer a pre-contract"], second: null },
   promote: { tag: "Academy", main: ["promote", "Promote"], second: null },
-  amateur: { tag: "Ranked player", main: ["contract", "Make this promise"], second: null },
+  amateur: { tag: "Ranked player", main: ["contract", "Make this promise"], second: ["cancelBid", "Cancel the talks"] },
 };
 
 /** Texte d'un objectif de saison. */
@@ -206,9 +206,16 @@ function counterHTML(/** @type {number | null | undefined} */ counter) {
     </div>`;
 }
 
+/** Recrue : ce qu'il y a en caisse, ce que coûte le transfert, et ce qui reste pour son salaire (Gauthier, 27/12/2026). */
+function moneyHTML(/** @type {number} */ buyout) {
+  const budget = Math.round(state.career.budgets[state.career.userTeamId] ?? 0);
+  const cell = (/** @type {string} */ label, /** @type {string} */ value, out = "") => `<div><dt>${t(label)}</dt><dd${out ? ` data-rn-out="${out}"` : ""}>${value}</dd></div>`;
+  return `<dl class="rn-money">${cell("In the bank", esc(formatMoney(budget)))}${cell("Transfer to pay", buyout ? `−${esc(formatMoney(buyout))}` : t("Free of charge"))}${cell("Left for his salary", esc(formatMoney(budget - buyout)))}${cell("Left after one season", "", "left")}</dl>`;
+}
+
 /** Partie négociation (renouvellement, recrue) : duel, jauge, verdict, offre et conditions. */
-function talksHTML(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {number | null | undefined} */ counter) {
-  return `${counterHTML(counter)}<div class="rn-duel">
+function talksHTML(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {number | null | undefined} */ counter, buyout = 0) {
+  return `${counterHTML(counter)}${mode === "recruit" && isOrg(userTeam()) ? moneyHTML(buyout) : ""}<div class="rn-duel">
       <div><span class="rn-label">${t("Your offer")}</span><b class="rn-big" data-rn-out="offer"></b></div>
       <span class="rn-vs">vs</span>
       <div class="rn-right"><span class="rn-label">${t("Salary demand")}</span><b class="rn-big rn-demand" data-rn-out="demand"></b></div>
@@ -248,7 +255,7 @@ function promoteHTML(/** @type {any} */ p) {
  * Contenu de la pop-up (exporté pour les tests).
  * @param {any} p
  * @param {Mode} mode
- * @param {{ fee?: number, counter?: number | null, counterGoal?: string | null }} [extra]
+ * @param {{ fee?: number, buyout?: number, counter?: number | null, counterGoal?: string | null }} [extra] buyout : ce qui se paie à la signature, indemnité et salaire restant
  */
 export function contractHTML(p, mode, extra = {}) {
   const team = userTeam();
@@ -264,7 +271,7 @@ export function contractHTML(p, mode, extra = {}) {
       ${cardHTML(p, mode, promoTrait)}
       <div class="rn-talks">
         <p class="rn-now">${contextLine(p, mode, extra)}</p>
-        ${mode === "promote" ? promoteHTML(p) : mode === "amateur" ? amateurHTML(p, extra.counterGoal) : talksHTML(p, mode, extra.counter)}
+        ${mode === "promote" ? promoteHTML(p) : mode === "amateur" ? amateurHTML(p, extra.counterGoal) : talksHTML(p, mode, extra.counter, extra.buyout)}
         ${debt}
         <div class="rn-actions">
           ${extra.counter ? `<button value="${M.main[0]}" class="btn btn--primary" data-rn-accept>${t("Accept his counter-offer")}</button>` : ""}
@@ -305,9 +312,20 @@ function refresh(/** @type {HTMLElement} */ d, /** @type {any} */ p, /** @type {
     : t(v.text, { pct });
   // Projection : ce qu'il reste en fin de saison si l'offre est acceptée (la prolongation remplace l'ancien salaire).
   const later = mode === "preContract" || mode === "extend";
-  const cost = mode === "recruit" ? { upfront: Number(d.dataset.fee ?? 0), salary: terms.salary } : mode === "renew" ? { salary: terms.salary - (p.contract?.salary ?? 0) } : {};
+  const cost = mode === "recruit" ? { upfront: Number(d.dataset.buyout ?? 0), salary: terms.salary } : mode === "renew" ? { salary: terms.salary - (p.contract?.salary ?? 0) } : {};
   const end = budgetForecast(cost);
   out("forecast").textContent = later || !isOrg(userTeam()) ? "" : t("If he signs, your budget at the end of the season: about {amount}, before cash prizes.", { amount: formatMoney(end) });
+  if (d.querySelector(".rn-money")) {
+    const room = Math.round(state.career.budgets[state.career.userTeamId] ?? 0) - Number(d.dataset.buyout ?? 0), left = room - terms.salary;
+    out("left").textContent = formatMoney(left);
+    out("left").classList.toggle("is-neg", left < 0);
+    if (left < 0) {
+      d.querySelector(".rn-card")?.setAttribute("data-verdict", "walk");
+      out("verdict").textContent = room > 0 ? t("Too expensive for you: the most you can offer is {amount} per season.", { amount: formatMoney(room) }) : t("You no longer have enough money for this transfer. You can cancel the talks.");
+    }
+    // Une offre impossible à payer échouerait : le bouton s'éteint.
+    for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (d.querySelectorAll('button[value="contract"]'))) b.disabled = b.hasAttribute("data-rn-accept") ? Number(d.dataset.counter) > room : left < 0;
+  }
   return demand;
 }
 
@@ -316,7 +334,7 @@ function refresh(/** @type {HTMLElement} */ d, /** @type {any} */ p, /** @type {
  * @param {any} p joueur, coach ou jeune de l'académie
  * @param {Mode} mode
  * @param {ContractAction} onAction action choisie (renew, letGo, contract, promote) avec les conditions lues
- * @param {{ fee?: number, startSalary?: number | null, counter?: number | null, counterGoal?: string | null, terms?: Terms | null }} [extra]
+ * @param {{ fee?: number, buyout?: number, startSalary?: number | null, counter?: number | null, counterGoal?: string | null, terms?: Terms | null }} [extra]
  *   indemnité convenue (recrue), offre de départ (sa dernière demande), contre-offre qu'il vient de faire et conditions de l'offre d'avant ;
  *   counterGoal : objectif qu'il redit après une promesse trop basse (équipe amateur)
  */
@@ -328,7 +346,8 @@ export function openContract(p, mode, onAction, extra = {}) {
     document.body.append(dialog);
   }
   const d = dialog;
-  d.dataset.fee = String(extra.fee ?? 0);
+  d.dataset.buyout = String(extra.buyout ?? 0);
+  d.dataset.counter = String(extra.counter ?? 0);
   d.innerHTML = contractHTML(p, mode, extra);
   if (mode === "amateur") return openAmateur(d, p, onAction, extra);
   if (extra.terms) keepTerms(d, extra.terms);

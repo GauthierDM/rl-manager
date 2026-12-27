@@ -10,7 +10,7 @@ import { officeOf } from "../../src/domain/clubs/clubOffice.js";
 import { ovrOf, isOrg } from "../../src/domain/players/players.js";
 import { knownPotential, watchNews, drawRumours } from "../../src/domain/market/scouting.js";
 import {
-  askingWith, offerValue, upfront, swapValue, paySellOn, settleDues, duesTotal, projectBudget, askingPrice, contractDemand, clauseAmount, generateOffers, refuseOffer, acceptOffer, surpriseOffer,
+  askingWith, offerValue, upfront, swapValue, paySellOn, settleDues, duesTotal, projectBudget, askingPrice, contractDemand, clauseAmount, generateOffers, refuseOffer, acceptOffer, placeBid, cancelBid, surpriseOffer,
 } from "../../src/domain/market/transfers.js";
 
 // 1. Règles pures.
@@ -111,6 +111,21 @@ const trial = /** @type {any} */ (trialPlayer("free-1"));
 assert.ok(trial.note >= 3 && trial.note <= 9.5 && knownPotential(career, free, "EU").exact);
 assert.ok("error" in trialPlayer("free-1") && "error" in trialPlayer(others()[0].id));
 assert.equal(career.office.ledger.scouting, -TRIAL.cost);
+
+// Négociation annulée : rien n'est payé, une nouvelle offre reste possible, une négociation finie ne s'annule pas.
+const wanted = others().find((p) => p.contract.seasonsLeft > 0 && !(/** @type {any} */ (career.market.bids ?? []).some((/** @type {any} */ b) => b.playerId === p.id)));
+career.budgets[user.id] = 20000;
+career.market.window = "midSeason";
+const bidMarket = /** @type {any} */ ({ ...career.market, bids: [], offers: [] });
+const full = askingPrice(world(), wanted, bidMarket, career.budgets).fee;
+const talks = /** @type {any} */ (placeBid(world(), bidMarket, wanted.id, full, career.budgets));
+assert.equal(talks.status, "agreed");
+const kept = career.budgets[user.id];
+assert.equal(cancelBid(bidMarket, talks.id), null);
+assert.ok(talks.status === "cancelled" && career.budgets[user.id] === kept);
+assert.ok(cancelBid(bidMarket, talks.id), "déjà annulée");
+assert.equal(/** @type {any} */ (placeBid(world(), bidMarket, wanted.id, full, career.budgets)).status, "agreed", "il peut revenir");
+assert.equal(bidMarket.bids.length, 1);
 
 // Offre surprise : une seule tentative par fenêtre, jamais en pré-saison, et elle bloque la fin du mercato tant qu'on n'a pas répondu.
 const market = /** @type {any} */ ({ window: "midSeason", season: 1, userTeamId: user.id, offers: [], phase: 2 });

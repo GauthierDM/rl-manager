@@ -4,7 +4,7 @@ import { ovrOf } from "../domain/players/players.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { coachingOf } from "../domain/clubs/coachInfluence.js";
 import {
-  acceptCounter, acceptLoanOffer, acceptOffer, surpriseOffer, hireCoach, letContractExpire, loanOut, offerContract, offerPreContract, offerRenewal, openPreContracts, pitchProject, placeBid, refuseLoanOffer, refuseOffer, releaseCoach, releasePlayer, runAiPreContracts, scoutListedPlayer, setLinePosition, setSquadRole, signCandidate, toggleLoanList,
+  acceptCounter, acceptLoanOffer, acceptOffer, cancelBid, surpriseOffer, hireCoach, letContractExpire, loanOut, offerContract, offerPreContract, offerRenewal, openPreContracts, pitchProject, placeBid, refuseLoanOffer, refuseOffer, releaseCoach, releasePlayer, runAiPreContracts, scoutListedPlayer, setLinePosition, setSquadRole, signCandidate, toggleLoanList,
 } from "../domain/market/transfers.js";
 import { answerExitRequest, toggleTransferList } from "../domain/players/morale.js";
 import { dealFor, recordDeal, recordTalksFailure } from "../domain/market/deals.js";
@@ -119,6 +119,9 @@ export const pitchToPlayer = (bidId) =>
     if ("error" in res) return res;
     return { error: res.status === "agreed" ? "He is convinced by your project. Now offer him a contract." : "He stays with his teammates. Try again next window." };
   });
+
+/** Arrête une négociation sans rien payer. */
+export const cancelTalks = (bidId) => guarded((w, m) => cancelBid(m, bidId));
 
 export const acceptCounterOffer = (bidId) => guarded((w, m) => {
   const res = acceptCounter(w, m, bidId, budgets());

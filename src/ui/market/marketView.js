@@ -42,7 +42,7 @@ const WINDOW_LABEL = {
 };
 const STATUS_LABEL = {
   accepted: "Accepted", refused: "Refused", countered: "Counter-offer",
-  agreed: "Club agreed", signed: "Signed", walkedAway: "Player said no", stays: "Stays with his teammates",
+  agreed: "Club agreed", signed: "Signed", walkedAway: "Player said no", stays: "Stays with his teammates", cancelled: "Talks cancelled",
 };
 
 // Filtres de recherche et dernier message, gardés entre deux rendus.
@@ -222,7 +222,7 @@ function bidsHTML(market) {
         : b.status === "agreed" && b.amateur ? `<span class="actions"><span class="contract-end-tag contract-end-tag--ok">${t("Sets his conditions")}</span>${button("contractOpen", b.id, t("Negotiate conditions"), "btn--primary")}</span>`
         : b.status === "agreed" ? `<span class="actions"><span class="contract-end-tag contract-end-tag--ok">${t("Club agreed")}</span>${button("contractOpen", b.id, t("Negotiate contract"), "btn--primary")}</span>`
         : `<span class="role">${t(STATUS_LABEL[b.status] ?? b.status)}</span>`;
-      return `<tr><td>${b.status === "signed" ? withFace(p, `<b>${playerNameHTML(p)}</b>`) : playerLine(p)}</td><td>${b.fromTeamId ? teamLinkHTML(b.fromTeamId, { fallback: t("Free") }) : esc(t("Free"))}</td><td class="num">${b.fee}${b.deal ? `<br><small class="dim">${esc(dealText(b.deal))}</small>` : ""}</td><td class="num">${b.asking}</td><td>${action}</td></tr>`;
+      return `<tr><td>${b.status === "signed" ? withFace(p, `<b>${playerNameHTML(p)}</b>`) : playerLine(p)}</td><td>${b.fromTeamId ? teamLinkHTML(b.fromTeamId, { fallback: t("Free") }) : esc(t("Free"))}</td><td class="num">${b.fee}${b.deal ? `<br><small class="dim">${esc(dealText(b.deal))}</small>` : ""}</td><td class="num">${b.asking}</td><td><span class="actions">${action}${["countered", "pitch", "agreed"].includes(b.status) ? button("cancelBid", b.id, t("Cancel the talks"), "btn--quiet") : ""}</span></td></tr>`;
     })
     .join("");
   return `<h3>${t("Your offers")}</h3>
@@ -408,13 +408,15 @@ function openRenewalOf(id) {
   const pending = state.career.market?.renewals?.find((r) => r.playerId === id && r.status === "pending");
   openContract(state.players[id], "renew", contractAction(id), { startSalary: pending?.demand ?? null });
 }
+/** Ce qui se paie à la signature : indemnité et salaire restant, ou la première moitié. */
+const buyoutOf = (bid) => upfront(bid.fee + askingPrice({ players: state.players, teams: state.teams }, findPerson(bid.playerId), state.career.market).salaryLeft, bid.deal);
 /** Recrue dont le club est d'accord : même pop-up, contrat proposé au joueur (offerContract). */
 function openRecruitOf(bidId) {
   const bid = state.career.market?.bids?.find((b) => b.id === bidId);
   if (!bid) return;
   // Équipe amateur : le joueur de ranked pose ses conditions (objectif à atteindre pour rester), pas de salaire.
   if (bid.amateur) return openContract(findPerson(bid.playerId), "amateur", contractAction(bidId), { counterGoal: bid.demandGoal ?? null });
-  openContract(findPerson(bid.playerId), "recruit", contractAction(bidId), { fee: bid.fee, startSalary: bid.demand ?? null });
+  openContract(findPerson(bid.playerId), "recruit", contractAction(bidId), { fee: bid.fee, buyout: buyoutOf(bid), startSalary: bid.demand ?? null });
 }
 /** Action d'un bouton de la pop-up de contrat : manque d'argent, sinon action du panneau puis réaffichage. */
 const contractAction = (id) => async (kind, value) => {
@@ -432,7 +434,7 @@ const contractAction = (id) => async (kind, value) => {
   else if (kind === "contract") {
     const bid = state.career.market?.bids?.find((b) => b.id === id);
     if (bid?.amateur) openContract(findPerson(bid.playerId), "amateur", contractAction(id), { counterGoal: talks.goal, terms: value });
-    else if (bid) openContract(findPerson(bid.playerId), "recruit", contractAction(id), { ...extra, fee: bid.fee });
+    else if (bid) openContract(findPerson(bid.playerId), "recruit", contractAction(id), { ...extra, fee: bid.fee, buyout: buyoutOf(bid) });
   }
 };
 
@@ -484,7 +486,7 @@ function moneyShortfall(kind, id, value) {
   if (kind === "bid") return money(upfront(Math.max(0, Math.round(value.fee)) + salaryLeftOf(id), value.deal));
   if (kind === "counter" && bid) return bid.deal ? null : money(bid.asking + salaryLeftOf(bid.playerId)); // montage : vérifié par placeBid
   if (kind === "contract" && bid) {
-    const buyout = upfront(bid.fee + salaryLeftOf(bid.playerId), bid.deal);
+    const buyout = buyoutOf(bid);
     const salary = isOrg(user) ? Math.max(0, Math.round(value.salary)) : 0;
     return money(buyout) ?? (budget - buyout < salary ? { type: "salary", missing: buyout + salary - budget, need: buyout + salary, budget, buyout, salary } : null);
   }

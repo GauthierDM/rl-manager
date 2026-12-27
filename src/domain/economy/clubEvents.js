@@ -22,8 +22,9 @@ import { isInDebt } from "./debt.js";
 /** @typedef {import("../clubs/clubs.js").RecruitingStyle} RecruitingStyle */
 /**
  * @typedef {"sponsor" | "megaSponsor" | "investor" | "leagueSlot" | "otherGameTransfer" | "bootcampCancelled" | "salaryDelays" | "bankruptcy" | "pause" | "withdrawal" | "comeback" | "comebackRoster"
- *   | "newOrgYouth" | "newOrgOpportunist" | "newOrgGiant" | "orgSold" | "ceoReturn"} ClubEventKind
- *   newOrg* : arrivée d'une nouvelle structure (rollNewOrgs) ; orgSold : org vendue qui quitte l'esport ; ceoReturn : son retour
+ *   | "newOrgYouth" | "newOrgOpportunist" | "newOrgGiant" | "orgSold" | "ceoReturn" | "worldsPlace" | "regionBoost"} ClubEventKind
+ *   newOrg* : arrivée d'une nouvelle structure (rollNewOrgs) ; orgSold : org vendue qui quitte l'esport ; ceoReturn : son retour ;
+ *   worldsPlace : place aux Worlds prise par la région championne (competition/season/slots.js) ; regionBoost : élan de la région (regionBoost.js)
  * @typedef {{ season: number, name: string, user: boolean }} WithdrawnOrg org vendue et retirée de l'esport
  *   (career.withdrawnOrgs, par id d'équipe) : name, nom de l'équipe à ce moment-là
  * @typedef {{ teamId: string, kind: ClubEventKind, params?: Record<string, string | number> }} ClubEvent
