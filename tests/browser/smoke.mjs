@@ -78,7 +78,21 @@ try {
   await run("pages du mercato sur téléphone", pages);
   await screen(1870, 925, false);
   await run("pages du mercato sur ordinateur", pages);
+  // Bureau : le bouton des offres de clubs n'écrase ni le titre ni la barre de la réputation, même à 100 (27/12/2026).
+  const jobOffers = `const s = (await import("/src/app/state.js")).state, { isOrg } = await import("/src/domain/players/players.js"), { renderOffice } = await import("/src/ui/club/officeView.js"), before = s.career.jobOffers;
+    s.career.jobOffers = s.teams.filter((x) => isOrg(x) && x.id !== s.career.userTeamId).slice(0, 3).map((x) => x.id);
+    $('#sub-nav [data-tab="office"]').click(); await wait(100); await closeAll(); renderOffice();
+    const dials = [...document.querySelectorAll(".desk-dial")]; for (const d of dials) d.querySelector("b").firstChild.data = "100";
+    const all = (sel, side) => new Set(dials.map((d) => Math.round(d.querySelector(sel).getBoundingClientRect()[side])));
+    if (all("h3", "height").size > 1) throw new Error("titre d'un cadran sur plusieurs lignes");
+    if (innerWidth > 1000 && all(".bar", "top").size > 1) throw new Error("barres des cadrans décalées");
+    const b = $('.desk-dial [data-office="jobs"]'), r = b.getBoundingClientRect();
+    if (document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) !== b) throw new Error("bouton des offres caché");
+    b.click(); await wait(100); if (document.querySelectorAll(".jobs-dialog[open] .office-offer").length !== 3) throw new Error("fenêtre des offres incomplète");
+    $(".jobs-dialog").close(""); s.career.jobOffers = before; renderOffice();`;
+  await run("offres de clubs au bureau sur ordinateur", jobOffers);
   await screen(390, 844, true);
+  await run("offres de clubs au bureau sur téléphone", jobOffers);
   await run("tous les onglets, sans débordement sur mobile", `for (const b of document.querySelectorAll("#sub-nav [data-tab]")) { b.click(); await wait(60); await closeAll();
       const panel = $('[data-tab-panel="' + b.dataset.tab + '"]');
       if (panel.hidden || !panel.textContent.trim()) throw new Error("onglet vide : " + b.dataset.tab);

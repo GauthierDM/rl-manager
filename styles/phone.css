@@ -79,6 +79,10 @@
 .phone .desk-dial { flex-wrap: wrap; gap: 0.3rem; padding: 0.8rem; }
 .phone .desk-dial > b { width: 100%; font-size: 2.1rem; }
 .phone .desk-dial h3 { font-size: 0.78rem; line-height: 1.25; }
+.phone .desk-dials:has(.btn) { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+.phone .desk-dial:has(.btn) { grid-column: 1 / -1; flex-wrap: nowrap; gap: 0.8rem; }
+.phone .desk-dial:has(.btn) > b { width: auto; }
+.phone .desk-dial > .btn { min-height: 2.75rem; }
 .phone .desk .office-offers { grid-auto-columns: 80%; }
 .phone .desk-team { grid-template-columns: 1fr 1fr; gap: 0.7rem; }
 .phone .desk-staff { grid-template-rows: 8rem auto; }

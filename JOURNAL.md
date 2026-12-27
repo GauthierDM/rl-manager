@@ -1,5 +1,10 @@
 # Journal
 
+## 27/12/2026 — Offres de clubs dans le Bureau
+
+- Panne : quand des clubs voulaient le manager, le bouton « offre(s) » écrasait le cadran de la réputation (titre coupé sur trois lignes, barre réduite). Le cadran s'élargit maintenant pour son bouton sur ordinateur, et prend toute la ligne sur téléphone.
+- Test : le parcours `npm run test:browser`, sur ordinateur et sur téléphone.
+
 ## 27/12/2026 — Panthéon : au-delà de cinq joueurs
 
 - Totaux du club : seuls les cinq premiers étaient visibles. Les suivants sont sur d'autres pages, cinq par page, avec leur rang.

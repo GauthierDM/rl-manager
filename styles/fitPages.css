@@ -20,6 +20,8 @@
 .desk h2, .desk .office-card h3 { margin: 0; font-size: 1.25rem; }
 .desk h3 { margin: 0; font-size: 1.05rem; }
 .desk-dials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
+/* Offres de clubs : le cadran de la réputation s'élargit pour son bouton, sans écraser le titre ni la barre. */
+.desk-dials:has(.btn) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.75fr); }
 .desk-dial { display: flex; align-items: center; gap: 1rem; padding: 0 1.1rem; background: var(--color-paper-2); border-radius: var(--radius-l); }
 .desk-dial > b { font: 800 2.6rem/1 var(--font-display); white-space: nowrap; }
 .desk-dial > b small { font-size: 0.45em; }
