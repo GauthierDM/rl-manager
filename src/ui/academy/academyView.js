@@ -17,7 +17,7 @@ import {
   academyOf, aiAcademies, academyScouting, canFoundAcademy, academyCost, academyRegion, prospectList, rivalFor,
   academyFoundingCost, academyUpkeep, cheapestFoundingCost, fundableClubs, fundingCost,
   academyCoachCandidates, callUpNeeds, calledUpPlayers, academyCircuit, academyRoles, userAcademyLineup,
-  graduateBuyers, graduateLoanHosts, agedOutKids, academyMoveCost, moveRefusal, youngProTargets, counterTargets,
+  academyLeavers, academyMoveCost, moveRefusal, youngProTargets, counterTargets,
 } from "../../domain/academy/academy.js";
 import { isGraduate } from "../../domain/academy/academyShared.js";
 import { REGIONS } from "../../domain/rules/constants.js";
@@ -30,6 +30,7 @@ import { playerNameHTML } from "../components/flag.js";
 import { potPill } from "../components/potential.js";
 import { findPerson } from "../players/playerSheet.js";
 import { homegrownDemand } from "../../domain/academy/homegrownPay.js";
+import { exitOptionsHTML } from "./youngExitModal.js";
 import { openAllAcademies } from "./allAcademiesModal.js";
 import { openContract } from "../market/contractModal.js";
 import { TRAIT_LABEL, TRAIT_HELP } from "../market/marketView.js";
@@ -139,14 +140,11 @@ function lineupHTML(/** @type {any} */ academy) {
  * (menu + bouton Valider, data-club="academyExit"), en plus de Promouvoir ; sinon il part à la validation du mercato.
  */
 function graduateHTML(/** @type {Player} */ p, /** @type {boolean} */ open) {
-  const why = `<br><span class="summary-why">${t("{ovr} OVR: too strong for the academy. Promote, loan or sell him before you finish your transfer window, or he is sold to the most interested club.", { ovr: ACADEMY.graduateOvr })}</span>`;
+  const why = `<br><span class="summary-why">${t("{ovr} OVR: too strong for the academy. Promote, loan or sell him before you finish your transfer window.", { ovr: ACADEMY.graduateOvr })}</span>`;
   if (!open) return why;
-  const sales = graduateBuyers(p).slice(0, 6)
-    .map((b) => `<option value="sell|${esc(b.teamId)}">${esc(t("Sell to {team} ({region}) for {fee}", { team: b.name, region: b.region, fee: formatMoney(b.fee) }))}</option>`);
-  const loans = graduateLoanHosts(p).slice(0, 6)
-    .map((h) => `<option value="loan|${esc(h.teamId)}">${esc(t("Loan to {team} ({region})", { team: h.name, region: h.region }))}</option>`);
-  if (!sales.length && !loans.length) return `${why}<br><span class="dim">${t("No club wants him right now: promote him.")}</span>`;
-  return `${why}<br><select data-academy-exit="${esc(p.id)}" aria-label="${esc(t("Sale or loan of {name}", { name: p.name }))}" style="width:auto">${sales.join("")}${loans.join("")}</select> ${button("academyExit", p.id, t("Confirm"), "btn--primary")}`;
+  const clubs = exitOptionsHTML(p);
+  if (!clubs) return `${why}<br><span class="dim">${t("No club wants him right now: promote him.")}</span>`;
+  return `${why}<br><select data-academy-exit="${esc(p.id)}" aria-label="${esc(t("Sale or loan of {name}", { name: p.name }))}" style="width:auto">${clubs}</select> ${button("academyExit", p.id, t("Confirm"), "btn--primary")}`;
 }
 
 /** Effet de la mentalité sur les prétentions d'un jeune formé au club (survol). */
@@ -580,6 +578,6 @@ export function initAcademy(/** @type {(kind: string, id: string) => Promise<str
   }
 }
 
-/** Pastille de l'onglet : un titulaire blessé peut être remplacé par un jeune de l'académie. */
+/** Pastille de l'onglet : un jeune est sur le point de partir, ou un titulaire blessé peut être remplacé par un jeune de l'académie. */
 export const academyAlertCount = () =>
-  !state.career || !academyOf()?.players.length ? 0 : windowIsOpen() ? agedOutKids().length : callUpNeeds().length;
+  !state.career || !academyOf()?.players.length ? 0 : windowIsOpen() ? academyLeavers().length : callUpNeeds().length;

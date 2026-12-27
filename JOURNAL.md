@@ -1,5 +1,11 @@
 # Journal
 
+## 27/12/2026 — Jeune sur le point de quitter l'académie
+
+- Demande de Gauthier : un jeune trop âgé (19 ans) ou trop fort (75 de général) partait en fin de mercato, vendu ou libéré, sans que rien ne le dise. Une pop-up s'ouvre maintenant pour chacun, et la saison ne reprend pas sans décision : le signer, le vendre, le prêter ou le laisser partir (docs/design.md, « Départ d'un jeune »).
+- « À faire » sur l'accueil et la pastille de l'onglet Académie le signalent dès l'ouverture du mercato.
+- Tests : tests/academy/agedExit.test.js, et le parcours dans `npm run test:browser`.
+
 ## 27/12/2026 — Salaires de prolongation
 
 - Panne d'équilibrage : chaque titre mondial récent ajoutait 20 % à la demande (60 % au plus), soit plus de 500 K par saison pour un joueur à 90. Désormais 5 % par titre, 15 % au plus, et jamais plus de 125 % du prix du marché tous facteurs réunis (docs/design.md, sections 4 et 7).

@@ -1027,7 +1027,7 @@ export const FR = {
   "Your academy is already there.": "Votre académie est déjà dans cette région.",
   "Your academy already moved this season.": "Votre académie a déjà déménagé cette saison.",
   "Moving the academy costs {cost}K.": "Déménager l'académie coûte {cost}K.",
-  "{ovr} OVR: too strong for the academy. Promote, loan or sell him before you finish your transfer window, or he is sold to the most interested club.": "{ovr} d'OVR : trop fort pour l'académie. Promouvez-le, prêtez-le ou vendez-le avant de terminer votre mercato, sinon il est vendu au club le plus intéressé.",
+  "{ovr} OVR: too strong for the academy. Promote, loan or sell him before you finish your transfer window.": "{ovr} d'OVR : trop fort pour l'académie. Promouvez-le, prêtez-le ou vendez-le avant de terminer votre mercato.",
   "Sell to {team} ({region}) for {fee}": "Vendre à {team} ({region}) pour {fee}",
   "Loan to {team} ({region})": "Prêter à {team} ({region})",
   "No club wants him right now: promote him.": "Aucun club n'en veut pour l'instant : promouvez-le.",
@@ -2325,4 +2325,12 @@ export const FR = {
   "Left after one season": "Reste après 1 saison",
   "Too expensive for you: the most you can offer is {amount} per season.": "Trop cher pour vous : vous pouvez proposer {amount} par saison au maximum.",
   "You no longer have enough money for this transfer. You can cancel the talks.": "Vous n'avez plus assez d'argent pour ce transfert. Vous pouvez annuler la négociation.",
+  // Jeune sur le point de quitter l'académie (ui/academy/youngExitModal.js)
+  "{player} is about to leave your academy": "{player} est sur le point de quitter votre académie",
+  "With {ovr} OVR, he is too strong for the academy. The season resumes once you have decided.": "Avec {ovr} de général, il est trop fort pour l'académie. La saison reprend quand vous avez décidé.",
+  "At {age}, he is over the academy age limit ({max}). The season resumes once you have decided.": "À {age} ans, il a dépassé l'âge limite de l'académie ({max} ans). La saison reprend quand vous avez décidé.",
+  "He is not happy at the academy: he may refuse to sign and leave.": "Il n'est pas heureux à l'académie : il peut refuser de signer et partir.",
+  "Sign him for {cost} per season": "Le signer pour {cost} par saison",
+  "A young player is about to leave your academy: decide before you finish your transfer window.": "Un jeune est sur le point de quitter votre académie : décidez avant de terminer votre mercato.",
+  "Decide for the young players about to leave your academy ({n}).": "Décidez pour les jeunes sur le point de quitter votre académie ({n}).",
 };

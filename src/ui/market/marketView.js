@@ -24,6 +24,7 @@ import { miniTabsHTML, pickTab } from "../components/miniTabs.js";
 import { stackTable as table } from "../components/stackTable.js";
 import { traitOf, isHomeClub } from "../../domain/players/personality.js";
 import { showMoneyAlert } from "../components/moneyAlert.js";
+import { settleYoungExits } from "../academy/youngExitModal.js";
 import { askSurpriseOffer } from "./surpriseModal.js";
 import { showMarketRecap } from "./transferBoard.js";
 import { openContract } from "./contractModal.js";
@@ -558,8 +559,10 @@ export function initMarket(onAction, onSeen = () => {}) {
       btn.disabled = false;
       return showMoneyAlert(short);
     }
-    if (kind === "finish") await askSurpriseOffer();
-    notice = (await onAction(kind, id, value)) ?? "";
+    // Jeune sur le point de quitter l'académie, sans décision : le mercato reste ouvert.
+    const waits = kind === "finish" && !(await settleYoungExits());
+    if (kind === "finish" && !waits) await askSurpriseOffer();
+    notice = (await onAction(waits ? "youngWaiting" : kind, id, value)) ?? "";
     // Une offre envoyée ou un contrat à négocier : l'onglet des discussions montre la suite.
     if (kind === "bid" && state.career.market?.bids?.some((b) => b.playerId === id)) pickTab("market", "deals");
     renderMarket();

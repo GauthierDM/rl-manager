@@ -75,6 +75,7 @@ export function finishUserWindow() {
   const career = state.career;
   const market = career?.market;
   if (!market || market.phase === 3 || mustHandleMarket()) return false;
+  // L'écran fait d'abord décider l'utilisateur (ui/academy/youngExitModal.js) ; ce qui suit ne sert que sans interface.
   // Jeunes à 75 d'OVR encore à l'académie : vendus au club le plus intéressé, sinon promus (Gauthier 03/12/2026).
   market.academyExits = resolveGraduates();
   market.academyAgedLeft = resolveAgedOut(); // âge limite, ni signé ni laissé partir : il quitte l'académie

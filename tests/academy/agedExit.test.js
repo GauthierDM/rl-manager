@@ -10,7 +10,7 @@ import { statsForOvr } from "../../src/domain/players/players.js";
 import { ACADEMY } from "../../src/domain/rules/economy.js";
 import { createNormalRegen } from "../../src/domain/players/regens.js";
 import {
-  foundAcademy, academyOf, agedOutKids, promoteFromAcademy, releaseFromAcademy, resolveAgedOut, setAgedExitMorale, agedRefusalChance,
+  foundAcademy, academyOf, academyLeavers, agedOutKids, promoteFromAcademy, releaseFromAcademy, resolveAgedOut, setAgedExitMorale, agedRefusalChance,
 } from "../../src/domain/academy/academy.js";
 import { markJoined, academyContract, trainAcademy } from "../../src/domain/academy/academyShared.js";
 
@@ -45,6 +45,12 @@ const young = kid(15, 6);
 assert.deepEqual(trainAcademy(academy, null, 1, Math.random, { keepAged: true }), [], "personne ne part seul");
 assert.deepEqual(agedOutKids().map((p) => p.id).sort(), [starter.id, benched.id].sort(), "les deux jeunes de 19 ans attendent un choix");
 assert.ok(!agedOutKids().includes(young), "un jeune de 16 ans n'est pas concerné");
+// Sur le point de partir : les trop âgés et les trop forts, pas un jeune encore sous les deux limites.
+const strong = kid(16, 6);
+strong.stats = statsForOvr(Math.random, ACADEMY.graduateOvr + 3, 16);
+assert.deepEqual(academyLeavers().map((p) => p.id).sort(), [starter.id, benched.id, strong.id].sort(), "une décision attendue pour chacun");
+assert.deepEqual(releaseFromAcademy(strong.id), {});
+assert.ok(!academyLeavers().includes(strong), "décidé : plus rien à demander pour lui");
 // Une académie IA garde l'ancien fonctionnement : départ automatique.
 assert.equal(trainAcademy({ founded: 1, players: [/** @type {any} */ ({ ...starter, age: ACADEMY.maxAge })] }, null, 1, Math.random).length, 1);
 
