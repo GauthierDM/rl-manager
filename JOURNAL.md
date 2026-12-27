@@ -6,6 +6,12 @@
 - Potentiel inexact : pointillé, à la couleur de son niveau probable. Avant-match : bande oblique, bord à la couleur du club.
 - Le niveau suit le chiffre affiché : 74,6 s'écrit 75 et prend la couleur de 75. Test : tests/players/ratingTiers.test.js.
 
+## 27/12/2026 — Panthéon : joueurs, palmarès et frise
+
+- La fenêtre « Historique et palmarès », à faire défiler dans tous les sens, est remplacée par trois onglets à côté du club, choisis par Gauthier parmi huit maquettes (docs/design.md, section 13).
+- Panne : un joueur sans club à 22 ans, ou un coach libre de trop, disparaissait sans laisser de fiche. S'il avait été champion du monde, le palmarès affichait son numéro (« gen-4-5 »). Sa fiche est maintenant gardée. Pour les noms déjà perdus d'une carrière en cours, la frise écrit « Joueur oublié ».
+- Tests : tests/history/titles.test.js, et les trois vues dans `npm run test:browser`.
+
 ## 27/12/2026 — Joueurs suivis, presse, offre surprise
 
 - Joueurs suivis : indemnité, salaire restant, salaire demandé et budget nécessaire pour chacun, avec un bouton « Négocier ». Le salaire demandé est aussi dans Acheter, avant la négociation. Dans les deux, le bouton est éteint et dit combien il manque si le budget ne couvre pas tout ; une offre plus basse ou payée en deux fois peut le rallumer.

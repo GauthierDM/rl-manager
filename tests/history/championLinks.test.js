@@ -12,7 +12,7 @@ import { REAL_WORLD_CHAMPIONS } from "../../src/domain/history/worldChampions.js
 import { findPerson, findPersonByName } from "../../src/domain/history/people.js";
 import { personRefHTML } from "../../src/ui/components/flag.js";
 import { playerSheetHTML } from "../../src/ui/players/playerSheet.js";
-import { historyDialogHTML } from "../../src/ui/club/historyView.js";
+import { honoursView, playersView, timelineView } from "../../src/ui/club/historyView.js";
 import { coachFromRetired } from "../../src/domain/clubs/coaches.js";
 
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
@@ -86,9 +86,12 @@ for (const ref of [...row.players, ...(row.bench ?? []), /** @type {any} */ (row
   assert.ok(hasFlag(html) && linkTo(html, ref.id), `titre de carrière : ${ref.name}`);
 }
 
-// 5. Historique et palmarès : liens présents, aucune valeur manquante.
-const home = historyDialogHTML(state.teams[0]);
-for (const id of [monkeyId, draliiId, a, coachId]) assert.ok(linkTo(home, id), `lien ${id} dans l'onglet`);
-assert.ok(!/undefined|NaN|\[object/.test(home), "aucune valeur manquante");
+// 5. Panthéon : liens présents dans les vues, aucune valeur manquante.
+career.history[0].splits = [];
+const line = timelineView().html;
+for (const id of [a, coachId]) assert.ok(linkTo(line, id), `lien ${id} dans la frise`);
+const stars = playersView().html;
+for (const id of [monkeyId, draliiId]) assert.ok(linkTo(stars, id), `lien ${id} parmi les joueurs titrés`);
+for (const html of [line, stars, honoursView().html]) assert.ok(!/undefined|NaN|\[object/.test(html), "aucune valeur manquante");
 
 console.log(`OK palmarès cliquable (${linked} champions réels dans le jeu)`);

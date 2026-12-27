@@ -265,8 +265,11 @@ export function ageCoachPool(world, rng, season = 0) {
       retiredIds.push(c.id);
       return false;
     })
-    .sort(byCoaching)
-    .slice(0, RETIRED_TO_COACH.poolMax);
+    .sort(byCoaching);
+  // Trop de coachs libres : les moins bons quittent la scène. Leur fiche est gardée pour le palmarès.
+  for (const c of world.coachPool.splice(RETIRED_TO_COACH.poolMax)) {
+    world.retired[c.id] ??= { name: c.name, age: c.age, teamName: "", teamId: null, region: c.region, season, role: "coach", coachRetired: true, proYears: c.proYears, nationality: c.nationality, coaching: Math.round(coachingOfCoach(c)) };
+  }
   return retiredIds;
 }
 

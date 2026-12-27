@@ -517,22 +517,7 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 .scroll--page { max-height: max(22rem, calc(100vh - 19rem)); }
 .sheet--players td.dim { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
 
-/* ---------- Accueil : derniers tournois, orgs titrées, champions du monde ---------- */
-.overview-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  grid-template-areas: "recent orgs" "champions champions";
-  gap: var(--space-lg);
-  align-items: start;
-}
-.overview-recent { grid-area: recent; }
-.overview-orgs { grid-area: orgs; }
-.overview-champions { grid-area: champions; }
-.overview-champions td:nth-child(3) { white-space: normal; min-width: 16rem; }
-.overview-champions .scroll { max-height: 22rem; }
 .qualif-past > summary { cursor: pointer; font: 700 var(--text-lg)/1.2 var(--font-display); color: var(--color-ink-2); margin-block: var(--space-md); }
-.overview-champions tr.is-career td { background: var(--color-accent-wash); }
-.overview-orgs .rank { color: var(--color-muted); width: 1.5em; }
 .cell-team.is-mine { color: var(--color-accent); font-weight: 600; }
 .cell-team .logo { width: 1.25rem; height: 1.25rem; font-size: 0.5625rem; }
 .tag {
@@ -556,9 +541,6 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 }
 .callout + .callout { margin-top: var(--space-xs); }
 .callout p { margin: 0; color: var(--color-ink-2); font-size: var(--text-sm); font-weight: 600; }
-@media (max-width: 64rem) {
-  .overview-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "recent" "orgs" "champions"; }
-}
 /* Modale « Libérer » de l'onglet Roster (ui/releaseDialog.js) */
 /* Bandeau « Non enregistré » (ui/components/saveStatus.js), sous l'en-tête. */
 .save-status:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-block: var(--space-sm); padding: var(--space-sm) var(--space-md); border: var(--rule-hair) solid var(--color-error); background: var(--color-paper-2); }
