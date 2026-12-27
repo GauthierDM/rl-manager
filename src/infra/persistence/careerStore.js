@@ -19,6 +19,8 @@ import { applyLogos } from "../../domain/career/customDatabase.js";
 import { useInventedNames } from "../../domain/competition/season/amateurs.js";
 import { upgradeCalendar } from "../../domain/competition/season/seasonRunner.js";
 import { restoreAdoptedAmateur } from "../../domain/clubs/amateurClub.js";
+import { ensureMajorCities } from "../../domain/regions/majorCities.js";
+import { mixSeed, seededRng } from "../../shared/random.js";
 
 /** @typedef {import("../../domain/economy/clubEvents.js").NewOrgEntry} NewOrgEntry */
 
@@ -67,6 +69,8 @@ export function restoreWorld(/** @type {any} */ career) {
     career.adaptationSince ??= career.season; // nouvelle carrière : chacun est adapté à sa région d'origine
     return snapshotWorld(career);
   }
+  // Sauvegarde d'avant les villes des Majors (27/12/2026) : les mêmes à chaque chargement, tant qu'elle n'est pas resauvegardée.
+  ensureMajorCities(career, seededRng(mixSeed(career.season, Object.keys(career.players).length)));
   // Sauvegarde d'avant l'archivage (01/12/2026) : les anciennes saisons perdent le détail des matchs, jamais relu.
   archiveOldSeasons(career.history);
   // Sauvegarde d'avant le 26/12/2026 : les joueurs aux pseudos réservés quittent la partie.

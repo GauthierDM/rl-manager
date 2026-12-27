@@ -15,6 +15,7 @@ import { drawRumours } from "../domain/market/scouting.js";
 import { clubRevenue, initClubs } from "../domain/clubs/clubs.js";
 import { endAcademyCallUps, resolveAgedOut, resolveGraduates } from "../domain/academy/academy.js";
 import { outbidsFromReactions, recordOutbid } from "../domain/market/outbids.js";
+import { ensureMajorCities } from "../domain/regions/majorCities.js";
 import { keepLists, liveWorld } from "./world.js";
 
 // Mercato en 3 phases (docs/design.md, section 7) : 1. les IA recrutent ; 2. l'utilisateur recrute ;
@@ -138,6 +139,7 @@ export function openWorldsWindow(field) {
 // (l'utilisateur peut déjà recruter avant le premier match).
 export function startCareer() {
   state.career.adaptationSince ??= state.career.season; // chacun démarre adapté à sa région d'origine (sim/adaptation.js)
+  ensureMajorCities(state.career);
   initClubs(state.teams); // mentalités de recrutement calculées sur les rosters de départ
   const world = liveWorld();
   hireMissingCoaches(world, state.career.budgets, { season: state.career.season, skipTeamIds: [state.career.userTeamId] });

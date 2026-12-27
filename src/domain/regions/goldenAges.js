@@ -3,7 +3,7 @@
 // d'attente, 5 ans d'âge d'or, puis la retombée. La vague est portée par une génération de jeunes du pays, née au déclic :
 // elle progresse vite, signe chez les clubs riches de sa région et refuse l'étranger. Les autres joueurs ne changent pas.
 // État : career.goldenAges ({ waves, nextAt, stars }) et career.sparks. Le hasard, le monde et la carrière sont passés en paramètre.
-import { GOLDEN, INVENTED_CAUSES, SPARKS, COUNTRY_STRENGTH } from "../rules/regionRules.js";
+import { GOLDEN, HOST, INVENTED_CAUSES, SPARKS, COUNTRY_STRENGTH } from "../rules/regionRules.js";
 import { ROSTER, POSITIONS, MAX_RATING } from "../rules/playerRules.js";
 import { LOANS } from "../rules/economy.js";
 import { randInt, pickByWeight } from "../../shared/random.js";
@@ -203,7 +203,13 @@ function realSparks(/** @type {World} */ world, /** @type {any} */ career, /** @
 export function refreshNationalityPull(/** @type {any} */ career, /** @type {number} */ season) {
   /** @type {Record<string, [string, number][]>} */
   const pull = {};
-  for (const w of runningWaves(career, season)) (pull[w.region] ??= []).push([w.country, GOLDEN.regenShare]);
+  const add = (/** @type {string} */ region, /** @type {string} */ country, /** @type {number} */ share) => (pull[region] ??= []).push([country, share]);
+  for (const w of runningWaves(career, season)) add(w.region, w.country, GOLDEN.regenShare);
+  for (const s of activeSparks(career, season).filter((x) => x.kind === "major")) {
+    const region = regionOfCountry(s.country, career);
+    if (region) add(region, s.country, (HOST.regenShare * s.points) / SPARKS.points.major);
+  }
+  for (const [region, list] of Object.entries(career.extraNationalities ?? {})) for (const [country, share] of list) add(region, country, share);
   career.nationalityPull = pull;
 }
 

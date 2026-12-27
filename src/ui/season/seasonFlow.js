@@ -34,6 +34,7 @@ import { askSurpriseOffer } from "../market/surpriseModal.js";
 import { showMarketRecap } from "../market/transferBoard.js";
 import { preContractAlertCount } from "../market/preContractView.js";
 import { showTitle } from "./titleModal.js";
+import { placedName, placedNameHTML } from "./eventPlace.js";
 import { lifeReportHTML } from "../club/teamLifeView.js";
 import { selectTab } from "../components/tabs.js";
 import { waitingPlayers } from "../../domain/career/inbox.js";
@@ -221,7 +222,7 @@ const ACTIONS = {
 };
 
 function startLive(series) {
-  $("f-title").textContent = tr(liveView().eventName ?? liveView().title);
+  $("f-title").innerHTML = placedNameHTML(liveView().eventName ?? liveView().title);
   $("f-content").innerHTML = `<div id="live-root"></div>`;
   $("season-flow").classList.add("is-live");
   markScreen("live");
@@ -271,7 +272,7 @@ const button = (act, label, cls = "btn--primary", disabled = false) =>
 
 /** Libellé de l'étape suivante, avec l'Open de la région de l'utilisateur. */
 function stepLabel(step) {
-  return step.kind === "open" ? `${tr(step.title)} (${userTeam().region})` : tr(step.title);
+  return step.kind === "open" ? `${tr(step.title)} (${userTeam().region})` : placedName(step.title);
 }
 
 function renderIntro() {
@@ -296,10 +297,10 @@ function renderPreview(view) {
   const [a, b] = [teamById(s.a), teamById(s.b)];
   const meanwhile = resultsSince(view, view.cursor);
   const pressure = PRESSURE[view.kind] ?? 0;
-  const title = tr(view.eventName ?? view.title);
+  const title = placedName(view.eventName ?? view.title);
   const actions = `<div class="actions">${button("watch", t("Watch live"))}${button("result", t("Show result"), "btn--secondary")}${button("skipStep", t("Skip to end of event"), "btn--quiet")}</div>`;
   const opponent = a.id === team.id ? b : a;
-  $("f-title").textContent = title;
+  $("f-title").innerHTML = placedNameHTML(view.eventName ?? view.title);
   if (isTabbed()) {
     if (lastSeen && lastSeen !== shownLast) pickTab("match", "last"); // résultat montré une fois, puis l'onglet choisi reste
     else if (!lastSeen) pickTab("match", "plan");
@@ -453,7 +454,7 @@ function renderEventEnd(view) {
     : finished
     ? button("finish", t("Finish season"))
     : `${button("playStep", t("Play {event}", { event: stepLabel(next) }), "btn--primary", blocking)}${button("simRest", t("Simulate rest of season"), "btn--quiet", blocking)}`;
-  $("f-title").textContent = tr(view.eventName ?? view.title);
+  $("f-title").innerHTML = placedNameHTML(view.eventName ?? view.title);
   // Panneau du bracket aussi en fin d'événement, y compris quand l'équipe n'y joue pas (ex. Worlds sans qualification).
   const top = `<div class="flow-next actions">${actions}</div>`;
   if (view.kind === "window" && isTabbed()) return void ($("f-content").innerHTML = betweenHTML({ team: userTeam(), next, title: stepLabel(next), text: t(blocking ? "You have offers or roster decisions waiting. Answer them on the club page before the season resumes." : STEP_TEXT[next.kind]), actions }));
@@ -461,7 +462,7 @@ function renderEventEnd(view) {
     const pressure = PRESSURE[view.kind] ?? 0;
     pickTab("eventEnd", lastSeen ? "last" : "news");
     $("f-content").innerHTML = eventEndHTML({
-      title: esc(tr(view.eventName ?? view.title)), actions: `<div class="actions">${actions}</div>`, ranking: end.ranking,
+      title: placedNameHTML(view.eventName ?? view.title), actions: `<div class="actions">${actions}</div>`, ranking: end.ranking,
       bracket: bracketPanelHTML(view, playedLines(view), [], uid),
       tabs: [
         { key: "last", label: t("Last match"), html: lastSeenHTML() }, { key: "news", label: t("This week"), html: end.news },

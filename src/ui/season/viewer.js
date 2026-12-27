@@ -6,6 +6,7 @@ import { saveCareer } from "../../infra/supabase/auth.js";
 import { lastSeason } from "../../app/career.js";
 import { openCard, groupsPlayoffsHTML, playInHTML, lcqSummaryHTML, playoffsHTML } from "./tournamentView.js";
 import { majorTablesHTML, worldsTablesHTML } from "./qualifyTables.js";
+import { placedNameHTML } from "./eventPlace.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 
 // ---------- Contenu de chaque page ----------
@@ -56,7 +57,7 @@ export function buildPages(result, team) {
       .forEach((o) => pages.push({ title: o.name, phase: `Split ${s.split}`, step: o.name, html: () => openPageHTML(o, uid) }));
     if (kickoff && s.split === 1) pages.splice(1, 0, { title: "Kick-Off", phase: "Split 1", step: "Kick-Off", html: () => kickoffPageHTML(kickoff, uid) });
     if (s.major.field.includes(uid)) {
-      pages.push({ title: s.major.name, phase: `Split ${s.split}`, step: s.major.name, html: () => majorPageHTML(result, s, team) });
+      pages.push({ title: s.major.name, season: result.season, phase: `Split ${s.split}`, step: s.major.name, html: () => majorPageHTML(result, s, team) });
     }
   }
 
@@ -94,7 +95,7 @@ export function renderPage(i) {
   $("home").style.display = "none";
   $("viewer").style.display = "block";
   $("v-progress").textContent = `${state.viewerIndex + 1} / ${state.viewerPages.length}`;
-  $("v-title").textContent = tr(page.title);
+  $("v-title").innerHTML = placedNameHTML(page.title, page.season);
   $("v-timeline").innerHTML = timelineHTML(state.viewerPages, state.viewerIndex);
   // Sur petit écran la frise défile : garde l'étape en cours visible.
   $("v-timeline").querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });

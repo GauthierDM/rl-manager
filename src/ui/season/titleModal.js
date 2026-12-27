@@ -1,4 +1,5 @@
 // Cérémonie : un Major ou les Worlds gagnés. Même décor que les adieux et les légendes (retirementModal.js).
+import { placedNameHTML } from "./eventPlace.js";
 import { esc } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
@@ -22,7 +23,7 @@ export function showTitle(view, winnerId) {
   const team = teamById(winnerId);
   dialog ??= document.body.appendChild(document.createElement("dialog"));
   dialog.className = "retirement-dialog legend-dialog title-dialog";
-  dialog.innerHTML = `${spotlightHTML()}<form method="dialog" class="rm-card is-legend"><p class="event-tag rm-tag"><span>${esc(tr(view.title))} ${seasonYear(career.season)}</span></p>
+  dialog.innerHTML = `${spotlightHTML()}<form method="dialog" class="rm-card is-legend"><p class="event-tag rm-tag"><span>${placedNameHTML(view.title)} ${seasonYear(career.season)}</span></p>
     <div class="title-cup rm-jersey">${CUP}</div><h2 class="rm-title">${t(view.kind === "worlds" ? "World champions!" : "Major champions!")}</h2>
     <p class="rm-name">${logoHTML(team)} ${esc(team.name)}</p><div class="face-center">${lineupIds(team, state.players).map((id) => faceHTML(state.players[id], "m")).join("")}</div><p class="event-text">${lineupIds(team, state.players).map((id) => playerNameByIdHTML(id)).join(" · ")}</p>
     <div class="event-actions"><button class="btn btn--primary" autofocus>${t("Continue")}</button></div></form>`;

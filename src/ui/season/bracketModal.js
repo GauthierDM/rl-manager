@@ -1,6 +1,7 @@
 // Récapitulatif du bracket de l'événement en cours, dans une fenêtre (dialog) :
 // phase suisse, groupes, play-in et playoffs, onglet par onglet.
 // N'affiche que les matchs déjà joués (pas de spoiler sur les matchs à venir).
+import { placedNameHTML } from "./eventPlace.js";
 import { teamById } from "../../app/state.js";
 import { esc } from "../../shared/format.js";
 import { groupStandings } from "../../domain/competition/tournament/engine.js";
@@ -73,7 +74,7 @@ export function openBracket(view, lines, uid, onClose, upcoming = []) {
   const panels = stages
     .map((s) => `<section data-panel="${s}"${s === current ? "" : " hidden"}>${stageHTML(s, byStage[s], formatOf(view), uid, next(s))}</section>`)
     .join("");
-  d.innerHTML = `<div class="bd-bar"><h2 tabindex="-1" autofocus>${esc(tr(view.eventName ?? ""))}</h2>
+  d.innerHTML = `<div class="bd-bar"><h2 tabindex="-1" autofocus>${placedNameHTML(view.eventName ?? "")}</h2>
       <div class="bd-tabs" role="tablist">${tabs}</div>
       <button type="button" class="btn btn--quiet" data-close>${t("Close")}</button></div>
     <div class="bd-body">${panels}</div>`;

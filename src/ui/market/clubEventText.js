@@ -3,6 +3,7 @@
 import { state, teamById } from "../../app/state.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { nationName } from "../components/flag.js";
+import { seasonYear } from "../../domain/history/honours.js";
 
 // Textes des événements financiers (sim/clubEvents.js) ; *User : la version pour le club de l'utilisateur.
 export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
@@ -40,6 +41,7 @@ export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
   golden_star: "Since {player} joined {club}, the kids of {country} only play Rocket League. A generation is growing up there: it will arrive in 2 or 3 years ({region}).",
   golden_celebrity: "{name}, a celebrity in {country}, founds an esports org for young players. A generation is growing up there: it will arrive in 2 or 3 years ({region}).",
   golden_ambassador: "The ambassador of {club} has done a good job. A generation is growing up in {country}: it will arrive in 2 or 3 years ({region}).",
+  majorCities: "In {year}, the Majors will be played in {city1} and {city2}. For 3 years, more players come from a country that hosts a Major.",
   goldenStart: "The generation is ready: it signs at {clubs}. These players do not want to leave {region} for now.",
   goldenEnd: "After five years at the top, the generation is running out of steam. Its players are open to clubs from other regions again.",
   // Équipe amateur (clubs/amateurTalks.js) : objectif promis à un joueur de ranked raté.
@@ -62,6 +64,8 @@ export function clubEventParams(e) {
   const team = teamById(e.teamId)?.name ?? e.teamId;
   /** @type {Record<string, string | number>} */
   const params = { team, ...e.params };
+  for (const key of ["city", "city1", "city2"]) if (params[key]) params[key] = t(String(params[key]));
+  if (params.season) params.year = seasonYear(Number(params.season));
   if (params.country) params.country = nationName(String(params.country));
   if (e.kind === "promiseBroken" && typeof params.goal === "string") params.goal = t(params.goal);
   if (e.kind === "orgSold") {

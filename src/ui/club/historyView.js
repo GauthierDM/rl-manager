@@ -1,5 +1,6 @@
 // Panthéon, à côté de l'onglet du club : Joueurs, Palmarès et Frise (Gauthier, 27/12/2026 ; choisis parmi huit maquettes).
 // Lecture seule : titres réels dans domain/history, titres de carrière dans la sauvegarde. Sur ordinateur, chaque vue tient dans l'écran.
+import { placedNameHTML } from "../season/eventPlace.js";
 import { state, teamById } from "../../app/state.js";
 import { esc, rangeText } from "../../shared/format.js";
 import { eventRange } from "../../domain/competition/placeRange.js";
@@ -151,7 +152,7 @@ function seasonHTML(s, team) {
     left = `<div class="trio" style="--c:${bracketColors([key], state.career.userTeamId)[key]}">${faces}</div><h3>${t("{team}, world champion {year}", { team: esc(c.name), year: esc(s.name) })}</h3><p class="names">${c.players.map((ref) => `<span>${linked(ref)}</span>`).join("")}</p><p class="dim">${t("Final won against {team}.", { team: esc(c.runnerUp) })}${staff ? ` ${staff}` : ""}</p>`;
   }
   const rows = s.run
-    ? eventsOf(s.run, team).map((e) => `<tr class="is-${e.kind}"><td>${esc(tr(e.name))}</td><td>${orgHTML(e.event.ranking[0], e.event.winnerName)}</td><td>${orgHTML(e.event.ranking[1])}</td><td>${placeHTML(e)}</td></tr>`)
+    ? eventsOf(s.run, team).map((e) => `<tr class="is-${e.kind}"><td>${placedNameHTML(e.name, s.season)}</td><td>${orgHTML(e.event.ranking[0], e.event.winnerName)}</td><td>${orgHTML(e.event.ranking[1])}</td><td>${placeHTML(e)}</td></tr>`)
     : [...REAL_MAJOR_CHAMPIONS.filter((m) => m.season === s.real.season).map((m) => [m.event, m.org, m.team, m.runnerUp]), ["Worlds", s.real.org, s.real.team, s.real.runnerUp]]
       .map(([event, org, name, second]) => `<tr><td>${esc(event)}</td><td>${orgHTML(org, name)}</td><td>${orgHTML(second)}</td><td></td></tr>`);
   return `<section class="tile line-champion">${left}</section><section class="tile"><h3>${t("Tournaments of {season}", { season: esc(s.name) })}</h3>${rows.length ? `<table><thead><tr><th>${t("Event")}</th><th>${t("Winner")}</th><th>${t("Runner-up")}</th><th>${s.run ? t("You") : ""}</th></tr></thead><tbody>${rows.join("")}</tbody></table>` : `<p class="hint">${t("No tournament played yet. Start the season to fill this list.")}</p>`}</section>`;

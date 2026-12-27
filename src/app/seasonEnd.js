@@ -30,6 +30,8 @@ import { ACADEMY } from "../domain/rules/economy.js";
 import { REGION_REVIEW } from "../domain/competition/season/config.js";
 import { championPlace, resolveSlots, resolveWorldsQuota } from "../domain/competition/season/slots.js";
 import { boostRegion } from "../domain/economy/regionBoost.js";
+import { majorCitiesOffseason } from "../domain/regions/majorCities.js";
+import { teamNationality } from "../domain/players/nationality.js";
 import { goldenOffseason } from "../domain/regions/goldenAges.js";
 import { academyCost, academyOffseason, finishAcademySeason, handOverAcademy, paySponsors, sponsoringCost } from "../domain/academy/academy.js";
 import { asFreeProspect, freeAcademyCoach } from "../domain/academy/academyShared.js";
@@ -277,6 +279,10 @@ export function applySeason(result) {
   delete career.seasonRivals;
   // Âges d'or par pays (regions/goldenAges.js) : déclics de la saison, génération qui grandit et signe, nouvelle vague.
   const regions = teamRegions();
+  clubEvents.push(...majorCitiesOffseason(career, result.splits, (id) => {
+    const team = [...state.teams, ...state.formerTeams].find((t) => t.id === id);
+    return team ? teamNationality(team, state.players) : null;
+  }));
   clubEvents.push(...goldenOffseason(world, career, { championIds: championSquad ? [...championSquad.starters, ...championSquad.subbedIn] : championRoster, championRegions: career.history.map((h) => regions[h.champion]) }));
   keepLists(world);
   wearChampions(world, career.history, career.userTeamId);

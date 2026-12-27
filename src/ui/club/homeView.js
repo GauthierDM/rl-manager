@@ -1,3 +1,4 @@
+import { placedNameHTML } from "../season/eventPlace.js";
 import { eventRange, placeRange } from "../../domain/competition/placeRange.js";
 import { state, teamById } from "../../app/state.js";
 import { playerName } from "../../infra/persistence/careerStore.js";
@@ -82,7 +83,7 @@ export function summaryHTML(result, team) {
   const splitRows = result.splits
     .map((s) => {
       const pts = s.splitPoints[team.id] ?? 0;
-      return `<tr><td>${esc(tr(s.major.name))}</td><td>${placeHTML(placement("major", s.major.ranking, team.id))}</td><td class="num">${pts}</td></tr>`;
+      return `<tr><td>${placedNameHTML(s.major.name, result.season)}</td><td>${placeHTML(placement("major", s.major.ranking, team.id))}</td><td class="num">${pts}</td></tr>`;
     })
     .join("");
   const wRow = status

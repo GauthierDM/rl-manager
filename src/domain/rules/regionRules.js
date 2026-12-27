@@ -19,11 +19,10 @@ export const COUNTRY_STRENGTH = {
   // Océanie
   au: 37, nz: 14,
   // Asie ; ph : quelques pros en APAC
-  jp: 19, in: 10, id: 8, sg: 8, ph: 7, my: 6, th: 4, kr: 3,
+  jp: 19, in: 10, id: 8, sg: 8, ph: 7, my: 6, th: 4, kr: 3, cn: 2, // la Chine n'entre dans l'APAC qu'après un Major à Shanghai
   // Afrique subsaharienne ; re : 12 % des joueurs de la région, ke, ao, na et ng : quelques joueurs en tournoi
   za: 15, re: 8, ke: 5, ao: 5, na: 4, ng: 4,
 };
-/** La Chine n'entre dans l'APAC qu'après un Major à Shanghai (career.extraNationalities). */
 export const DEFAULT_COUNTRY = 2;
 
 /** Socle d'une région : ses pays du plus fort au plus faible, le 1er compte en entier, le 2e pour moitié, le 3e pour un quart... */
@@ -74,6 +73,35 @@ export const INVENTED_CAUSES = {
   streamer: ["Nexoboost", "Turbolino", "Zefyron", "Pixelito", "Koraflip", "Vroomiko", "Tazumi", "Ondakick", "Bolidarc", "Mirakola"],
   celebrity: ["Elio Vardane", "Maya Torrentes", "Idris Kelmann", "Rafa Monteluz", "Jonah Strickwell", "Naoki Harumine", "Zinedra Okafemi", "Lena Brakfors"],
 };
+
+/**
+ * Villes des Majors (regions/majorCities.js). Chaque saison, un Major reste dans un pays habitué (home : Europe et Amérique du
+ * Nord), l'autre voyage dans les cinq autres régions (tour). Noms anglais, traduits à l'affichage.
+ * @type {{ home: { city: string, country: string, region: string }[], tour: { city: string, country: string, region: string }[] }}
+ */
+export const MAJOR_CITIES = {
+  home: [
+    { city: "London", country: "gb-eng", region: "EU" }, { city: "Paris", country: "fr", region: "EU" }, { city: "Copenhagen", country: "dk", region: "EU" },
+    { city: "Rotterdam", country: "nl", region: "EU" }, { city: "Madrid", country: "es", region: "EU" }, { city: "Berlin", country: "de", region: "EU" },
+    { city: "Los Angeles", country: "us", region: "NA" }, { city: "Boston", country: "us", region: "NA" }, { city: "Dallas", country: "us", region: "NA" },
+    { city: "Toronto", country: "ca", region: "NA" },
+  ],
+  tour: [
+    { city: "Riyadh", country: "sa", region: "MENA" }, { city: "Dubai", country: "ae", region: "MENA" }, { city: "Casablanca", country: "ma", region: "MENA" }, { city: "Cairo", country: "eg", region: "MENA" },
+    { city: "São Paulo", country: "br", region: "SAM" }, { city: "Buenos Aires", country: "ar", region: "SAM" }, { city: "Santiago", country: "cl", region: "SAM" }, { city: "Bogotá", country: "co", region: "SAM" },
+    { city: "Sydney", country: "au", region: "OCE" }, { city: "Melbourne", country: "au", region: "OCE" }, { city: "Auckland", country: "nz", region: "OCE" },
+    { city: "Tokyo", country: "jp", region: "APAC" }, { city: "Shanghai", country: "cn", region: "APAC" }, { city: "Singapore", country: "sg", region: "APAC" }, { city: "Mumbai", country: "in", region: "APAC" }, { city: "Jakarta", country: "id", region: "APAC" },
+    { city: "Cape Town", country: "za", region: "SSA" }, { city: "Johannesburg", country: "za", region: "SSA" }, { city: "Nairobi", country: "ke", region: "SSA" }, { city: "Lagos", country: "ng", region: "SSA" }, { city: "Saint-Denis", country: "re", region: "SSA" },
+  ],
+};
+/**
+ * Effet d'un Major à domicile, en plus du déclic (SPARKS.points.major) et pendant la même durée : part des nouveaux joueurs de la
+ * région qui viennent du pays hôte. La même part pour tous : elle change beaucoup un petit pays, peu un grand.
+ * Déclic et part doublent si une équipe du pays atteint les demi-finales (semiFactor).
+ */
+export const HOST = { regenShare: 0.08, semiFactor: 2, semiPlace: 4 };
+/** Pays qui entrent dans une région après y avoir accueilli un Major : part des nouveaux joueurs de la région, pour toute la carrière. @type {Record<string, number>} */
+export const NEW_COUNTRIES = { cn: 0.03 };
 
 /** Ambassadeur payé par l'utilisateur dans un pays : prix ($K), une fois par saison. */
 export const AMBASSADOR = { cost: 150 };
