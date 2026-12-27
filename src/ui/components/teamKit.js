@@ -43,9 +43,9 @@ export function kitOf(team) {
   return { primary: team.customLogo && team.color ? team.color : primary, secondary };
 }
 
-/** Couleur du club qui se voit sur le fond sombre du jeu : la première du maillot, ou la deuxième si elle est presque noire. */
+/** Couleur du club qui se voit sur le fond sombre du jeu : la première du maillot, ou la deuxième si elle est trop sombre. */
 export function kitAccent(/** @type {any} */ team) {
   const { primary, secondary } = kitOf(team);
   const n = parseInt(primary.slice(1), 16);
-  return Math.max(n >> 16, (n >> 8) & 255, n & 255) < 72 ? secondary : primary;
+  return Math.max(n >> 16, (n >> 8) & 255, n & 255) < 110 ? secondary : primary;
 }
