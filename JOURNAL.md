@@ -1,5 +1,10 @@
 # Journal
 
+## 27/12/2026 — Panthéon : au-delà de cinq joueurs
+
+- Totaux du club : seuls les cinq premiers étaient visibles. Les suivants sont sur d'autres pages, cinq par page, avec leur rang.
+- Légendes du club : les pages passent par des flèches en haut à droite, comme dans les autres onglets, avec le nombre de légendes.
+
 ## 27/12/2026 — Carrières réelles complétées
 
 - Panne : les équipes d'avant la carrière étaient cherchées avec le pseudo d'aujourd'hui seulement. M0nkey M00n, écrit « Monkey Moon » jusqu'en 2024, n'avait donc pas sa période Team BDS (février 2020 à octobre 2024). `tools/fetchTeamHistory.py` suit maintenant les anciens pseudos, écarte les homonymes (zen avait les équipes d'un Australien) et donne aux équipes leur nom de l'époque. 102 joueurs corrigés, 17 ajoutés ; 24 restent sans rien, introuvables ou trop incertains. Cas réglés à la main : `tools/teamHistoryFixes.json`.
@@ -7,6 +12,7 @@
 - Attention : trop de demandes à Liquipedia le même jour ont fait bloquer l'adresse IP. Ne pas relancer ce script sans lire leurs conditions d'utilisation.
 - Test : tests/history/realClubHistory.test.js vérifie que chaque champion réel était dans l'équipe de son titre.
 - Logos : 45 anciennes orgs, prises dans la collection GitHub lootmarket/esport-team-logos.
+
 ## 27/12/2026 — Payer l'académie d'une autre équipe
 
 - Un champion du monde peut payer l'académie de n'importe quelle équipe de sa région, même sans org (Radosin Corp était impossible à choisir). Pour une petite équipe, il paie aussi l'entretien et le coach chaque saison, jamais les salaires des jeunes (docs/design.md, section 24).

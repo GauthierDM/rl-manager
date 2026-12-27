@@ -17,7 +17,7 @@ import { isTabbed, foldButton } from "../components/fit.js";
 import { pagerHTML } from "./homeView.js";
 import { findPerson } from "../../domain/history/people.js";
 import { rosterGroups } from "./teamSheet.js";
-import { honoursView, initHistory, playersView, timelineView } from "./historyView.js";
+import { honoursView, initHistory, pager, playersView, timelineView, view } from "./historyView.js";
 import { clubTotalsHTML, initClubTotals } from "./clubTotals.js";
 import { downloadSeasonCard, drawSeasonCard } from "../season/seasonCard.js";
 
@@ -36,15 +36,14 @@ function scenarioHTML() {
 
 // ---------- Ordinateur : les légendes en fanions, sous le plafond de la salle ----------
 const PENNANTS = 5;
-let pennantPage = 0;
 const CUP = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20v12a10 10 0 0 1-20 0zM22 28h4v8h-4zM15 42h18l-3-6H18z"/><path class="cup-ears" d="M14 10H6c0 8 3 11 9 12M34 10h8c0 8-3 11-9 12"/></svg>';
 
 function hallHTML(career, team) {
   const legends = hallOfFame(career, team.id);
   const { season, total } = clubRecords(career, team.id);
   const pages = Math.max(1, Math.ceil(legends.length / PENNANTS));
-  pennantPage = Math.min(pennantPage, pages - 1);
-  const flags = legends.slice(pennantPage * PENNANTS, (pennantPage + 1) * PENNANTS).map((l) => {
+  view.legendPage = Math.min(Math.max(0, view.legendPage), pages - 1);
+  const flags = legends.slice(view.legendPage * PENNANTS, (view.legendPage + 1) * PENNANTS).map((l) => {
     const p = findPerson(l.id)?.person;
     return `<li><span class="fx">${p ? faceHTML(p, "xl") : ""}</span><div><h3>${playerNameByIdHTML(l.id)}</h3><small>${t("legend since {year}", { year: seasonYear(l.since) })}</small><p>${legendReason(l)}</p></div></li>`;
   });
@@ -63,7 +62,7 @@ function hallHTML(career, team) {
   const totals = clubTotalsHTML(career, team);
   const years = playedSeasons().length;
   const s = career.scenario, rule = s && SCENARIOS[s.id];
-  return `<div class="hall"><div class="hall-roof"><h2 class="visually-hidden">${t("Club legends")}</h2><ul class="pennants">${flags.join("")}</ul>${pages > 1 ? `<div class="pager">${Array.from({ length: pages }, (_, i) => `<button type="button" data-pennants="${i}" aria-pressed="${i === pennantPage}" aria-label="${t("Legends, page {n}", { n: i + 1 })}">${i + 1}</button>`).join("")}</div>` : ""}</div>
+  return `<div class="hall"><div class="hall-roof"><h2 class="visually-hidden">${t("Club legends")}</h2><ul class="pennants">${flags.join("")}</ul></div>
       <div class="hall-row">${best}<section class="tile hall-rivals"><header><h3>${t("Rivalries")}</h3>${totals ? foldButton("hall-totals", t("Club totals")) : ""}</header>${rivals ? `<ul>${rivals}</ul>` : `<p class="hint">${t("Meet the same team three times to start a rivalry.")}</p>`}</section></div>
       <section class="tile hall-cups"><header><h3>${t("Achievements")}</h3><span>${Object.keys(done).length} / ${Object.keys(ACHIEVEMENTS).length}</span>${years ? `<button type="button" class="btn btn--quiet" data-season-cards>${t("Season cards ({n})", { n: years })}</button><button type="button" class="btn btn--quiet" data-rewind>${t("Watch the recap again")}</button>` : ""}${rule ? `<p>${t("Challenge")} : <b>${t(rule.label)}</b>, ${t(STATUS[s.status]).toLowerCase()}. ${t(rule.help)}</p>` : ""}</header><ul>${cups}</ul></section></div>
     ${totals ? `<dialog id="hall-totals" class="fold hall-totals"><div class="fold-body">${totals}</div></dialog>` : ""}`;
@@ -99,6 +98,12 @@ function drawAlbum() {
   seasons.forEach(async (h, i) => slots[i].replaceChildren(await drawSeasonCard(h)));
 }
 
+/** Au-delà de cinq légendes : flèches en haut à droite, comme dans les autres onglets. */
+function legendPager(career, team) {
+  const arrows = pager("legendPage", view.legendPage, PENNANTS, hallOfFame(career, team.id).length);
+  return arrows && `<span>${t("Club legends")}</span>${arrows}`;
+}
+
 /** Onglets du Panthéon : le club, puis les joueurs et les orgs titrés, puis la frise. */
 const VIEWS = { players: playersView, honours: honoursView, timeline: timelineView };
 let shown = "club";
@@ -107,7 +112,7 @@ function barHTML(tools) {
   return `<header class="pantheon-bar"><div class="seg-pills">${tabs.map(([k, label]) => `<button type="button" data-pantheon="${k}" aria-pressed="${k === shown}">${label}</button>`).join("")}</div><div class="pantheon-tools">${tools}</div></header>`;
 }
 
-/** Onglets du Panthéon, pages de fanions au-delà de cinq légendes, et cartes de saison. */
+/** Onglets du Panthéon et cartes de saison. */
 export function initRecords() {
   initHistory($("records"), () => renderRecords());
   initClubTotals($("records"), () => teamById(state.career.userTeamId));
@@ -119,10 +124,6 @@ export function initRecords() {
       renderRecords();
       return void $("records").querySelector(`[data-pantheon="${tab}"]`)?.focus();
     }
-    const page = e.target.closest?.("[data-pennants]")?.dataset.pennants;
-    if (page == null) return;
-    pennantPage = Number(page);
-    renderRecords();
   });
 }
 
@@ -138,7 +139,7 @@ export function renderRecords() {
     if (on) line.scrollLeft = on.offsetLeft - line.clientWidth / 2;
     return;
   }
-  if (isTabbed()) return void ($("records").innerHTML = barHTML("") + hallHTML(career, team));
+  if (isTabbed()) return void ($("records").innerHTML = barHTML(legendPager(career, team)) + hallHTML(career, team));
   const done = career.achievements ?? {};
   const badges = Object.entries(ACHIEVEMENTS).map(([k, a]) => `<li class="badge${done[k] ? " is-done" : ""}"><b>${t(a.label)}</b><small>${t(a.help)}</small>${done[k] ? `<span>${seasonYear(done[k])}</span>` : ""}</li>`).join("");
   // Légendes désignées par le jeu : maillot accroché une fois à la retraite, et la raison en une phrase.

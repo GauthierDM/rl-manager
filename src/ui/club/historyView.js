@@ -44,12 +44,12 @@ const cups = (kind, n) => `<span class="cups" role="img" aria-label="${n} ${t(LA
 const legend = () => `<p class="cup-legend">${[1, 10, 100].map((n) => `<span>${cup("worlds", n)}${t(n === 1 ? "1 title" : "{n} titles", { n })}</span>`).join("")}</p>`;
 
 // ---------- État des vues, gardé tant que le jeu est ouvert ----------
-const view = { org: "all", orgPage: 0, who: "all", playerPage: 0, season: "", from: null };
+export const view = { legendPage: 0, org: "all", orgPage: 0, who: "all", playerPage: 0, season: "", from: null };
 const pills = (attr, list, on) => `<div class="seg-pills">${list.map(([k, label]) => `<button type="button" data-hx="${attr}:${k}" aria-pressed="${k === on}">${label}</button>`).join("")}</div>`;
 const ARROW = { [-1]: "m10 3-5 5 5 5", 1: "m6 3 5 5-5 5" };
 const arrow = (attr, to, dir, off) => `<button type="button" class="hx-arrow" data-hx="${attr}:${to}"${off ? " disabled" : ""} aria-label="${t(dir < 0 ? "Previous" : "Next")}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ARROW[dir]}"/></svg></button>`;
 /** first : lignes déjà montrées avant la première page (le podium). */
-const pager = (attr, page, size, total, first = 0) => (total <= size ? "" : `<span class="hx-pages">${arrow(attr, page - 1, -1, page === 0)}<b>${t("{from} to {to} of {total}", { from: first + page * size + 1, to: first + Math.min(total, (page + 1) * size), total: first + total })}</b>${arrow(attr, page + 1, 1, (page + 1) * size >= total)}</span>`);
+export const pager = (attr, page, size, total, first = 0) => (total <= size ? "" : `<span class="hx-pages">${arrow(attr, page - 1, -1, page === 0)}<b>${t("{from} to {to} of {total}", { from: first + page * size + 1, to: first + Math.min(total, (page + 1) * size), total: first + total })}</b>${arrow(attr, page + 1, 1, (page + 1) * size >= total)}</span>`);
 
 // ---------- Palmarès : le podium des orgs ----------
 const ORGS_PER_PAGE = 10;
