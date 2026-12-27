@@ -1,10 +1,10 @@
-// Actions de l'utilisateur au mercato : offres, contrats, prêts, listes, pré-contrats, dernier jour.
+// Actions de l'utilisateur au mercato : offres, contrats, prêts, listes, pré-contrats.
 import { state } from "./state.js";
 import { ovrOf } from "../domain/players/players.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { coachingOf } from "../domain/clubs/coachInfluence.js";
 import {
-  acceptCounter, acceptLoanOffer, acceptOffer, advanceDeadline, hireCoach, letContractExpire, loanOut, offerContract, offerPreContract, offerRenewal, openPreContracts, pitchProject, placeBid, refuseLoanOffer, refuseOffer, releaseCoach, releasePlayer, runAiPreContracts, scoutListedPlayer, setLinePosition, setSquadRole, signCandidate, toggleLoanList,
+  acceptCounter, acceptLoanOffer, acceptOffer, hireCoach, letContractExpire, loanOut, offerContract, offerPreContract, offerRenewal, openPreContracts, pitchProject, placeBid, refuseLoanOffer, refuseOffer, releaseCoach, releasePlayer, runAiPreContracts, scoutListedPlayer, setLinePosition, setSquadRole, signCandidate, toggleLoanList,
 } from "../domain/market/transfers.js";
 import { answerExitRequest, toggleTransferList } from "../domain/players/morale.js";
 import { dealFor, recordDeal, recordTalksFailure } from "../domain/market/deals.js";
@@ -238,6 +238,5 @@ export function proposePreContract(playerId, terms) {
   return "Offer too low: he will not talk again before the next transfer window.";
 }
 
-export const nextDeadlineHour = () => guarded((w, m) => void advanceDeadline(w, m, budgets()));
 
 export const letGo = (playerId) => guarded((w, m) => letContractExpire(w, m, playerId));

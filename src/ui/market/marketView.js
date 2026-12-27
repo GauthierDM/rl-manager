@@ -25,15 +25,13 @@ import { stackTable as table } from "../components/stackTable.js";
 import { ovrTone } from "../club/homeView.js";
 import { traitOf, isHomeClub } from "../../domain/players/personality.js";
 import { showMoneyAlert } from "../components/moneyAlert.js";
-import { openTransferBoard, transferBoardCount } from "./transferBoard.js";
+import { showMarketRecap } from "./transferBoard.js";
 import { openContract } from "./contractModal.js";
-import { openRetirementBoard, lastRetirementRecap, retirementCount, fateText } from "../players/retirementBoard.js";
 import { userRetirements } from "../../domain/players/retirements.js";
 import { isListed, moraleOf, pendingExitRequests, inContractTalks } from "../../domain/players/morale.js";
 import { potText } from "../components/potential.js";
-import { deal, currentDeal, dealHTML, dealText, forecastHTML, deadlineHTML, watchAlertCount } from "./marketExtras.js";
+import { deal, currentDeal, dealHTML, dealText, forecastHTML, watchAlertCount } from "./marketExtras.js";
 import { upfront } from "../../domain/market/transfers.js";
-import { CLUB_EVENT_TEXT, clubEventKey, clubEventParams, isArrival } from "./clubEventText.js";
 import { optionHTML, positionOptions, regionOptions } from "../components/dropdown.js";
 
 const WINDOW_LABEL = {
@@ -162,10 +160,10 @@ function coachesHTML(market) {
     table(`<th>${t("Coach")}</th><th class="num">${t("Coaching")}</th><th class="num">${t("Potential")}</th><th class="num">${t("Salary ($K)")}</th><th></th>`, rows);
 }
 
-// Mercato en 3 phases : rappel du déroulé et bouton pour clore sa phase (les IA réagissent ensuite).
+// Rappel du déroulé et bouton pour finir son mercato (les autres clubs réagissent aussitôt).
 function phasesHTML(market, todo) {
   if (market.window === "worlds") return "";
-  return `<div class="callout"><p class="hint">${t("Phase 2 of 3: the AI teams have made their first moves, it is your turn. When you finish, the teams that lost a player react (phase 3) and the window closes.")}</p>
+  return `<div class="callout"><p class="hint">${t("The other clubs have made their first moves, it is your turn. When you finish, the window closes and you see who moved after you.")}</p>
     <button class="btn btn--primary" data-market="finish" data-id=""${todo ? " disabled" : ""}>${t("Finish my transfer window")}</button></div>`;
 }
 
@@ -183,7 +181,6 @@ function exitRequestsHTML(market) {
     table(`<th>${t("Player")}</th><th></th>`, rows);
 }
 
-// Prêt d'un joueur de la réserve : clubs qui l'accepteraient, puis bouton « Prêter ».
 // Fins de contrat de ses joueurs : prolonger (durée, salaire, poste) ou laisser partir.
 function renewalsHTML(market) {
   const pending = pendingRenewals(market);
@@ -341,8 +338,6 @@ function targetsHTML(market) {
       : `<p class="hint">${t("Nothing found.")}</p>`);
 }
 
-// Retraites de la dernière intersaison : celles du club de l'utilisateur en clair, et un bouton qui ouvre
-// le récap de toutes les retraites (ui/retirementBoard.js).
 // Affiche le panneau : la fenêtre ouverte avec toutes ses actions, ou rien quand elle est fermée.
 // ---------- Fiche joueur (ui/playerSheet.js) : bouton Négocier ----------
 const searchWorld = () => ({ players: state.players, teams: state.teams, prospects: state.career.prospects ?? [], retired: {}, coachPool: state.career.coachPool ?? [] });
@@ -434,7 +429,7 @@ export function renderMarket() {
   el.innerHTML = `<h2>${t(WINDOW_LABEL[market.window])}</h2>${debtBannerHTML(market)}${worldsHint}
     ${todo ? `<p class="hint">${t("Answer every offer, settle ending contracts and complete your roster before the next matches.")}</p>` : ""}
     ${notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : ""}
-    <div class="market-now">${phasesHTML(market, todo)}${deadlineHTML(market)}</div>${forecastHTML(team)}${exitRequestsHTML(market)}${renewalsHTML(market)}${offersHTML(market)}${candidatesHTML(market)}${coachesHTML(market)}${bidsHTML(market)}${targetsHTML(market)}`;
+    <div class="market-now">${phasesHTML(market, todo)}</div>${forecastHTML(team)}${exitRequestsHTML(market)}${renewalsHTML(market)}${offersHTML(market)}${candidatesHTML(market)}${coachesHTML(market)}${bidsHTML(market)}${targetsHTML(market)}`;
 }
 
 /** Ordinateur : un onglet à la fois. Ce qui presse (offres, contrats, effectif incomplet) porte un compteur. */
@@ -446,11 +441,9 @@ function marketTabsHTML(market, team, todo, worldsHint) {
   return `<h2 class="visually-hidden">${t(WINDOW_LABEL[market.window])}</h2><div class="market-actions">${finish}</div>${alerts}${miniTabsHTML("market", [
     { key: "buy", label: t("Buy"), html: targetsHTML(market) },
     { key: "offers", label: t("Offers received"), count: offers, html: `${exitRequestsHTML(market)}${offersHTML(market)}` || `<p class="hint">${t("No offer for your players.")}</p>` },
-    { key: "deals", label: t("Talks and contracts"), count: deals, html: `${candidatesHTML(market)}${renewalsHTML(market)}${bidsHTML(market)}${coachesHTML(market)}` || `<p class="hint">${t("No talks in progress. Make an offer in the Buy tab.")}</p>` },
+    { key: "deals", label: t("Talks and contracts"), count: deals, html: (`${candidatesHTML(market)}${renewalsHTML(market)}${bidsHTML(market)}${coachesHTML(market)}` || `<p class="hint">${t("No talks in progress. Make an offer in the Buy tab.")}</p>`) + forecastHTML(team) },
     // Le contenu vient de #pre-contracts et #watchlist, que styles/fit.css affiche avec cet onglet.
     { key: "watch", label: t("Players you follow"), count: watchAlertCount(), html: state.career.watchlist?.length ? "<i></i>" : `<p class="hint">${t("You follow nobody yet. Open a player's sheet to follow them.")}</p>` },
-    // Facultatif, une fois par fenêtre ; Gauthier doit encore dire s'il le garde.
-    { key: "deadline", label: t("Last day"), html: deadlineHTML(market) },
   ])}`;
 }
 
@@ -483,9 +476,10 @@ function moneyShortfall(kind, id, value) {
 /**
  * Branche le panneau (délégation, une seule fois).
  * onAction(kind, id, value) est async et renvoie un message à afficher ou null.
+ * onSeen : récapitulatif de fin de mercato vu, à sauvegarder.
  * value : indemnité proposée (bid), conditions du contrat (contract) ou poste (position).
  */
-export function initMarket(onAction) {
+export function initMarket(onAction, onSeen = () => {}) {
   marketAction = onAction;
   const el = panel();
   // Lit les filtres de recherche (région, nom, type, poste, tri) et relance l'affichage.
@@ -502,10 +496,6 @@ export function initMarket(onAction) {
     renderMarket();
   };
   el.addEventListener("click", async (e) => {
-    if (e.target.closest("[data-deadline]")) {
-      notice = (await onAction("deadline")) ?? "";
-      return renderMarket();
-    }
     const turn = e.target.closest("[data-shelf]");
     if (turn) {
       shelf += Number(turn.dataset.shelf);
@@ -526,8 +516,6 @@ export function initMarket(onAction) {
     if (!btn) return;
     const kind = btn.dataset.market;
     if (kind === "search") return applySearch();
-    if (kind === "board") return openTransferBoard();
-    if (kind === "retirements") return openRetirementBoard();
     if (kind === "renewOpen") return openRenewalOf(btn.dataset.id);
     if (kind === "contractOpen") return openRecruitOf(btn.dataset.id);
     btn.disabled = true;
@@ -553,8 +541,11 @@ export function initMarket(onAction) {
     // Joueur de ranked (équipe amateur) : la négociation de ses conditions s'ouvre tout de suite.
     const talks = kind === "bid" ? state.career.market?.bids?.find((b) => b.playerId === id && b.status === "agreed" && b.amateur) : null;
     if (talks) return openRecruitOf(talks.id);
-    // Phase 3 jouée : la pop-up « Qui va où ? » montre les réactions des IA.
-    if (kind === "finish" && !notice) openTransferBoard();
+    // Les autres clubs ont réagi aussitôt : le récapitulatif dit qui est parti où.
+    if (kind === "finish" && !notice) {
+      await showMarketRecap({ always: true });
+      onSeen();
+    }
   });
   el.addEventListener("change", (e) => {
     // Les listes de la recherche (type, région, poste, tri) s'appliquent tout de suite.

@@ -9,7 +9,7 @@ import { loadData } from "./infra/persistence/loader.js";
 import { snapshotWorld, restoreWorld } from "./infra/persistence/careerStore.js";
 import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
-  answerPressQuestion, replyOnSocial, replyToMessage, chooseDilemma, playCup, setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, nextDeadlineHour, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
+  answerPressQuestion, replyOnSocial, replyToMessage, chooseDilemma, playCup, setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
   proposeContract, proposePreContract, releaseTeamCoach, renewContract, letGo, changeSquadRole, loanPlayer,
   changeTraining, chooseCaptain, talkToPlayer, toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./app/career.js";
@@ -450,7 +450,6 @@ const MARKET_ACTIONS = {
   contract: proposeContract,
   renew: renewContract,
   letGo,
-  deadline: nextDeadlineHour,
   exitAccept: (id) => answerExit(id, true),
   exitRefuse: (id) => answerExit(id, false),
   finish: () => (finishUserWindow() ? null : "Answer every offer, settle ending contracts and complete your roster before the next matches."),
@@ -460,7 +459,7 @@ initMarket(async (kind, id, value) => {
   saveCareer();
   render();
   return error;
-});
+}, saveCareer);
 
 // Onglet Bureau : actions du club, et postes proposés par d'autres clubs.
 function chooseJob(value) {

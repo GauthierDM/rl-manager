@@ -5,7 +5,8 @@ import { teamById } from "../../app/state.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { matchCardHTML } from "../components/matchCard.js";
-import { treeHTML, MAJOR_TREE, WORLDS_TREE, PLAYIN_TREE, OPEN_TREE } from "./bracketTree.js";
+import { bracketHTML, linesById } from "./bracket.js";
+import { lastSeason } from "../../app/world.js";
 import { qualifierBracketHTML } from "./qualifierView.js";
 import { swissHTML as swissBracketHTML } from "./bracketModal.js";
 
@@ -40,7 +41,7 @@ function openPlayoffsHTML(rounds, uid) {
   flat.forEach((m, i) => {
     if (names[i]) byId[names[i]] = fromLegacy(m, names[i], "", 5, 0);
   });
-  return treeHTML(direct ? OPEN_TREE : MAJOR_TREE, byId, uid);
+  return playoffsHTML(Object.values(byId), uid, "open");
 }
 
 // Classement final d'un Open, 1er à 16e, avec les points.
@@ -121,23 +122,19 @@ function groupHTML(g, uid, qualified = 0, through = 3) {
   </div>`;
 }
 
-// Arbre des playoffs : Worlds ou Major, selon la présence du tour lr2a.
-export function playoffsHTML(matches, uid, tree = MAJOR_TREE) {
-  const byId = Object.fromEntries(matches.map((m) => [m.id, m]));
-  return treeHTML(tree, byId, uid);
-}
+/** Playoffs d'un tournoi de la dernière saison jouée, avec les joueurs de cette saison-là. */
+export const playoffsHTML = (matches, uid, /** @type {import("./bracket.js").BracketKind} */ kind) => bracketHTML(kind, linesById(matches), uid, { stats: lastSeason()?.players });
 
 // Groupes puis playoffs (Major, et Worlds sans play-in).
 export function groupsPlayoffsHTML(stage, uid, _title) {
   const twelve = stage.playoffs.matches.some((m) => m.id === "lr2a"); // Major 2 et Worlds : 3 équipes par groupe
   const groups = stage.groups.map((g) => groupHTML(g, uid, 0, twelve ? 3 : 2)).join("");
-  const tree = twelve ? WORLDS_TREE : MAJOR_TREE;
   return `<div class="stage-view">
     <h3>${t("Group stage")}</h3>
     <p class="group-key"><span>${t("<b>1st</b> Upper bracket")}</span><span>${t(twelve ? "2nd and 3rd: Lower bracket" : "2nd: Lower bracket")}</span><span>${t(twelve ? "4th: eliminated" : "3rd and 4th: eliminated")}</span></p>
     <div class="groups">${groups}</div>
     <h3>Playoffs</h3>
-    ${playoffsHTML(stage.playoffs.matches, uid, tree)}
+    ${playoffsHTML(stage.playoffs.matches, uid, twelve ? "worlds" : "major")}
   </div>`;
 }
 
@@ -145,7 +142,7 @@ export function groupsPlayoffsHTML(stage, uid, _title) {
 export function playInHTML(stage, uid) {
   if (!stage.playIn) return `<p>${t("No play-in data.")}</p>`;
   return `<div class="stage-view">
-    ${playoffsHTML(stage.playIn.matches, uid, PLAYIN_TREE)}
+    ${playoffsHTML(stage.playIn.matches, uid, "playIn")}
     <p class="hint">${t("The 4 play-in winners of the upper and lower brackets reach the groups.")}</p>
   </div>`;
 }
@@ -158,11 +155,8 @@ export function lcqSummaryHTML(result, uid) {
       (l) => `<div class="lcq-block">
         <h4>LCQ ${esc(l.region)}</h4>
         <p class="hint">${t("Winner: {team}", { team: teamLinkHTML(l.winnerId) })}</p>
-        ${l.bracket ? playoffsHTML(l.bracket.matches, uid, OPEN_TREE) : openPlayoffsHTML(l.playoffRounds, uid)}
+        ${l.bracket ? playoffsHTML(l.bracket.matches, uid, "lcq") : openPlayoffsHTML(l.playoffRounds, uid)}
       </div>`
     )
     .join("");
 }
-
-// Utilisé par viewer.js pour la page LCQ de l'utilisateur.
-export const LCQ_COLUMNS = OPEN_TREE;

@@ -1,11 +1,11 @@
-// Compléments du panneau du mercato : montage d'offre, joueurs suivis, rumeurs, dernier jour, projection du budget.
-// Règles : domain/market/dealTerms.js, scouting.js, deadline.js.
+// Compléments du panneau du mercato : montage d'offre, joueurs suivis, projection du budget.
+// Règles : domain/market/dealTerms.js, scouting.js.
 import { esc, formatMoney } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
 import { overall } from "../../infra/persistence/loader.js";
-import { DEALS, DEADLINE } from "../../domain/rules/dealRules.js";
-import { projectBudget, duesTotal, swapValue, canStartDeadline } from "../../domain/market/transfers.js";
+import { DEALS } from "../../domain/rules/dealRules.js";
+import { projectBudget, duesTotal, swapValue } from "../../domain/market/transfers.js";
 import { watchNews } from "../../domain/market/scouting.js";
 import { payrollOf } from "../../domain/market/loans.js";
 import { academyCost } from "../../domain/academy/academy.js";
@@ -81,16 +81,4 @@ export function renderWatchlist() {
       <td>${x.moved ? `<span class="tag tag--new">${t("New club")}</span> ` : ""}${x.tags.map((k) => `<span class="tag${x.fresh.includes(k) ? " tag--new" : ""}">${t(TAG_LABEL[k])}</span>`).join(" ") || `<span class="dim">${t("Nothing new")}</span>`}</td>
       <td><button type="button" class="btn btn--quiet" data-unwatch="${esc(x.id)}">${t("Stop following")}</button></td></tr>`).join("");
   el.innerHTML = `<h2>${t("Players you follow")}</h2><div class="scroll"><table class="sheet"><thead><tr><th>${t("Player")}</th><th>${t("Club")}</th><th>${t("News")}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
-}
-
-/** Dernier jour : bouton pour le lancer, puis le fil heure par heure. */
-export function deadlineHTML(market) {
-  const day = market.deadline;
-  if (!day) {
-    return canStartDeadline(market) ? `<div class="callout"><p class="hint">${t("Last day of the window: last-minute offers and one-hour bargains, hour by hour, before you finish.")}</p><button type="button" class="btn btn--secondary" data-deadline>${t("Play the last day")}</button></div>` : "";
-  }
-  const over = day.hour >= DEADLINE.hours.length;
-  const feed = day.news.map((n) => `<li><span><b>${n.hour}:00</b> ${esc(t(n.key, n.params))}</span></li>`).join("");
-  return `<section class="deadline"><div class="deadline-head"><h3>${over ? t("Midnight: the last day is over") : t("Last day · {hour}:00", { hour: DEADLINE.hours[day.hour] })}</h3>${over ? "" : `<button type="button" class="btn btn--primary" data-deadline>${t("Next hour")}</button>`}</div>
-    <ul class="life-list" aria-live="polite">${feed}</ul></section>`;
 }

@@ -7,6 +7,17 @@
 - Effectif figé : le titulaire remplacé restait parfois sur le banc. Il part maintenant toujours, viré par les deux autres.
 - Maillot de la saison sur la carte et le bilan, tournois d'été en grand à l'intersaison, fond rouge arrondi pour une défaite, boutons du navigateur habillés (fin de mercato, libération), drapeaux d'Ikkaku et des équipes EU sans majorité.
 
+## 27/12/2026 — Nouveau logo du jeu
+
+- Choix de Gauthier après plusieurs séries de maquettes : le ballon de Rocket League en 3D avec un faisceau de lumière, en argent (version J, couleur 11). Il a refusé les logos à plat.
+- Toutes les icônes d'assets/brand/ sont refaites aux mêmes noms, donc aucun changement dans index.html ni dans le manifeste. Image d'origine : rlm-logo-source.png ; l'ancienne reste en .jpg.
+- Le ballon imite celui de Psyonix : une version payante aura besoin d'un autre logo.
+
+## 26/12/2026 — Fin de mercato : qui est parti où
+
+- Les réactions des autres clubs se faisaient sans être annoncées : la liste de tous les transferts s'ouvrait sans dire ce qui venait de changer, et la fenêtre des Worlds se fermait en silence. Un récapitulatif montre maintenant les seuls transferts faits après le clic, puis le match suivant s'enchaîne (docs/design.md, section 18).
+- Dernier jour du mercato retiré (choix de Gauthier) : six clics sans risque pour des rabais de 30 %.
+
 ## 26/12/2026 — News illustrées et menu de fin de saison
 
 - Accueil : news avec visages et logos sous le trio, à la place des réseaux et du classement (la place reste sur le bouton « 1er en EU »). « Nouvelles » a quitté le mercato.
@@ -18,6 +29,11 @@
 - Choix de Gauthier parmi 3 maquettes (version 2) : le joueur en grand à gauche, puis « Aujourd'hui » (attributs, contrat, moral, palmarès, courbe) et « Carrière » (saisons, équipes d'avant). Rien n'a été retiré de l'ancienne fiche.
 - Sur ordinateur, plus aucun défilement. Une liste trop longue passe en pages avec des flèches (`fitLists`, ui/players/playerSheet.js) : les équipes d'avant d'abord, puis les saisons. Vérifié en 1920 × 945 et 1536 × 740 sur tous les joueurs, puis après 11 saisons.
 - Barres des attributs : mêmes couleurs que les pastilles de note.
+
+## 26/12/2026 — Nouveaux brackets et totaux du club
+
+- Un seul bracket pour tous les tournois, pendant l'événement et après (ui/season/bracket.js). Il remplace bracketSapin.js et bracketTree.js. Le panneau à côté du match montre le même arbre en petit, Lower et premiers tours compris. Une couleur par équipe, vérifiée dans tests/clubs/bracketColors.test.js.
+- Fenêtre « Totaux du club » du Panthéon en podium (ui/club/clubTotals.js).
 
 ## 26/12/2026 — Moins de pages
 

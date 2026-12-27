@@ -10,7 +10,6 @@ export * from "./renewals.js";
 export * from "./squadRoles.js";
 export * from "./preContracts.js";
 export * from "./dealTerms.js";
-export * from "./deadline.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
 /** @typedef {import("./offseason.js").World} World */
@@ -25,8 +24,8 @@ export * from "./deadline.js";
  * @typedef {{
  *   id: string, playerId: string, toTeamId: string,
  *   fee: number, salaryLeft: number, total: number,
- *   status: "pending" | "accepted" | "refused", clause?: boolean, deadline?: boolean
- * }} Offer clause : clause de départ payée, impossible à refuser ; deadline : offre du dernier jour, valable une heure
+ *   status: "pending" | "accepted" | "refused", clause?: boolean
+ * }} Offer clause : clause de départ payée, impossible à refuser
  * @typedef {{ seasons: number, salary: number, position?: string, bench?: boolean, clause?: boolean, goal?: string, titleBonus?: number }} Terms contrat proposé au joueur ou au coach ;
  *   clause : clause de départ (salaire réduit, un club peut la payer sans son accord) ;
  *   titleBonus : prime par titre ($K, market/contractBonus.js), versée à chaque Open, Major ou Worlds gagné ;
@@ -51,8 +50,7 @@ export * from "./deadline.js";
  *   offers: Offer[], candidates: Player[], seq: number,
  *   bids?: Bid[], coachCandidates?: Player[], released?: string[],
  *   renewals?: Renewal[], worldsField?: string[], aiTransfers?: import("./aiMarket.js").AiTransfer[],
- *   phase?: 2 | 3, losses?: string[], loanOffers?: LoanOffer[], scouted?: string[],
- *   deadline?: import("./deadline.js").Deadline
+ *   phase?: 2 | 3, losses?: string[], loanOffers?: LoanOffer[], scouted?: string[]
  * }} Market phase : 2 pendant le mercato de l'utilisateur, 3 une fois que les IA ont réagi (fenêtre close) ;
  *   losses : équipes IA qui ont perdu un joueur pendant la fenêtre (elles réagissent en phase 3) ;
  *   scouted : joueurs listés pendant la fenêtre déjà regardés par les IA (scoutListedPlayer)

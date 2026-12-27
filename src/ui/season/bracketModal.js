@@ -7,7 +7,7 @@ import { groupStandings } from "../../domain/competition/tournament/engine.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
-import { sapinHTML } from "./bracketSapin.js";
+import { bracketHTML } from "./bracket.js";
 import { isQualifierLine, qualifierBracketHTML, miniMatchHTML } from "./qualifierView.js";
 
 /** Étapes affichées selon le type d'événement, dans l'ordre où elles se jouent. */
@@ -59,22 +59,23 @@ function selectStage(stage) {
  * @param {object[]} lines matchs à montrer (déjà joués)
  * @param {string} uid équipe de l'utilisateur
  * @param {() => void} [onClose]
+ * @param {object[]} [upcoming] affiches du tour à venir, montrées sans score dans les playoffs
  */
-export function openBracket(view, lines, uid, onClose) {
+export function openBracket(view, lines, uid, onClose, upcoming = []) {
   const d = ensureDialog();
-  const { stages, byStage, current } = splitStages(view.kind, lines);
+  const { stages, byStage, current: played } = splitStages(view.kind, lines);
+  const current = upcoming.length ? stageOf(upcoming[0]) : played;
+  const next = (s) => upcoming.filter((l) => stageOf(l) === s).map((l) => ({ ...l, pending: true }));
 
   const tabs = stages
     .map((s) => `<button type="button" role="tab" data-stage="${s}" aria-selected="${s === current}">${t(STAGE_TITLES[s])}<small>${t("{n} played", { n: byStage[s].length })}</small></button>`)
     .join("");
   const panels = stages
-    .map((s) => `<section data-panel="${s}"${s === current ? "" : " hidden"}>${stageHTML(s, byStage[s], formatOf(view), uid)}</section>`)
+    .map((s) => `<section data-panel="${s}"${s === current ? "" : " hidden"}>${stageHTML(s, byStage[s], formatOf(view), uid, next(s))}</section>`)
     .join("");
-  d.innerHTML = `<div class="bd-head">
-      <div><p class="flow-kicker">Bracket</p><h2>${esc(tr(view.eventName ?? ""))}</h2></div>
-      <button type="button" class="btn btn--quiet" data-close>${t("Close")}</button>
-    </div>
-    <div class="bd-tabs" role="tablist">${tabs}</div>
+  d.innerHTML = `<div class="bd-bar"><h2 tabindex="-1" autofocus>${esc(tr(view.eventName ?? ""))}</h2>
+      <div class="bd-tabs" role="tablist">${tabs}</div>
+      <button type="button" class="btn btn--quiet" data-close>${t("Close")}</button></div>
     <div class="bd-body">${panels}</div>`;
   d.classList.toggle("show-regions", ["kickoff", "major", "worlds"].includes(view.kind)); // région à côté des noms
   d.onclose = () => onClose?.();
@@ -180,16 +181,16 @@ function groupsPanelHTML(lines, upcoming, uid, kind) {
 /** Playoffs et play-in : arbre compact ; les affiches du tour à venir y figurent sans score. */
 function treePanelHTML(kind, lines, upcoming, uid) {
   const byId = Object.fromEntries([...lines.map((l) => [l.id, l]), ...upcoming.map((l) => [l.id, { ...l, pending: true }])]);
-  return sapinHTML(kind, byId, uid, "compact");
+  return bracketHTML(kind, byId, uid, { size: "compact" });
 }
 
-function stageHTML(stage, lines, kind, uid) {
-  if (!lines.length) return `<p class="bd-empty">${t("Not started yet.")}</p>`;
+function stageHTML(stage, lines, kind, uid, next = []) {
+  if (!lines.length && !next.length) return `<p class="bd-empty">${t("Not started yet.")}</p>`;
   if (stage === "tiebreak") return tiebreakHTML(lines, uid);
   if (stage === "qualifier") return qualifierBracketHTML(lines, uid);
   if (stage === "swiss") return swissGroupsHTML(lines, uid);
   if (stage === "groups") return groupsHTML(lines, uid, kind);
-  return sapinHTML(stage === "playIn" ? "playIn" : kind, Object.fromEntries(lines.map((l) => [l.id, l])), uid, "full");
+  return bracketHTML(stage === "playIn" ? "playIn" : kind, Object.fromEntries([...lines, ...next].map((l) => [l.id, l])), uid);
 }
 
 // Qualifs d'un Open : deux groupes suisses de 16 (ids …-A-swiss-r1-1), un bloc par groupe.

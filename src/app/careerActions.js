@@ -69,7 +69,7 @@ export function talkToPlayer(playerId, kind) {
   return p ? talkTo(state.career, p, kind) : { error: "This player is not in your team." };
 }
 
-// Recruteurs, joueurs suivis, essais et dernier jour du mercato (domain/market/scouting.js, deadline.js).
+// Recruteurs, joueurs suivis et essais (domain/market/scouting.js).
 const anyone = (id) => state.players[id] ?? state.career.prospects?.find((p) => p.id === id) ?? null;
 
 export function watchPlayer(id) {

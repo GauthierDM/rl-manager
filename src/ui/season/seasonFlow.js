@@ -26,9 +26,10 @@ import { seasonYear } from "../../domain/history/honours.js";
 import { noteOf } from "../../domain/competition/match/stats.js";
 import { coachingOf } from "../../domain/clubs/coachInfluence.js";
 import { injuryEventsLeft, absenceLabel } from "../../domain/players/injuries.js";
+import { showOutbids } from "../market/outbidModal.js";
 import { showClubEvents } from "../club/clubEventModal.js";
 import { confirmFinishMarket } from "../market/finishMarketDialog.js";
-import { openTransferBoard } from "../market/transferBoard.js";
+import { showMarketRecap } from "../market/transferBoard.js";
 import { preContractAlertCount } from "../market/preContractView.js";
 import { showTitle } from "./titleModal.js";
 import { lifeReportHTML } from "../club/teamLifeView.js";
@@ -120,20 +121,21 @@ async function onAction(e) {
 
 /**
  * Mercato pas encore validé (pré-saison, entre les splits) : rien ne se joue avant la réponse à la pop-up.
- * Validé, les IA réagissent et l'utilisateur revient au club voir « Qui va où ? » ; il relance la saison ensuite.
+ * Validé, les autres clubs réagissent, le récapitulatif montre qui est parti où, puis le match suivant s'enchaîne.
  * @returns {Promise<boolean>} vrai si la saison doit attendre
  */
 async function waitForMarket() {
   if (!transferWindowUnfinished()) return false;
-  if (transferWindowBlocking()) renderFlow();
-  else if (await confirmFinishMarket()) {
-    finishTransferWindow();
-    saveCareer();
-    selectTab("market");
-    leaveFlow();
-    openTransferBoard();
+  if (transferWindowBlocking()) {
+    renderFlow();
+    return true;
   }
-  return true;
+  if (!(await confirmFinishMarket())) return true;
+  finishTransferWindow();
+  showOutbids();
+  await showMarketRecap({ always: true });
+  saveCareer();
+  return false;
 }
 
 /** Joueurs du club qui attendent une réponse. */
@@ -149,6 +151,7 @@ const ACTIONS = {
     if (await waitForMarket() || waiting()) return;
     lastSeen = null;
     playNext();
+    await showMarketRecap(); // fenêtre des Worlds : elle se ferme d'elle-même ici
     saveCareer();
     renderFlow();
   },
@@ -179,6 +182,7 @@ const ACTIONS = {
       skipStep();
       if (transferWindowUnfinished() || waiting()) break; // un choix de mercato ou un joueur qui écrit : l'utilisateur décide
     }
+    await showMarketRecap();
     saveCareer();
     renderFlow();
   },
@@ -199,7 +203,7 @@ const ACTIONS = {
     leaveFlow();
   },
   bracket() {
-    openBracket(liveView(), playedLines(), userTeam().id);
+    openBracket(liveView(), playedLines(), userTeam().id, undefined, viewDone() ? [] : upcomingLines());
   },
 };
 
@@ -209,7 +213,7 @@ function startLive(series) {
   $("season-flow").classList.add("is-live");
   markScreen("live");
   live = new LiveSeriesView($("live-root"), series, {
-    onBracket: (resume) => openBracket(liveView(), playedLines(), userTeam().id, resume),
+    onBracket: (resume) => openBracket(liveView(), playedLines(), userTeam().id, resume, upcomingLines()),
     onDecide: () => saveCareer(),
     onFinish: async () => {
       live = null;

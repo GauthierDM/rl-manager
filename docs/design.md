@@ -228,7 +228,7 @@ Entre deux lignes, le prix monte point par point (`TRANSFER_FEE_CURVE`).
 ### Prix demandé à l'utilisateur (Gauthier, 26/12/2026 : plus dur, mais personne d'inachetable)
 - Titulaire +30 %, meilleur joueur de son équipe +20 %. Contrat dans sa dernière saison : −20 %.
 - **Un gros club tient à sa star** (`USER_BIDS.hold`, revenus de 400 K$ ou plus) : son meilleur joueur, ou un titulaire à 88 ou plus, sous contrat pour deux saisons ou plus. Il demande 1,5 fois le prix, ou le prix normal contre un remplaçant à 6 points d'OVR au plus.
-- Pas de prix fort si le club est endetté, si le joueur est sur la liste des transferts ou veut partir, ni le dernier jour en promotion. Jamais plus de 1 000 K$.
+- Pas de prix fort si le club est endetté, si le joueur est sur la liste des transferts ou veut partir. Jamais plus de 1 000 K$.
 
 ### Fin de contrat (pré-contrat)
 - Un joueur dans la **dernière saison** de son contrat peut négocier librement **dès que son équipe ne peut plus se qualifier aux Worlds**.
@@ -469,6 +469,7 @@ La logique reste séparée de l'affichage : les règles vivent dans `data/` et `
 - **Sauvegarde** : un tournoi commencé avant le changement se termine comme il a été simulé (`rules` sur la vue et sur chaque Open). Les Opens joués avant gardent leur « Top 5-8 » (sans `hybrid`).
 - **Places partagées** (Gauthier, 26/12/2026) : les équipes sorties au même tour ont la même place, sans départage (domain/competition/placeRange.js). Open : 3-4, 5-6, 7-8, 9-12, 13-16, puis 17-32 en phase suisse des qualifications, 33-48 et 49-64 (33-40, 41-56 et 57-72 aux Opens à 72). Major : 3-4, 5-6, 7-8, 9-12, 13-16. Worlds : pareil, puis 17-18 et 19-20.
 - **Deux classements séparés** (onglet Qualification et écran de saison) : classement **Major** = points des 3 Opens du split en cours, remis à zéro pour le Major 2 ; classement **Worlds** = total de la saison (6 Opens + 2 Majors), avec la place bonus et la zone LCQ (liseré gris). Le bilan des régions est maintenant **en haut** de l'onglet Qualification.
+- **Affichage des brackets** (Gauthier, 26/12/2026 ; ui/season/bracket.js, styles/bracket.css) : Upper en haut, Lower en bas, un trait vers le match suivant. Le gagnant d'un match est à la couleur de son équipe, le chemin du vainqueur du tournoi est en or, et la finale montre les joueurs, le battu dans l'ombre. Couleurs (ui/components/teamColor.js) : jamais deux pareilles dans un même bracket ; celle du club de l'utilisateur ne bouge pas.
 - **Plus de tirage au sort** (26/12/2026) : le règlement place tout par têtes de série. Suisse : même bilan, puis score Buchholz, le premier contre le dernier, sans revanche si possible. Groupes des Majors et des Worlds : serpentin, avec les seuls échanges qui évitent deux équipes d'une région dans un groupe (`drawGroups`).
 - **Exploits** (`UPSETS`, season/config.js ; `drawEventForm`, season/series.js) : à chaque événement, chaque équipe hors du top 3 de l'événement a 2,5 % de chances d'être « en état de grâce » : +7 à +12 de note pour tout l'événement. Affiché « En état de grâce » sur la carte d'avant-match. Mesure sur 300 saisons (2_travail/simulation-exploits.mjs) : Opens gagnés par une équipe hors du top 8 de l'événement 0,5 % → 1,7 %, en finale 6 % → 9 % ; Majors gagnés hors top 8 1,3 % → 2,2 %, finale 3 % → 7 % ; Worlds 0 % → 2,7 %.
 
@@ -532,7 +533,7 @@ Les onglets sont regroupés en 5 menus (ui/components/tabs.js) : Club (Accueil, 
 
 ## 18. Mercato avancé (25/12/2026)
 
-Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, dealTerms.js, deadline.js.
+Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, dealTerms.js.
 
 - **Potentiel estimé** : exact pour ses joueurs et ceux qui ont 4 ans de pro. Pour les autres, une fourchette de 6 à 10 points, plus large pour une autre région, qui contient toujours la vraie valeur. Un recruteur dans le staff la réduit de 40 % ; il fait 3 observations par événement, et deux suffisent pour tout savoir.
 - **Essai** d'un joueur libre : 10 K$, 2 par fenêtre. Il donne une note, le potentiel exact et la personnalité.
@@ -542,7 +543,7 @@ Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, deal
 - **Clause de départ** : le joueur demande 10 % de moins, mais un club peut payer 1,6 fois son indemnité (12 % de chances par fenêtre) et l'offre ne se refuse pas.
 - **Agents** : quatre caractères, fixes par joueur. Ils changent un peu la demande, et certains font monter les enchères une fois après une contre-offre.
 - **Rumeurs** à chaque fenêtre, certaines vraies.
-- **Dernier jour** facultatif : 6 heures, avec des offres de dernière minute et des rabais de 30 % valables une heure.
+- **Fin du mercato** (Gauthier, 26/12/2026) : les autres clubs réagissent dès « Terminer mon mercato », et un récapitulatif montre aussitôt qui est parti où. Il s'ouvre aussi quand la fenêtre des Worlds se ferme seule et que des clubs ont bougé. Depuis la saison, le match suivant s'enchaîne à sa fermeture (ui/market/transferBoard.js, `career.marketRecapSeen`).
 - **Projection du budget** en fin de saison, dans le panneau du mercato et dans la pop-up de contrat.
 
 ## 19. Carrières, défis et réglages (25/12/2026)
@@ -551,7 +552,7 @@ Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, deal
 - **Fichier de sauvegarde** : télécharger sa carrière et la rouvrir (infra/persistence/saveFile.js). Chaque sauvegarde porte un numéro de format : une version plus récente que le jeu est refusée, jamais écrasée.
 - **Difficulté**, choisie au départ (`DIFFICULTY`, domain/rules/careerRules.js) : facile (trésorerie × 1,5, +1 de note, potentiels exacts), normale, difficile (× 0,6, −0,8, fourchettes plus larges).
 - **Défis** au départ : club endetté, champion du monde en 3 saisons, génération académie, sans chéquier. **Succès** : 14, gardés dans `career.achievements`.
-- **Panthéon** (onglet Club) : défi, succès, légendes du club (section 8), records du club, rivalités (`career.rivals`). Cartes de saison : toute la carrière, quatre par page. Une saison archivée avant le 27/12/2026 n'a plus ses points : ils sont recalculés depuis les classements, et laissés vides si le barème de l'époque n'est pas certain.
+- **Panthéon** (onglet Club) : défi, succès, légendes du club (section 8), records du club, rivalités (`career.rivals`). Totaux du club (ui/club/clubTotals.js) : podium des cinq premiers en manches, buts ou arrêts, avec le ratio par manche et les records en or. Cartes de saison : toute la carrière, quatre par page. Une saison archivée avant le 27/12/2026 n'a plus ses points : ils sont recalculés depuis les classements, et laissés vides si le barème de l'époque n'est pas certain.
 - **Éditeur** (domain/career/customDatabase.js) : noms, niveaux, potentiels et logos, un par un ou par fichier. Les logos importés sont des images embarquées (PNG, JPEG, WebP), jamais des adresses.
 - **Base inventée** (`career.invented`) : noms et logos générés, rosters mélangés dans chaque région, vrais palmarès et photos masqués.
 - **Réglages** (shared/prefs.js, dans le navigateur) : volume, vitesse de départ, animations, taille du texte, couleurs pour daltoniens. **Sons** fabriqués par le navigateur (ui/components/sound.js), sans fichier.

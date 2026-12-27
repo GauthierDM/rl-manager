@@ -20,7 +20,7 @@ import { faceHTML } from "../components/face.js";
 import { findPerson } from "../../domain/history/people.js";
 
 /** @typedef {import("../../domain/market/aiMarket.js").AiTransfer} AiTransfer */
-/** @typedef {"region" | "all" | "abroad"} BoardFilter */
+/** @typedef {"after" | "region" | "all" | "abroad"} BoardFilter after : depuis la fin du mercato de l'utilisateur */
 
 /** Raisons des mouvements des équipes IA (sim/recruiting.js, recruitNeed). */
 export const MOVE_REASON = {
@@ -41,12 +41,15 @@ export const MOVE_REASON = {
   pepiteAmateur: "Ranked gem: joins an amateur team",
 };
 
-const FILTER_LABEL = { region: "{region} ({n})", all: "All regions ({n})", abroad: "International ({n})" };
+const FILTER_LABEL = { after: "Since you finished ({n})", region: "{region} ({n})", all: "All regions ({n})", abroad: "International ({n})" };
 
 /** @type {HTMLDialogElement | null} */
 let dialog = null;
 /** @type {BoardFilter} */
 let filter = "region";
+/** Récapitulatif de fin de mercato : ce qui a bougé après le clic de l'utilisateur, avant son match suivant (Gauthier, 26/12/2026). */
+let recap = false;
+const isAfter = (/** @type {AiTransfer} */ m) => m.phase === 3;
 
 /** Transferts de la fenêtre ouverte et arrivées de nouvelles structures (intersaison seulement). */
 function boardData() {
@@ -67,12 +70,12 @@ const inRegion = (/** @type {AiTransfer} */ m, /** @type {string} */ region) =>
 
 /** Nombre de transferts pour chaque filtre (affiché sur les boutons). */
 function counts(/** @type {AiTransfer[]} */ moves, /** @type {string} */ region) {
-  return { region: moves.filter((m) => inRegion(m, region)).length, all: moves.length, abroad: moves.filter((m) => m.international).length };
+  return { after: moves.filter(isAfter).length, region: moves.filter((m) => inRegion(m, region)).length, all: moves.length, abroad: moves.filter((m) => m.international).length };
 }
 
 /** Transferts du filtre choisi : les mouvements de joueurs d'abord, les plus forts en tête, puis les coachs. */
 function filtered(/** @type {AiTransfer[]} */ moves, /** @type {string} */ region) {
-  const keep = filter === "region" ? moves.filter((m) => inRegion(m, region)) : filter === "abroad" ? moves.filter((m) => m.international) : moves;
+  const keep = filter === "after" ? moves.filter(isAfter) : filter === "region" ? moves.filter((m) => inRegion(m, region)) : filter === "abroad" ? moves.filter((m) => m.international) : moves;
   const ovr = (/** @type {AiTransfer} */ m) => (m.kind === "coach" ? -1 : overall(state.players[m.playerId] ?? { stats: {} }));
   return [...keep].sort((a, b) => ovr(b) - ovr(a));
 }
@@ -104,7 +107,7 @@ function moveHTML(/** @type {AiTransfer} */ m) {
   const badges = [
     m.international ? `<span class="tb-badge is-abroad">${esc(t("International · {from} → {to}", { from: teamById(m.fromTeamId ?? "")?.region ?? "", to: teamById(m.toTeamId)?.region ?? "" }))}</span>` : "",
     coach ? `<span class="tb-badge">${t("New coach")}</span>` : "",
-    m.phase === 3 ? `<span class="tb-badge">${t("Reaction (phase 3)")}</span>` : "",
+    m.phase === 3 ? `<span class="tb-badge">${t("After your transfer window")}</span>` : "",
     MOVE_REASON[/** @type {keyof typeof MOVE_REASON} */ (m.reason ?? "")] ? `<span class="tb-badge is-quiet">${esc(t(MOVE_REASON[/** @type {keyof typeof MOVE_REASON} */ (m.reason)]))}</span>` : "",
   ].join("");
   const from = coach ? `<span class="tb-club is-none"><span class="tb-dot" aria-hidden="true"></span><span>${esc(t("Coaching staff"))}</span></span>` : clubSide(m.fromTeamId, t("Free agent"));
@@ -127,7 +130,7 @@ function boardHTML(/** @type {NonNullable<ReturnType<typeof boardData>>} */ data
   // Aucun transfert dans sa région : on montre directement toutes les régions.
   if (filter === "region" && !n.region && n.all) filter = "all";
   const list = filtered(data.moves, data.region);
-  const filters = /** @type {BoardFilter[]} */ (["region", "all", "abroad"])
+  const filters = /** @type {BoardFilter[]} */ (recap || n.after ? ["after", "region", "all", "abroad"] : ["region", "all", "abroad"])
     .map((f) => `<button type="button" class="seg-btn" data-board-filter="${f}" aria-pressed="${f === filter}">${esc(t(FILTER_LABEL[f], { region: data.region, n: n[f] }))}</button>`)
     .join("");
   const arrivals = data.arrivals.length
@@ -135,17 +138,17 @@ function boardHTML(/** @type {NonNullable<ReturnType<typeof boardData>>} */ data
     : "";
   const moves = list.length
     ? `<ul class="tb-moves">${list.map(moveHTML).join("")}</ul>`
-    : `<p class="hint">${t("No transfer here this window.")}</p>`;
+    : `<p class="hint">${t(filter === "after" ? "No club moved after you finished." : "No transfer here this window.")}</p>`;
   return `<form method="dialog" class="tb-card">
     <header class="tb-head">
-      <div><p class="tb-kicker">${t("Transfer window")}</p><h2>${t("Who goes where?")}</h2></div>
+      <div><p class="tb-kicker">${t("Transfer window")}</p><h2>${t(recap ? "What moved after you finished" : "Who goes where?")}</h2></div>
       <button value="close" class="btn btn--quiet tb-close" aria-label="${t("Close")}" autofocus>✕</button>
     </header>
-    ${arrivals}
+    ${recap ? "" : arrivals}
     ${data.moves.length ? `<div class="seg tb-filters" role="group" aria-label="${t("Show transfers")}">${filters}</div>${moves}` : `<p class="hint">${t("No other team moved this window.")}</p>`}
-    <p class="hint tb-help">${t("An org only moves when something goes wrong (a starter struggles, a Major is missed, a super team is knocked out early) or when money comes in. It buys from smaller teams, in its region or abroad (no visa needed, but a foreign player must be clearly better); players without an org leave for free.")}</p>
-    <p class="hint tb-help">${t("The window runs in 3 phases: the AI teams buy first, then you, then the teams that lost a player react.")}</p>
-    <div class="tb-actions"><button value="close" class="btn btn--primary">${t("To my transfer window")}</button></div>
+    ${recap ? "" : `<p class="hint tb-help">${t("An org only moves when something goes wrong (a starter struggles, a Major is missed, a super team is knocked out early) or when money comes in. It buys from smaller teams, in its region or abroad (no visa needed, but a foreign player must be clearly better); players without an org leave for free.")}</p>`}
+    <p class="hint tb-help">${t("A club that loses a player looks for a replacement as soon as you finish your transfer window.")}</p>
+    <div class="tb-actions"><button value="close" class="btn btn--primary">${t(recap ? "Continue" : "To my transfer window")}</button></div>
   </form>`;
 }
 
@@ -179,6 +182,7 @@ export function openTransferBoard() {
   const data = boardData();
   if (!data) return;
   const d = ensureDialog();
+  recap = false;
   filter = "region";
   d.innerHTML = boardHTML(data);
   if (!d.open) d.showModal();
@@ -190,7 +194,7 @@ export function openTransferBoard() {
  */
 export function showTransferBoard() {
   const data = boardData();
-  if (!data || currentTab() !== "market" || state.career.transferBoardSeen === data.key) return;
+  if (!data || data.market.phase === 3 || currentTab() !== "market" || state.career.transferBoardSeen === data.key) return;
   if (!data.moves.length && !data.arrivals.length) return;
   const other = /** @type {HTMLDialogElement | null} */ (document.querySelector("dialog[open]"));
   if (other && other !== dialog) {
@@ -200,4 +204,34 @@ export function showTransferBoard() {
   }
   state.career.transferBoardSeen = data.key;
   openTransferBoard();
+}
+
+/** Laisse les autres pop-up (« Surenchéri ! ») se fermer d'abord. */
+async function whenFree() {
+  for (let other; (other = document.querySelector("dialog[open]")); ) {
+    const open = other;
+    await new Promise((done) => open.addEventListener("close", () => setTimeout(done, 0), { once: true }));
+  }
+}
+
+/**
+ * Récapitulatif de fin de mercato. La promesse se tient quand il se ferme : le match suivant attend.
+ * always : montré même si aucun club n'a bougé (l'utilisateur vient de cliquer) ; sinon seulement s'il y a du nouveau.
+ */
+export async function showMarketRecap({ always = false } = {}) {
+  const data = boardData();
+  if (!data || data.market.phase !== 3) return;
+  const { career } = state;
+  if (career.marketRecapSeen === data.key || career.transferBoardSeen === data.key) return;
+  career.marketRecapSeen = data.key;
+  if (!always && !data.moves.some(isAfter)) return;
+  await whenFree();
+  const d = ensureDialog();
+  recap = true;
+  filter = "after";
+  d.innerHTML = boardHTML(data);
+  await new Promise((done) => {
+    d.addEventListener("close", () => done(undefined), { once: true });
+    d.showModal();
+  });
 }
