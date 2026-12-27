@@ -1,4 +1,4 @@
-import { MAJOR_SLOTS, WORLDS_QUOTA, EXTRA_SLOT_REGION, CHAMPION_PLACE } from "./config.js";
+import { MAJOR_SLOTS, WORLDS_QUOTA, EXTRA_SLOT_REGION, CHAMPION_PLACE, REGION_REVIEW } from "./config.js";
 
 // Répartit les 16 slots de Major. Les slots d'une région absente et le 16e slot vont à EXTRA_SLOT_REGION.
 // base : répartition issue d'un bilan des régions (16 slots déjà répartis), à la place de MAJOR_SLOTS.
@@ -31,38 +31,42 @@ export function resolveWorldsQuota(activeRegions, base = null) {
   return quota;
 }
 
+/** Places qu'une région garde toujours. */
+export const minPlaces = (/** @type {string} */ region) => REGION_REVIEW.minByRegion[region] ?? REGION_REVIEW.minSlots;
+
 /**
- * Nouvelle répartition proportionnelle aux parts de puissance (shares, somme 1), au même total de slots.
- * Chaque région reste entre min et max et ne bouge que de maxStep slot(s) par rapport à current.
- * Pure et déterministe (égalités départagées par le nom de la région).
+ * Partage `total` places entre les régions, sans tenir compte des places d'avant : le minimum de base pour chacune, puis le reste
+ * en proportion des poids, arrondi aux plus forts restes. Une région au-dessus de `max` ou sous son minimum est fixée à cette
+ * borne et les autres se partagent ce qui reste. Déterministe (égalités départagées par le nom de la région).
+ * @param {number} total
+ * @param {Record<string, number>} weights
+ * @param {{ min?: number, max?: number, minOf?: (region: string) => number }} [limits]
+ * @returns {Record<string, number>}
  */
-export function reallocateSlots(current, shares, { min = 1, max = 7, maxStep = 1 } = {}) {
-  const regions = Object.keys(current).sort();
-  const total = regions.reduce((s, r) => s + current[r], 0);
-  const ideal = Object.fromEntries(regions.map((r) => [r, total * (shares[r] ?? 0)]));
-  const lo = (r) => Math.max(min, current[r] - maxStep);
-  const hi = (r) => Math.min(max, current[r] + maxStep);
-  const next = Object.fromEntries(regions.map((r) => [r, Math.min(hi(r), Math.max(lo(r), Math.round(ideal[r])))]));
-  let sum = regions.reduce((s, r) => s + next[r], 0);
-  // Trop de slots : on retire à la région la plus servie par rapport à sa part ; pas assez : on ajoute à la moins servie.
-  while (sum > total) {
-    const r = regions.filter((x) => next[x] > lo(x)).sort((a, b) => next[b] - ideal[b] - (next[a] - ideal[a]))[0];
-    if (!r) break;
-    next[r]--;
-    sum--;
+export function shareSlots(total, weights, { min = REGION_REVIEW.minSlots, max = REGION_REVIEW.maxSlots, minOf = minPlaces } = {}) {
+  const regions = Object.keys(weights).sort();
+  /** @type {Record<string, number>} */
+  const fixed = {};
+  for (;;) {
+    const free = regions.filter((r) => !(r in fixed));
+    const spare = total - Object.values(fixed).reduce((s, n) => s + n, 0) - free.length * min;
+    const sum = free.reduce((s, r) => s + weights[r], 0);
+    const ideal = Object.fromEntries(free.map((r) => [r, sum > 0 ? (spare * weights[r]) / sum : spare / free.length]));
+    const next = Object.fromEntries(free.map((r) => [r, min + Math.floor(ideal[r])]));
+    const byRest = [...free].sort((a, b) => (ideal[b] % 1) - (ideal[a] % 1) || a.localeCompare(b));
+    for (let left = spare - free.reduce((s, r) => s + Math.floor(ideal[r]), 0), i = 0; left > 0 && byRest.length; left--, i++) next[byRest[i % byRest.length]]++;
+    // Les plafonds d'abord : ce qu'ils rendent peut suffire à une région trop basse.
+    const over = free.filter((r) => next[r] > max);
+    const under = over.length ? [] : free.filter((r) => next[r] < minOf(r));
+    if ((!over.length && !under.length) || over.length === free.length) return { ...fixed, ...next };
+    for (const r of over) fixed[r] = max;
+    for (const r of under) fixed[r] = minOf(r);
   }
-  while (sum < total) {
-    const r = regions.filter((x) => next[x] < hi(x)).sort((a, b) => ideal[b] - next[b] - (ideal[a] - next[a]))[0];
-    if (!r) break;
-    next[r]++;
-    sum++;
-  }
-  return next;
 }
 
 /**
  * Place que la région championne prend aux Worlds (CHAMPION_PLACE), ou null : la région est déjà au plafond, ou aucune autre
- * région n'a de place à perdre. En partant de la dernière équipe du classement, la première région qui a plus d'une place perd.
+ * région n'a de place à perdre. En partant de la dernière équipe du classement, la première région au-dessus de son minimum perd.
  * @param {Record<string, number>} quota places aux Worlds par région
  * @param {string[]} ranking ids du champion au dernier
  * @param {Record<string, string>} regionOf
@@ -71,6 +75,6 @@ export function reallocateSlots(current, shares, { min = 1, max = 7, maxStep = 1
 export function championPlace(quota, ranking, regionOf) {
   const to = regionOf[ranking[0]];
   if (!to || (quota[to] ?? 0) >= CHAMPION_PLACE.cap) return null;
-  const lastId = ranking.findLast((id) => regionOf[id] !== to && (quota[regionOf[id]] ?? 0) > 1);
+  const lastId = ranking.findLast((id) => regionOf[id] !== to && (quota[regionOf[id]] ?? 0) > minPlaces(regionOf[id]));
   return lastId ? { to, from: regionOf[lastId], lastId } : null;
 }

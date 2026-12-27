@@ -1,11 +1,12 @@
 // Bilan des régions (season/regionReview.js), affiché en haut de l'onglet Qualification :
 // places aux Majors et aux Worlds de chaque région, ce qui a changé après la dernière saison, et détail du dernier bilan.
 import { state } from "../../app/state.js";
-import { esc, formatMoney } from "../../shared/format.js";
+import { esc } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { REGION_ORDER } from "../../domain/rules/constants.js";
 import { CHAMPION_PLACE, REGION_REVIEW } from "../../domain/competition/season/config.js";
-import { resolveSlots, resolveWorldsQuota } from "../../domain/competition/season/slots.js";
+import { minPlaces, resolveSlots, resolveWorldsQuota } from "../../domain/competition/season/slots.js";
+import { computeRegionReview } from "../../domain/competition/season/regionReview.js";
 import { seasonYear } from "../../domain/history/honours.js";
 
 // Slots avant → après, avec une flèche colorée quand ils changent.
@@ -14,6 +15,13 @@ const change = (before, after) => {
   const cls = after > before ? "review-up" : "review-down";
   return `<span class="${cls}">${before} → ${after}</span>`;
 };
+
+/** Places que donnerait le bilan s'il avait lieu maintenant, sur les dernières saisons jouées ; null avant la première. */
+function projection(career, slots) {
+  const history = (career.history ?? []).filter((h) => h.splits).slice(-REGION_REVIEW.every);
+  const regionOfTeam = Object.fromEntries([...(state.formerTeams ?? []), ...state.teams].map((team) => [team.id, team.region]));
+  return history.length ? computeRegionReview({ history, current: slots, regionOfTeam }).after : null;
+}
 
 /** Section de l'onglet Qualification (vide hors carrière). */
 export function regionReviewHTML() {
@@ -30,7 +38,7 @@ export function regionReviewHTML() {
   const move = career.history?.at(-1)?.placeMove ?? null;
   const before = fresh ? review.before : slots;
   const worldsBefore = (r) => (before.worlds[r] ?? 0) - Number(move?.to === r) + Number(move?.from === r);
-  const w = REGION_REVIEW.weights;
+  const preview = fresh ? null : projection(career, slots);
 
   const order = review ? [...regions].sort((a, b) => (review.regions[b]?.power ?? 0) - (review.regions[a]?.power ?? 0)) : regions;
   const rows = order
@@ -39,13 +47,15 @@ export function regionReviewHTML() {
       const major = change(before.major[r] ?? 0, slots.major[r] ?? 0);
       const worlds = change(worldsBefore(r), slots.worlds[r] ?? 0);
       const detail = s
-        ? `<td class="num">${s.power.toFixed(1)} %</td><td class="num">${s.results}</td><td class="num">${s.level.toFixed(1)}</td><td class="num">${formatMoney(s.investment)}</td>`
+        ? `<td class="num">${s.power.toFixed(1)} %</td><td class="num">${s.perTeam ?? "–"}</td>` // bilan d'avant le 27/12/2026 : pas de moyenne par équipe
         : "";
-      return `<tr><td>${esc(r)}</td><td class="num">${major}</td><td class="num">${worlds}</td>${detail}</tr>`;
+      const ahead = preview ? `<td class="num">${change(slots.major[r] ?? 0, preview.major[r])} · ${change(slots.worlds[r] ?? 0, preview.worlds[r])}</td>` : "";
+      return `<tr><td>${esc(r)}</td><td class="num">${major}</td><td class="num">${worlds}</td>${ahead}${detail}</tr>`;
     })
     .join("");
   const head = `<th>${t("Region")}</th><th class="num">${t("Major slots")}</th><th class="num">${t("Worlds places")}</th>${
-    review ? `<th class="num">${t("Power")}</th><th class="num">${t("Intl. results")}</th><th class="num">${t("Top-4 level")}</th><th class="num">${t("Investment")}</th>` : ""
+    preview ? `<th class="num">${t("If the review were today (Major · Worlds)")}</th>` : ""}${
+    review ? `<th class="num">${t("Share")}</th><th class="num">${t("Points per team")}</th>` : ""
   }`;
   const status = fresh
     ? `<p class="summary-why" role="status">${t("Regional review after the {year} season: the slots below apply from this season.", { year: seasonYear(last.season) })}</p>`
@@ -54,8 +64,8 @@ export function regionReviewHTML() {
   return `<section class="region-review">
     <h3>${t("Regional review")}</h3>
     ${moved}${status}
-    <p class="hint">${t("After each Worlds, the winning region takes a place from the region of the last-placed team. A region with only one place loses nothing, and a region with {cap} places or more takes nothing. The Majors do not change.", { cap: CHAMPION_PLACE.cap })}</p>
-    <p class="hint">${t("Every {every} seasons, Major and Worlds places are shared out again by each region's power: international results ({r} %), level of its best rosters ({l} %), money invested and academies ({i} %). A region gains or loses at most one place, even if it won the Worlds. Next review: after the {year} season.", { every, r: Math.round(w.results * 100), l: Math.round(w.level * 100), i: Math.round(w.investment * 100), year: seasonYear(next) })}</p>
+    <p class="hint">${t("After each Worlds, the winning region takes a place from the region of the last-placed team. A region with only one place loses nothing, Europe never goes below {eu}, and a region with {cap} places or more takes nothing. The Majors do not change.", { cap: CHAMPION_PLACE.cap, eu: minPlaces("EU") })}</p>
+    <p class="hint">${t("Every {every} seasons, Major and Worlds places are shared out again from scratch. Each region gets one; the others go to the best results at the Majors and Worlds of those seasons, on average per team that scored. Maximum {max}, and at least {eu} for Europe. Next review: after the {year} season.", { every, max: REGION_REVIEW.maxSlots, eu: minPlaces("EU"), year: seasonYear(next) })}</p>
     ${review ? `<p class="hint">${t("Last review: after the {year} season.", { year: seasonYear(last.season) })}</p>` : ""}
     <div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>
   </section>`;

@@ -1,5 +1,10 @@
 # Journal
 
+## 27/12/2026 — Places des régions : le bilan repart de zéro
+
+- Demande de Gauthier : tous les 5 ans, les places aux Majors et aux Worlds se partagent selon les résultats, en moyenne par équipe, sans tenir compte des places d'avant (docs/design.md, section 24). Avant : une place au plus gagnée ou perdue, et le niveau et l'argent comptaient.
+- Test : tests/competition/championPlace.test.js.
+
 ## 27/12/2026 — Manager remercié : toujours 3 offres
 
 - Panne : quand un ou deux clubs seulement étaient à la portée de sa réputation, un manager remercié recevait moins de 3 offres. Les clubs les plus modestes complètent maintenant la liste, jamais celui qui vient de le remercier.

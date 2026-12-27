@@ -7,8 +7,8 @@ import * as careerFacade from "../../src/app/career.js";
 import { state } from "../../src/app/state.js";
 import { buildBaseData } from "../../src/infra/persistence/loader.js";
 import { snapshotWorld } from "../../src/infra/persistence/careerStore.js";
-import { championPlace, reallocateSlots } from "../../src/domain/competition/season/slots.js";
-import { computeRegionReview } from "../../src/domain/competition/season/regionReview.js";
+import { championPlace, shareSlots } from "../../src/domain/competition/season/slots.js";
+import { computeRegionReview, pointsPerTeam } from "../../src/domain/competition/season/regionReview.js";
 import { CHAMPION_PLACE } from "../../src/domain/competition/season/config.js";
 import { REGION_BOOST } from "../../src/domain/rules/economy.js";
 import { boostRegion, boostedRegions } from "../../src/domain/economy/regionBoost.js";
@@ -28,21 +28,24 @@ assert.equal(championPlace(quota, ["eu", "na"], regionOf), null, `une région à
 assert.equal(championPlace({ ...quota, SSA: 2 }, ["ssa", "na"], regionOf)?.to, "SSA", "de 1 à 3 places grâce à deux titres");
 assert.equal(championPlace({ ...quota, SSA: 3 }, ["ssa", "na"], regionOf), null, "un troisième titre ne donne rien");
 assert.equal(championPlace({ ...quota, EU: 2 }, ["eu", "na"], regionOf)?.to, "EU", "l'Europe descendue à 2 peut remonter à 3");
+assert.equal(championPlace({ ...quota, EU: 3 }, ["ssa", "na", "mena", "eu"], regionOf)?.from, "MENA", "l'Europe ne descend pas sous 3 places");
 assert.equal(championPlace({ ...quota, EU: 3 }, ["eu", "na"], regionOf), null, "même plafond pour l'Europe : seul le bilan peut la faire remonter");
 
-// 2. Bilan : 7 places au plus, le total ne bouge pas, et une région championne peut perdre une place comme les autres.
-const shares = { EU: 0.6, NA: 0.3, SSA: 0.1 };
-const shared = reallocateSlots({ EU: 3, NA: 3, SSA: 3 }, shares);
-assert.equal(shared.SSA, 2);
-assert.equal(shared.EU + shared.NA + shared.SSA, 9);
-const strong = { EU: 0.9, NA: 0.05, SSA: 0.05 };
-assert.equal(reallocateSlots({ EU: 6, NA: 5, SSA: 4 }, strong).EU, 7, "une région peut monter à 7 places par le bilan");
-assert.equal(reallocateSlots({ EU: 7, NA: 4, SSA: 4 }, strong).EU, 7, "jamais plus de 7");
-assert.equal(reallocateSlots({ EU: 7, NA: 4, SSA: 4 }, { EU: 0.2, NA: 0.4, SSA: 0.4 }).EU, 6, "elle peut aussi en reperdre");
-const teams = ["EU", "NA", "SSA"].map((region) => ({ id: region, region, rating: region === "SSA" ? 60 : 85 }));
-const review = computeRegionReview({ teams, history: [{ worlds: { ranking: ["ancienne", "EU", "NA", "EU2", "NA2", "EU3", "NA3"] } }], revenueOf: () => 100, current: { major: { EU: 3, NA: 3, SSA: 3 }, worlds: { EU: 3, NA: 3, SSA: 3 } }, regionOfTeam: { EU: "EU", EU2: "EU", EU3: "EU", NA: "NA", NA2: "NA", NA3: "NA", SSA: "SSA", ancienne: "SSA" } });
-assert.ok(review.regions.SSA.results > 0, "le titre compte, même si l'équipe championne a été remplacée depuis");
-assert.equal(review.after.worlds.SSA, 2, "championne du monde, elle peut quand même perdre une place");
+// 2. Bilan : on repart de zéro, 1 place par région, 7 au plus, 3 au moins pour l'Europe, et le total ne bouge pas.
+const total = (/** @type {Record<string, number>} */ o) => Object.values(o).reduce((a, b) => a + b, 0);
+assert.deepEqual(shareSlots(9, { EU: 0.62, NA: 0.3, SSA: 0.08 }), { EU: 5, NA: 3, SSA: 1 }, "plus forts restes : 3,72 / 1,8 / 0,48 pour 6 places");
+assert.deepEqual(shareSlots(16, { EU: 0.9, NA: 0.05, SSA: 0.05, OCE: 0 }), { EU: 7, NA: 4, SSA: 4, OCE: 1 }, "jamais plus de 7 : le surplus va aux autres");
+const weakEurope = shareSlots(16, { EU: 0, NA: 0.3, MENA: 0.3, SAM: 0.1, OCE: 0.2, APAC: 0.05, SSA: 0.05 });
+assert.equal(weakEurope.EU, 3, "l'Europe garde 3 places même sans résultat");
+assert.equal(total(weakEurope), 16);
+assert.equal(total(shareSlots(15, { EU: 0, NA: 0, MENA: 0, SAM: 0, OCE: 0, APAC: 0, SSA: 0 })), 15, "sans aucun résultat, partage égal");
+// Une équipe SSA qui marque 40 points vaut mieux que trois équipes EU à 20 : c'est la moyenne par équipe qui compte, puis son carré.
+const regionOfTeam = { EU: "EU", EU2: "EU", EU3: "EU", NA: "NA", ancienne: "SSA" };
+const perTeam = pointsPerTeam([{ majorPoints: { EU: 20, EU2: 20, EU3: 20, NA: 0, ancienne: 40 } }, { majorPoints: { NA: 40 } }], regionOfTeam, ["EU", "NA", "SSA"]);
+assert.deepEqual(perTeam, { EU: 10, NA: 20, SSA: 20 }, "équipes à zéro ignorées, saison sans point comptée pour zéro, équipe remplacée depuis comptée");
+const review = computeRegionReview({ history: [{ majorPoints: { EU: 20, NA: 10, ancienne: 40 } }], current: { major: { EU: 5, NA: 3, SSA: 1 }, worlds: { EU: 4, NA: 3, SSA: 1 } }, regionOfTeam });
+assert.deepEqual([review.regions.SSA.power, review.regions.EU.power], [76.2, 19], "parts au carré");
+assert.ok(review.after.major.SSA === 5 && total(review.after.major) === 9 && total(review.after.worlds) === 8, "plus de limite d'une place par bilan");
 
 // 3. Élan de la région, sur les vraies équipes.
 const readJson = (/** @type {string} */ name) => JSON.parse(readFileSync(new URL(`../../data/${name}`, import.meta.url), "utf8"));

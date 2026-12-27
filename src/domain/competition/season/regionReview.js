@@ -1,12 +1,10 @@
-// Bilan des régions (cahier des charges, point 16) : toutes les REGION_REVIEW.every saisons, la puissance de
-// chaque région est recalculée et les slots de Major et le quota Worlds sont redistribués en conséquence.
-// Trois critères, chacun converti en part de la puissance mondiale (somme 1) :
-// - résultats internationaux : points de championnat aux Majors + points des Worlds, sur les saisons du bilan ;
-// - niveau des rosters : moyenne des meilleures équipes de la région ;
-// - investissements : revenus de structure des orgs de la région et académies ouvertes (une grosse org qui arrive pèse ici).
+// Bilan des régions (Gauthier, 27/12/2026) : toutes les REGION_REVIEW.every saisons, les slots de Major et le quota Worlds
+// repartent de zéro. Une place par région ; les autres se partagent selon les résultats internationaux des dernières saisons
+// (points de championnat aux Majors + points des Worlds), en moyenne par équipe de la région qui a marqué, saison par saison :
+// une région qui n'envoie qu'une équipe n'est pas désavantagée. Chaque part est mise au carré.
 // Pur : aucun accès à l'état du jeu, tout est passé en paramètre.
 import { REGION_REVIEW } from "./config.js";
-import { reallocateSlots } from "./slots.js";
+import { shareSlots } from "./slots.js";
 
 /** Parts (somme 1) d'un dictionnaire de valeurs positives ; parts égales si tout est nul. */
 export const toShares = (values) => {
@@ -16,8 +14,8 @@ export const toShares = (values) => {
 };
 
 /**
- * Résultats internationaux par région : points de championnat aux Majors + points des Worlds (REGION_REVIEW.worldsPoints).
- * Réutilisé par le prix des académies (domain/academy/academyPricing.js).
+ * Total des résultats internationaux par région : points de championnat aux Majors + points des Worlds (REGION_REVIEW.worldsPoints).
+ * Sert au prix des académies (domain/academy/academyPricing.js) et à l'attractivité, pas au partage des places.
  * @param {{ majorPoints?: Record<string, number>, worlds?: { ranking?: string[] } }[]} history saisons prises en compte
  * @param {Record<string, string>} regionOf région de chaque équipe
  * @param {string[]} regions
@@ -35,7 +33,7 @@ export function regionResults(history, regionOf, regions) {
 }
 
 /**
- * Niveau des rosters par région : moyenne des REGION_REVIEW.topTeams meilleures équipes (avgTop), et son poids (level),
+ * Niveau des rosters par région (prix des académies) : moyenne des REGION_REVIEW.topTeams meilleures équipes (avgTop), et son poids (level),
  * divisé par 2 tous les levelHalving points sous la meilleure région.
  * @param {{ region: string, rating: number }[]} teams
  * @param {string[]} regions
@@ -57,43 +55,41 @@ export function regionLevels(teams, regions) {
 export const isReviewSeason = (season) => season > 0 && season % REGION_REVIEW.every === 0;
 
 /**
- * @param {{
- *   teams: { id: string, region: string, rating: number }[],
- *   history: { majorPoints?: Record<string, number>, worlds?: { ranking?: string[] } }[],
- *   revenueOf: (team: any) => number,
- *   current: { major: Record<string, number>, worlds: Record<string, number> },
- *   regionOfTeam?: Record<string, string>,
- * }} input history : saisons du bilan ; regionOfTeam : région de chaque équipe, anciennes comprises (par défaut celle de teams)
+ * Points moyens par équipe et par saison de chaque région : chaque saison, total de la région / nombre de ses équipes qui ont marqué.
+ * @param {{ majorPoints?: Record<string, number>, worlds?: { ranking?: string[] } }[]} history saisons du bilan
+ * @param {Record<string, string>} regionOf région de chaque équipe, anciennes comprises
+ * @param {string[]} regions
+ * @returns {Record<string, number>}
  */
-export function computeRegionReview({ teams, history, revenueOf, current, regionOfTeam }) {
-  const cfg = REGION_REVIEW;
+export function pointsPerTeam(history, regionOf, regions) {
+  const sums = Object.fromEntries(regions.map((r) => [r, 0]));
+  for (const season of history) {
+    /** @type {Record<string, number>} */
+    const points = { ...season.majorPoints };
+    (season.worlds?.ranking ?? []).forEach((id, i) => (points[id] = (points[id] ?? 0) + (REGION_REVIEW.worldsPoints[i] ?? 0)));
+    for (const r of regions) {
+      const scored = Object.keys(points).filter((id) => regionOf[id] === r && points[id] > 0);
+      if (scored.length) sums[r] += scored.reduce((s, id) => s + points[id], 0) / scored.length;
+    }
+  }
+  return Object.fromEntries(regions.map((r) => [r, sums[r] / Math.max(1, history.length)]));
+}
+
+/**
+ * @param {{
+ *   history: { majorPoints?: Record<string, number>, worlds?: { ranking?: string[] } }[],
+ *   current: { major: Record<string, number>, worlds: Record<string, number> },
+ *   regionOfTeam: Record<string, string>,
+ * }} input history : saisons du bilan ; current : places avant le bilan (leur total ne change pas) ; regionOfTeam : anciennes équipes comprises
+ */
+export function computeRegionReview({ history, current, regionOfTeam }) {
   const regions = Object.keys(current.major);
-  const regionOf = regionOfTeam ?? Object.fromEntries(teams.map((t) => [t.id, t.region]));
-  const zero = () => Object.fromEntries(regions.map((r) => [r, 0]));
-
-  const results = regionResults(history, regionOf, regions);
-  const { avgTop, level } = regionLevels(teams, regions);
-
-  // Investissements.
-  const investment = zero();
-  for (const t of teams) if (t.region in investment) investment[t.region] += revenueOf(t);
-
-  const shares = { results: toShares(results), level: toShares(level), investment: toShares(investment) };
-  const w = cfg.weights;
-  const power = Object.fromEntries(
-    regions.map((r) => [r, w.results * shares.results[r] + w.level * shares.level[r] + w.investment * shares.investment[r]])
-  );
-  const limits = { min: cfg.minSlots, max: cfg.maxSlots, maxStep: cfg.maxStep };
+  const perTeam = pointsPerTeam(history, regionOfTeam, regions);
+  const power = toShares(Object.fromEntries(regions.map((r) => [r, perTeam[r] ** REGION_REVIEW.shareExponent])));
+  const share = (/** @type {Record<string, number>} */ now) => shareSlots(regions.reduce((s, r) => s + (now[r] ?? 0), 0), power);
   return {
-    regions: Object.fromEntries(
-      regions.map((r) => [r, {
-        results: Math.round(results[r]),
-        level: Math.round(avgTop[r] * 10) / 10,
-        investment: Math.round(investment[r]),
-        power: Math.round(power[r] * 1000) / 10, // en %
-      }])
-    ),
+    regions: Object.fromEntries(regions.map((r) => [r, { perTeam: Math.round(perTeam[r] * 10) / 10, power: Math.round(power[r] * 1000) / 10 }])), // power en %
     before: { major: { ...current.major }, worlds: { ...current.worlds } },
-    after: { major: reallocateSlots(current.major, power, limits), worlds: reallocateSlots(current.worlds, power, limits) },
+    after: { major: share(current.major), worlds: share(current.worlds) },
   };
 }

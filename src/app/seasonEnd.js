@@ -9,7 +9,6 @@ import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { archiveOldSeasons } from "../infra/persistence/historyArchive.js";
 import { MISSED_EVENT_NOTE } from "../domain/rules/playerRules.js";
 import { runOffseason } from "../domain/market/offseason.js";
-import { teamRating } from "../domain/clubs/lineup.js";
 import { returnAllLoans } from "../domain/market/loans.js";
 import { applyPreContracts, openTransferWindow, settleDues } from "../domain/market/transfers.js";
 import { hireMissingCoaches, upgradeCoaches } from "../domain/clubs/coaches.js";
@@ -68,9 +67,7 @@ function moveChampionPlace(career, ranking) {
  */
 function runRegionReview(career) {
   const review = computeRegionReview({
-    teams: state.teams.map((t) => ({ ...t, rating: teamRating(t, state.players) })),
     history: career.history.filter((h) => h.splits).slice(-REGION_REVIEW.every),
-    revenueOf: (t) => clubRevenue(t) + (career.aiAcademies?.[t.id] || (career.academy && t.id === career.userTeamId) ? REGION_REVIEW.academyValue : 0),
     current: regionSlotsOf(career),
     regionOfTeam: teamRegions(),
   });
