@@ -59,9 +59,9 @@ export const UPSETS = {
 /**
  * Place du champion (Gauthier, 27/12/2026 ; slots.js championPlace) : après les Worlds, la région championne prend une place
  * aux Worlds à la région de l'équipe la moins bien classée. Une région qui n'a qu'une place ne perd rien.
- * cap : une région qui a déjà ce nombre de places n'en prend pas (sinon EU et NA grossiraient à chaque titre).
+ * cap : cette règle ne fait jamais dépasser ce nombre de places, pour toutes les régions. Au-delà, seul le bilan des régions en donne.
  */
-export const CHAMPION_PLACE = { cap: 4 };
+export const CHAMPION_PLACE = { cap: 3 };
 // Bilan des régions (season/regionReview.js) : toutes les `every` saisons, les slots de Major et le quota Worlds
 // sont redistribués selon la puissance de chaque région sur les dernières saisons.
 export const REGION_REVIEW = {

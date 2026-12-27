@@ -25,7 +25,10 @@ assert.equal(championPlace(quota, ["ssa", "na", "eu", "oce"], regionOf)?.from, "
 assert.equal(championPlace({ ...quota, SSA: 2 }, ["ssa", "na", "ssa2"], regionOf)?.from, "NA", "jamais une place à sa propre région");
 assert.equal(championPlace(quota, ["ssa", "oce"], regionOf), null, "personne n'a de place à perdre");
 assert.equal(championPlace(quota, ["eu", "na"], regionOf), null, `une région à ${CHAMPION_PLACE.cap} places n'en prend pas`);
-assert.equal(championPlace({ ...quota, EU: 3 }, ["eu", "na"], regionOf)?.to, "EU", "l'Europe descendue à 3 peut remonter");
+assert.equal(championPlace({ ...quota, SSA: 2 }, ["ssa", "na"], regionOf)?.to, "SSA", "de 1 à 3 places grâce à deux titres");
+assert.equal(championPlace({ ...quota, SSA: 3 }, ["ssa", "na"], regionOf), null, "un troisième titre ne donne rien");
+assert.equal(championPlace({ ...quota, EU: 2 }, ["eu", "na"], regionOf)?.to, "EU", "l'Europe descendue à 2 peut remonter à 3");
+assert.equal(championPlace({ ...quota, EU: 3 }, ["eu", "na"], regionOf), null, "même plafond pour l'Europe : seul le bilan peut la faire remonter");
 
 // 2. Bilan : une région championne garde ses places aux Worlds, le total ne bouge pas.
 const shares = { EU: 0.6, NA: 0.3, SSA: 0.1 };

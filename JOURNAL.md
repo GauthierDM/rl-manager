@@ -8,7 +8,7 @@
 
 ## 27/12/2026 — Places des régions et petites régions
 
-- Après les Worlds, la région championne prend une place à celle de la dernière équipe (docs/design.md, section 24). Une région à une place ne perd rien, une région à quatre places ou plus n'en prend pas : sans cette limite, l'Europe grossissait à chaque titre.
+- Après les Worlds, la région championne prend une place à celle de la dernière équipe (docs/design.md, section 24). Une région à une place ne perd rien, et cette règle ne fait jamais dépasser trois places (plafond choisi par Gauthier) : au-delà, seul le bilan des régions compte.
 - Bilan des régions tous les 3 ans au lieu de 5, surtout sur les résultats. Panne : une équipe reprise par une autre org perdait ses résultats dans ce bilan.
 - Un titre mondial d'une petite région pousse ses autres orgs (argent, recrues, académies), et le club champion peut payer une académie à moitié prix (onglet Académie). Avant, aucune org de SSA ne pouvait en ouvrir.
 - Test : tests/competition/championPlace.test.js.
