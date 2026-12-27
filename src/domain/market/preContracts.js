@@ -11,6 +11,7 @@ import { clubRevenue } from "../clubs/clubs.js";
 import { acceptsAiMove, loyalStayChance } from "../players/personality.js";
 import { positionOf } from "../players/positions.js";
 import { clearMood } from "../players/morale.js";
+import { isGolden, refusesAbroad } from "../regions/goldenAges.js";
 import { teamDebtLevel, debtRenewalBlocker } from "../economy/debt.js";
 import { isRankedTeam } from "../clubs/myTeam.js";
 import { payrollOf, isOnLoan } from "./loans.js";
@@ -92,6 +93,7 @@ export function offerPreContract(world, career, playerId, terms, rng = Math.rand
   const own = p.teamId === team.id;
   const open = own ? expiringOwn(world, team.id) : preContractTargets(world, period, team.id).map((x) => x.player);
   if (!open.includes(p)) return { error: "This player cannot sign a pre-contract." };
+  if (refusesAbroad(p, team.region, career.season + 1)) return { error: `${p.name} is part of a golden generation: he does not want to leave ${p.region} for now.` };
   if (period.refused.includes(playerId)) return { error: "He does not want to talk again before the next transfer window." };
   const debt = teamDebtLevel(career.budgets, team.id);
   if (own && debtRenewalBlocker(debt, p)) return { error: /** @type {string} */ (debtRenewalBlocker(debt, p)) };
@@ -136,7 +138,7 @@ export function runAiPreContracts(world, career, round, rng = Math.random) {
   /** @type {Record<string, number>} */
   const perRegion = {};
   const lost = new Set();
-  const stays = new Set(orgs.flatMap((t) => t.playerIds).filter((id) => rng() < loyalStayChance(world.players[id])));
+  const stays = new Set(orgs.flatMap((t) => t.playerIds).filter((id) => isGolden(world.players[id], career.season + 1) || rng() < loyalStayChance(world.players[id])));
   const turn = Object.fromEntries(orgs.map((t) => [t.id, Math.max(1, career.budgets[t.id] ?? 0) * rng()]));
   for (const buyer of [...orgs].sort((a, b) => turn[b.id] - turn[a.id])) {
     if (buyer.id === career.userTeamId || (perRegion[buyer.region] ?? 0) >= PRE_CONTRACTS.maxPerRegion || rng() >= PRE_CONTRACTS.aiChance) continue;

@@ -23,6 +23,7 @@ import { noteSpending } from "../career/challenges.js";
 import { agentOf, agentDemand, askingWith, offerValue, upfront, recordDues, paySellOn } from "./dealTerms.js";
 import { DEALS, AGENTS } from "../rules/dealRules.js";
 import { renewalDemand } from "./renewals.js";
+import { refusesAbroad } from "../regions/goldenAges.js";
 import { closePlayerTalks, isCoach, justLeft, markLeftClub, refreshCandidates, salaryLeft, teamOf, transferFee, wouldStart } from "./marketShared.js";
 
 /** @typedef {import("./transfers.js").Bid} Bid */
@@ -210,6 +211,7 @@ export function placeBid(world, market, playerId, fee, budgets, deal = null) {
   if (previous?.status === "stays") return { error: `${p.name} stays with his teammates for this window.` };
   if (previous?.status === "pitch") return { error: `Convince ${p.name} to leave his teammates first.` };
   if (/** @type {any} */ (p).preContract) return { error: "He has already signed a pre-contract for next season." };
+  if (refusesAbroad(p, teamOf(world, market.userTeamId).region, state.career?.season ?? 0)) return { error: `${p.name} is part of a golden generation: he does not want to leave ${p.region} for now.` };
   const kind = isCoach(p) ? "coach" : "player";
   if (kind === "player" && !isRankedTeam(market.userTeamId) && isContestedPepite(p)) {
     return { error: "Ranked gems only sign for amateur teams or academies: recruit him through your academy." };

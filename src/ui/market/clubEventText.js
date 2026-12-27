@@ -2,6 +2,7 @@
 // Textes des événements de club (domain/economy/clubEvents.js) : nouvelles du mercato, fenêtre d'événement, tableau des transferts.
 import { state, teamById } from "../../app/state.js";
 import { t } from "../../shared/i18n/i18n.js";
+import { nationName } from "../components/flag.js";
 
 // Textes des événements financiers (sim/clubEvents.js) ; *User : la version pour le club de l'utilisateur.
 export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
@@ -32,6 +33,15 @@ export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
   regionBoost: "{team} puts {region} on the map: {n} other orgs of the region receive ${cash}K each, earn more for {seasons} seasons, sign players and open academies.",
   regionBoostUser: "Your title puts {region} on the map: {n} other orgs of the region receive ${cash}K each, earn more for {seasons} seasons, sign players and open academies. You can also pay for one of these academies at half price, in the Academy tab.",
   academyFunding: "World champions! Until {year}, you can pay half the price of an academy for another team of your region, even a team without an org. Go to the Academy tab during a transfer window.",
+  // Âges d'or par pays (regions/goldenAges.js) : déclic et sa cause, début, fin.
+  golden_title: "{player} is world champion, and {country} dreams of doing the same. A generation is growing up there: it will arrive in 2 or 3 years ({region}).",
+  golden_streamer: "The streamer {name} gets the whole of {country} playing. A generation is growing up there: it will arrive in 2 or 3 years ({region}).",
+  golden_major: "The Major in {city} fills the arena and the servers. A generation is growing up in {country}: it will arrive in 2 or 3 years ({region}).",
+  golden_star: "Since {player} joined {club}, the kids of {country} only play Rocket League. A generation is growing up there: it will arrive in 2 or 3 years ({region}).",
+  golden_celebrity: "{name}, a celebrity in {country}, founds an esports org for young players. A generation is growing up there: it will arrive in 2 or 3 years ({region}).",
+  golden_ambassador: "The ambassador of {club} has done a good job. A generation is growing up in {country}: it will arrive in 2 or 3 years ({region}).",
+  goldenStart: "The generation is ready: it signs at {clubs}. These players do not want to leave {region} for now.",
+  goldenEnd: "After five years at the top, the generation is running out of steam. Its players are open to clubs from other regions again.",
   // Équipe amateur (clubs/amateurTalks.js) : objectif promis à un joueur de ranked raté.
   promiseBroken: "{name} leaves your team: you promised him this objective and missed it ({goal}).",
 };
@@ -52,6 +62,7 @@ export function clubEventParams(e) {
   const team = teamById(e.teamId)?.name ?? e.teamId;
   /** @type {Record<string, string | number>} */
   const params = { team, ...e.params };
+  if (params.country) params.country = nationName(String(params.country));
   if (e.kind === "promiseBroken" && typeof params.goal === "string") params.goal = t(params.goal);
   if (e.kind === "orgSold") {
     params.org ??= state.career?.withdrawnOrgs?.[e.teamId]?.name ?? team;

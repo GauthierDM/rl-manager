@@ -7,6 +7,8 @@ import { REGION_ORDER } from "../../domain/rules/constants.js";
 import { CHAMPION_PLACE, REGION_REVIEW } from "../../domain/competition/season/config.js";
 import { minPlaces, resolveSlots, resolveWorldsQuota } from "../../domain/competition/season/slots.js";
 import { computeRegionReview } from "../../domain/competition/season/regionReview.js";
+import { runningWaves } from "../../domain/regions/goldenAges.js";
+import { flagHTML, nationName } from "../components/flag.js";
 import { seasonYear } from "../../domain/history/honours.js";
 
 // Slots avant → après, avec une flèche colorée quand ils changent.
@@ -21,6 +23,16 @@ function projection(career, slots) {
   const history = (career.history ?? []).filter((h) => h.splits).slice(-REGION_REVIEW.every);
   const regionOfTeam = Object.fromEntries([...(state.formerTeams ?? []), ...state.teams].map((team) => [team.id, team.region]));
   return history.length ? computeRegionReview({ history, current: slots, regionOfTeam }).after : null;
+}
+
+/** Âges d'or en cours et générations qui arrivent (regions/goldenAges.js). */
+function goldenHTML(career) {
+  const line = (w) => {
+    const params = { country: `${flagHTML(w.country)} ${esc(nationName(w.country))}`, region: esc(w.region) };
+    return career.season >= w.start ? t("{country} ({region}): golden age until {year}", { ...params, year: seasonYear(w.end - 1) }) : t("{country} ({region}): a generation arrives in {year}", { ...params, year: seasonYear(w.start) });
+  };
+  const waves = runningWaves(career).sort((a, b) => a.start - b.start);
+  return waves.length ? `<h3>${t("Golden ages")}</h3><p class="hint">${waves.map(line).join("<br>")}</p>` : "";
 }
 
 /** Section de l'onglet Qualification (vide hors carrière). */
@@ -68,5 +80,6 @@ export function regionReviewHTML() {
     <p class="hint">${t("Every {every} seasons, Major and Worlds places are shared out again from scratch. Each region gets one; the others go to the best results at the Majors and Worlds of those seasons, on average per team that scored. Maximum {max}, and at least {eu} for Europe. Next review: after the {year} season.", { every, max: REGION_REVIEW.maxSlots, eu: minPlaces("EU"), year: seasonYear(next) })}</p>
     ${review ? `<p class="hint">${t("Last review: after the {year} season.", { year: seasonYear(last.season) })}</p>` : ""}
     <div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>
+    ${goldenHTML(career)}
   </section>`;
 }

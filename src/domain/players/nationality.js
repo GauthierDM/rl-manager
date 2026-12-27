@@ -13,9 +13,15 @@ function hashId(/** @type {string} */ str) {
  * Nationalité plausible d'un nouveau joueur ou coach de cette région (tirage pondéré, déterministe par id).
  * @param {string} id
  * @param {string} region
+ * @param {[string, number][]} [pull] pays favorisés en ce moment et part des nouveaux joueurs qu'ils prennent (0 à 1)
  * @returns {string}
  */
-export function drawNationality(id, region) {
+export function drawNationality(id, region, pull = []) {
+  let favoured = (hashId(id + ":pull") % 1000) / 1000;
+  for (const [code, share] of pull) {
+    if (favoured < share) return code;
+    favoured -= share;
+  }
   const pool = REGION_NATIONALITIES[region] ?? REGION_NATIONALITIES.EU;
   const total = pool.reduce((sum, [, w]) => sum + w, 0);
   let roll = hashId(id + ":nat") % total;

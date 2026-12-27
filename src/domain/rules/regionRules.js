@@ -1,0 +1,79 @@
+// @ts-check
+// Réglages des régions qui montent et qui descendent (docs/design.md, section 24, Gauthier 27/12/2026). Données pures, aucune logique.
+
+/**
+ * Force d'un pays sur Rocket League (joueurs, popularité, pros). Elle décide où naissent les âges d'or.
+ * Les pays absents valent DEFAULT_COUNTRY : ils ne lancent une vague que si un déclic les y aide.
+ * Valeurs de Gauthier ; les petits pays africains, asiatiques et du Golfe sont estimés d'après leurs pros connus.
+ * @type {Record<string, number>}
+ */
+export const COUNTRY_STRENGTH = {
+  // Europe
+  "gb-eng": 51, fr: 46, de: 38, es: 34, nl: 28, it: 26, be: 21, se: 17, no: 17, ch: 17, dk: 15, pt: 15, ie: 15, pl: 15, at: 13, fi: 13, ru: 12, tr: 11, hu: 10,
+  // Amérique du Nord
+  us: 100, ca: 35, mx: 18,
+  // Moyen-Orient et Afrique du Nord ; ma : dralii champion du monde, eg : beaucoup de joueurs, peu de pros
+  sa: 38, ma: 15, ae: 11, kw: 11, eg: 9,
+  // Amérique du Sud
+  br: 34, ar: 21, cl: 15, co: 9,
+  // Océanie
+  au: 37, nz: 14,
+  // Asie ; ph : quelques pros en APAC
+  jp: 19, in: 10, id: 8, sg: 8, ph: 7, my: 6, th: 4, kr: 3,
+  // Afrique subsaharienne ; re : 12 % des joueurs de la région, ke, ao, na et ng : quelques joueurs en tournoi
+  za: 15, re: 8, ke: 5, ao: 5, na: 4, ng: 4,
+};
+/** La Chine n'entre dans l'APAC qu'après un Major à Shanghai (career.extraNationalities). */
+export const DEFAULT_COUNTRY = 2;
+
+/** Socle d'une région : ses pays du plus fort au plus faible, le 1er compte en entier, le 2e pour moitié, le 3e pour un quart... */
+export const BASE_DECAY = 0.5;
+
+/** Âges d'or (regions/goldenAges.js). Durées en saisons, niveaux en OVR. */
+export const GOLDEN = {
+  /** Une vague démarre `gap[0]` à `gap[1]` saisons après la précédente, dans le monde entier : 3 en moyenne. */
+  gap: [2, 4],
+  /** Une région attend son tour : sa chance est multipliée par 1 + saisons depuis sa dernière vague / waitSeasons. */
+  waitSeasons: 4,
+  /** Une région qui a gagné au moins `titles` des `seasons` derniers Worlds a sa chance multipliée par `factor`. */
+  dominant: { titles: 2, seasons: 5, factor: 0.4 },
+  /** Du déclic au début de l'âge d'or, puis durée de l'âge d'or. */
+  wait: [2, 3],
+  length: 5,
+  /** Génération : 3 clubs de 3 joueurs, nés au déclic à cet âge et à ce niveau. */
+  clubs: 3,
+  perClub: 3,
+  ages: [15, 16],
+  birthOvr: [76, 78],
+  /** OVR moyen du trio du premier club, année par année ; le 2e et le 3e club sont en dessous (clubGap), et le trio est un peu étalé. */
+  curve: [88, 91.5, 94, 93.5, 91],
+  clubGap: [0, 2, 4],
+  trioSpread: [1, 0, -1],
+  /** Gain d'OVR au plus par intersaison : pas de saut visible d'un joueur. */
+  maxGain: 6,
+  /** Fin de l'âge d'or : ces joueurs perdent `loss` OVR de plus par intersaison, pendant `seasons` saisons. */
+  fade: { loss: 3, seasons: 2 },
+  /** Part des nouveaux joueurs de la région qui viennent du pays, du déclic à la fin de l'âge d'or. */
+  regenShare: 0.35,
+};
+
+/**
+ * Déclics : points ajoutés à la force du pays pendant `seasons` saisons. En points et non en pourcentage :
+ * un petit pays en profite plus qu'un grand.
+ */
+export const SPARKS = {
+  seasons: 3,
+  /** title : un joueur du pays champion du monde ; streamer et celebrity : personnes inventées ; star : star étrangère dans un club du pays ; ambassador : payé par l'utilisateur. */
+  points: { title: 15, streamer: 15, major: 8, star: 8, celebrity: 8, ambassador: 12 },
+  /** Une « star étrangère » : OVR minimum, dans un club d'une autre région que la sienne. */
+  starOvr: 88,
+};
+
+/** Sans déclic réel, la cause d'une vague est inventée : une chance sur deux chacune. Noms fictifs. */
+export const INVENTED_CAUSES = {
+  streamer: ["Nexoboost", "Turbolino", "Zefyron", "Pixelito", "Koraflip", "Vroomiko", "Tazumi", "Ondakick", "Bolidarc", "Mirakola"],
+  celebrity: ["Elio Vardane", "Maya Torrentes", "Idris Kelmann", "Rafa Monteluz", "Jonah Strickwell", "Naoki Harumine", "Zinedra Okafemi", "Lena Brakfors"],
+};
+
+/** Ambassadeur payé par l'utilisateur dans un pays : prix ($K), une fois par saison. */
+export const AMBASSADOR = { cost: 150 };

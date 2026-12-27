@@ -8,10 +8,11 @@ import { progressPlayer, raiseOvr, raisePotential, seasonNote } from "../players
 import { retirementChance } from "../players/retirementChance.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
 import { progressCoach, coachingCareerChance, coachFromRetired, ageCoachPool, coachSalary, coachRetirementChance } from "../clubs/coaches.js";
-import { createNormalRegen, createCrack, crackAppears, createReplacement, createRankedPool, isContestedPepite } from "../players/regens.js";
+import { createNormalRegen, createCrack, crackAppears, createReplacement, createRankedPool, isContestedPepite, waitsForWave } from "../players/regens.js";
 import { RANKED_POOL } from "../rules/playerRules.js";
 import { styleKeyOf, recruitValue } from "./recruiting.js";
 import { markFirstClub } from "../players/personality.js";
+import { isGolden } from "../regions/goldenAges.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
 /**
@@ -110,7 +111,8 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
       worldsPlace: placeOf[team.id] ?? null,
       ovrDrop: (p.lastOvr ?? ovrOf(p)) - ovrOf(p),
     };
-    if (rng() >= retirementChance(p, ctx)) continue;
+    // Une génération dorée ne s'arrête pas au milieu de son âge d'or (regions/goldenAges.js).
+    if (isGolden(p, season + 1) || rng() >= retirementChance(p, ctx)) continue;
     world.retired[p.id] = {
       name: p.name, age: p.age, teamName: team.name, teamId: team.id, region: team.region, season,
       ovr: Math.round(ovrOf(p)), proYears: p.proYears, nationality: p.nationality,
@@ -201,7 +203,7 @@ export function fillRoster(world, team, nextId, rng) {
   while (team.playerIds.length < rosterTarget(team)) {
     // Pépite de ranked : disputée par les amateurs et les académies (academy/pepiteContest.js), jamais prise ici.
     const ready = world.prospects
-      .filter((p) => p.region === team.region && p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(team.region) - PROSPECT_READY_GAP && !isContestedPepite(p))
+      .filter((p) => p.region === team.region && p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(team.region) - PROSPECT_READY_GAP && !isContestedPepite(p) && !waitsForWave(p))
       .sort((a, b) => recruitValue(b, key) - recruitValue(a, key) || ovrOf(b) - ovrOf(a))[0];
     const p = ready ?? createReplacement(rng, nextId(), team.region);
     if (ready) world.prospects = world.prospects.filter((x) => x !== ready);

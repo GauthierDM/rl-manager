@@ -86,6 +86,7 @@ export function finishUserWindow() {
   const reactions = runAiReactions(world, career.budgets, {
     window: market.window,
     season: market.season,
+    signedIds: (market.aiTransfers ?? []).filter((m) => m.kind === "player").map((m) => m.playerId),
     lostTeamIds: (market.losses ?? []).filter((id) => id !== career.userTeamId),
     skipTeamIds: [career.userTeamId],
     goalMet: lastGoalResults(career),

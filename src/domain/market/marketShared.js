@@ -6,7 +6,7 @@ import { ovrOf, newContract, regionLevel, isOrg } from "../players/players.js";
 import { PRO_MIN_AGE, PROSPECT_READY_GAP, ROSTER } from "../rules/playerRules.js";
 import { TRANSFER_FEE_CURVE, TRANSFER_FEE_CAP, TRANSFER_TALENT, TRANSFER_YOUTH_AGE, SIGNING_CHOICES } from "../rules/economy.js";
 import { rosterTarget, squadOf } from "../clubs/lineup.js";
-import { createReplacement, isContestedPepite } from "../players/regens.js";
+import { createReplacement, isContestedPepite, waitsForWave } from "../players/regens.js";
 
 /** @typedef {import("./transfers.js").Market} Market */
 /** @typedef {import("./transfers.js").Player} Player */
@@ -59,6 +59,7 @@ export function refreshCandidates(world, market, rng) {
   if (market.candidates.length) return;
   const ready = world.prospects
     .filter((p) => p.region === team.region && p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(team.region) - PROSPECT_READY_GAP)
+    .filter((p) => !waitsForWave(p)) // génération dorée : à chercher et à convaincre au mercato
     // Équipe My Team en ranked : pas d'ancien pro (domain/clubs/myTeam.js).
     .filter((p) => !isRankedTeam(team.id) || isRankedPlayer(p))
     // Pépite de ranked : seulement pour une équipe amateur (les académies et les amateurs se la disputent).

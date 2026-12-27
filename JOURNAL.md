@@ -1,5 +1,11 @@
 # Journal
 
+## 27/12/2026 — Âges d'or par pays
+
+- Demande de Gauthier : des régions qui montent et qui descendent. Tous les 3 ans environ, un pays a une génération dorée qui porte 3 clubs de sa région pendant 5 ans. Règles : docs/design.md, section 24 ; réglages : domain/rules/regionRules.js.
+- On peut payer un ambassadeur dans un pays (onglet Académie) pour augmenter ses chances.
+- Test : tests/regions/goldenAges.test.js.
+
 ## 27/12/2026 — Places des régions : le bilan repart de zéro
 
 - Demande de Gauthier : tous les 5 ans, les places aux Majors et aux Worlds se partagent selon les résultats, en moyenne par équipe, sans tenir compte des places d'avant (docs/design.md, section 24). Avant : une place au plus gagnée ou perdue, et le niveau et l'argent comptaient.

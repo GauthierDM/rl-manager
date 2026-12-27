@@ -6,6 +6,7 @@ import { progressPlayer } from "./progression.js";
 import { REGEN_NORMAL, STARTING_YOUTH, REGEN_CRACK, REPLACEMENT, RANKED_GAIN, RANKED_POOL } from "../rules/playerRules.js";
 import { drawNationality } from "./nationality.js";
 import { newPseudo, newStarPseudo } from "./pseudos.js";
+import { state } from "../../app/state.js";
 
 /** @typedef {import("./players.js").Player} Player */
 /** @typedef {import("../../shared/random.js").Rng} Rng */
@@ -34,15 +35,16 @@ export const isContestedPepite = (p) => Boolean(p?.pepite) && !p.teamId && !(p.p
 /**
  * Crée un joueur sans équipe.
  * @param {Rng} rng
- * @param {{ id: string, region: string, age: number, ovr: number, potential: number, star?: boolean }} spec
- *   star : pépite de ranked, prend un pseudo réservé s'il en reste un de sa région (STAR_PSEUDOS)
+ * @param {{ id: string, region: string, age: number, ovr: number, potential: number, star?: boolean, country?: string }} spec
+ *   star : pépite de ranked, prend un pseudo réservé s'il en reste un de sa région (STAR_PSEUDOS) ;
+ *   country : nationalité imposée. Sinon tirée dans la région, où un âge d'or ou un Major à domicile favorise un pays (career.nationalityPull)
  * @returns {Player}
  */
-function makePlayer(rng, { id, region, age, ovr, potential, star = false }) {
+function makePlayer(rng, { id, region, age, ovr, potential, star = false, country }) {
   // Pépite de ranked seulement (Gauthier 26/12/2026) : un pseudo réservé de sa région, avec sa nationalité.
   const reserved = star ? newStarPseudo(rng, region) : null;
   // Nationalité d'abord : elle oriente les prénoms du pseudo (sim/pseudos.js, 02/12/2026).
-  const nationality = reserved?.nationality ?? drawNationality(id, region);
+  const nationality = reserved?.nationality ?? country ?? drawNationality(id, region, state.career?.nationalityPull?.[region]);
   return {
     id,
     name: reserved?.name ?? newPseudo(rng, nationality, region),
@@ -78,6 +80,12 @@ export const createCrack = (/** @type {Rng} */ rng, /** @type {string} */ id, /*
     ovr: randInt(rng, REGEN_CRACK.ovr[0], REGEN_CRACK.ovr[1]),
     potential: drawCrackPotential(rng),
   });
+
+/** Jeune d'une génération dorée (regions/goldenAges.js) : pays, niveau et potentiel imposés. */
+export const createGoldenYouth = (/** @type {Rng} */ rng, /** @type {{ id: string, region: string, country: string, age: number, ovr: number, potential: number }} */ spec) => makePlayer(rng, spec);
+
+/** Joueur libre d'une génération dorée : les clubs IA et les recrues proposées d'office l'ignorent, il signe avec sa vague. L'utilisateur peut le chercher au mercato. */
+export const waitsForWave = (/** @type {Player} */ p) => Boolean(/** @type {any} */ (p)?.golden) && !p.teamId;
 
 /** Vrai si un crack apparaît dans cette région cette saison. */
 export const crackAppears = (/** @type {Rng} */ rng, /** @type {string} */ region) =>

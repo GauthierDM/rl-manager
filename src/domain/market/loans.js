@@ -2,6 +2,8 @@
 // Prêts de joueurs de la réserve (docs/design.md, section 1 « Effectif, réserve et prêts »). Fonctions pures : rng injectable.
 // Un joueur prêté passe dans l'effectif de l'hôte jusqu'à la fin de la saison : p.loan = { fromTeamId, toTeamId, season },
 // p.teamId = l'hôte, mais son contrat reste celui de son club (p.contract.teamId). Retour avant l'intersaison (returnAllLoans).
+import { state } from "../../app/state.js";
+import { refusesAbroad } from "../regions/goldenAges.js";
 import { ovrOf, isOrg } from "../players/players.js";
 import { LOANS } from "../rules/economy.js";
 import { lineupIds, rosterTarget, squadOf, teamRating } from "../clubs/lineup.js";
@@ -62,6 +64,7 @@ const weakestStarter = (/** @type {Team} */ team, /** @type {Record<string, Loan
  */
 export function loanRefusal(world, p, host, budgets) {
   if (host.id === ownerTeamId(p)) return "This is his own club.";
+  if (refusesAbroad(p, host.region, state.career?.season ?? 0)) return "He is part of a golden generation: he does not want to leave his region for now.";
   if (!isOrg(host)) return "A team without an org pays no salary: it cannot take a loan.";
   if (loaneeOf(host, world.players)) return "This club already has a player on loan.";
   if ((budgets[host.id] ?? 0) < p.contract.salary * LOANS.hostShare) return "This club cannot pay its share of the salary.";

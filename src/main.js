@@ -46,6 +46,7 @@ import { renderClubProjects, initClubProjects } from "./ui/club/clubProjectsView
 import { renderAcademy, renderAcademyTransfers, initAcademy, academyAlertCount } from "./ui/academy/academyView.js";
 import { initAcademyGuide } from "./ui/academy/academyGuide.js";
 import { initFundModal } from "./ui/academy/fundModal.js";
+import { initAmbassadorModal } from "./ui/academy/ambassadorModal.js";
 import { renderCircuit } from "./ui/academy/circuitView.js";
 import * as clubProjects from "./app/career.js";
 import { startingProspects, createRankedPool } from "./domain/players/regens.js";
@@ -667,6 +668,7 @@ const CLUB_ACTIONS = {
   resetAcademyRoles: clubProjects.resetAcademyRolesAction,
   moveAcademy: clubProjects.moveAcademyAction, // région d'arrivée
   fundAcademy: clubProjects.fundAcademyAction, // équipe de la région
+  sendAmbassador: clubProjects.sendAmbassadorAction, // pays
   stopSponsoring: clubProjects.stopSponsoringAction, // équipe dont on payait l'académie
   youngPro: clubProjects.signYoungProAction, // jeune pro d'un autre club vers l'académie
   // Contre-proposition après une enchère perdue : "id|montant" ; refus = message, réussite = pop-up « Accord trouvé ».
@@ -686,6 +688,7 @@ const runClubAction = async (/** @type {string} */ kind, /** @type {string} */ i
 initClubProjects(runClubAction);
 initAcademy(runClubAction);
 initFundModal((teamId) => runClubAction("fundAcademy", teamId));
+initAmbassadorModal((country) => runClubAction("sendAmbassador", country));
 // Contre-proposition depuis la pop-up « Surenchéri ! » (ui/market/outbidModal.js).
 initOutbidCounter(async (id, amount) => {
   const res = clubProjects.counterYoungAction(`${id}|${amount}`);

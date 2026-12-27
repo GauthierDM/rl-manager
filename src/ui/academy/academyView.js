@@ -26,13 +26,15 @@ import { coachingOf } from "../../domain/clubs/coachInfluence.js";
 import { coachSalary } from "../../domain/clubs/coaches.js";
 import { windowIsOpen } from "../../app/career.js";
 import { openAcademyGuide } from "./academyGuide.js";
-import { playerNameHTML } from "../components/flag.js";
+import { nationName, playerNameHTML } from "../components/flag.js";
 import { potPill } from "../components/potential.js";
 import { findPerson } from "../players/playerSheet.js";
 import { homegrownDemand } from "../../domain/academy/homegrownPay.js";
 import { exitOptionsHTML } from "./youngExitModal.js";
 import { openAllAcademies } from "./allAcademiesModal.js";
 import { openFundModal } from "./fundModal.js";
+import { openAmbassadorModal } from "./ambassadorModal.js";
+import { ambassadorNow } from "../../domain/regions/ambassador.js";
 import { openContract } from "../market/contractModal.js";
 import { TRAIT_LABEL, TRAIT_HELP } from "../market/marketView.js";
 import { faceHTML, withFace } from "../components/face.js";
@@ -390,7 +392,9 @@ function fundHTML() {
     ready: open ? t("Half price, once per season, until {year}.", { year }) : t("Possible at the next transfer window, until {year}.", { year }),
   }[kind];
   const paid = sponsoredAcademies();
-  return `<p class="hint">${text}</p><div class="actions">${kind === "ready" && open ? button("openFund", "academy", t("Choose a team"), "btn--primary") : ""}${paid.length ? foldButton("academy-paid", `${t("Paid academies")} (${paid.length})`) : ""}</div>`;
+  const sent = ambassadorNow(state.career);
+  const ambassador = kind === "noOrg" ? "" : sent ? `<span class="hint">${t("Ambassador this season: {country}", { country: esc(nationName(sent.country)) })}</span>` : button("openAmbassador", "academy", t("Send an ambassador"), "btn--secondary");
+  return `<p class="hint">${text}</p><div class="actions">${ambassador}${kind === "ready" && open ? button("openFund", "academy", t("Choose a team"), "btn--primary") : ""}${paid.length ? foldButton("academy-paid", `${t("Paid academies")} (${paid.length})`) : ""}</div>`;
 }
 
 /** Académies de petites équipes payées par le club : coût par saison, et bouton pour arrêter. */
@@ -554,6 +558,7 @@ export function initAcademy(/** @type {(kind: string, id: string) => Promise<str
       if (btn.dataset.club === "guide") return openAcademyGuide(); // le tuto gère lui-même la fondation
       if (btn.dataset.club === "allAcademies") return openAllAcademies();
       if (btn.dataset.club === "openFund") return openFundModal();
+      if (btn.dataset.club === "openAmbassador") return openAmbassadorModal();
       // Promouvoir : pop-up de contrat avec sa prétention salariale (contractModal.js), puis la promotion confirmée.
       if (btn.dataset.club === "promoteOpen") {
         const kid = academyOf()?.players.find((/** @type {Player} */ x) => x.id === btn.dataset.id);

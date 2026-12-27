@@ -16,6 +16,7 @@ import { closePlayerTalks, refreshCandidates, teamOf, transferFee } from "./mark
 import { paySellOn, clauseAmount } from "./dealTerms.js";
 import { DEALS, SURPRISE } from "../rules/dealRules.js";
 import { salaryIn } from "./aiMarket.js";
+import { isGolden, refusesAbroad } from "../regions/goldenAges.js";
 import { expiredContracts } from "./renewals.js";
 import { loanRequestFor } from "./squadRoles.js";
 
@@ -66,7 +67,7 @@ export function generateOffers(world, ctx, rng) {
     const p = world.players[playerId];
     if (!(/** @type {any} */ (p?.contract)?.clause) || p.contract.seasonsLeft <= 0 || rng() >= DEALS.clause.chance) continue;
     const fee = clauseAmount(p);
-    const buyers = world.teams.filter((t) => t.id !== user.id && isOrg(t) && (ctx.budgets[t.id] ?? 0) >= fee && ovrOf(p) - weakestStarter(t, world) >= AI_OFFERS.minUpgrade);
+    const buyers = world.teams.filter((t) => t.id !== user.id && isOrg(t) && !refusesAbroad(p, t.region, state.career?.season ?? 0) && (ctx.budgets[t.id] ?? 0) >= fee && ovrOf(p) - weakestStarter(t, world) >= AI_OFFERS.minUpgrade);
     if (buyers.length) offers.push({ id: `clause-${ctx.season}-${ctx.window}-${playerId}`, playerId, toTeamId: pickByWeight(rng, buyers, (t) => Math.sqrt(ctx.budgets[t.id] ?? 0)).id, fee, salaryLeft: 0, total: fee, status: "pending", clause: true });
   }
   const taken = new Set(offers.map((o) => o.playerId));
@@ -99,7 +100,7 @@ function offerFor(world, ctx, p, id, rng) {
   const left = salaryRefund(p, user.region);
   const total = fee + left;
   const canBuy = (/** @type {Team} */ t, /** @type {number} */ minUpgrade) =>
-    t.id !== user.id && isOrg(t) && (ctx.budgets[t.id] ?? 0) >= total && ovrOf(p) - weakestStarter(t, world) >= minUpgrade;
+    t.id !== user.id && isOrg(t) && !refusesAbroad(p, t.region, state.career?.season ?? 0) && (ctx.budgets[t.id] ?? 0) >= total && ovrOf(p) - weakestStarter(t, world) >= minUpgrade;
   let bidders = world.teams.filter((t) => canBuy(t, AI_OFFERS.minUpgrade));
   // En dette, une bonne affaire intéresse plus de monde : renfort à peine égal accepté.
   if (debt !== "none" && !bidders.length) bidders = world.teams.filter((t) => canBuy(t, DEBT.minUpgrade));
@@ -150,7 +151,7 @@ export function surpriseOffer(world, market, budgets, rng = Math.random) {
   const [lo, hi] = SURPRISE.feeMarkup;
   const fee = Math.round(transferFee(p) * (1 + lo + rng() * (hi - lo)));
   const left = salaryRefund(p, user.region);
-  const buyers = world.teams.filter((t) => t.id !== user.id && isOrg(t) && (budgets[t.id] ?? 0) >= fee + left && ovrOf(p) - weakestStarter(t, world) >= AI_OFFERS.minUpgrade);
+  const buyers = world.teams.filter((t) => t.id !== user.id && isOrg(t) && !refusesAbroad(p, t.region, state.career?.season ?? 0) && (budgets[t.id] ?? 0) >= fee + left && ovrOf(p) - weakestStarter(t, world) >= AI_OFFERS.minUpgrade);
   if (!buyers.length) return null;
   /** @type {Offer} */
   const offer = { id: `surprise-${market.season}-${market.window}`, playerId: p.id, toTeamId: pickByWeight(rng, buyers, (t) => Math.sqrt(budgets[t.id] ?? 0)).id, fee, salaryLeft: left, total: fee + left, status: "pending" };
@@ -187,9 +188,11 @@ export function openTransferWindow(world, ctx, rng = Math.random) {
 export function releaseSurplus(/** @type {World} */ world, /** @type {Team} */ team) {
   const own = () => team.playerIds.filter((id) => !isOnLoan(world.players[id]));
   const keep = rosterTarget(team) + (isOrg(team) ? LOANS.aiReserveMax : 0);
+  const season = state.career?.season ?? 0;
   while (own().length > keep) {
     const starters = new Set(lineupIds(team, world.players));
-    const out = own().filter((id) => !starters.has(id)).sort((a, b) => ovrOf(world.players[a]) - ovrOf(world.players[b]))[0];
+    const out = own().filter((id) => !starters.has(id))
+      .sort((a, b) => Number(isGolden(world.players[a], season)) - Number(isGolden(world.players[b], season)) || ovrOf(world.players[a]) - ovrOf(world.players[b]))[0];
     if (!out) break;
     const p = world.players[out];
     team.playerIds = team.playerIds.filter((id) => id !== out);

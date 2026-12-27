@@ -6,6 +6,7 @@
 // (mêmes chances que les orgs IA, mais seulement les effets d'argent et de moral).
 // Un club dans le rouge (budget < 0, sim/debt.js) ne tire plus que les bonnes nouvelles (GOOD_NEWS) ; seule une org IA
 // très endettée peut encore faire banqueroute. « salaryDelays » n'est plus tiré (gardé pour les anciennes sauvegardes).
+import { waitsForWave } from "../players/regens.js";
 import { CLUB_EVENTS, OTHER_GAMES, PRIVATE_LEAGUES, CONTENDER_REVENUE, DEFAULT_ORG_REVENUE, YOUTH_PROJECT_ROSTER, NEW_ORGS, WITHDRAWAL, NEW_ORG_TARGET } from "../rules/economy.js";
 import { PRO_MIN_AGE } from "../rules/playerRules.js";
 import { ovrOf, structureRevenue, salaryFor, isOrg } from "../players/players.js";
@@ -22,7 +23,7 @@ import { isInDebt } from "./debt.js";
 /** @typedef {import("../clubs/clubs.js").RecruitingStyle} RecruitingStyle */
 /**
  * @typedef {"sponsor" | "megaSponsor" | "investor" | "leagueSlot" | "otherGameTransfer" | "bootcampCancelled" | "salaryDelays" | "bankruptcy" | "pause" | "withdrawal" | "comeback" | "comebackRoster"
- *   | "newOrgYouth" | "newOrgOpportunist" | "newOrgGiant" | "orgSold" | "ceoReturn" | "worldsPlace" | "regionBoost" | "academyFunding"} ClubEventKind
+ *   | "newOrgYouth" | "newOrgOpportunist" | "newOrgGiant" | "orgSold" | "ceoReturn" | "worldsPlace" | "regionBoost" | "academyFunding" | "goldenStart" | "goldenEnd" | `golden_${keyof typeof import("../rules/regionRules.js").SPARKS.points}`} ClubEventKind
  *   newOrg* : arrivée d'une nouvelle structure (rollNewOrgs) ; orgSold : org vendue qui quitte l'esport ; ceoReturn : son retour ;
  *   worldsPlace : place aux Worlds prise par la région championne (competition/season/slots.js) ; regionBoost : élan de la région (regionBoost.js) ;
  *   academyFunding : l'utilisateur champion du monde peut payer une académie (academy/fundedAcademies.js)
@@ -91,7 +92,7 @@ function restartWithYouth(world, team, nextId, rng) {
   freeCoach(world, team);
   // Trois jeunes de la région, choisis sur le potentiel ; s'il en manque, fillRoster complète.
   const youngsters = world.prospects
-    .filter((p) => p.region === team.region && p.age >= PRO_MIN_AGE && p.age <= youngAge)
+    .filter((p) => p.region === team.region && p.age >= PRO_MIN_AGE && p.age <= youngAge && !waitsForWave(p))
     .sort((a, b) => b.potential - a.potential || ovrOf(b) - ovrOf(a))
     .slice(0, 3);
   for (const p of youngsters) {

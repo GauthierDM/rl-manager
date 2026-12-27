@@ -30,6 +30,7 @@ import { ACADEMY } from "../domain/rules/economy.js";
 import { REGION_REVIEW } from "../domain/competition/season/config.js";
 import { championPlace, resolveSlots, resolveWorldsQuota } from "../domain/competition/season/slots.js";
 import { boostRegion } from "../domain/economy/regionBoost.js";
+import { goldenOffseason } from "../domain/regions/goldenAges.js";
 import { academyCost, academyOffseason, finishAcademySeason, handOverAcademy, paySponsors, sponsoringCost } from "../domain/academy/academy.js";
 import { asFreeProspect, freeAcademyCoach } from "../domain/academy/academyShared.js";
 // Primes de performance retirées (Gauthier 08/12/2026) : expireBonuses efface encore celles des anciennes sauvegardes.
@@ -274,6 +275,10 @@ export function applySeason(result) {
     ...(trust ? { board: { ...trust, to: officeOf(career).confidence, fired: boardFires(career, userTeam) } } : {}),
   });
   delete career.seasonRivals;
+  // Âges d'or par pays (regions/goldenAges.js) : déclics de la saison, génération qui grandit et signe, nouvelle vague.
+  const regions = teamRegions();
+  clubEvents.push(...goldenOffseason(world, career, { championIds: championSquad ? [...championSquad.starters, ...championSquad.subbedIn] : championRoster, championRegions: career.history.map((h) => regions[h.champion]) }));
+  keepLists(world);
   wearChampions(world, career.history, career.userTeamId);
   // Nouvelles légendes du club, une fois la saison rangée : une carte chacune, avec celles des titres mondiaux (legendModal.js).
   const clubHall = clubLegends(career, userTeam.id);

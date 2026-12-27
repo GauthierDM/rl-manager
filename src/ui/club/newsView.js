@@ -11,6 +11,7 @@ import { findPerson } from "../../domain/history/people.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { amateurTeam } from "../../domain/competition/season/amateurs.js";
 import { faceHTML } from "../components/face.js";
+import { flagHTML } from "../components/flag.js";
 import { logoHTML } from "../components/logo.js";
 import { kitOf } from "../components/teamKit.js";
 import { CLUB_EVENT_TEXT, clubEventKey, clubEventParams } from "../market/clubEventText.js";
@@ -66,6 +67,7 @@ function tint(team) {
 /** Image d'une news : le visage et le logo du club, ou le logo seul en grand. */
 function pictureHTML(n) {
   const team = clubOf(n.teamId), p = n.playerId ? person(n.playerId) : null;
+  if (n.event?.params?.country) return `<span class="news-pic is-flag">${flagHTML(n.event.params.country)}</span>`; // news d'un pays
   return `<span class="news-pic${p ? "" : " is-logo"}"${tint(team)}>${p ? faceHTML(p, "xl") : ""}${team ? logoHTML(team) : ""}</span>`;
 }
 /** Titre cliquable sur toute la carte : la fiche du joueur, sinon celle du club. */

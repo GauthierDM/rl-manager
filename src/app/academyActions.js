@@ -6,6 +6,7 @@ import { ROSTER } from "../domain/rules/playerRules.js";
 import {
   bidForYoung, callUpFromAcademy, counterOfferYoung, foundAcademy, fundAcademy, hireAcademyCoach, loanGraduate, moveAcademy, promoteFromAcademy, releaseAcademyCoach, releaseFromAcademy, resetAcademyRoles, sellGraduate, sendBackToAcademy, setAcademyRole, signYoungPro, stopSponsoring,
 } from "../domain/academy/academy.js";
+import { sendAmbassador } from "../domain/regions/ambassador.js";
 import { windowIsOpen } from "./marketWindow.js";
 
 // ---------- Académie (sim/academy.js) ----------
@@ -75,6 +76,9 @@ export function counterYoungAction(/** @type {string} */ value) {
 
 // Payer l'académie d'une autre équipe de la région (club champion du monde), pendant une fenêtre : id du club.
 export const fundAcademyAction = (teamId) => (windowIsOpen() ? clubAction(() => fundAcademy(teamId)) : "The transfer window is closed.");
+
+// Envoyer un ambassadeur dans un pays, une fois par saison, à tout moment : code du pays.
+export const sendAmbassadorAction = (country) => clubAction(() => sendAmbassador(state.career, state.teams.find((t) => t.id === state.career.userTeamId), country));
 
 // Arrêter de payer l'entretien et le coach de l'académie d'une petite équipe, à tout moment : id de l'équipe.
 export const stopSponsoringAction = (teamId) => clubAction(() => stopSponsoring(teamId));

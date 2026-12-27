@@ -10,7 +10,7 @@
 // L'équipe de l'utilisateur n'est ni acheteuse ni vendeuse ici : les offres pour ses joueurs passent par
 // sim/transfers.js (generateOffers).
 import { ovrOf, newContract, isOrg, salaryFor, regionLevel } from "../players/players.js";
-import { isContestedPepite } from "../players/regens.js";
+import { isContestedPepite, waitsForWave } from "../players/regens.js";
 import { rollDonation } from "../economy/donation.js";
 import { AI_MARKET, RECRUIT_TRIGGERS, MERCATO_PHASES, ROSTER_ROTATION, NEW_ORG_TARGET, DEBT } from "../rules/economy.js";
 import { PRO_MIN_AGE, PERSONALITY } from "../rules/playerRules.js";
@@ -25,6 +25,8 @@ import { traitOf, acceptsAiMove, loyalStayChance, markFirstClub } from "../playe
 import { isListed, clearMood } from "../players/morale.js";
 import { payrollOf, endLoan } from "./loans.js";
 import { isInDebt } from "../economy/debt.js";
+import { isGolden, refusesAbroad } from "../regions/goldenAges.js";
+import { state } from "../../app/state.js";
 
 /** @typedef {import("./offseason.js").World} World */
 /** @typedef {import("./offseason.js").Team} Team */
@@ -144,6 +146,7 @@ function targetOptions(world, buyer, budgets, closed, floor, ctx) {
   if (ctx.small && !ctx.onlySellers) {
     for (const p of world.prospects) {
       if (p.region !== buyer.region || p.age < PRO_MIN_AGE || ovrOf(p) < regionLevel(buyer.region) - AI_MARKET.small.freeAgentGap) continue;
+      if (waitsForWave(p)) continue; // il signe avec sa génération (regions/goldenAges.js)
       if (isContestedPepite(p)) continue; // disputée en fin de fenêtre (academy/pepiteContest.js)
       if (traitOf(p) === "money" && !org) continue; // il attend une org qui le paie
       const value = recruitValue(p, key);
@@ -187,7 +190,7 @@ function releaseAllBut(/** @type {World} */ world, /** @type {Team} */ team, /**
 }
 
 /**
- * Joueurs qui refusent tout départ pendant la fenêtre, tirés une fois : les fidèles (sim/personality.js),
+ * Joueurs qui refusent tout départ pendant la fenêtre, tirés une fois : les fidèles (sim/personality.js), une génération dorée,
  * et les titulaires d'une petite équipe qui a atteint son objectif (le projet avance, AI_MARKET.protect.metGoalStay).
  * @param {World} world
  * @param {Record<string, boolean>} goalMet
@@ -202,7 +205,7 @@ function playersWhoStay(world, goalMet, rng) {
       const p = world.players[id];
       if (!p || p.role === "coach") continue;
       const loyal = loyalStayChance(p);
-      if ((loyal && rng() < loyal) || (starters.has(id) && rng() < AI_MARKET.protect.metGoalStay)) stays.add(id);
+      if (isGolden(p, state.career?.season ?? 0) || (loyal && rng() < loyal) || (starters.has(id) && rng() < AI_MARKET.protect.metGoalStay)) stays.add(id);
     }
   }
   return stays;
@@ -277,7 +280,7 @@ export function staleRosters(world, rosterSince, { season, skipTeamIds = [] }, r
     const key = lineupIds(team, world.players).filter((id) => world.players[id]?.role !== "coach").sort().join("|");
     const known = rosterSince[team.id];
     if (!known || known.key !== key) rosterSince[team.id] = { key, since: season };
-    else if (isOrg(team) && tops.has(team.id) && !skipTeamIds.includes(team.id) && season - known.since >= R.staleSeasons && rng() < R.chance) stale.add(team.id);
+    else if (isOrg(team) && tops.has(team.id) && !skipTeamIds.includes(team.id) && season - known.since >= R.staleSeasons && !key.split("|").some((id) => isGolden(world.players[id], season)) && rng() < R.chance) stale.add(team.id);
   }
   return stale;
 }
@@ -421,12 +424,12 @@ export function runAiMarket(world, budgets, { window, season, skipTeamIds = [], 
  * @param {Record<string, number>} budgets
  * @param {{
  *   window: import("./transfers.js").TransferWindow, season: number, lostTeamIds: string[], skipTeamIds?: string[],
- *   goalMet?: Record<string, boolean>, sales?: Record<string, number>
- * }} ctx
+ *   goalMet?: Record<string, boolean>, sales?: Record<string, number>, signedIds?: string[]
+ * }} ctx signedIds : joueurs déjà recrutés pendant la fenêtre, ils ne rebougent pas (sinon leur club reprenait celui qu'il venait de virer)
  * @param {import("../../shared/random.js").Rng} [rng]
  * @returns {AiTransfer[]}
  */
-export function runAiReactions(world, budgets, { window, season, lostTeamIds, skipTeamIds = [], goalMet = {}, sales = {} }, rng = Math.random) {
+export function runAiReactions(world, budgets, { window, season, lostTeamIds, skipTeamIds = [], goalMet = {}, sales = {}, signedIds = [] }, rng = Math.random) {
   const max = MERCATO_PHASES.reactionsPerWindow[window] ?? 0;
   /** @type {AiTransfer[]} */
   const done = [];
@@ -434,7 +437,7 @@ export function runAiReactions(world, budgets, { window, season, lostTeamIds, sk
   const index = windowIndex(season, window);
   const closed = new Set(skipTeamIds);
   const perRegion = /** @type {Record<string, number>} */ ({});
-  const stays = playersWhoStay(world, goalMet, rng);
+  const stays = new Set([...playersWhoStay(world, goalMet, rng), ...signedIds]);
   let seq = 0;
   const nextId = () => `ai3-${season}-${window}-${++seq}`;
   const buyers = [...new Set(lostTeamIds)]
@@ -500,7 +503,7 @@ export function runDebtSales(world, budgets, { window, season, skipTeamIds = [],
       for (const { p, price } of forSale) {
         const buyers = world.teams
           .filter((b) => b.id !== seller.id && isOrg(b) && !skip.has(b.id) && !isInDebt(budgets, b.id))
-          .filter((b) => ovrOf(p) - weakest(b) >= DEBT.aiMinUpgrade)
+          .filter((b) => ovrOf(p) - weakest(b) >= DEBT.aiMinUpgrade && !refusesAbroad(p, b.region, season))
           .map((b) => ({ b, salary: salaryIn(p, b.region) }))
           .filter(({ b, salary }) => (budgets[b.id] ?? 0) - price.total + clubRevenue(b) - payroll(world, b) - salary >= 0 && (budgets[b.id] ?? 0) >= price.total)
           .sort((x, y) => Number(x.b.region !== seller.region) - Number(y.b.region !== seller.region) || (budgets[y.b.id] ?? 0) - (budgets[x.b.id] ?? 0));

@@ -13,7 +13,9 @@ import { teamLinkHTML } from "../components/teamLink.js";
 /** Nombre maximal d'événements dans la file (les autres restent dans le mercato). */
 const MAX_QUEUE = 6;
 /** Gros événements des autres clubs de la région qui méritent la fenêtre. */
-const REGION_HEADLINES = new Set(["bankruptcy", "megaSponsor", "pause", "withdrawal", "comeback", "comebackRoster", "orgSold", "ceoReturn", "worldsPlace", "regionBoost"]);
+const REGION_HEADLINES = new Set(["bankruptcy", "megaSponsor", "pause", "withdrawal", "comeback", "comebackRoster", "orgSold", "ceoReturn", "worldsPlace", "regionBoost", "goldenStart", "goldenEnd"]);
+/** Déclic d'un âge d'or dans la région : même fenêtre, sans club. */
+const isSpark = (/** @type {{ kind: string }} */ e) => e.kind.startsWith("golden_");
 
 /** Ton (couleur), icône et titre accrocheur de chaque événement. */
 const LOOK = {
@@ -37,11 +39,15 @@ const LOOK = {
   worldsPlace: { tone: "new", icon: "crown", title: "A Worlds place changes region!" },
   regionBoost: { tone: "good", icon: "coin", title: "The region takes off!" },
   academyFunding: { tone: "good", icon: "star", title: "Help another team!" },
+  goldenSpark: { tone: "new", icon: "bolt", title: "Something is starting" },
+  goldenStart: { tone: "new", icon: "crown", title: "A golden age begins!" },
+  goldenEnd: { tone: "neutral", icon: "clock", title: "The end of a golden age" },
   promiseBroken: { tone: "bad", icon: "drain", title: "Promise broken" },
 };
 
+const lookOf = (/** @type {{ kind: string }} */ e) => (isSpark(e) ? LOOK.goldenSpark : LOOK[e.kind] ?? LOOK.sponsor);
 /** Ton d'un événement. */
-const toneOf = (/** @type {{ kind: string }} */ e) => (LOOK[e.kind] ?? LOOK.sponsor).tone;
+const toneOf = (/** @type {{ kind: string }} */ e) => lookOf(e).tone;
 
 const TONE_LABEL = { good: "Good news", bad: "Bad news", neutral: "Club news", new: "Breaking news" };
 
@@ -96,7 +102,7 @@ function queuedEvents() {
   const region = teamById(userId)?.region;
   const mine = events.filter((e) => e.teamId === userId);
   const arrivals = events.filter((e) => e.kind.startsWith("newOrg") && e.teamId !== userId);
-  const regional = events.filter((e) => e.teamId !== userId && !e.kind.startsWith("newOrg") && REGION_HEADLINES.has(e.kind) && [teamById(e.teamId)?.region, e.params?.from].includes(region));
+  const regional = events.filter((e) => e.teamId !== userId && !e.kind.startsWith("newOrg") && (isSpark(e) || REGION_HEADLINES.has(e.kind)) && [teamById(e.teamId)?.region, e.params?.from, e.params?.region].includes(region));
   return { season: last.season, list: [...mine, ...arrivals, ...regional].slice(0, MAX_QUEUE), total: events.length };
 }
 
@@ -123,11 +129,11 @@ function ensureDialog() {
 
 /** Une carte de la file. */
 function cardHTML(e, index, count, rest) {
-  const look = LOOK[e.kind] ?? LOOK.sponsor;
+  const look = lookOf(e);
   const tone = toneOf(e);
   const mine = e.teamId === state.career.userTeamId;
   const team = teamById(e.teamId);
-  const kicker = mine ? t("Your club") : e.kind.startsWith("newOrg") ? t("New org on the scene") : team ? t("News from {region}", { region: esc(team.region) }) : t("Rocket League news");
+  const kicker = mine ? t("Your club") : e.kind.startsWith("newOrg") ? t("New org on the scene") : team || e.params?.region ? t("News from {region}", { region: esc(team?.region ?? e.params.region) }) : t("Rocket League news");
   const last = index === count - 1;
   const restNote = last && rest > 0 ? `<p class="event-rest">${t("{n} more club news in the transfer window.", { n: rest })}</p>` : "";
   const sparks = tone === "good" || tone === "new" ? `<span class="event-sparks" aria-hidden="true">${"<i></i>".repeat(8)}</span>` : "";
