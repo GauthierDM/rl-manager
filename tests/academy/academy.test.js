@@ -19,6 +19,7 @@ import {
   callUpFromAcademy, callUpNeeds, endAcademyCallUps, hireAcademyCoach, academyCoachCandidates, aiAcademies, academyAfterStep,
   academyCircuit, circuitOverview, academyUpkeep,
 } from "../../src/domain/academy/academy.js";
+import { lineupIds } from "../../src/domain/clubs/lineup.js";
 import { rivalMaxBid, trainAcademy } from "../../src/domain/academy/academyShared.js";
 import { playCircuitStep, newCircuit } from "../../src/domain/academy/academyCircuit.js";
 import { SEASON_STEPS } from "../../src/domain/competition/season/seasonRunner.js";
@@ -157,6 +158,24 @@ callUpFromAcademy(young.id);
 endAcademyCallUps({ all: true }); // avant une fenêtre ou l'intersaison
 assert.ok(!user.playerIds.includes(young.id), "jamais de jeune appelé pendant un mercato");
 delete hurt.injury;
+
+// 6 bis. Deux titulaires blessés : les jeunes promus jouent, le coach reste sur le banc.
+const [hurtA, hurtB] = starters.slice(0, 2).map((id) => state.players[id]);
+const [kidA, kidB] = [regen(15, 80), regen(15, 80)];
+state.career.prospects = state.career.prospects.filter((p) => p !== kidA && p !== kidB);
+academyOf()?.players.push(kidA, kidB);
+const coachBefore = user.coachId;
+user.coachId = Object.values(state.players).find((p) => p.role === "coach")?.id;
+assert.ok(user.coachId, "un coach pour le test");
+for (const p of [hurtA, hurtB]) p.injury = { eventsLeft: 2 };
+for (const kid of [kidA, kidB]) assert.deepEqual(callUpFromAcademy(kid.id), {});
+const trio = lineupIds(user, state.players);
+assert.ok(!trio.includes(user.coachId), "le coach ne joue pas tant qu'un jeune promu est valide");
+assert.ok(trio.includes(kidA.id) || trio.includes(kidB.id), "un jeune promu joue");
+assert.ok(!trio.includes(hurtA.id) && !trio.includes(hurtB.id), "les blessés ne jouent pas");
+endAcademyCallUps({ all: true });
+for (const p of [hurtA, hurtB]) delete p.injury;
+user.coachId = coachBefore;
 
 // 7. Limite de 18 ans : à 19 ans, le jeune quitte l'académie.
 const old = { ...regen(18, 85), contract: { teamId: null, salary: 15, seasonsLeft: 0 } };

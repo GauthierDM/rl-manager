@@ -4,7 +4,7 @@
 // Sans rôle choisi, les meilleurs jouent (OVR + stabilité : titulaire en place, recrue payée cher, voir lineupScore) ;
 // un rôle choisi (p.contract.role) passe avant :
 // "starter" d'abord, puis automatique, puis "bench" (clause Remplaçant), la réserve en dernier.
-// S'il manque un titulaire, le remplaçant entre, puis le coach avec son OVR de joueur, puis la réserve.
+// S'il manque un titulaire, le remplaçant entre, puis la réserve (jeunes promus compris), puis le coach avec son OVR de joueur.
 // Une équipe avec coach peut se contenter de 3 joueurs : le coach est alors le remplaçant.
 // Un blessé ne joue que si personne d'autre ne peut le remplacer (sim/injuries.js).
 import { ovrOf } from "../players/players.js";
@@ -68,9 +68,8 @@ export function squadOf(team, players) {
 export function lineupIds(team, players) {
   const { starters, bench, reserve } = squadOf(team, players);
   const healthy = (/** @type {string} */ id) => !isInjured(players[id]);
-  const lineup = [...starters, ...bench].filter(healthy).slice(0, ROSTER.starters);
+  const lineup = [...starters, ...bench, ...reserve].filter(healthy).slice(0, ROSTER.starters);
   if (lineup.length < ROSTER.starters && team.coachId && players[team.coachId]) lineup.push(team.coachId);
-  for (const id of reserve) if (lineup.length < ROSTER.starters && healthy(id)) lineup.push(id);
   // Dernier recours : les blessés jouent diminués plutôt que de laisser une place vide.
   for (const id of [...starters, ...bench, ...reserve]) if (lineup.length < ROSTER.starters && !lineup.includes(id)) lineup.push(id);
   return lineup;

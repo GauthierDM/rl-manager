@@ -1051,9 +1051,9 @@ console.log("Retraités devenus coachs :", retiredToCoach, "| coachs en poste is
   assert.ok(squadOf(me, players).reserve.includes("u1") && !lineupIds(me, players).includes("u1"), "la réserve ne joue pas");
   ["u2", "u3", "u4"].forEach((id) => setSquadRole(world, "me", id, "starter"));
   assert.equal(Object.values(players).filter((p) => p.contract.role === "starter").length, 3, "3 titulaires choisis au plus");
-  // Tout le monde blessé sauf la réserve : remplaçant, puis coach, puis réserve.
+  // Tout le monde blessé sauf la réserve : remplaçant, puis réserve, puis coach.
   for (const id of ["u2", "u3", "u4", "u5", "u6"]) players[id].injury = { eventsLeft: 1 };
-  assert.deepEqual(lineupIds(me, players), ["uk", "u1", "u2"], "blessés : le coach puis la réserve entrent avant de faire jouer un blessé");
+  assert.deepEqual(lineupIds(me, players), ["u1", "uk", "u2"], "blessés : la réserve puis le coach entrent avant de faire jouer un blessé");
   for (const id of ["u2", "u3", "u4", "u5", "u6"]) delete players[id].injury;
   for (const id of me.playerIds) delete players[id].contract.role;
 

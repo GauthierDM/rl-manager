@@ -1,5 +1,10 @@
 # Journal
 
+## 27/12/2026 — Les jeunes promus jouent avant le coach
+
+- Panne : avec deux blessés, un jeune promu de l'académie était rangé en réserve et le coach entrait avant lui. La réserve passe maintenant avant le coach, qui ne joue que s'il ne reste pas trois joueurs valides (docs/design.md, « Rôles »).
+- Test : tests/academy/academy.test.js.
+
 ## 27/12/2026 — Couleurs du général
 
 - Une couleur par niveau pour le général et le potentiel, sur toutes les pages (docs/design.md, « Couleurs des notes »). Avant, tout ce qui était sous 81 était blanc.
