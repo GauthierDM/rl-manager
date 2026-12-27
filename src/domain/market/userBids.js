@@ -20,7 +20,6 @@ import { isListed, listedPriceFactor, clearMood } from "../players/morale.js";
 import { state } from "../../app/state.js";
 import { teamDebtLevel, fireSaleFactor } from "../economy/debt.js";
 import { noteSpending } from "../career/challenges.js";
-import { bargainFactor } from "./deadline.js";
 import { agentOf, agentDemand, askingWith, offerValue, upfront, recordDues, paySellOn } from "./dealTerms.js";
 import { DEALS, AGENTS } from "../rules/dealRules.js";
 import { closePlayerTalks, isCoach, refreshCandidates, salaryLeft, teamOf, transferFee, wouldStart } from "./marketShared.js";
@@ -81,7 +80,7 @@ export function askingPrice(world, p, market = null, budgets = state.career?.bud
   // Pendant les Worlds, un joueur en fin de contrat d'une équipe non qualifiée part gratuitement.
   if (market?.window === "worlds" && p.contract.seasonsLeft <= 1 && !market.worldsField?.includes(seller.id)) return { fee: 0, salaryLeft: 0, total: 0 };
   const left = salaryLeft(p);
-  const sale = fireSaleFactor(teamDebtLevel(budgets, seller.id)) * bargainFactor(market, p.id);
+  const sale = fireSaleFactor(teamDebtLevel(budgets, seller.id));
   if (isCoach(p)) {
     const fee = Math.round((COACH_HIRING.buyoutByCoaching.find((t) => coachingOf(p) >= t.minCoaching)?.fee ?? 0) * sale);
     return { fee, salaryLeft: left, total: fee + left };

@@ -228,7 +228,7 @@ Entre deux lignes, le prix monte point par point (`TRANSFER_FEE_CURVE`).
 ### Prix demandé à l'utilisateur (Gauthier, 26/12/2026 : plus dur, mais personne d'inachetable)
 - Titulaire +30 %, meilleur joueur de son équipe +20 %. Contrat dans sa dernière saison : −20 %.
 - **Un gros club tient à sa star** (`USER_BIDS.hold`, revenus de 400 K$ ou plus) : son meilleur joueur, ou un titulaire à 88 ou plus, sous contrat pour deux saisons ou plus. Il demande 1,5 fois le prix, ou le prix normal contre un remplaçant à 6 points d'OVR au plus.
-- Pas de prix fort si le club est endetté, si le joueur est sur la liste des transferts ou veut partir, ni le dernier jour en promotion. Jamais plus de 1 000 K$.
+- Pas de prix fort si le club est endetté, si le joueur est sur la liste des transferts ou veut partir. Jamais plus de 1 000 K$.
 
 ### Fin de contrat (pré-contrat)
 - Un joueur dans la **dernière saison** de son contrat peut négocier librement **dès que son équipe ne peut plus se qualifier aux Worlds**.
@@ -532,7 +532,7 @@ Les onglets sont regroupés en 5 menus (ui/components/tabs.js) : Club (Accueil, 
 
 ## 18. Mercato avancé (25/12/2026)
 
-Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, dealTerms.js, deadline.js.
+Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, dealTerms.js.
 
 - **Potentiel estimé** : exact pour ses joueurs et ceux qui ont 4 ans de pro. Pour les autres, une fourchette de 6 à 10 points, plus large pour une autre région, qui contient toujours la vraie valeur. Un recruteur dans le staff la réduit de 40 % ; il fait 3 observations par événement, et deux suffisent pour tout savoir.
 - **Essai** d'un joueur libre : 10 K$, 2 par fenêtre. Il donne une note, le potentiel exact et la personnalité.
@@ -542,7 +542,7 @@ Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, deal
 - **Clause de départ** : le joueur demande 10 % de moins, mais un club peut payer 1,6 fois son indemnité (12 % de chances par fenêtre) et l'offre ne se refuse pas.
 - **Agents** : quatre caractères, fixes par joueur. Ils changent un peu la demande, et certains font monter les enchères une fois après une contre-offre.
 - **Rumeurs** à chaque fenêtre, certaines vraies.
-- **Dernier jour** facultatif : 6 heures, avec des offres de dernière minute et des rabais de 30 % valables une heure.
+- **Fin du mercato** (Gauthier, 26/12/2026) : les autres clubs réagissent dès « Terminer mon mercato », et un récapitulatif montre aussitôt qui est parti où. Il s'ouvre aussi quand la fenêtre des Worlds se ferme seule et que des clubs ont bougé. Depuis la saison, le match suivant s'enchaîne à sa fermeture (ui/market/transferBoard.js, `career.marketRecapSeen`).
 - **Projection du budget** en fin de saison, dans le panneau du mercato et dans la pop-up de contrat.
 
 ## 19. Carrières, défis et réglages (25/12/2026)

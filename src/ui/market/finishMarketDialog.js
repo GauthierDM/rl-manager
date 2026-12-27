@@ -1,5 +1,5 @@
 // Pop-up affichée quand l'utilisateur veut jouer le match suivant sans avoir validé la fin de son mercato.
-// Valider déclenche la phase 3 (les IA réagissent) ; l'utilisateur revient alors sur sa page pour voir leurs mouvements.
+// Valider fait réagir les autres clubs ; le récapitulatif des transferts s'ouvre aussitôt, puis le match suivant.
 // Mêmes styles que la modale de libération (release-dialog).
 import { t } from "../../shared/i18n/i18n.js";
 

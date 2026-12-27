@@ -1,5 +1,10 @@
 # Journal
 
+## 26/12/2026 — Fin de mercato : qui est parti où
+
+- Les réactions des autres clubs se faisaient sans être annoncées : la liste de tous les transferts s'ouvrait sans dire ce qui venait de changer, et la fenêtre des Worlds se fermait en silence. Un récapitulatif montre maintenant les seuls transferts faits après le clic, puis le match suivant s'enchaîne (docs/design.md, section 18).
+- Dernier jour du mercato retiré (choix de Gauthier) : six clics sans risque pour des rabais de 30 %.
+
 ## 26/12/2026 — News illustrées et menu de fin de saison
 
 - Accueil : news avec visages et logos sous le trio, à la place des réseaux et du classement (la place reste sur le bouton « 1er en EU »). « Nouvelles » a quitté le mercato.

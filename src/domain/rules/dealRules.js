@@ -1,6 +1,6 @@
 // @ts-check
 // Réglages du mercato de l'utilisateur ajoutés le 25/12/2026 (docs/design.md, section 18) : recruteurs, essais, montages
-// d'offre, clauses, agents, dernier jour. Montants en milliers de dollars.
+// d'offre, clauses, agents. Montants en milliers de dollars.
 export const SCOUTING = {
   /** Largeur de la fourchette de potentiel d'un joueur peu connu, selon son âge ; nulle après `knownAfter` années de pro. */
   width: { young: 10, adult: 6 },
@@ -37,4 +37,3 @@ export const AGENTS = /** @type {Record<string, { demand: number, bluff: number 
   greedy: { demand: 1.08, bluff: 0.25 },
   showman: { demand: 1.03, bluff: 0.45 },
 });
-export const DEADLINE = { hours: [18, 19, 20, 21, 22, 23], offerChance: 0.4, bargainChance: 0.4, offerMarkup: [1.05, 1.5], bargainFactor: 0.7 };

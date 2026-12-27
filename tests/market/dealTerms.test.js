@@ -1,11 +1,11 @@
 // @ts-check
-// Recruteurs, joueurs suivis, montages d'offre, clauses, essais et dernier jour. Lancer : node tests/market/dealTerms.test.js
+// Recruteurs, joueurs suivis, montages d'offre, clauses et essais. Lancer : node tests/market/dealTerms.test.js
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { state } from "../../src/app/state.js";
 import { buildBaseData } from "../../src/infra/persistence/loader.js";
-import { DEALS, SCOUTING, DEADLINE, TRIAL } from "../../src/domain/rules/dealRules.js";
-import { startCareer, bidForPlayer, proposeContract, watchPlayer, observePlayer, trialPlayer, nextDeadlineHour, refuseTransfer } from "../../src/app/career.js";
+import { DEALS, SCOUTING, TRIAL } from "../../src/domain/rules/dealRules.js";
+import { startCareer, bidForPlayer, proposeContract, watchPlayer, observePlayer, trialPlayer } from "../../src/app/career.js";
 import { officeOf } from "../../src/domain/clubs/clubOffice.js";
 import { ovrOf, isOrg } from "../../src/domain/players/players.js";
 import { knownPotential, watchNews, drawRumours } from "../../src/domain/market/scouting.js";
@@ -112,25 +112,6 @@ assert.ok(trial.note >= 3 && trial.note <= 9.5 && knownPotential(career, free, "
 assert.ok("error" in trialPlayer("free-1") && "error" in trialPlayer(others()[0].id));
 assert.equal(career.office.ledger.scouting, -TRIAL.cost);
 
-// Dernier jour : six heures, bonnes affaires d'une heure, offres qui tombent.
-career.market.window = "midSeason";
-career.currentRun = { view: { kind: "window" } };
-career.market.offers = [];
-let bargains = 0;
-for (let i = 0; i < DEADLINE.hours.length; i++) {
-  assert.equal(nextDeadlineHour(), null);
-  const { bargain } = career.market.deadline;
-  if (bargain) {
-    bargains++;
-    const p = state.players[bargain.playerId];
-    assert.ok(askingPrice(world(), p, career.market, career.budgets).fee < askingPrice(world(), p, null, career.budgets).fee || askingPrice(world(), p, null, career.budgets).fee === 0);
-  }
-  assert.ok(career.market.offers.filter((/** @type {any} */ o) => o.status === "pending").length <= 1, "une offre ne tient qu'une heure");
-}
-nextDeadlineHour();
-assert.ok(career.market.offers.every((/** @type {any} */ o) => o.status !== "pending") && career.market.deadline.bargain === null);
-assert.ok(career.market.deadline.news.length >= bargains);
-for (const o of career.market.offers) refuseTransfer(o.id);
 assert.ok(drawRumours(world()).every((r) => r.params.player && r.params.club));
 assert.ok(SCOUTING.reportsPerEvent > 0);
 console.log("OK : montages et recruteurs.");

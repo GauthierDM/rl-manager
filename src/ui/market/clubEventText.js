@@ -36,9 +36,6 @@ export function clubEventKey(/** @type {{ kind: string, params?: Record<string, 
   return e.params?.user && `${e.kind}User` in CLUB_EVENT_TEXT ? `${e.kind}User` : e.kind;
 }
 
-/** Arrivées de nouvelles structures : mises en avant dans les nouvelles des clubs. */
-export const isArrival = (/** @type {{ kind: string }} */ e) => e.kind.startsWith("newOrg");
-
 /**
  * Paramètres du texte d'un événement : team, nom actuel de l'équipe, puis ceux de l'événement. Un retrait d'org affiche
  * l'ancien nom (org) et le nom généré (orgless) ; les retraits des anciennes sauvegardes n'ont ni l'un ni l'autre,
