@@ -13,6 +13,7 @@ import { RANKED_POOL } from "../rules/playerRules.js";
 import { styleKeyOf, recruitValue } from "./recruiting.js";
 import { markFirstClub } from "../players/personality.js";
 import { isGolden } from "../regions/goldenAges.js";
+import { isFarewell } from "../regions/goldenRetirement.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
 /**
@@ -111,8 +112,8 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
       worldsPlace: placeOf[team.id] ?? null,
       ovrDrop: (p.lastOvr ?? ovrOf(p)) - ovrOf(p),
     };
-    // Une génération dorée ne s'arrête pas au milieu de son âge d'or (regions/goldenAges.js).
-    if (isGolden(p, season + 1) || rng() >= retirementChance(p, ctx)) continue;
+    // Une génération dorée ne s'arrête pas au milieu de son âge d'or ; une retraite dorée se termine après sa saison (regions/).
+    if (!isFarewell(p) && (isGolden(p, season + 1) || rng() >= retirementChance(p, ctx))) continue;
     world.retired[p.id] = {
       name: p.name, age: p.age, teamName: team.name, teamId: team.id, region: team.region, season,
       ovr: Math.round(ovrOf(p)), proYears: p.proYears, nationality: p.nationality,

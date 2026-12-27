@@ -23,7 +23,9 @@ import { noteSpending } from "../career/challenges.js";
 import { agentOf, agentDemand, askingWith, offerValue, upfront, recordDues, paySellOn } from "./dealTerms.js";
 import { DEALS, AGENTS } from "../rules/dealRules.js";
 import { renewalDemand } from "./renewals.js";
-import { refusesAbroad } from "../regions/goldenAges.js";
+import { moveAnswer, regionRefusal, wantsFarewell } from "../regions/attractiveness.js";
+import { farewellSalary, isFarewell, recordFarewell } from "../regions/goldenRetirement.js";
+import { APPEAL, GOLDEN_RETIREMENT } from "../rules/regionRules.js";
 import { closePlayerTalks, isCoach, justLeft, markLeftClub, refreshCandidates, salaryLeft, teamOf, transferFee, wouldStart } from "./marketShared.js";
 
 /** @typedef {import("./transfers.js").Bid} Bid */
@@ -170,11 +172,13 @@ export function contractDemand(world, p, team, terms) {
   const current = teamOfPlayer(world, p);
   const weaker = current && teamRating(current, world.players) - teamRating(team, world.players) >= T.weakerTeamGap;
   if (isCoach(p)) return Math.round(coachSalary(coachingOf(p)) * (weaker ? T.weakerTeamFactor : 1));
+  if (wantsFarewell(p, team)) return Math.max(farewellSalary(p, team.region), Math.round(p.contract.salary * GOLDEN_RETIREMENT.salaryFactor)); // retraite dorée : pas d'autre condition
   let demand = proSalaryFor(p, team.region); // jeune formé en académie : prix du marché du club (players.js)
   if (terms.position && terms.position !== positionOf(p)) demand *= T.wrongPositionFactor;
   if (terms.bench) demand *= T.benchFactor;
   if (terms.clause) demand *= DEALS.clause.salaryFactor;
   demand *= agentDemand(p);
+  if (moveAnswer(p, team.region) === "money") demand *= APPEAL.moneyFactor; // région un peu moins attractive que la sienne
   if (weaker) demand *= T.weakerTeamFactor;
   // Personnalité (sim/personality.js) : l'argent, la fidélité à son club, l'envie de gagner.
   const ratingGap = current ? teamRating(team, world.players) - teamRating(current, world.players) : 0;
@@ -211,7 +215,9 @@ export function placeBid(world, market, playerId, fee, budgets, deal = null) {
   if (previous?.status === "stays") return { error: `${p.name} stays with his teammates for this window.` };
   if (previous?.status === "pitch") return { error: `Convince ${p.name} to leave his teammates first.` };
   if (/** @type {any} */ (p).preContract) return { error: "He has already signed a pre-contract for next season." };
-  if (refusesAbroad(p, teamOf(world, market.userTeamId).region, state.career?.season ?? 0)) return { error: `${p.name} is part of a golden generation: he does not want to leave ${p.region} for now.` };
+  const refusal = regionRefusal(p, teamOf(world, market.userTeamId));
+  if (refusal) return { error: refusal };
+  if (isFarewell(p)) return { error: "He is playing his last season: he will not change clubs again." };
   const kind = isCoach(p) ? "coach" : "player";
   if (kind === "player" && !isRankedTeam(market.userTeamId) && isContestedPepite(p)) {
     return { error: "Ranked gems only sign for amateur teams or academies: recruit him through your academy." };
@@ -318,6 +324,10 @@ export function acceptCounter(/** @type {World} */ world, /** @type {Market} */ 
   return placeBid(world, market, bid.playerId, Math.max(0, bid.asking - extra), budgets, bid.deal ?? null);
 }
 
+/** Part du salaire que paie le club : un sponsor en prend une partie pour une retraite dorée. */
+export const clubShare = (/** @type {Player} */ p, /** @type {Team} */ team, /** @type {number} */ salary) =>
+  Math.round(salary * (wantsFarewell(p, team) ? 1 - GOLDEN_RETIREMENT.sponsorShare : 1));
+
 /**
  * Contrat proposé au joueur (ou au coach) une fois le club d'accord : durée, salaire annuel, poste.
  * Il signe si le salaire couvre sa demande, fait une contre-proposition à partir de 85 % de sa demande,
@@ -338,7 +348,9 @@ export function offerContract(world, market, bidId, terms, budgets, rng = Math.r
   if (!bid || !p) return { error: "No contract to discuss." };
   const user = teamOf(world, market.userTeamId);
   if (bid.amateur) return offerPromise(world, market, bid, p, terms, budgets, rng);
-  const seasons = CONTRACT_TALKS.seasons.includes(terms.seasons) ? terms.seasons : CONTRACT_TALKS.seasons[0];
+  const farewell = bid.kind === "player" && wantsFarewell(p, user);
+  const from = teamOfPlayer(world, p)?.region ?? p.region;
+  const seasons = farewell ? 1 : CONTRACT_TALKS.seasons.includes(terms.seasons) ? terms.seasons : CONTRACT_TALKS.seasons[0];
   const position = bid.kind === "player" && POSITIONS.list.includes(terms.position ?? "") ? terms.position : positionOf(p);
   const bench = bid.kind === "player" && Boolean(terms.bench);
   // Prime par titre (contractBonus.js) : elle fait baisser le salaire qu'il demande.
@@ -350,12 +362,14 @@ export function offerContract(world, market, bidId, terms, budgets, rng = Math.r
   const blocker = bidBlocker(world, market, now, budgets, bid.kind);
   if (blocker) return { error: blocker };
   // Marge salariale : après le buyout, le budget doit encore couvrir une saison du salaire proposé.
-  if ((budgets[user.id] ?? 0) - now < clean.salary) return { error: "Not enough salary room." };
+  if ((budgets[user.id] ?? 0) - now < clubShare(p, user, clean.salary)) return { error: "Not enough salary room." };
   const demand = salaryDemandWithBonus(contractDemand(world, p, user, clean), clean.titleBonus);
   if (acceptsOffer(clean.salary, demand, rng)) {
     bid.status = "signed";
     if (bid.kind === "coach") completeCoachTransfer(world, market, p, total, clean, budgets, rng);
     else completeTransfer(world, market, p, total, clean, budgets, rng, bid.deal);
+    // Retraite dorée : la news part avec celles de l'intersaison, et le sponsor verse sa part.
+    if (farewell && state.career) (state.career.history?.at(-1)?.clubEvents ?? []).push(recordFarewell(world, state.career, world.players[p.id], user, from, state.career.season));
     return { status: "signed", demand };
   }
   if (clean.salary >= demand * CONTRACT_TALKS.counterFrom) {

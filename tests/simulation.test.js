@@ -327,7 +327,9 @@ for (let s = 0; s < SEASONS; s++) {
   const userAfter = state.teams.find((t) => t.id === userId).playerIds;
   assert.ok(!report.newcomers.some((n) => n.teamId === userId), "aucune recrue automatique chez l'utilisateur");
   // Org de l'utilisateur vendue (rare) : l'équipe redevient amateur, remplaçant et réserve libérés (domain/clubs/myTeam.js).
-  const amateur = (state.career.history.at(-1).clubEvents ?? []).some((/** @type {any} */ e) => e.kind === "orgSold" && e.teamId === userId);
+  // Tant qu'elle reste amateur, ses joueurs peuvent aussi partir pour un vrai contrat (amateurDepartures).
+  const amateur = (state.career.history.at(-1).clubEvents ?? []).some((/** @type {any} */ e) => e.kind === "orgSold" && e.teamId === userId)
+    || state.career.market.aiTransfers.some((/** @type {any} */ m) => m.reason === "amateurLeave");
   const kept = userBefore.filter((id) => !report.retired.includes(id));
   if (amateur) assert.ok(userAfter.every((id) => kept.includes(id)), "équipe redevenue amateur : seulement des départs");
   else assert.deepEqual(userAfter, kept, "roster utilisateur intact hors retraites");

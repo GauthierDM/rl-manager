@@ -10,6 +10,8 @@
 // À gauche la carte du joueur ; à droite votre offre face à sa prétention salariale (recalculée à chaque changement)
 // et une jauge qui dit comment il répondra. Pour la promotion : sa prétention face au prix du marché, sans négociation.
 // Affichage seulement : la négociation reste dans domain/market (offerRenewal, offerContract) et domain/academy.
+import { wantsFarewell } from "../../domain/regions/attractiveness.js";
+import { GOLDEN_RETIREMENT } from "../../domain/rules/regionRules.js";
 import { esc, formatMoney } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
@@ -18,7 +20,7 @@ import { POSITIONS, CONTRACT_TALKS } from "../../domain/rules/playerRules.js";
 import { DEBT, CONTRACT_BONUS, AMATEUR_TALKS } from "../../domain/rules/economy.js";
 import { AMATEUR_GOALS, amateurDemand, amateurGoalText, stepsBelow, bonusSteps, bonusStepValue } from "../../domain/clubs/amateurTalks.js";
 import { salaryDemandWithBonus, cleanTitleBonus } from "../../domain/market/contractBonus.js";
-import { renewalDemand, contractDemand, wouldStart } from "../../domain/market/transfers.js";
+import { renewalDemand, contractDemand, clubShare, wouldStart } from "../../domain/market/transfers.js";
 import { teamDebtLevel } from "../../domain/economy/debt.js";
 import { isOrg, salaryFor } from "../../domain/players/players.js";
 import { coachSalary } from "../../domain/clubs/coaches.js";
@@ -171,7 +173,8 @@ function cardHTML(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {str
 
 /** Conditions du contrat : durée, poste, clause Remplaçant (pas pour le coach). */
 function termsHTML(/** @type {any} */ p, /** @type {Mode} */ mode) {
-  const seasons = CONTRACT_TALKS.seasons.map((n) => `<option value="${n}"${n === 2 ? " selected" : ""}>${t(n > 1 ? "{n} seasons" : "{n} season", { n })}</option>`).join("");
+  const lengths = mode === "recruit" && wantsFarewell(p, userTeam()) ? [1] : CONTRACT_TALKS.seasons;
+  const seasons = lengths.map((n) => `<option value="${n}"${n === 2 ? " selected" : ""}>${t(n > 1 ? "{n} seasons" : "{n} season", { n })}</option>`).join("");
   const current = isRenewal(mode) ? assignedPosition(p) : positionOf(p);
   const position = isCoachP(p)
     ? ""
@@ -191,6 +194,8 @@ function termsHTML(/** @type {any} */ p, /** @type {Mode} */ mode) {
 /** Ligne de repères au-dessus du duel : salaire actuel ou indemnité, salaire habituel à son niveau. */
 function contextLine(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {{ fee?: number }} */ extra) {
   const level = isCoachP(p) ? coachSalary(coachingOf(p)) : salaryFor(overall(p), p.region);
+  // Retraite dorée (regions/goldenRetirement.js) : une saison, double salaire, un sponsor en paie la moitié.
+  if (mode === "recruit" && wantsFarewell(p, userTeam())) return t("Golden retirement: he comes for one last season, for {n} times the market salary, then stops. A sponsor pays {pct} % of it.", { n: GOLDEN_RETIREMENT.salaryFactor, pct: GOLDEN_RETIREMENT.sponsorShare * 100 });
   const usual = t("Usual salary at his level: {amount}", { amount: formatMoney(level) });
   if (isRenewal(mode) || mode === "preContract") return `${t("Current salary {amount}", { amount: formatMoney(p.contract.salary) })} · ${usual}`;
   if (mode === "recruit") return `${t("Transfer fee agreed: {amount}", { amount: formatMoney(extra.fee ?? 0) })} · ${usual}`;
@@ -312,11 +317,11 @@ function refresh(/** @type {HTMLElement} */ d, /** @type {any} */ p, /** @type {
     : t(v.text, { pct });
   // Projection : ce qu'il reste en fin de saison si l'offre est acceptée (la prolongation remplace l'ancien salaire).
   const later = mode === "preContract" || mode === "extend";
-  const cost = mode === "recruit" ? { upfront: Number(d.dataset.buyout ?? 0), salary: terms.salary } : mode === "renew" ? { salary: terms.salary - (p.contract?.salary ?? 0) } : {};
+  const cost = mode === "recruit" ? { upfront: Number(d.dataset.buyout ?? 0), salary: clubShare(p, userTeam(), terms.salary) } : mode === "renew" ? { salary: terms.salary - (p.contract?.salary ?? 0) } : {};
   const end = budgetForecast(cost);
   out("forecast").textContent = later || !isOrg(userTeam()) ? "" : t("If he signs, your budget at the end of the season: about {amount}, before cash prizes.", { amount: formatMoney(end) });
   if (d.querySelector(".rn-money")) {
-    const room = Math.round(state.career.budgets[state.career.userTeamId] ?? 0) - Number(d.dataset.buyout ?? 0), left = room - terms.salary;
+    const room = Math.round(state.career.budgets[state.career.userTeamId] ?? 0) - Number(d.dataset.buyout ?? 0), left = room - clubShare(p, userTeam(), terms.salary);
     out("left").textContent = formatMoney(left);
     out("left").classList.toggle("is-neg", left < 0);
     if (left < 0) {
@@ -324,7 +329,7 @@ function refresh(/** @type {HTMLElement} */ d, /** @type {any} */ p, /** @type {
       out("verdict").textContent = room > 0 ? t("Too expensive for you: the most you can offer is {amount} per season.", { amount: formatMoney(room) }) : t("You no longer have enough money for this transfer. You can cancel the talks.");
     }
     // Une offre impossible à payer échouerait : le bouton s'éteint.
-    for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (d.querySelectorAll('button[value="contract"]'))) b.disabled = b.hasAttribute("data-rn-accept") ? Number(d.dataset.counter) > room : left < 0;
+    for (const b of /** @type {NodeListOf<HTMLButtonElement>} */ (d.querySelectorAll('button[value="contract"]'))) b.disabled = b.hasAttribute("data-rn-accept") ? clubShare(p, userTeam(), Number(d.dataset.counter)) > room : left < 0;
   }
   return demand;
 }

@@ -16,7 +16,9 @@ import { closePlayerTalks, refreshCandidates, teamOf, transferFee } from "./mark
 import { paySellOn, clauseAmount } from "./dealTerms.js";
 import { DEALS, SURPRISE } from "../rules/dealRules.js";
 import { salaryIn } from "./aiMarket.js";
-import { isGolden, refusesAbroad } from "../regions/goldenAges.js";
+import { isGolden } from "../regions/goldenAges.js";
+import { acceptsRegion } from "../regions/attractiveness.js";
+import { isFarewell } from "../regions/goldenRetirement.js";
 import { expiredContracts } from "./renewals.js";
 import { loanRequestFor } from "./squadRoles.js";
 
@@ -65,9 +67,9 @@ export function generateOffers(world, ctx, rng) {
   // Clause de départ : un club la paie, l'offre s'ajoute aux autres et ne se refuse pas.
   for (const playerId of user.playerIds) {
     const p = world.players[playerId];
-    if (!(/** @type {any} */ (p?.contract)?.clause) || p.contract.seasonsLeft <= 0 || rng() >= DEALS.clause.chance) continue;
+    if (!(/** @type {any} */ (p?.contract)?.clause) || isFarewell(p) || p.contract.seasonsLeft <= 0 || rng() >= DEALS.clause.chance) continue;
     const fee = clauseAmount(p);
-    const buyers = world.teams.filter((t) => t.id !== user.id && isOrg(t) && !refusesAbroad(p, t.region, state.career?.season ?? 0) && (ctx.budgets[t.id] ?? 0) >= fee && ovrOf(p) - weakestStarter(t, world) >= AI_OFFERS.minUpgrade);
+    const buyers = world.teams.filter((t) => t.id !== user.id && isOrg(t) && acceptsRegion(p, t.region) && (ctx.budgets[t.id] ?? 0) >= fee && ovrOf(p) - weakestStarter(t, world) >= AI_OFFERS.minUpgrade);
     if (buyers.length) offers.push({ id: `clause-${ctx.season}-${ctx.window}-${playerId}`, playerId, toTeamId: pickByWeight(rng, buyers, (t) => Math.sqrt(ctx.budgets[t.id] ?? 0)).id, fee, salaryLeft: 0, total: fee, status: "pending", clause: true });
   }
   const taken = new Set(offers.map((o) => o.playerId));
@@ -93,14 +95,14 @@ function offerFor(world, ctx, p, id, rng) {
   // Contrat expiré : le joueur n'est plus sous contrat, il n'y a rien à racheter (renouvellement d'abord).
   const user = teamOf(world, ctx.userTeamId);
   const debt = teamDebtLevel(ctx.budgets, user.id);
-  if (!p || isOnLoan(p) || p.contract.seasonsLeft <= 0 || rng() >= offerChance(p, debt)) return null;
+  if (!p || isOnLoan(p) || isFarewell(p) || p.contract.seasonsLeft <= 0 || rng() >= offerChance(p, debt)) return null;
   // Club en dette : pas de surenchère, l'acheteur paie l'indemnité soldée (au moins moitié prix).
   const [lo, hi] = debt === "none" ? AI_OFFERS.feeMarkup : [0, 0];
   const fee = Math.round(transferFee(p) * (1 + lo + rng() * (hi - lo)) * listedPriceFactor(p) * fireSaleFactor(debt));
   const left = salaryRefund(p, user.region);
   const total = fee + left;
   const canBuy = (/** @type {Team} */ t, /** @type {number} */ minUpgrade) =>
-    t.id !== user.id && isOrg(t) && !refusesAbroad(p, t.region, state.career?.season ?? 0) && (ctx.budgets[t.id] ?? 0) >= total && ovrOf(p) - weakestStarter(t, world) >= minUpgrade;
+    t.id !== user.id && isOrg(t) && acceptsRegion(p, t.region) && (ctx.budgets[t.id] ?? 0) >= total && ovrOf(p) - weakestStarter(t, world) >= minUpgrade;
   let bidders = world.teams.filter((t) => canBuy(t, AI_OFFERS.minUpgrade));
   // En dette, une bonne affaire intéresse plus de monde : renfort à peine égal accepté.
   if (debt !== "none" && !bidders.length) bidders = world.teams.filter((t) => canBuy(t, DEBT.minUpgrade));
@@ -145,13 +147,13 @@ export function surpriseOffer(world, market, budgets, rng = Math.random) {
   if (market.surprised || market.phase === 3 || market.window === "preseason" || market.window === "worlds" || !isOrg(user) || teamDebtLevel(budgets, user.id) !== "none") return null;
   market.surprised = true;
   if (rng() >= SURPRISE.chance) return null;
-  const targets = user.playerIds.map((id) => world.players[id]).filter((p) => p && !isOnLoan(p) && p.contract.seasonsLeft > 0 && !(/** @type {any} */ (p).preContract) && !market.offers.some((o) => o.playerId === p.id));
+  const targets = user.playerIds.map((id) => world.players[id]).filter((p) => p && !isOnLoan(p) && !isFarewell(p) && p.contract.seasonsLeft > 0 && !(/** @type {any} */ (p).preContract) && !market.offers.some((o) => o.playerId === p.id));
   const p = targets[Math.floor(rng() * targets.length)];
   if (!p) return null;
   const [lo, hi] = SURPRISE.feeMarkup;
   const fee = Math.round(transferFee(p) * (1 + lo + rng() * (hi - lo)));
   const left = salaryRefund(p, user.region);
-  const buyers = world.teams.filter((t) => t.id !== user.id && isOrg(t) && !refusesAbroad(p, t.region, state.career?.season ?? 0) && (budgets[t.id] ?? 0) >= fee + left && ovrOf(p) - weakestStarter(t, world) >= AI_OFFERS.minUpgrade);
+  const buyers = world.teams.filter((t) => t.id !== user.id && isOrg(t) && acceptsRegion(p, t.region) && (budgets[t.id] ?? 0) >= fee + left && ovrOf(p) - weakestStarter(t, world) >= AI_OFFERS.minUpgrade);
   if (!buyers.length) return null;
   /** @type {Offer} */
   const offer = { id: `surprise-${market.season}-${market.window}`, playerId: p.id, toTeamId: pickByWeight(rng, buyers, (t) => Math.sqrt(budgets[t.id] ?? 0)).id, fee, salaryLeft: left, total: fee + left, status: "pending" };

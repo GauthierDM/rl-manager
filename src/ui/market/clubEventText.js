@@ -41,6 +41,8 @@ export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
   golden_star: "Since {player} joined {club}, the kids of {country} only play Rocket League. A generation is growing up there: it will arrive in 2 or 3 years ({region}).",
   golden_celebrity: "{name}, a celebrity in {country}, founds an esports org for young players. A generation is growing up there: it will arrive in 2 or 3 years ({region}).",
   golden_ambassador: "The ambassador of {club} has done a good job. A generation is growing up in {country}: it will arrive in 2 or 3 years ({region}).",
+  farewell: "{player} leaves {from} for one last season at {team} ({region}), at twice the market salary. A sponsor pays ${sponsor}K of it.",
+  farewellUser: "{player} leaves {from} for one last season with you ({region}). A sponsor pays ${sponsor}K of his salary. He stops at the end of the season.",
   majorCities: "In {year}, the Majors will be played in {city1} and {city2}. For 3 years, more players come from a country that hosts a Major.",
   goldenStart: "The generation is ready: it signs at {clubs}. These players do not want to leave {region} for now.",
   goldenEnd: "After five years at the top, the generation is running out of steam. Its players are open to clubs from other regions again.",

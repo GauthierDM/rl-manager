@@ -5,7 +5,7 @@ import { esc, formatMoney } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { POSITIONS, CONTRACT_TALKS, RELEASE } from "../../domain/rules/playerRules.js";
-import { pendingOffers, pendingRenewals, searchTargets, releaseCost, pitchChance, askingPrice, loanHosts, mustAcceptOffers } from "../../domain/market/transfers.js";
+import { pendingOffers, pendingRenewals, searchTargets, releaseCost, pitchChance, clubShare, askingPrice, loanHosts, mustAcceptOffers } from "../../domain/market/transfers.js";
 import { teamDebtLevel, fireSaleFactor } from "../../domain/economy/debt.js";
 import { loanedOut } from "../../domain/market/loans.js";
 import { LOANS, DEBT } from "../../domain/rules/economy.js";
@@ -488,7 +488,7 @@ function moneyShortfall(kind, id, value) {
   if (kind === "counter" && bid) return bid.deal ? null : money(bid.asking + salaryLeftOf(bid.playerId)); // montage : vérifié par placeBid
   if (kind === "contract" && bid) {
     const buyout = buyoutOf(bid);
-    const salary = isOrg(user) ? Math.max(0, Math.round(value.salary)) : 0;
+    const salary = isOrg(user) ? clubShare(findPerson(bid.playerId), user, Math.max(0, Math.round(value.salary))) : 0;
     return money(buyout) ?? (budget - buyout < salary ? { type: "salary", missing: buyout + salary - budget, need: buyout + salary, budget, buyout, salary } : null);
   }
   if (kind === "hire") {

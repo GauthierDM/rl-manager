@@ -1,5 +1,10 @@
 # Journal
 
+## 27/12/2026 — Attractivité des régions et retraite dorée
+
+- Demande de Gauthier : une star ne part plus dans une région bien moins forte que la sienne, même très bien payée. Seule exception, la retraite dorée : une dernière saison, une seule star par an dans le monde (docs/design.md, section 24, avec les mesures).
+- Tests : tests/regions/attractiveness.test.js, et tests/regions/longCareer.test.js (une carrière de 2043 se charge et tient 20 saisons).
+
 ## 27/12/2026 — Villes des Majors
 
 - Demande de Gauthier : chaque Major a sa ville, et un pays hôte sort plus de joueurs pendant 3 ans (docs/design.md, section 24). Un Major à Shanghai fait entrer la Chine dans l'APAC.

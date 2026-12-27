@@ -103,5 +103,27 @@ export const HOST = { regenShare: 0.08, semiFactor: 2, semiPlace: 4 };
 /** Pays qui entrent dans une région après y avoir accueilli un Major : part des nouveaux joueurs de la région, pour toute la carrière. @type {Record<string, number>} */
 export const NEW_COUNTRIES = { cn: 0.03 };
 
+/**
+ * Attractivité des régions (regions/attractiveness.js), de 0 à 100 : recalculée chaque saison sur les résultats des `seasons`
+ * dernières. `start` remplace les saisons pas encore jouées. Un joueur d'au moins `minOvr` regarde l'écart avec sa région :
+ * jusqu'à `freeGap`, rien ; jusqu'à `moneyGap`, il vient pour `moneyFactor` fois son salaire ; au-delà, il refuse.
+ */
+export const APPEAL = {
+  /** @type {Record<string, number>} */
+  start: { EU: 100, NA: 87, MENA: 78, SAM: 58, OCE: 40, APAC: 35, SSA: 30 },
+  seasons: 5,
+  minOvr: 82,
+  freeGap: 15,
+  moneyGap: 30,
+  moneyFactor: 1.25,
+};
+
+/**
+ * Retraite dorée (regions/goldenRetirement.js) : une star en fin de carrière joue une dernière saison dans un club riche d'une
+ * région moins attractive, puis s'arrête. Une au plus par saison dans le monde ; `chance` : qu'un club IA en tente une.
+ * Elle demande `salaryFactor` fois le salaire du marché ; un sponsor en paie `sponsorShare`.
+ */
+export const GOLDEN_RETIREMENT = { chance: 0.35, minAge: 25, minOvr: 85, salaryFactor: 2, sponsorShare: 0.5, richClubs: 3 };
+
 /** Ambassadeur payé par l'utilisateur dans un pays : prix ($K), une fois par saison. */
 export const AMBASSADOR = { cost: 150 };

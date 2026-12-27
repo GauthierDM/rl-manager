@@ -626,4 +626,24 @@ Demande de Gauthier : pouvoir dire au coach de se débrouiller. Trois réglages 
   - Un des deux Majors reste en Europe ou en Amérique du Nord, l'autre voyage dans les cinq autres régions. Jamais un pays de la saison d'avant ; la région qui attend depuis le plus longtemps a plus de chances.
   - Pendant 3 ans, le pays hôte a un déclic de +8 et 8 % des nouveaux joueurs de sa région en plus. La même part pour tous : elle change beaucoup un petit pays, peu un grand. Tout double si une équipe du pays atteint les demi-finales de ce Major.
   - Un Major à Shanghai fait entrer la Chine dans l'APAC de cette carrière (3 % des nouveaux joueurs, `career.extraNationalities`). Les langues de la région ne changent pas.
-- Sauvegarde : `career.regionSlots`, `career.regionBoosts`, `career.fundedAcademySeason`, `aiAcademies[].sponsor` et `.sponsorPaid`, `history[].placeMove`, `career.goldenAges`, `career.sparks`, `career.nationalityPull`, `career.ambassador`, `career.majorCities`, `career.extraNationalities`, `players[].golden`. Une ancienne sauvegarde n'a rien à convertir.
+- **Attractivité des régions** (`APPEAL`, rules/regionRules.js ; regions/attractiveness.js) : une note de 0 à 100, recalculée à chaque intersaison sur les résultats des 5 dernières saisons (racine de la part de chaque région face à la meilleure). Au départ : EU 100, NA 87, MENA 78, SAM 58, OCE 40, APAC 35, SSA 30.
+  - Un joueur à 82 ou plus compare la région du club à la sienne. Jusqu'à 15 points d'écart, rien ne change. De 16 à 30, il vient pour 25 % de salaire en plus. Au-delà, il refuse, quel que soit l'argent. Il accepte toujours sa région d'origine.
+  - La règle vaut pour le mercato IA, les pré-contrats, les ventes forcées, les offres reçues par l'utilisateur et ses propres offres. Un refus s'affiche avant toute dépense, avec sa raison. La note est dans le tableau de l'onglet Qualification.
+- **Retraite dorée** (`GOLDEN_RETIREMENT`, regions/goldenRetirement.js) : une star d'au moins 25 ans et 85 d'OVR signe pour une dernière saison dans un club riche d'une région moins attractive, puis elle s'arrête. Une au plus par saison dans le monde.
+  - Elle demande 2 fois le salaire du marché, et un sponsor en verse la moitié au club. Elle compte comme une star étrangère pour le pays du club (déclic de +8).
+  - Clubs IA : 35 % de chances par saison, parmi les 3 orgs les plus riches de chaque région. La star part libre. Un joueur ou le club de l'utilisateur n'est jamais tiré.
+  - Utilisateur : si une telle star refuserait sa région, elle peut quand même négocier dans l'écran habituel, pour une seule saison et à ce prix. Il paie le transfert normal.
+- **Mesure** (27/12/2026, carrières de 20 saisons), part des saisons où la région a au moins une équipe en quarts / demies / finale des Worlds :
+
+  | Région | Club normal (18 carrières) | Gentle Mates à 90 (12 carrières) |
+  |---|---|---|
+  | EU | 97 / 74 / 54 | 100 / 83 / 53 |
+  | NA | 96 / 71 / 36 | 98 / 70 / 41 |
+  | MENA | 91 / 70 / 47 | 83 / 60 / 42 |
+  | SAM | 45 / 22 / 11 | 45 / 20 / 14 |
+  | OCE | 25 / 16 / 10 | 23 / 14 / 10 |
+  | APAC | 27 / 11 / 7 | 22 / 12 / 7 |
+  | SSA | 13 / 7 / 4 | 17 / 4 / 1 |
+
+  Pendant son âge d'or, une petite région (SAM, OCE, APAC, SSA) est en demi-finale 60 à 76 % du temps avec un club normal.
+- Sauvegarde : `career.regionSlots`, `career.regionBoosts`, `career.fundedAcademySeason`, `aiAcademies[].sponsor` et `.sponsorPaid`, `history[].placeMove`, `career.goldenAges`, `career.sparks`, `career.nationalityPull`, `career.ambassador`, `career.majorCities`, `career.extraNationalities`, `career.regionAppeal`, `career.goldenRetirement`, `players[].golden`, `players[].farewell`. Une ancienne sauvegarde n'a rien à convertir : villes et attractivité sont calculées au chargement, le premier âge d'or arrive ensuite.

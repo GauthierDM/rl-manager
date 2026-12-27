@@ -17,7 +17,7 @@
 .news-pic .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
 .news-pic .logo { position: absolute; top: 0.5rem; right: 0.6rem; width: 2.2rem; height: 2.2rem; }
 .news-pic.is-logo .logo { inset: 12% 0; width: 100%; height: 76%; }
-.news-pic.is-flag .flag { position: absolute; inset: 14%; width: 72%; height: 72%; margin: 0; object-fit: contain; }
+.news-pic.is-flag .flag { position: absolute; inset: 0; width: auto; height: 68%; margin: auto; aspect-ratio: 4 / 3; }
 .news-pic .logo img { width: 100%; height: 100%; object-fit: contain; }
 /* Toute la carte ouvre la fiche. */
 :is(.news-card, .news-line) :is(.player-link, .team-link)::after { content: ""; position: absolute; inset: 0; z-index: 1; }

@@ -13,7 +13,7 @@ import { teamLinkHTML } from "../components/teamLink.js";
 /** Nombre maximal d'événements dans la file (les autres restent dans le mercato). */
 const MAX_QUEUE = 6;
 /** Gros événements des autres clubs de la région qui méritent la fenêtre. */
-const REGION_HEADLINES = new Set(["bankruptcy", "megaSponsor", "pause", "withdrawal", "comeback", "comebackRoster", "orgSold", "ceoReturn", "worldsPlace", "regionBoost", "goldenStart", "goldenEnd"]);
+const REGION_HEADLINES = new Set(["bankruptcy", "megaSponsor", "pause", "withdrawal", "comeback", "comebackRoster", "orgSold", "ceoReturn", "worldsPlace", "regionBoost", "goldenStart", "goldenEnd", "farewell"]);
 /** Déclic d'un âge d'or dans la région : même fenêtre, sans club. */
 const isSpark = (/** @type {{ kind: string }} */ e) => e.kind.startsWith("golden_");
 
@@ -40,6 +40,7 @@ const LOOK = {
   regionBoost: { tone: "good", icon: "coin", title: "The region takes off!" },
   academyFunding: { tone: "good", icon: "star", title: "Help another team!" },
   goldenSpark: { tone: "new", icon: "bolt", title: "Something is starting" },
+  farewell: { tone: "new", icon: "star", title: "One last dance!" },
   goldenStart: { tone: "new", icon: "crown", title: "A golden age begins!" },
   goldenEnd: { tone: "neutral", icon: "clock", title: "The end of a golden age" },
   promiseBroken: { tone: "bad", icon: "drain", title: "Promise broken" },

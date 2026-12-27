@@ -11,7 +11,9 @@ import { clubRevenue } from "../clubs/clubs.js";
 import { acceptsAiMove, loyalStayChance } from "../players/personality.js";
 import { positionOf } from "../players/positions.js";
 import { clearMood } from "../players/morale.js";
-import { isGolden, refusesAbroad } from "../regions/goldenAges.js";
+import { isGolden } from "../regions/goldenAges.js";
+import { acceptsRegion, regionRefusal } from "../regions/attractiveness.js";
+import { isFarewell } from "../regions/goldenRetirement.js";
 import { teamDebtLevel, debtRenewalBlocker } from "../economy/debt.js";
 import { isRankedTeam } from "../clubs/myTeam.js";
 import { payrollOf, isOnLoan } from "./loans.js";
@@ -39,7 +41,7 @@ import { isCoach, wouldStart } from "./marketShared.js";
 export const preContractOf = (/** @type {import("../players/players.js").Player | undefined} */ p) => /** @type {PrePlayer | undefined} */ (p)?.preContract ?? null;
 
 /** Le joueur est-il en dernière saison de contrat, sans accord pour la suite ? */
-const inLastSeason = (/** @type {import("../players/players.js").Player} */ p) => p.contract.seasonsLeft === 1 && !preContractOf(p) && !isOnLoan(p);
+const inLastSeason = (/** @type {import("../players/players.js").Player} */ p) => p.contract.seasonsLeft === 1 && !preContractOf(p) && !isOnLoan(p) && !isFarewell(p);
 
 /**
  * Ouvre ou met à jour la période de pré-contrats de la saison.
@@ -93,7 +95,7 @@ export function offerPreContract(world, career, playerId, terms, rng = Math.rand
   const own = p.teamId === team.id;
   const open = own ? expiringOwn(world, team.id) : preContractTargets(world, period, team.id).map((x) => x.player);
   if (!open.includes(p)) return { error: "This player cannot sign a pre-contract." };
-  if (refusesAbroad(p, team.region, career.season + 1)) return { error: `${p.name} is part of a golden generation: he does not want to leave ${p.region} for now.` };
+  if (!own && !acceptsRegion(p, team.region)) return { error: regionRefusal(p, team) ?? "This player cannot sign a pre-contract." };
   if (period.refused.includes(playerId)) return { error: "He does not want to talk again before the next transfer window." };
   const debt = teamDebtLevel(career.budgets, team.id);
   if (own && debtRenewalBlocker(debt, p)) return { error: /** @type {string} */ (debtRenewalBlocker(debt, p)) };
@@ -152,7 +154,7 @@ export function runAiPreContracts(world, career, round, rng = Math.random) {
         if (!p || isCoach(p) || !inLastSeason(p) || stays.has(p.id)) return false;
         const gap = AI_OFFERS.minUpgrade + (seller.region === buyer.region ? 0 : AI_MARKET.foreignExtraGap);
         const sellerRating = teamRating(seller, world.players);
-        if (ovrOf(p) - weakest < gap || salaryIn(p, buyer.region) > room) return false;
+        if (!acceptsRegion(p, buyer.region, seller.region) || ovrOf(p) - weakest < gap || salaryIn(p, buyer.region) > room) return false;
         if (sellerRating - buyerRating >= AI_MARKET.weakerTeamGap && clubRevenue(buyer) <= clubRevenue(seller)) return false;
         return acceptsAiMove(p, { buyerIsOrg: true, buyerRevenue: clubRevenue(buyer), sellerRevenue: clubRevenue(seller), buyerRating, sellerRating, unhappy: false });
       })

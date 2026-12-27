@@ -2414,4 +2414,13 @@ export const FR = {
   "Nairobi": "Nairobi",
   "Lagos": "Lagos",
   "Saint-Denis": "Saint-Denis",
+  "Golden retirement: {player} joins {team}": "Retraite dorée : {player} rejoint {team}",
+  "{player} leaves {from} for one last season at {team} ({region}), at twice the market salary. A sponsor pays ${sponsor}K of it.": "{player} quitte la région {from} pour une dernière saison chez {team} ({region}), au double du salaire du marché. Un sponsor en paie {sponsor} K$.",
+  "{player} leaves {from} for one last season with you ({region}). A sponsor pays ${sponsor}K of his salary. He stops at the end of the season.": "{player} quitte la région {from} pour une dernière saison chez vous ({region}). Un sponsor paie {sponsor} K$ de son salaire. Il arrête à la fin de la saison.",
+  "One last dance!": "Une dernière danse !",
+  "Appeal": "Attractivité",
+  "Appeal comes from the results of the last {n} seasons. A player rated {ovr} or more refuses a region far below his own, except the one he comes from. Money only makes up for a small gap.": "L'attractivité vient des résultats des {n} dernières saisons. Un joueur à {ovr} ou plus refuse une région bien moins attractive que la sienne, sauf celle d'où il vient. L'argent ne compense qu'un petit écart.",
+  "{name} refuses to leave {from} for {region}: your region does not attract him enough, whatever the salary.": "{name} refuse de quitter la région {from} pour la région {region} : elle ne l'attire pas assez, quel que soit le salaire.",
+  "He is playing his last season: he will not change clubs again.": "Il joue sa dernière saison : il ne changera plus de club.",
+  "Golden retirement: he comes for one last season, for {n} times the market salary, then stops. A sponsor pays {pct} % of it.": "Retraite dorée : il vient pour une dernière saison, à {n} fois le salaire du marché, puis il arrête. Un sponsor en paie {pct} %.",
 };

@@ -25,7 +25,10 @@ import { traitOf, acceptsAiMove, loyalStayChance, markFirstClub } from "../playe
 import { isListed, clearMood } from "../players/morale.js";
 import { payrollOf, endLoan } from "./loans.js";
 import { isInDebt } from "../economy/debt.js";
-import { isGolden, refusesAbroad } from "../regions/goldenAges.js";
+import { isGolden } from "../regions/goldenAges.js";
+import { acceptsRegion, moveAnswer } from "../regions/attractiveness.js";
+import { isFarewell } from "../regions/goldenRetirement.js";
+import { APPEAL } from "../rules/regionRules.js";
 import { state } from "../../app/state.js";
 
 /** @typedef {import("./offseason.js").World} World */
@@ -57,10 +60,10 @@ const payroll = (/** @type {World} */ world, /** @type {Team} */ team) => payrol
 
 /**
  * Salaire d'un joueur qui signe dans une région : jamais moins que chez lui (un joueur d'EU ne baisse pas son salaire
- * pour jouer en APAC), et au moins le barème de sa nouvelle région.
+ * pour jouer en APAC), et au moins le barème de sa nouvelle région. Une star demande plus dans une région un peu moins attractive.
  */
 export const salaryIn = (/** @type {Player} */ p, /** @type {string} */ region) =>
-  Math.max(salaryFor(ovrOf(p), p.region), salaryFor(ovrOf(p), region));
+  Math.round(Math.max(salaryFor(ovrOf(p), p.region), salaryFor(ovrOf(p), region)) * (moveAnswer(p, region) === "money" ? APPEAL.moneyFactor : 1));
 
 /** Petite équipe : sans org, petit poucet ou projet jeune. Elle vend au plus un joueur par saison. */
 export const isSmallTeam = (/** @type {Team} */ team) => !isOrg(team) || ["underdog", "youthProject"].includes(styleKeyOf(team) ?? "");
@@ -126,7 +129,7 @@ function targetOptions(world, buyer, budgets, closed, floor, ctx) {
     for (const id of seller.playerIds) {
       const p = world.players[id];
       // Un joueur prêté appartient à un autre club : il n'est pas à vendre chez son hôte.
-      if (p.role === "coach" || /** @type {any} */ (p).loan || /** @type {any} */ (p).preContract || p.contract.seasonsLeft <= 0 || ctx.stays.has(p.id) || (richer && !isListed(p))) continue;
+      if (p.role === "coach" || /** @type {any} */ (p).loan || /** @type {any} */ (p).preContract || p.contract.seasonsLeft <= 0 || ctx.stays.has(p.id) || (richer && !isListed(p)) || (abroad && !acceptsRegion(p, buyer.region, seller.region))) continue;
       // Champion qui veut un nouveau défi (clubs/dynasty.js) : il accepte une équipe plus faible ou moins riche.
       const challenge = Boolean(/** @type {any} */ (p).newChallenge);
       if (refusesWeaker && !challenge) continue;
@@ -205,7 +208,7 @@ function playersWhoStay(world, goalMet, rng) {
       const p = world.players[id];
       if (!p || p.role === "coach") continue;
       const loyal = loyalStayChance(p);
-      if (isGolden(p, state.career?.season ?? 0) || (loyal && rng() < loyal) || (starters.has(id) && rng() < AI_MARKET.protect.metGoalStay)) stays.add(id);
+      if (isGolden(p, state.career?.season ?? 0) || isFarewell(p) || (loyal && rng() < loyal) || (starters.has(id) && rng() < AI_MARKET.protect.metGoalStay)) stays.add(id);
     }
   }
   return stays;
@@ -495,7 +498,7 @@ export function runDebtSales(world, budgets, { window, season, skipTeamIds = [],
   for (const seller of debtors) {
     for (let n = 0; n < DEBT.aiMaxSales && isInDebt(budgets, seller.id); n++) {
       const forSale = seller.playerIds.map((id) => world.players[id])
-        .filter((p) => p && p.role !== "coach" && !(/** @type {any} */ (p).loan) && !(/** @type {any} */ (p).preContract) && p.contract.seasonsLeft > 0)
+        .filter((p) => p && p.role !== "coach" && !(/** @type {any} */ (p).loan) && !(/** @type {any} */ (p).preContract) && !isFarewell(p) && p.contract.seasonsLeft > 0)
         .map((p) => ({ p, price: askingPrice(world, p, null, budgets) }))
         .sort((a, b) => b.price.total - a.price.total);
       /** @type {{ buyer: Team, pick: TargetOption } | null} */
@@ -503,7 +506,7 @@ export function runDebtSales(world, budgets, { window, season, skipTeamIds = [],
       for (const { p, price } of forSale) {
         const buyers = world.teams
           .filter((b) => b.id !== seller.id && isOrg(b) && !skip.has(b.id) && !isInDebt(budgets, b.id))
-          .filter((b) => ovrOf(p) - weakest(b) >= DEBT.aiMinUpgrade && !refusesAbroad(p, b.region, season))
+          .filter((b) => ovrOf(p) - weakest(b) >= DEBT.aiMinUpgrade && acceptsRegion(p, b.region, seller.region))
           .map((b) => ({ b, salary: salaryIn(p, b.region) }))
           .filter(({ b, salary }) => (budgets[b.id] ?? 0) - price.total + clubRevenue(b) - payroll(world, b) - salary >= 0 && (budgets[b.id] ?? 0) >= price.total)
           .sort((x, y) => Number(x.b.region !== seller.region) - Number(y.b.region !== seller.region) || (budgets[y.b.id] ?? 0) - (budgets[x.b.id] ?? 0));

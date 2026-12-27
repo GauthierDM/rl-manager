@@ -19,6 +19,7 @@ import { applyLogos } from "../../domain/career/customDatabase.js";
 import { useInventedNames } from "../../domain/competition/season/amateurs.js";
 import { upgradeCalendar } from "../../domain/competition/season/seasonRunner.js";
 import { restoreAdoptedAmateur } from "../../domain/clubs/amateurClub.js";
+import { computeAppeal } from "../../domain/regions/attractiveness.js";
 import { ensureMajorCities } from "../../domain/regions/majorCities.js";
 import { mixSeed, seededRng } from "../../shared/random.js";
 
@@ -130,6 +131,8 @@ export function restoreWorld(/** @type {any} */ career) {
     if (career.teamNames?.[team.id]) team.name = career.teamNames[team.id];
     team.rating = teamRating(team, state.players);
   });
+  // Sauvegarde d'avant l'attractivité des régions (27/12/2026).
+  career.regionAppeal ??= computeAppeal(career.history ?? [], Object.fromEntries([...state.formerTeams, ...state.teams].map((t) => [t.id, t.region])));
   applyLogos(career); // logos choisis dans l'éditeur
   // Sauvegarde d'avant l'adaptation (01/12/2026) : chacun est adapté là où il joue au chargement.
   if (career.adaptationSince == null) {

@@ -32,6 +32,8 @@ import { championPlace, resolveSlots, resolveWorldsQuota } from "../domain/compe
 import { boostRegion } from "../domain/economy/regionBoost.js";
 import { majorCitiesOffseason } from "../domain/regions/majorCities.js";
 import { teamNationality } from "../domain/players/nationality.js";
+import { computeAppeal } from "../domain/regions/attractiveness.js";
+import { rollGoldenRetirement } from "../domain/regions/goldenRetirement.js";
 import { goldenOffseason } from "../domain/regions/goldenAges.js";
 import { academyCost, academyOffseason, finishAcademySeason, handOverAcademy, paySponsors, sponsoringCost } from "../domain/academy/academy.js";
 import { asFreeProspect, freeAcademyCoach } from "../domain/academy/academyShared.js";
@@ -284,6 +286,8 @@ export function applySeason(result) {
     return team ? teamNationality(team, state.players) : null;
   }));
   clubEvents.push(...goldenOffseason(world, career, { championIds: championSquad ? [...championSquad.starters, ...championSquad.subbedIn] : championRoster, championRegions: career.history.map((h) => regions[h.champion]) }));
+  career.regionAppeal = computeAppeal(career.history, regions);
+  clubEvents.push(...rollGoldenRetirement(world, career));
   keepLists(world);
   wearChampions(world, career.history, career.userTeamId);
   // Nouvelles légendes du club, une fois la saison rangée : une carte chacune, avec celles des titres mondiaux (legendModal.js).

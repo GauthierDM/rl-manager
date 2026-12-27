@@ -119,6 +119,7 @@ function growGeneration(/** @type {World} */ world, /** @type {any} */ career, /
       // Passé le sommet, son potentiel baisse avec son niveau : il ne remonte plus.
       if (season > wave.start && target < goldenTarget(wave, p.golden.rank, season - 1)) p.potential = Math.min(p.potential, Math.ceil(target) + 1);
       moveTo(p, Math.max(ovrOf(p) - GOLDEN.fade.loss, Math.min(p.potential, Math.max(ovrOf(p), Math.min(target, ovrOf(p) + GOLDEN.maxGain)))));
+      p.potential = Math.max(p.potential, Math.ceil(ovrOf(p)));
     } else if (season < wave.end + GOLDEN.fade.seasons) {
       moveTo(p, ovrOf(p) - GOLDEN.fade.loss);
       p.potential = Math.ceil(ovrOf(p));
@@ -131,16 +132,17 @@ function moveTo(/** @type {GoldenPlayer} */ p, /** @type {number} */ ovr) {
   for (let i = 0; i < 4 && Math.abs(ovr - ovrOf(p)) > 0.05; i++) shiftOvr(p, ovr - ovrOf(p));
 }
 
-/** Clubs qui portent la vague : les orgs les plus riches de la région (argent en caisse et revenus), jamais celle de l'utilisateur ; à défaut d'orgs, les meilleures équipes. */
-export const waveClubs = (/** @type {World} */ world, /** @type {any} */ career, /** @type {string} */ region) => {
+/** Clubs qui portent la vague : les orgs les plus riches de la région (argent en caisse et revenus), jamais celle de l'utilisateur ni un club qui porte déjà une autre vague ; à défaut d'orgs, les meilleures équipes. */
+const waveClubs = (/** @type {World} */ world, /** @type {any} */ career, /** @type {Wave} */ wave, /** @type {number} */ season) => {
   const wealth = (/** @type {Team} */ t) => (isOrg(t) ? 1e6 + (career.budgets[t.id] ?? 0) + clubRevenue(t) : t.rating);
-  return world.teams.filter((t) => t.region === region && t.id !== career.userTeamId).sort((a, b) => wealth(b) - wealth(a)).slice(0, GOLDEN.clubs);
+  const busy = new Set(runningWaves(career, season).filter((w) => w !== wave).flatMap((w) => w.clubs));
+  return world.teams.filter((t) => t.region === wave.region && t.id !== career.userTeamId && !busy.has(t.id)).sort((a, b) => wealth(b) - wealth(a)).slice(0, GOLDEN.clubs);
 };
 
 /** Les joueurs encore libres de la génération signent chez les clubs de la vague, qui libèrent leurs joueurs en trop. */
 function signGeneration(/** @type {World} */ world, /** @type {any} */ career, /** @type {Wave} */ wave, /** @type {Rng} */ rng) {
   const known = wave.clubs.map((id) => world.teams.find((t) => t.id === id)).filter((t) => t && isOrg(t) && t.id !== career.userTeamId);
-  const clubs = /** @type {Team[]} */ ([...known, ...waveClubs(world, career, wave.region).filter((t) => !known.includes(t))].slice(0, GOLDEN.clubs));
+  const clubs = /** @type {Team[]} */ ([...known, ...waveClubs(world, career, wave, career.season + 1).filter((t) => !known.includes(t))].slice(0, GOLDEN.clubs));
   wave.clubs = clubs.map((t) => t.id);
   const free = /** @type {GoldenPlayer[]} */ (world.prospects.filter((p) => /** @type {GoldenPlayer} */ (p).golden?.wave === wave.id))
     .sort((a, b) => (a.golden?.rank ?? 0) - (b.golden?.rank ?? 0));
@@ -158,7 +160,7 @@ function signGeneration(/** @type {World} */ world, /** @type {any} */ career, /
     club.playerIds.push(p.id);
   }
   for (const club of clubs) {
-    makeRoom(world, club, career.season);
+    makeRoom(world, club, career.season + 1); // une vague finie ne protège plus ses joueurs
     club.rating = teamRating(club, world.players);
   }
 }
