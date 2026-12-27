@@ -1,0 +1,30 @@
+/* Notes (général et potentiel), palette « Arcade » (Gauthier, 27/12/2026). La classe vient de tierClass (ui/components/teamLink.js). */
+.tier-elite { --tier: var(--color-accent); }
+.tier-strong { --tier: #ffc93c; }
+.tier-good { --tier: #ff7db2; }
+.tier-fair { --tier: #ff9f55; }
+.tier-low { --tier: #57d9d6; }
+
+/* Grand chiffre seul. */
+.card-ovr, .mx-ovr, .rn-ovr, .ps-level dd, .kids-side li strong, :is(.dl-figures, .ob-figures) dd { color: var(--tier, var(--color-ink)); }
+
+/* Pastille des tableaux. Potentiel inexact : contour en pointillé, sur fond sombre partout. */
+.ovr { display: inline-block; min-width: 2.6em; padding: 0.0625rem var(--space-2xs); border-radius: var(--radius-card); background: var(--tier, var(--color-paper-3)); color: var(--color-accent-ink); text-align: center; font: 700 var(--text-xs)/1.5 var(--font-outlier); }
+.ovr.pot-range { padding-inline: 0.5em; background: var(--color-paper); color: var(--tier); outline: 0.0938rem dashed var(--tier); outline-offset: -0.0938rem; white-space: nowrap; }
+
+.facts:not(.facts--small) .ovr { font-size: 0.95rem; line-height: 1.3; }
+
+/* Sur une étiquette claire ou verte, la note garde sa couleur dans un bloc. */
+.locker-ovr { padding: 0.12em 0.22em; border-radius: var(--radius-s); background: var(--tier); color: var(--color-accent-ink); }
+.duel-side.is-target .mx-ovr { padding: 0.12em 0.22em; border-radius: var(--radius-s); background: var(--color-paper); color: var(--tier); }
+
+/* Avant-match : bande oblique entre le visage et le pseudo. */
+.mx-band { --skew: 1.6rem; --edge: 0.55rem; position: relative; flex: none; display: grid; place-items: center; width: 6.8rem; height: 100%; margin-left: calc(-1 * var(--skew)); padding-right: 0.7rem; background: linear-gradient(var(--tier) 0 0); clip-path: polygon(var(--skew) 0, 100% 0, calc(100% - var(--skew)) 100%, 0 100%); color: var(--color-accent-ink); font: 800 3.4rem/1 var(--font-display); letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
+.mx-band::before, .mx-band::after { content: ""; position: absolute; inset: 0; }
+.mx-band::before { background: var(--color-paper-2); clip-path: polygon(calc(100% - var(--edge) - 0.15rem) 0, 100% 0, calc(100% - var(--skew)) 100%, calc(100% - var(--skew) - var(--edge) - 0.15rem) 100%); }
+.mx-band::after { background: var(--club); clip-path: polygon(calc(100% - var(--edge)) 0, 100% 0, calc(100% - var(--skew)) 100%, calc(100% - var(--skew) - var(--edge)) 100%); }
+.is-right > .mx-band { margin: 0 calc(-1 * var(--skew)) 0 0; padding: 0 0 0 0.7rem; clip-path: polygon(0 0, calc(100% - var(--skew)) 0, 100% 100%, var(--skew) 100%); }
+.is-right > .mx-band::before { clip-path: polygon(0 0, calc(var(--edge) + 0.15rem) 0, calc(var(--skew) + var(--edge) + 0.15rem) 100%, var(--skew) 100%); }
+.is-right > .mx-band::after { clip-path: polygon(0 0, var(--edge) 0, calc(var(--skew) + var(--edge)) 100%, var(--skew) 100%); }
+.phone .mx-band { --skew: 0.7rem; --edge: 0.25rem; width: 3.1rem; padding-right: 0.3rem; font-size: 1.5rem; }
+.phone .is-right > .mx-band { padding: 0 0 0 0.3rem; }

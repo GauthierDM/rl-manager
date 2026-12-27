@@ -22,9 +22,6 @@
 .ps-figures dt { font-size: 0.78rem; color: var(--color-muted); }
 .ps-figures dd { display: flex; align-items: center; height: 2.6rem; margin: 0; font: 800 1.5rem/1 var(--font-display); }
 .ps-level dd { font-size: 2.6rem; }
-.ps-level--elite dd { color: var(--color-accent); }
-.ps-level--gold dd { color: var(--color-gold); }
-.ps-level--blue dd { color: var(--color-blue); }
 .ps-actions { margin: 0; }
 .ps-action-note { margin: 0; }
 
@@ -47,10 +44,7 @@
 .ps-meter { display: grid; grid-template-columns: 7.5rem 1fr 2.25rem; align-items: center; gap: var(--space-xs); padding: var(--space-3xs) 0; font-size: var(--text-sm); }
 .ps-meter b { text-align: right; font: 700 1rem var(--font-outlier); }
 .ps-bar { height: 0.5rem; border-radius: 0.25rem; background: var(--color-paper-3); overflow: hidden; }
-.ps-bar i { display: block; height: 100%; border-radius: inherit; background: var(--color-ink-2); }
-.ps-meter--elite .ps-bar i { background: var(--color-accent); }
-.ps-meter--gold .ps-bar i { background: var(--color-gold); }
-.ps-meter--blue .ps-bar i { background: var(--color-blue); }
+.ps-bar i { display: block; height: 100%; border-radius: inherit; background: var(--tier, var(--color-ink-2)); }
 .ps-meter--good .ps-bar i { background: var(--color-success); }
 .ps-meter--bad .ps-bar i { background: var(--color-error); }
 

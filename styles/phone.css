@@ -163,14 +163,9 @@
 .phone .mx-faces > header .mx-label, .phone .mx-faces > header > p { grid-column: 1 / -1; grid-row: 1; max-width: none; }
 .phone .mx-faces > header .logo { width: 1.8rem; height: 1.8rem; }
 .phone .mx-faces > header h2 { font-size: 1.05rem; }
-.phone .mx-row { grid-template-columns: minmax(0, 1fr) 2.6rem minmax(0, 1fr); }
-.phone .mx-row > span { font-size: 0.68rem; }
-.phone .mx-man { gap: 0.45rem; }
-.phone .mx-man .fx { width: 4rem; }
 .phone .mx-man > div { flex: 1; }
 .phone .mx-man h3 { font-size: 0.88rem; }
 .phone .mx-man h3 .flag { display: none; }
-.phone .mx-man .mx-ovr { font-size: 1.35rem; }
 .phone .mx-side { display: flex; flex-direction: column; }
 .phone .mx-side > footer { order: -1; display: block; padding: 0.8rem; }
 .phone .mx-side > footer .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
@@ -186,10 +181,9 @@
 .phone .mx-end > header { display: grid; gap: 0.7rem; }
 .phone .mx-end > header .actions { display: grid; gap: 0.5rem; }
 .phone .mx-end .flow-ranking li:nth-child(n + 11):not(.mine) { display: none; }
-.phone .mx-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.7rem; }
-.phone .mx-row > span { display: none; }
+.phone .mx-row { gap: 0.4rem; }
+.phone .mx-man > div { padding: 0 0.3rem; }
 .phone .mx-man .fx { width: 3.6rem; }
-.phone .mx-man small { white-space: nowrap; }
 
 /* Plus petit (Gauthier, 26/12/2026) : texte, marges et cartes resserrés. */
 html.phone { font-size: calc(var(--text-scale, 1) * 82%); --space-xs: 0.4rem; --space-sm: 0.6rem; --space-md: 0.8rem; --space-lg: 1rem; --space-xl: 1.3rem; --space-2xl: 1.8rem; }

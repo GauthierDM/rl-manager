@@ -9,10 +9,11 @@ import { positionOf } from "../../domain/players/positions.js";
 import { transferFee } from "../../domain/market/transfers.js";
 import { findPerson } from "../../domain/history/people.js";
 import { playerNameHTML } from "../components/flag.js";
-import { potText, potSort } from "../components/potential.js";
+import { potPill, potSort } from "../components/potential.js";
 import { formHTML } from "../club/teamLifeView.js";
 import { faceHTML } from "../components/face.js";
 import { playerOption } from "../components/dropdown.js";
+import { ratingPill } from "../components/teamLink.js";
 
 const STAT_LABEL = { mechanics: "Mechanics", gameSpeed: "Game speed", attack: "Attack", defense: "Defense", goalkeeping: "Goalkeeping", mental: "Mental", pressure: "Pressure", reactivity: "Reactivity" };
 let dialog = null;
@@ -30,8 +31,8 @@ export function compareHTML(idA, idB) {
   const stats = [...STATS, REACTIVITY_STAT].filter((k, i, all) => all.indexOf(k) === i && a.stats?.[k] != null && b.stats?.[k] != null);
   const head = (p) => `<th><div class="face-center">${faceHTML(p, "m")}</div><b>${playerNameHTML(p, { link: false })}</b><small>${esc(teamById(p.teamId)?.name ?? t("Free agent"))} · ${t(POSITIONS.short[positionOf(p)])}</small></th>`;
   return `<table class="compare"><thead><tr>${head(a)}<td></td>${head(b)}</tr></thead><tbody>
-    ${row("OVR", overall(a), overall(b))}
-    ${row(t("Potential"), potSort(a), potSort(b), { text: (_, i) => potText(people[i]) })}
+    ${row("OVR", overall(a), overall(b), { text: ratingPill })}
+    ${row(t("Potential"), potSort(a), potSort(b), { text: (_, i) => potPill(people[i]) })}
     ${row(t("Age"), a.age, b.age, { better: -1 })}
     ${stats.map((k) => row(t(STAT_LABEL[k]), a.stats[k], b.stats[k])).join("")}
     ${row(t("Market value ($K)"), transferFee(a), transferFee(b), { text: (v) => esc(formatMoney(v)), better: 0 })}

@@ -1,5 +1,11 @@
 # Journal
 
+## 27/12/2026 — Couleurs du général
+
+- Une couleur par niveau pour le général et le potentiel, sur toutes les pages (docs/design.md, « Couleurs des notes »). Avant, tout ce qui était sous 81 était blanc.
+- Potentiel inexact : pointillé, à la couleur de son niveau probable. Avant-match : bande oblique, bord à la couleur du club.
+- Le niveau suit le chiffre affiché : 74,6 s'écrit 75 et prend la couleur de 75. Test : tests/players/ratingTiers.test.js.
+
 ## 27/12/2026 — Joueurs suivis, presse, offre surprise
 
 - Joueurs suivis : indemnité, salaire restant, salaire demandé et budget nécessaire pour chacun, avec un bouton « Négocier ». Le salaire demandé est aussi dans Acheter, avant la négociation. Dans les deux, le bouton est éteint et dit combien il manque si le budget ne couvre pas tout ; une offre plus basse ou payée en deux fois peut le rallumer.

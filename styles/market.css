@@ -1,5 +1,4 @@
 /* Compléments du mercato (ui/market/marketExtras.js), comparateur et courbe d'évolution. */
-.pot-range { white-space: nowrap; font-size: 0.85em; color: var(--color-muted); background: var(--color-rule); }
 .deal-builder { margin: var(--space-sm) 0; padding: var(--space-sm) var(--space-md); background: var(--color-paper-3); border-radius: var(--radius-card); }
 .deal-builder summary, .rumours summary { line-height: 2rem; cursor: pointer; font-weight: 600; }
 .deal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-sm) var(--space-lg); margin-top: var(--space-sm); font-size: var(--text-sm); }

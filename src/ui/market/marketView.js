@@ -15,14 +15,13 @@ import { coachingOf } from "../../domain/clubs/coachInfluence.js";
 import { positionOf, assignedPosition, positionMalus } from "../../domain/players/positions.js";
 import { lineupIds, squadOf } from "../../domain/clubs/lineup.js";
 import { windowIsOpen, takeLastTalks } from "../../app/career.js";
-import { teamLinkHTML } from "../components/teamLink.js";
+import { teamLinkHTML, tierClass } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
 import { withFace, faceHTML } from "../components/face.js";
 import { STAT_LABEL } from "../components/statBars.js";
 import { isTabbed, foldButton } from "../components/fit.js";
 import { miniTabsHTML, pickTab } from "../components/miniTabs.js";
 import { stackTable as table } from "../components/stackTable.js";
-import { ovrTone } from "../club/homeView.js";
 import { traitOf, isHomeClub } from "../../domain/players/personality.js";
 import { showMoneyAlert } from "../components/moneyAlert.js";
 import { askSurpriseOffer } from "./surpriseModal.js";
@@ -30,7 +29,7 @@ import { showMarketRecap } from "./transferBoard.js";
 import { openContract } from "./contractModal.js";
 import { userRetirements } from "../../domain/players/retirements.js";
 import { isListed, moraleOf, pendingExitRequests, inContractTalks } from "../../domain/players/morale.js";
-import { potText } from "../components/potential.js";
+import { potPill } from "../components/potential.js";
 import { deal, currentDeal, dealHTML, dealText, forecastHTML, wageDemand, watchAlertCount } from "./marketExtras.js";
 import { upfront } from "../../domain/market/transfers.js";
 import { optionHTML, positionOptions, regionOptions } from "../components/dropdown.js";
@@ -90,7 +89,7 @@ function panel() {
 const playerLine = (p) => withFace(p,
   p.role === "coach"
     ? `<b>${playerNameHTML(p)}</b> <span class="role">${t("Coach · {age} y.o. · Coaching {coaching} · Pot. {pot}", { age: p.age, coaching: Math.round(coachingOf(p)), pot: p.coachPotential ?? "-" })}</span>`
-    : `<b>${playerNameHTML(p)}</b> <span class="role">${t("{age} y.o. · {pos} man · OVR {ovr} · Pot. {pot}", { age: p.age, pos: t(POSITIONS.short[positionOf(p)]), ovr: Math.round(overall(p)), pot: potText(p) })} · ${traitHTML(p)}</span>${moodHTML(p)}`);
+    : `<b>${playerNameHTML(p)}</b> <span class="role">${t("{age} y.o. · {pos} man · OVR {ovr} · Pot. {pot}", { age: p.age, pos: t(POSITIONS.short[positionOf(p)]), ovr: Math.round(overall(p)), pot: potPill(p) })} · ${traitHTML(p)}</span>${moodHTML(p)}`);
 // Liste des transferts et demande de départ (sim/morale.js).
 const moodHTML = (p) =>
   (isListed(p) ? `<span class="role" title="${esc(t("His club accepts to sell him: cheaper fee, more offers."))}"> · <b>${t("Transfer-listed")}</b></span>` : "") +
@@ -272,7 +271,7 @@ function refreshBidButton() {
 function dealCardHTML({ player: p, team, price }, coach) {
   const facts = coach
     ? `<div><dt>${t("Coaching")}</dt><dd>${Math.round(coachingOf(p))}</dd></div><div><dt>${t("Potential")}</dt><dd>${p.coachPotential ?? "-"}</dd></div>`
-    : `${POSITIONS.list.map((pos) => `<div title="${t("OVR at this position")}"><dt>${t(POSITIONS.short[pos])}</dt><dd>${Math.round(ovrAt(p, pos))}</dd></div>`).join("")}<div><dt>${t("Potential")}</dt><dd>${potText(p)}</dd></div>`;
+    : `${POSITIONS.list.map((pos) => `<div title="${t("OVR at this position")}"><dt>${t(POSITIONS.short[pos])}</dt><dd>${Math.round(ovrAt(p, pos))}</dd></div>`).join("")}<div><dt>${t("Potential")}</dt><dd>${potPill(p)}</dd></div>`;
   return `<aside class="deal-card" data-target-card>
     <div class="deal-face">${faceHTML(p, "xl")}</div>
     <div class="deal-body"><h3>${playerNameHTML(p)}</h3>
@@ -286,7 +285,7 @@ function dealCardHTML({ player: p, team, price }, coach) {
 
 function targetCardHTML({ player: p, team, price }, coach, chosen) {
   const v = Math.round(coach ? coachingOf(p) : overall(p));
-  return `<button type="button" class="target" data-target="${esc(p.id)}" aria-pressed="${chosen}"><span class="target-face">${faceHTML(p, "xl")}<b class="card-ovr${ovrTone(v)}">${v}</b></span>
+  return `<button type="button" class="target" data-target="${esc(p.id)}" aria-pressed="${chosen}"><span class="target-face">${faceHTML(p, "xl")}<b class="card-ovr ${tierClass(v)}">${v}</b></span>
     <span class="target-info"><b>${esc(p.name)}</b><span>${t("{age} y.o.", { age: p.age })}, ${coach ? t("Coach") : t(POSITIONS.short[positionOf(p)])}</span><span>${esc(team?.name ?? t("Free"))}</span><strong>${price.total ? formatMoney(price.total) : t("Free of charge")}${isListed(p) ? ` <em>${t("Listed")}</em>` : ""}</strong></span></button>`;
 }
 
@@ -300,13 +299,13 @@ function duelHTML({ filters, found, chosen, coaches, build }) {
   const { player: p, team, price } = chosen;
   const user = teamById(state.career.userTeamId);
   const mine = coaches ? state.players[user.coachId] ?? null : rivalOf(p);
-  const big = (x) => { const v = Math.round(coaches ? coachingOf(x) : overall(x)); return `<b class="mx-ovr${ovrTone(v)}">${v}</b>`; };
+  const big = (x) => { const v = Math.round(coaches ? coachingOf(x) : overall(x)); return `<b class="mx-ovr ${tierClass(v)}">${v}</b>`; };
   const labels = coaches ? COACH_STATS : STAT_LABEL;
   const rows = Object.keys(labels).filter((k) => p.stats?.[k] != null).map((k) => {
     const [a, b] = [mine?.stats?.[k], p.stats[k]].map((v) => (v == null ? null : Math.round(v)));
     return `<li><b${a > b ? ` class="is-up"` : ""}>${a ?? "-"}</b><span>${t(labels[k])}</span><b${b > (a ?? 0) ? ` class="is-up"` : ""}>${b}</b></li>`;
   }).join("");
-  const facts = coaches ? `${t("Potential")} ${p.coachPotential ?? "-"}` : `${POSITIONS.list.map((pos) => `<span title="${t("OVR at this position")}">${t(POSITIONS.short[pos])} <b>${Math.round(ovrAt(p, pos))}</b></span>`).join("")}<span>${t("Pot.")} <b>${potText(p)}</b></span>`;
+  const facts = coaches ? `${t("Potential")} ${p.coachPotential ?? "-"}` : `${POSITIONS.list.map((pos) => `<span title="${t("OVR at this position")}">${t(POSITIONS.short[pos])} <b>${Math.round(ovrAt(p, pos))}</b></span>`).join("")}<span>${t("Pot.")} ${potPill(p)}</span>`;
   const pages = Math.ceil(found.length / PER_SHELF);
   shelf = Math.min(shelf, pages - 1);
   return `<div class="duel" data-target-card>

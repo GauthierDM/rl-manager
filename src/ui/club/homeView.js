@@ -11,7 +11,7 @@ import { titlesOf, awardsOf, awardCount } from "../../app/career.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { realMajorTitles, realWorldTitles, seasonYear } from "../../domain/history/honours.js";
 import { injuryEventsLeft, absenceLabel } from "../../domain/players/injuries.js";
-import { teamLinkHTML } from "../components/teamLink.js";
+import { teamLinkHTML, ratingPill } from "../components/teamLink.js";
 import { potPill, potSort } from "../components/potential.js";
 import { playerNameHTML, playerNameByIdHTML } from "../components/flag.js";
 import { faceHTML } from "../components/face.js";
@@ -24,28 +24,6 @@ import { optionHTML, positionOptions, regionOptions } from "../components/dropdo
 export const worldTitlesOf = (p) => realWorldTitles(p.name) + titlesOf(p.id).worlds;
 // Majors affichés : Majors réels jusqu'à 2026 (data/majorChampions.js) + Majors gagnés dans cette carrière.
 export const majorTitlesOf = (p) => realMajorTitles(p.name) + titlesOf(p.id).majors;
-
-// Paliers de note, communs à l'OVR et au potentiel : [seuil minimal, classe CSS], du plus haut au plus bas.
-const RATING_TIERS = [
-  [90, "ovr--elite"],
-  [85, "ovr--gold"],
-  [81, "ovr--blue"],
-];
-const OVR_LOW = 75;
-
-const tierClass = (v) => RATING_TIERS.find(([min]) => v >= min)?.[1] ?? (v < OVR_LOW ? "ovr--low" : "");
-
-/** Classe de couleur d'une grande note, sans pastille (cartes, casiers). */
-export const ovrTone = (v) => (v >= 90 ? " is-elite" : v >= 85 ? " is-gold" : v >= 81 ? " is-blue" : "");
-
-// Note (OVR ou potentiel) dans une pastille colorée selon son palier.
-export function ratingHTML(value) {
-  if (value == null || Number.isNaN(+value)) return `<span class="dim">-</span>`;
-  const v = Math.round(value);
-  const cls = tierClass(v);
-  return `<span class="ovr${cls ? ` ${cls}` : ""}">${v}</span>`;
-}
-const ovrHTML = ratingHTML;
 
 // Potentiel affiché : celui de coach pour un coach, sinon celui de joueur.
 
@@ -219,7 +197,7 @@ export function playersPageHTML(sp, team) {
   const from = wanted.page * PER_PAGE;
   const select = (name, label, options) => `<select data-players="${name}" aria-label="${label}">${options}</select>`;
   const head = `<thead><tr><th>#</th>${PC_COLUMNS.map((k) => { const c = SORT_COLUMNS[k], on = playersSort.key === k; return `<th${c.num ? ' class="num"' : ""}${on ? ` aria-sort="${playersSort.dir === 1 ? "ascending" : "descending"}"` : ""}><button type="button" data-sort="${k}">${t(c.label)}${on ? (playersSort.dir === 1 ? " ▲" : " ▼") : ""}</button></th>`; }).join("")}</tr></thead>`;
-  const half = (start) => `<table>${head}<tbody>${list.slice(from + start, from + start + PER_PAGE / 2).map((p, i) => `<tr${mine.has(p.id) ? ' class="mine"' : ""}><td class="dim">${from + start + i + 1}</td><td>${playerNameHTML(p)}</td><td>${teamLinkHTML(p.teamId || p.teamName || "", { fallback: p.teamName ?? "" })}</td><td class="num">${p.age}</td><td class="num">${ovrHTML(overall(p))}</td><td class="num">${potPill(p)}</td><td class="num">${sp[p.id]?.goals ?? "-"}</td><td class="num">${sp[p.id]?.saves ?? "-"}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`).join("")}</tbody></table>`;
+  const half = (start) => `<table>${head}<tbody>${list.slice(from + start, from + start + PER_PAGE / 2).map((p, i) => `<tr${mine.has(p.id) ? ' class="mine"' : ""}><td class="dim">${from + start + i + 1}</td><td>${playerNameHTML(p)}</td><td>${teamLinkHTML(p.teamId || p.teamName || "", { fallback: p.teamName ?? "" })}</td><td class="num">${p.age}</td><td class="num">${ratingPill(overall(p))}</td><td class="num">${potPill(p)}</td><td class="num">${sp[p.id]?.goals ?? "-"}</td><td class="num">${sp[p.id]?.saves ?? "-"}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`).join("")}</tbody></table>`;
   return `<div class="world-tools"><span>${t("{n} players", { n: list.length })}</span>${select("region", t("Region"), regionOptions(wanted.region))}${select("position", t("Position"), optionHTML("", t("All positions")) + positionOptions(wanted.position))}<input type="search" data-players="query" value="${esc(wanted.query)}" placeholder="${t("Name or team")}" aria-label="${t("Name or team")}"></div>
     <div class="world-list">${half(0)}${half(PER_PAGE / 2)}</div>${pagerHTML("players-page", wanted.page, pages)}`;
 }
@@ -266,7 +244,7 @@ export function allPlayersHTML(sp, team) {
   };
   const head = `<thead><tr>${Object.keys(SORT_COLUMNS).map(th).join("")}</tr></thead>`;
   const rows = list
-    .map((p) => `<tr${mine.has(p.id) ? ` class="mine"` : ""}><td>${playerNameHTML(p)}</td><td class="dim">${teamLinkHTML(p.teamId || p.teamName || "", { fallback: p.teamName ?? "" })}</td><td class="dim">${esc(p.region ?? "")}</td><td class="num">${p.age}</td><td class="num">${ovrHTML(overall(p))}</td><td class="num">${potPill(p)}</td><td class="num">${worldTitlesOf(p)}</td><td class="num">${majorTitlesOf(p)}</td>${awardsCell(p.id)}<td class="num">${formatMoney(p.careerEarnings ?? 0)}</td><td class="num">${sp[p.id]?.goals ?? "-"}</td><td class="num">${sp[p.id]?.saves ?? "-"}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`)
+    .map((p) => `<tr${mine.has(p.id) ? ` class="mine"` : ""}><td>${playerNameHTML(p)}</td><td class="dim">${teamLinkHTML(p.teamId || p.teamName || "", { fallback: p.teamName ?? "" })}</td><td class="dim">${esc(p.region ?? "")}</td><td class="num">${p.age}</td><td class="num">${ratingPill(overall(p))}</td><td class="num">${potPill(p)}</td><td class="num">${worldTitlesOf(p)}</td><td class="num">${majorTitlesOf(p)}</td>${awardsCell(p.id)}<td class="num">${formatMoney(p.careerEarnings ?? 0)}</td><td class="num">${sp[p.id]?.goals ?? "-"}</td><td class="num">${sp[p.id]?.saves ?? "-"}</td><td class="num">${noteOf(sp[p.id])}</td></tr>`)
     .join("");
   return `${head}<tbody>${rows}</tbody>`;
 }

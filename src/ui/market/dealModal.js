@@ -12,6 +12,7 @@ import { pendingDeals, clearDeals } from "../../domain/market/deals.js";
 import { playerNameHTML } from "../components/flag.js";
 import { logoHTML } from "../components/logo.js";
 import { faceHTML } from "../components/face.js";
+import { tierClass } from "../components/teamLink.js";
 
 /** @typedef {import("../../domain/market/deals.js").Deal} Deal */
 
@@ -74,7 +75,7 @@ export function cardHTML(/** @type {Deal} */ d, /** @type {number} */ index, /**
   const last = index === count - 1;
   const p = { id: d.playerId, name: d.name, nationality: d.nationality, region: d.region };
   const figures = (d.isCoach ? [[t("Age"), d.age], [t("Coaching"), d.ovr]] : [[t("Age"), d.age], ["OVR", d.ovr], [t("Pot."), d.potential]])
-    .map(([label, value]) => `<div><dt>${esc(String(label))}</dt><dd>${esc(String(value))}</dd></div>`)
+    .map(([label, value]) => `<div><dt>${esc(String(label))}</dt><dd${label === t("Age") ? "" : ` class="${tierClass(Number(value))}"`}>${esc(String(value))}</dd></div>`)
     .join("");
   const terms = termRows(d)
     .map(([label, value, gold], i) => `<div class="dl-term${gold ? " is-gold" : ""}" style="--i:${i}"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`)

@@ -210,22 +210,6 @@ tr.mine td:first-child { font-weight: 600; }
 tr.qualified td:last-child { color: var(--color-accent); font-weight: 600; }
 .cell-team { display: inline-flex; align-items: center; gap: var(--space-xs); }
 
-/* Note globale : vert pour l'élite, neutre au-dessus de 80, atténué en dessous */
-.ovr {
-  display: inline-block;
-  min-width: 2.6em;
-  padding: 0.0625rem var(--space-2xs);
-  border-radius: var(--radius-card);
-  text-align: center;
-  font: 700 var(--text-xs)/1.5 var(--font-outlier);
-  background: var(--color-paper-3);
-}
-/* Paliers de note (OVR et potentiel) : 90+ vert volt, 85-89 or, 81-84 bleu */
-.ovr--elite { background: var(--color-accent); color: var(--color-accent-ink); }
-.ovr--gold { background: var(--color-gold); color: var(--color-accent-ink); }
-.ovr--blue { background: var(--color-blue); color: var(--color-accent-ink); }
-.ovr--low { background: transparent; color: var(--color-muted); }
-
 .role { font-size: var(--text-xs); color: var(--color-muted); }
 .role--starter { color: var(--color-ink); font-weight: 500; }
 .injury { font-size: var(--text-xs); color: var(--color-error); white-space: nowrap; margin-left: var(--space-2xs); }

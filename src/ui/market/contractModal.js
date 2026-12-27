@@ -29,11 +29,12 @@ import { homegrownDemand } from "../../domain/academy/homegrownPay.js";
 import { agentOf, clauseAmount } from "../../domain/market/transfers.js";
 import { DEALS } from "../../domain/rules/dealRules.js";
 import { budgetForecast } from "./marketExtras.js";
-import { potText } from "../components/potential.js";
+import { potPill } from "../components/potential.js";
 import { playerNameHTML } from "../components/flag.js";
 import { TRAIT_LABEL, TRAIT_HELP } from "./marketView.js";
 import { faceHTML } from "../components/face.js";
 import { positionOptions } from "../components/dropdown.js";
+import { tierClass } from "../components/teamLink.js";
 
 /** @typedef {"renew" | "recruit" | "promote" | "extend" | "preContract" | "amateur"} Mode extend, preContract : pour la saison suivante (preContractView.js) */
 /** @typedef {{ seasons: number, salary: number, position?: string, bench: boolean, clause?: boolean, goal?: string, titleBonus?: number }} Terms */
@@ -153,16 +154,16 @@ function cardHTML(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {str
   const trait = /** @type {keyof typeof TRAIT_LABEL} */ (promoTrait ?? traitOf(p));
   const home = mode === "promote" || isHomeClub(p, state.career.userTeamId) ? `<small>${esc(t("trained here"))}</small>` : "";
   const main = isCoachP(p)
-    ? `<b class="rn-ovr">${Math.round(coachingOf(p))}</b><span class="rn-label">${t("Coaching")}</span>`
-    : `<b class="rn-ovr">${Math.round(overall(p))}</b><span class="rn-label">OVR</span>`;
+    ? `<b class="rn-ovr ${tierClass(coachingOf(p))}">${Math.round(coachingOf(p))}</b><span class="rn-label">${t("Coaching")}</span>`
+    : `<b class="rn-ovr ${tierClass(overall(p))}">${Math.round(overall(p))}</b><span class="rn-label">OVR</span>`;
   const line = isCoachP(p)
     ? t("Coach · {age} y.o.", { age: p.age })
-    : t("{age} y.o. · Pot. {pot} · {pos}", { age: p.age, pot: potText(p), pos: t(POSITIONS.short[positionOf(p)]) });
+    : t("{age} y.o. · Pot. {pot} · {pos}", { age: p.age, pot: "{pot}", pos: t(POSITIONS.short[positionOf(p)]) });
   return `<div class="rn-player">
     ${main}
     ${faceHTML(p, "m")}
     <p class="rn-name">${playerNameHTML(p, { link: false })}</p>
-    <p class="rn-line">${esc(line)}</p>
+    <p class="rn-line">${esc(line).replace("{pot}", () => potPill(p))}</p>
     ${isCoachP(p) ? "" : `<p class="rn-line" title="${esc(t(AGENT_HELP[agentOf(p)]))}">${t("Agent: {kind}", { kind: t(AGENT_LABEL[agentOf(p)]) })}</p>`}
     <p class="rn-trait" title="${esc(t(TRAIT_HELP[trait]))}">${esc(t(TRAIT_LABEL[trait]))}${home}</p>
   </div>`;

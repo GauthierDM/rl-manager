@@ -10,9 +10,9 @@ import { positionOf } from "../../domain/players/positions.js";
 import { coachingOf } from "../../domain/clubs/coachInfluence.js";
 import { preContractPeriod, preContractOf, expiringOwn, preContractTargets } from "../../domain/market/transfers.js";
 import { takeLastTalks } from "../../app/career.js";
-import { teamLinkHTML } from "../components/teamLink.js";
+import { teamLinkHTML, ratingPill } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
-import { potText } from "../components/potential.js";
+import { potPill } from "../components/potential.js";
 import { openContract } from "./contractModal.js";
 import { withFace } from "../components/face.js";
 import { regionOptions } from "../components/dropdown.js";
@@ -32,7 +32,7 @@ export function preContractAlertCount() {
 const cells = (p) =>
   p.role === "coach"
     ? `<td>${t("Coach")}</td><td class="num">${p.age}</td><td class="num">${Math.round(coachingOf(p))}</td><td class="num">${p.coachPotential ?? "-"}</td>`
-    : `<td>${t(POSITIONS.short[positionOf(p)])}</td><td class="num">${p.age}</td><td class="num"><b>${Math.round(overall(p))}</b></td><td class="num">${potText(p)}</td>`;
+    : `<td>${t(POSITIONS.short[positionOf(p)])}</td><td class="num">${p.age}</td><td class="num">${ratingPill(overall(p))}</td><td class="num">${potPill(p)}</td>`;
 const head = (last) => `<thead><tr><th>${t("Player")}</th><th>${t("Pos.")}</th><th class="num">${t("Age")}</th><th class="num">OVR</th><th class="num">${t("Pot.")}</th>${last}</tr></thead>`;
 const table = (headHTML, rows) => `<div class="scroll"><table class="sheet">${headHTML}<tbody>${rows}</tbody></table></div>`;
 
