@@ -2267,4 +2267,10 @@ export const FR = {
   "Beaten in the upper bracket, the team starts again in the lower bracket": "Battue en Upper, l'équipe repart en Lower",
   "{n} per game": "{n} par manche",
   "Left the club": "A quitté le club",
+  "Salary he wants": "Salaire demandé",
+  "Budget needed": "Budget nécessaire",
+  "Budget needed: the fee, the salary left and his first season of salary.": "Budget nécessaire : l'indemnité, le salaire restant et sa première saison de salaire.",
+  "Prices are an estimate while the transfer window is closed. Budget needed: the fee, the salary left and his first season of salary.": "Les prix sont une estimation tant que le mercato est fermé. Budget nécessaire : l'indemnité, le salaire restant et sa première saison de salaire.",
+  "Wait! {club} wants {player}": "Attendez ! {club} veut {player}",
+  "One last offer before your transfer window closes: {total} for you ({fee} of fee and {salary} of salary paid back).": "Une dernière offre avant la fin de votre mercato : {total} pour vous ({fee} d'indemnité et {salary} de salaire remboursé).",
 };

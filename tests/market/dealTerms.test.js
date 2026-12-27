@@ -10,7 +10,7 @@ import { officeOf } from "../../src/domain/clubs/clubOffice.js";
 import { ovrOf, isOrg } from "../../src/domain/players/players.js";
 import { knownPotential, watchNews, drawRumours } from "../../src/domain/market/scouting.js";
 import {
-  askingWith, offerValue, upfront, swapValue, paySellOn, settleDues, duesTotal, projectBudget, askingPrice, contractDemand, clauseAmount, generateOffers, refuseOffer, acceptOffer,
+  askingWith, offerValue, upfront, swapValue, paySellOn, settleDues, duesTotal, projectBudget, askingPrice, contractDemand, clauseAmount, generateOffers, refuseOffer, acceptOffer, surpriseOffer,
 } from "../../src/domain/market/transfers.js";
 
 // 1. Règles pures.
@@ -111,6 +111,15 @@ const trial = /** @type {any} */ (trialPlayer("free-1"));
 assert.ok(trial.note >= 3 && trial.note <= 9.5 && knownPotential(career, free, "EU").exact);
 assert.ok("error" in trialPlayer("free-1") && "error" in trialPlayer(others()[0].id));
 assert.equal(career.office.ledger.scouting, -TRIAL.cost);
+
+// Offre surprise : une seule tentative par fenêtre, jamais en pré-saison, et elle bloque la fin du mercato tant qu'on n'a pas répondu.
+const market = /** @type {any} */ ({ window: "midSeason", season: 1, userTeamId: user.id, offers: [], phase: 2 });
+assert.equal(surpriseOffer(world(), { ...market, window: "preseason" }, career.budgets, () => 0), null);
+assert.equal(surpriseOffer(world(), { ...market }, career.budgets, () => 0.99), null, "la plupart du temps, rien");
+const surprise = /** @type {any} */ (surpriseOffer(world(), market, career.budgets, () => 0));
+assert.ok(surprise.fee > 0 && surprise.total === surprise.fee + surprise.salaryLeft && user.playerIds.includes(surprise.playerId) && surprise.toTeamId !== user.id);
+assert.deepEqual(market.offers, [surprise]);
+assert.equal(surpriseOffer(world(), market, career.budgets, () => 0), null, "une seule fois");
 
 assert.ok(drawRumours(world()).every((r) => r.params.player && r.params.club));
 assert.ok(SCOUTING.reportsPerEvent > 0);

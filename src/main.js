@@ -13,7 +13,7 @@ import {
   proposeContract, proposePreContract, releaseTeamCoach, renewContract, letGo, changeSquadRole, loanPlayer,
   changeTraining, chooseCaptain, talkToPlayer, toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./app/career.js";
-import { renderMarket, initMarket, focusRenewal } from "./ui/market/marketView.js";
+import { renderMarket, initMarket, focusRenewal, canTarget, focusMarketOn } from "./ui/market/marketView.js";
 import { renderPreContracts, initPreContracts, preContractAlertCount } from "./ui/market/preContractView.js";
 import { renderWatchlist, watchAlertCount, markWatchRead } from "./ui/market/marketExtras.js";
 import { TRAIT_LABEL } from "./ui/market/marketView.js";
@@ -68,6 +68,7 @@ import { initCareers, openCareers, confirmStrong } from "./ui/club/careersDialog
 import { openSettings } from "./ui/club/settingsDialog.js";
 import { openDatabase } from "./ui/club/databaseDialog.js";
 import { openMail, renderInbox, initInbox } from "./ui/club/inboxView.js";
+import { findPerson } from "./domain/history/people.js";
 import { unreadCount, markAllRead, waitingPlayers } from "./domain/career/inbox.js";
 import { renderOffCircuit, initOffCircuit } from "./ui/season/offCircuitView.js";
 import { openSearch, initShortcuts } from "./ui/components/searchDialog.js";
@@ -140,7 +141,7 @@ function render() {
   $("cups").hidden = !isOffseason();
   renderMarket();
   renderPreContracts();
-  renderWatchlist();
+  renderWatchlist(canTarget);
   showClubEvents(); // fenêtre des événements de club de l'intersaison, une fois
   showLegends(); // 2e ou 3e titre mondial d'un joueur du club, une fois par intersaison (avant les adieux)
   showRetirements(); // adieux des joueurs et du coach du club partis à la retraite, une fois (après les événements)
@@ -707,6 +708,8 @@ initSheetActions((kind, id) => {
 });
 // Joueurs suivis : retirer de la liste ; quitter l'onglet marque les nouvelles comme lues.
 $("watchlist").addEventListener("click", (e) => {
+  const talk = findPerson(e.target.closest("[data-watch-talk]")?.dataset.watchTalk ?? "")?.person;
+  if (talk) return focusMarketOn(talk);
   const id = e.target.closest("[data-unwatch]")?.dataset.unwatch;
   if (!id) return;
   watchPlayer(id);

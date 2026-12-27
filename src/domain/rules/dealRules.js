@@ -30,6 +30,8 @@ export const DEALS = {
   /** Clause de départ d'un joueur de l'utilisateur : prix = indemnité × factor ; il demande moins ; chance par fenêtre qu'un club la paie. */
   clause: { factor: 1.6, salaryFactor: 0.9, chance: 0.12 },
 };
+/** Offre surprise quand l'utilisateur termine son mercato : chance par fenêtre, et ce que l'acheteur paie au-dessus de l'indemnité de base. */
+export const SURPRISE = { chance: 0.25, feeMarkup: [0.1, 0.5] };
 /** Agents : effet sur le salaire demandé, et chance de faire monter les enchères après une contre-offre. */
 export const AGENTS = /** @type {Record<string, { demand: number, bluff: number }>} */ ({
   friendly: { demand: 0.96, bluff: 0 },

@@ -5,7 +5,7 @@ import { t } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { DEALS } from "../../domain/rules/dealRules.js";
-import { projectBudget, duesTotal, swapValue } from "../../domain/market/transfers.js";
+import { askingPrice, contractDemand, projectBudget, duesTotal, swapValue } from "../../domain/market/transfers.js";
 import { watchNews } from "../../domain/market/scouting.js";
 import { payrollOf } from "../../domain/market/loans.js";
 import { academyCost } from "../../domain/academy/academy.js";
@@ -13,6 +13,9 @@ import { clubRevenue } from "../../domain/clubs/clubs.js";
 import { officePrice } from "../../domain/clubs/clubOffice.js";
 import { OFFICE } from "../../domain/rules/officeRules.js";
 import { findPerson } from "../../domain/history/people.js";
+import { positionOf } from "../../domain/players/positions.js";
+import { windowIsOpen } from "../../app/career.js";
+import { withFace } from "../components/face.js";
 import { isOrg } from "../../domain/players/players.js";
 import { playerNameByIdHTML } from "../components/flag.js";
 import { teamLinkHTML } from "../components/teamLink.js";
@@ -71,14 +74,33 @@ const news = () => watchNews(state.career, findAny);
 export const watchAlertCount = () => (state.career?.watchlist?.length ? news().filter((x) => x.fresh.length || x.moved).length : 0);
 export const markWatchRead = () => void watchNews(state.career, findAny, true);
 
-/** Remplit #watchlist, visible même fenêtre fermée. */
-export function renderWatchlist() {
+/** Salaire demandé par un joueur ou un coach d'un autre club, pour deux saisons à son poste (0 sans org). */
+export const wageDemand = (p) => contractDemand({ players: state.players, teams: state.teams }, p, teamById(state.career.userTeamId), { seasons: 2, salary: 0, ...(p.role === "coach" ? {} : { position: positionOf(p) }) });
+
+/** Ce qu'il coûterait : indemnité, salaire restant à payer, salaire demandé, et le budget qu'il faut pour les trois. */
+function costCells(p, team) {
+  if (!p || team.playerIds.includes(p.id) || team.coachId === p.id) return `<td class="num dim">-</td>`.repeat(4);
+  // Hors mercato : le prix normal d'un club, qui peut encore changer.
+  const price = askingPrice({ players: state.players, teams: state.teams }, p, windowIsOpen() ? state.career.market : {});
+  const wage = wageDemand(p), need = price.total + wage;
+  const cell = (n) => `<td class="num">${n ? esc(formatMoney(n)) : `<span class="dim">-</span>`}</td>`;
+  return `${cell(price.fee)}${cell(price.salaryLeft)}${cell(wage)}<td class="num"><b class="${need > (state.career.budgets[team.id] ?? 0) ? "is-neg" : ""}">${esc(formatMoney(need))}</b></td>`;
+}
+
+/** Remplit #watchlist, visible même fenêtre fermée. canTalk(personne) : on peut lui faire une offre maintenant. */
+export function renderWatchlist(canTalk = () => false) {
   const el = document.getElementById("watchlist");
   const list = news();
   el.hidden = !list.length;
   if (!list.length) return (el.innerHTML = "");
-  const rows = list.map((x) => `<tr><td><b>${findAny(x.id) ? playerNameByIdHTML(x.id) : esc(x.name)}</b></td><td>${x.teamId ? teamLinkHTML(x.teamId, { region: true }) : `<span class="dim">-</span>`}</td>
-      <td>${x.moved ? `<span class="tag tag--new">${t("New club")}</span> ` : ""}${x.tags.map((k) => `<span class="tag${x.fresh.includes(k) ? " tag--new" : ""}">${t(TAG_LABEL[k])}</span>`).join(" ") || `<span class="dim">${t("Nothing new")}</span>`}</td>
-      <td><button type="button" class="btn btn--quiet" data-unwatch="${esc(x.id)}">${t("Stop following")}</button></td></tr>`).join("");
-  el.innerHTML = `<h2>${t("Players you follow")}</h2><div class="scroll"><table class="sheet"><thead><tr><th>${t("Player")}</th><th>${t("Club")}</th><th>${t("News")}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const team = teamById(state.career.userTeamId);
+  const rows = list.map((x) => {
+    const p = findAny(x.id);
+    const tags = `${x.moved ? `<span class="tag tag--new">${t("New club")}</span> ` : ""}${x.tags.map((k) => `<span class="tag${x.fresh.includes(k) ? " tag--new" : ""}">${t(TAG_LABEL[k])}</span>`).join(" ")}` || `<span class="dim">${t("Nothing new")}</span>`;
+    return `<tr><td>${p ? withFace(p, `<b>${playerNameByIdHTML(x.id)}</b>`) : `<b>${esc(x.name)}</b>`}</td><td>${x.teamId ? teamLinkHTML(x.teamId, { region: true }) : `<span class="dim">-</span>`}</td><td>${tags}</td>${costCells(p, team)}
+      <td><span class="actions">${p && canTalk(p) ? `<button type="button" class="btn btn--primary" data-watch-talk="${esc(x.id)}">${t("Negotiate")}</button>` : ""}<button type="button" class="btn btn--quiet" data-unwatch="${esc(x.id)}">${t("Stop following")}</button></span></td></tr>`;
+  }).join("");
+  const head = ["Asking fee", "Salary left to pay", "Salary he wants", "Budget needed"].map((k) => `<th class="num">${t(k)}</th>`).join("");
+  el.innerHTML = `<h2>${t("Players you follow")}</h2><div class="scroll"><table class="sheet"><thead><tr><th>${t("Player")}</th><th>${t("Club")}</th><th>${t("News")}</th>${head}<th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="hint">${t(windowIsOpen() ? "Budget needed: the fee, the salary left and his first season of salary." : "Prices are an estimate while the transfer window is closed. Budget needed: the fee, the salary left and his first season of salary.")}</p>`;
 }

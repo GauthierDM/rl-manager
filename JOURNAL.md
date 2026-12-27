@@ -1,5 +1,11 @@
 # Journal
 
+## 27/12/2026 — Joueurs suivis, presse, offre surprise
+
+- Joueurs suivis : indemnité, salaire restant, salaire demandé et budget nécessaire pour chacun, avec un bouton « Négocier ». Le salaire demandé est aussi dans Acheter, avant la négociation.
+- Presse : une question sans réponse disparaît quand l'événement suivant est joué. Avant, la question sur le Major 1 restait des semaines et bloquait les suivantes.
+- Offre surprise en fin de mercato (docs/design.md, section 18). Tests : tests/market/dealTerms.test.js, tests/career/inbox.test.js.
+
 ## 27/12/2026 — Huit corrections de Gauthier
 
 - Les cartes de saison d'avant la dernière avaient disparu : l'archivage retirait les totaux de points, et le panthéon ne montrait que les saisons qui les avaient. Les totaux sont maintenant gardés ; les anciennes cartes sont reconstruites (docs/design.md, section 20).

@@ -29,6 +29,7 @@ import { injuryEventsLeft, absenceLabel } from "../../domain/players/injuries.js
 import { showOutbids } from "../market/outbidModal.js";
 import { showClubEvents } from "../club/clubEventModal.js";
 import { confirmFinishMarket } from "../market/finishMarketDialog.js";
+import { askSurpriseOffer } from "../market/surpriseModal.js";
 import { showMarketRecap } from "../market/transferBoard.js";
 import { preContractAlertCount } from "../market/preContractView.js";
 import { showTitle } from "./titleModal.js";
@@ -131,7 +132,14 @@ async function waitForMarket() {
     return true;
   }
   if (!(await confirmFinishMarket())) return true;
-  finishTransferWindow();
+  await askSurpriseOffer();
+  // Joueur vendu à la dernière minute : l'effectif est à compléter avant de fermer le mercato.
+  if (!finishTransferWindow()) {
+    saveCareer();
+    selectTab("market");
+    leaveFlow();
+    return true;
+  }
   showOutbids();
   await showMarketRecap({ always: true });
   saveCareer();

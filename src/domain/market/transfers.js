@@ -50,7 +50,7 @@ export * from "./dealTerms.js";
  *   offers: Offer[], candidates: Player[], seq: number,
  *   bids?: Bid[], coachCandidates?: Player[], released?: string[],
  *   renewals?: Renewal[], worldsField?: string[], aiTransfers?: import("./aiMarket.js").AiTransfer[],
- *   phase?: 2 | 3, losses?: string[], loanOffers?: LoanOffer[], scouted?: string[]
+ *   phase?: 2 | 3, losses?: string[], surprised?: boolean, loanOffers?: LoanOffer[], scouted?: string[]
  * }} Market phase : 2 pendant le mercato de l'utilisateur, 3 une fois que les IA ont réagi (fenêtre close) ;
  *   losses : équipes IA qui ont perdu un joueur pendant la fenêtre (elles réagissent en phase 3) ;
  *   scouted : joueurs listés pendant la fenêtre déjà regardés par les IA (scoutListedPlayer)

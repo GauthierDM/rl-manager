@@ -25,12 +25,13 @@ import { stackTable as table } from "../components/stackTable.js";
 import { ovrTone } from "../club/homeView.js";
 import { traitOf, isHomeClub } from "../../domain/players/personality.js";
 import { showMoneyAlert } from "../components/moneyAlert.js";
+import { askSurpriseOffer } from "./surpriseModal.js";
 import { showMarketRecap } from "./transferBoard.js";
 import { openContract } from "./contractModal.js";
 import { userRetirements } from "../../domain/players/retirements.js";
 import { isListed, moraleOf, pendingExitRequests, inContractTalks } from "../../domain/players/morale.js";
 import { potText } from "../components/potential.js";
-import { deal, currentDeal, dealHTML, dealText, forecastHTML, watchAlertCount } from "./marketExtras.js";
+import { deal, currentDeal, dealHTML, dealText, forecastHTML, wageDemand, watchAlertCount } from "./marketExtras.js";
 import { upfront } from "../../domain/market/transfers.js";
 import { optionHTML, positionOptions, regionOptions } from "../components/dropdown.js";
 
@@ -245,6 +246,12 @@ function compareHTML(p) {
 
 const clubHTML = (team) => (team ? `${teamLinkHTML(team)}${team.org === false ? ` ${t("(no org)")}` : ""}` : t("Free"));
 
+/** Salaire qu'il demandera une fois son club d'accord. */
+const wageHTML = (p) => {
+  const wage = wageDemand(p);
+  return wage ? `<div><dt>${t("Salary he wants")}</dt><dd>${formatMoney(wage)}</dd></div>` : "";
+};
+
 /** Carte de la cible choisie : face-à-face avec ton titulaire, prix et offre. */
 function dealCardHTML({ player: p, team, price }, coach) {
   const facts = coach
@@ -255,7 +262,7 @@ function dealCardHTML({ player: p, team, price }, coach) {
     <div class="deal-body"><h3>${playerNameHTML(p)}</h3>
       <p class="deal-who">${t("{age} y.o.", { age: p.age })}, ${coach ? t("Coach") : t(POSITIONS.label[positionOf(p)])}, ${clubHTML(team)}${coach ? "" : `<br>${traitHTML(p)}${moodHTML(p)}`}</p>
       <dl class="facts">${facts}</dl>
-      <dl class="deal-price"><div><dt>${t("Asking fee")}</dt><dd>${price.fee ? formatMoney(price.fee) : t("Free of charge")}</dd></div>${price.salaryLeft ? `<div><dt>${t("Salary left to pay")}</dt><dd>${formatMoney(price.salaryLeft)}</dd></div>` : ""}</dl>${holdHTML(price)}
+      <dl class="deal-price"><div><dt>${t("Asking fee")}</dt><dd>${price.fee ? formatMoney(price.fee) : t("Free of charge")}</dd></div>${price.salaryLeft ? `<div><dt>${t("Salary left to pay")}</dt><dd>${formatMoney(price.salaryLeft)}</dd></div>` : ""}${wageHTML(p)}</dl>${holdHTML(price)}
       <div class="deal-offer"><label><span>${t("Your fee ($K)")}</span><input type="number" min="0" step="5" value="${price.fee}" data-fee-for="${esc(p.id)}" aria-label="${t("Your fee for {name}", { name: esc(p.name) })}"></label>
       ${button("bid", p.id, t(price.total ? "Make offer" : "Talk (free)"), "btn--primary")}</div>
       ${coach ? "" : compareHTML(p)}</div></aside>`;
@@ -289,7 +296,7 @@ function duelHTML({ filters, found, chosen, coaches, build }) {
   return `<div class="duel" data-target-card>
       <div class="duel-side"><span class="fx">${mine ? faceHTML(mine, "xl") : ""}</span><footer><div><h3>${mine ? playerNameHTML(mine) : t("Free place")}</h3><p>${mine ? (coaches ? t("Your coach") : `${t(POSITIONS.label[assignedPosition(mine)]).split(" · ")[0]}, ${t("{age} y.o.", { age: mine.age })}`) : ""}</p></div>${mine ? big(mine) : ""}</footer></div>
       <div class="duel-middle"><ul>${rows}</ul><p class="duel-facts">${facts}</p>
-        <dl class="facts"><div><dt>${t("Asking fee")}</dt><dd>${price.fee ? formatMoney(price.fee) : t("Free of charge")}</dd></div><div><dt>${t("Salary left to pay")}</dt><dd>${price.salaryLeft ? formatMoney(price.salaryLeft) : "-"}</dd></div></dl>
+        <dl class="facts"><div><dt>${t("Asking fee")}</dt><dd>${price.fee ? formatMoney(price.fee) : t("Free of charge")}</dd></div><div><dt>${t("Salary left to pay")}</dt><dd>${price.salaryLeft ? formatMoney(price.salaryLeft) : "-"}</dd></div>${wageHTML(p)}</dl>
         ${holdHTML(price)}<div class="deal-offer"><label><span>${t("Your fee ($K)")}</span><input type="number" min="0" step="5" value="${price.fee}" data-fee-for="${esc(p.id)}" aria-label="${t("Your fee for {name}", { name: esc(p.name) })}"></label>${button("bid", p.id, t(price.total ? "Make offer" : "Talk (free)"), "btn--primary")}${build ? foldButton("deal-build", t("Swap, bonus")) : ""}</div></div>
       <div class="duel-side is-target"><span class="fx">${faceHTML(p, "xl")}</span><footer><div><h3>${playerNameHTML(p)}</h3><p>${coaches ? t("Coach") : t(POSITIONS.label[positionOf(p)]).split(" · ")[0]}, ${t("{age} y.o.", { age: p.age })}, ${clubHTML(team)}${coaches ? "" : `<br>${traitHTML(p)}${moodHTML(p)}`}</p></div>${big(p)}</footer></div></div>
     <div class="shelf">${filters}<div class="shelf-cards">${found.slice(shelf * PER_SHELF, (shelf + 1) * PER_SHELF).map((r) => targetCardHTML(r, coaches, r === chosen)).join("")}</div>
@@ -534,6 +541,7 @@ export function initMarket(onAction, onSeen = () => {}) {
       btn.disabled = false;
       return showMoneyAlert(short);
     }
+    if (kind === "finish") await askSurpriseOffer();
     notice = (await onAction(kind, id, value)) ?? "";
     // Une offre envoyée ou un contrat à négocier : l'onglet des discussions montre la suite.
     if (kind === "bid" && state.career.market?.bids?.some((b) => b.playerId === id)) pickTab("market", "deals");

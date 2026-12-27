@@ -4,7 +4,7 @@ import { ovrOf } from "../domain/players/players.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { coachingOf } from "../domain/clubs/coachInfluence.js";
 import {
-  acceptCounter, acceptLoanOffer, acceptOffer, hireCoach, letContractExpire, loanOut, offerContract, offerPreContract, offerRenewal, openPreContracts, pitchProject, placeBid, refuseLoanOffer, refuseOffer, releaseCoach, releasePlayer, runAiPreContracts, scoutListedPlayer, setLinePosition, setSquadRole, signCandidate, toggleLoanList,
+  acceptCounter, acceptLoanOffer, acceptOffer, surpriseOffer, hireCoach, letContractExpire, loanOut, offerContract, offerPreContract, offerRenewal, openPreContracts, pitchProject, placeBid, refuseLoanOffer, refuseOffer, releaseCoach, releasePlayer, runAiPreContracts, scoutListedPlayer, setLinePosition, setSquadRole, signCandidate, toggleLoanList,
 } from "../domain/market/transfers.js";
 import { answerExitRequest, toggleTransferList } from "../domain/players/morale.js";
 import { dealFor, recordDeal, recordTalksFailure } from "../domain/market/deals.js";
@@ -34,6 +34,13 @@ export const toggleLoanListed = (playerId) =>
 
 // Poste tenu (1er, 2e, 3e homme), à tout moment : échange avec le titulaire qui tenait ce poste.
 export const changeLinePosition = (playerId, position) => squadAction((w) => setLinePosition(w, state.career.userTeamId, playerId, position));
+
+/** Offre surprise au moment de terminer son mercato, ou null. */
+export function drawSurpriseOffer() {
+  let offer = null;
+  if (state.career.market) onMarket((w, m) => (offer = surpriseOffer(w, m, budgets())));
+  return offer;
+}
 
 // Demandes de prêt reçues pour les joueurs listés : accepter (il part jusqu'à la fin de la saison) ou refuser.
 export const acceptLoan = (offerId) => guarded((w, m) => acceptLoanOffer(w, m, offerId, budgets()));

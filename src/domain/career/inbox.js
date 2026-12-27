@@ -37,6 +37,9 @@ export const markAllRead = (/** @type {any} */ career) => (career.inbox ?? []).f
 /** On ne répond qu'aux messages reçus depuis le dernier événement. */
 const closeTalks = (/** @type {any} */ career) => (career.inbox ?? []).forEach((/** @type {Message} */ m) => delete m.open);
 
+/** Une question de presse sans réponse disparaît dès que l'événement suivant est joué (Gauthier, 27/12/2026) : elle n'a plus de sens. */
+const dropOldPress = (/** @type {any} */ career) => void (career.inbox = (career.inbox ?? []).filter((/** @type {Message} */ m) => !m.question || m.answer));
+
 /** Points de note de la dernière conférence, pour l'équipe de l'utilisateur et son adversaire. */
 export const pressEffect = (/** @type {any} */ career) => career?.press ?? { mine: 0, theirs: 0 };
 
@@ -85,6 +88,7 @@ export function eventNews(career, ctx, rng = Math.random) {
   const won = place === 1;
   const params = { team: team.name, event: title, player: star, winner };
   closeTalks(career);
+  dropOldPress(career);
   awardNews(career, step);
   for (const p of /** @type {Post[]} */ (career.feed ?? [])) delete p.open; // on ne répond qu'au dernier événement
   if ((kind === "lcq" || kind === "kickoff") && !played) return; // déjà qualifiée, éliminée ou pas invitée : rien à raconter
@@ -104,8 +108,7 @@ export function eventNews(career, ctx, rng = Math.random) {
       sendMessage(career, { from: "player", step, key: "I am not happy here at the moment. Do you still count on me?", params: { player: p.name }, topic: "unhappy", open: true, playerId: id, tab: "roster" });
     } else if (p && moraleOf(p) >= 50) delete p.lowMoraleTold;
   }
-  // Conférence : avant un grand rendez-vous, après un titre, parfois après un échec. Une seule en attente.
-  if ((career.inbox ?? []).some((/** @type {Message} */ m) => m.question && !m.answer)) return;
+  // Conférence : avant un grand rendez-vous, après un titre, parfois après un échec.
   const big = next && ["major", "worlds"].includes(next.kind);
   const about = won && kind !== "open" ? "win" : big ? "before" : !played || (place ?? 99) > 8 ? (rng() < 0.3 ? "bad" : null) : null;
   if (!about) return;
@@ -138,6 +141,7 @@ function playersOffseason(career, team, players, worldsPlace, clubName) {
 export function seasonNews(/** @type {any} */ career, /** @type {{ team: any, goalMet: boolean | undefined, players?: Record<string, any>, worldsPlace?: number, clubName?: (id: string) => string }} */ { team, goalMet, players = {}, worldsPlace = 0, clubName = (id) => id }) {
   const step = "Off-season";
   closeTalks(career);
+  dropOldPress(career);
   awardNews(career, step);
   playersOffseason(career, team, players, worldsPlace, clubName);
   if (!isOrg(team)) return;

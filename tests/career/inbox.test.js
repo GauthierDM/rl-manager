@@ -15,7 +15,7 @@ assert.equal(career.feed.length, 1);
 const unhappy = () => career.inbox.filter((/** @type {any} */ m) => m.topic === "unhappy").length;
 assert.equal(unhappy(), 1);
 
-// Une seule conférence en attente ; la réponse agit une fois, jusqu'au prochain événement.
+// La question d'avant s'efface avec l'événement suivant, une nouvelle la remplace ; la réponse agit une fois, jusqu'au prochain événement.
 eventNews(career, { ...base, place: null, played: false, injuries: [], debuts: [] }, () => 0.1);
 assert.equal(career.inbox.filter((/** @type {any} */ m) => m.question).length, 1);
 assert.equal(unhappy(), 1, "prévenu une seule fois");
@@ -28,6 +28,11 @@ assert.equal(players.a.morale, 61);
 assert.equal(pressEffect(career).theirs, 0.5);
 assert.ok(answerPressFreely(career, press.id, "On reste humbles.", { team, players }));
 eventNews(career, { ...base, next: null, place: 5 }, () => 0.9);
+assert.ok(career.inbox.some((/** @type {any} */ m) => m.answer), "une conférence à laquelle on a répondu reste lisible");
+eventNews(career, base, () => 0.5);
+assert.equal(career.inbox.filter((/** @type {any} */ m) => m.question && !m.answer).length, 1);
+eventNews(career, { ...base, title: "Major 1", next: null, place: 5 }, () => 0.9);
+assert.equal(career.inbox.filter((/** @type {any} */ m) => m.question && !m.answer).length, 0, "le Major est joué : plus de question sur le Major");
 assert.deepEqual(pressEffect(career), { mine: 0, theirs: 0 });
 for (let i = 0; i < 30; i++) eventNews(career, base, () => 0.5);
 assert.ok(career.inbox.length <= 40 && career.feed.length <= 24);

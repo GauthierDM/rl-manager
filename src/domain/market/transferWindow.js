@@ -14,7 +14,7 @@ import { state } from "../../app/state.js";
 import { teamDebtLevel, fireSaleFactor, debtRefusalBlocker } from "../economy/debt.js";
 import { closePlayerTalks, refreshCandidates, teamOf, transferFee } from "./marketShared.js";
 import { paySellOn, clauseAmount } from "./dealTerms.js";
-import { DEALS } from "../rules/dealRules.js";
+import { DEALS, SURPRISE } from "../rules/dealRules.js";
 import { salaryIn } from "./aiMarket.js";
 import { expiredContracts } from "./renewals.js";
 import { loanRequestFor } from "./squadRoles.js";
@@ -127,6 +127,34 @@ export function scoutListedPlayer(world, market, playerId, budgets, rng = Math.r
   scouted.push(playerId);
   const offer = offerFor(world, { userTeamId: market.userTeamId, budgets }, world.players[playerId], `offer-${market.season}-${market.window}-l${++market.seq}`, rng);
   if (offer) market.offers.push(offer);
+  return offer;
+}
+
+/**
+ * Offre surprise au moment de terminer son mercato : une chance par fenêtre, à la mi-saison et après les Worlds.
+ * Ni pour un club en dette (il ne pourrait pas refuser), ni pour un joueur déjà visé pendant cette fenêtre.
+ * @param {World} world
+ * @param {Market} market
+ * @param {Record<string, number>} budgets
+ * @param {Rng} [rng]
+ * @returns {Offer | null} l'offre ajoutée à la fenêtre, ou null
+ */
+export function surpriseOffer(world, market, budgets, rng = Math.random) {
+  const user = teamOf(world, market.userTeamId);
+  if (market.surprised || market.phase === 3 || market.window === "preseason" || market.window === "worlds" || !isOrg(user) || teamDebtLevel(budgets, user.id) !== "none") return null;
+  market.surprised = true;
+  if (rng() >= SURPRISE.chance) return null;
+  const targets = user.playerIds.map((id) => world.players[id]).filter((p) => p && !isOnLoan(p) && p.contract.seasonsLeft > 0 && !(/** @type {any} */ (p).preContract) && !market.offers.some((o) => o.playerId === p.id));
+  const p = targets[Math.floor(rng() * targets.length)];
+  if (!p) return null;
+  const [lo, hi] = SURPRISE.feeMarkup;
+  const fee = Math.round(transferFee(p) * (1 + lo + rng() * (hi - lo)));
+  const left = salaryRefund(p, user.region);
+  const buyers = world.teams.filter((t) => t.id !== user.id && isOrg(t) && (budgets[t.id] ?? 0) >= fee + left && ovrOf(p) - weakestStarter(t, world) >= AI_OFFERS.minUpgrade);
+  if (!buyers.length) return null;
+  /** @type {Offer} */
+  const offer = { id: `surprise-${market.season}-${market.window}`, playerId: p.id, toTeamId: pickByWeight(rng, buyers, (t) => Math.sqrt(budgets[t.id] ?? 0)).id, fee, salaryLeft: left, total: fee + left, status: "pending" };
+  market.offers.push(offer);
   return offer;
 }
 

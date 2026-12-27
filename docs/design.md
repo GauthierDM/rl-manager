@@ -543,6 +543,7 @@ Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, deal
 - **Clause de départ** : le joueur demande 10 % de moins, mais un club peut payer 1,6 fois son indemnité (12 % de chances par fenêtre) et l'offre ne se refuse pas.
 - **Agents** : quatre caractères, fixes par joueur. Ils changent un peu la demande, et certains font monter les enchères une fois après une contre-offre.
 - **Rumeurs** à chaque fenêtre, certaines vraies.
+- **Offre surprise** (Gauthier, 27/12/2026) : une fois sur quatre, à la mi-saison et après les Worlds, un club tente une dernière offre quand l'utilisateur termine son mercato, de 10 à 50 % au-dessus de l'indemnité de base (`SURPRISE`, domain/rules/dealRules.js). Un joueur vendu à ce moment laisse le mercato ouvert pour le remplacer.
 - **Fin du mercato** (Gauthier, 26/12/2026) : les autres clubs réagissent dès « Terminer mon mercato », et un récapitulatif montre aussitôt qui est parti où. Il s'ouvre aussi quand la fenêtre des Worlds se ferme seule et que des clubs ont bougé. Depuis la saison, le match suivant s'enchaîne à sa fermeture (ui/market/transferBoard.js, `career.marketRecapSeen`).
 - **Projection du budget** en fin de saison, dans le panneau du mercato et dans la pop-up de contrat.
 
