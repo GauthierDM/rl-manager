@@ -2269,8 +2269,6 @@ export const FR = {
   "Left the club": "A quitté le club",
   "Salary he wants": "Salaire demandé",
   "Budget needed": "Budget nécessaire",
-  "Budget needed: the fee, the salary left and his first season of salary.": "Budget nécessaire : l'indemnité, le salaire restant et sa première saison de salaire.",
-  "Prices are an estimate while the transfer window is closed. Budget needed: the fee, the salary left and his first season of salary.": "Les prix sont une estimation tant que le mercato est fermé. Budget nécessaire : l'indemnité, le salaire restant et sa première saison de salaire.",
   "Wait! {club} wants {player}": "Attendez ! {club} veut {player}",
   "One last offer before your transfer window closes: {total} for you ({fee} of fee and {salary} of salary paid back).": "Une dernière offre avant la fin de votre mercato : {total} pour vous ({fee} d'indemnité et {salary} de salaire remboursé).",
   // Panthéon : joueurs, palmarès et frise (ui/club/historyView.js, 27/12/2026)
@@ -2294,4 +2292,11 @@ export const FR = {
   "Go to": "Aller à",
   "You at Worlds": "Vous aux Worlds",
   "Your career starts": "Votre carrière commence",
+  "{amount} short": "Il manque {amount}",
+  "Paid to his club.": "Payé à son club.",
+  "What is left of his current contract: you buy it out from his club, once.": "Ce qui reste de son contrat actuel : vous le rachetez à son club, une seule fois.",
+  "What he will earn with you, every season.": "Ce qu'il gagnera chez vous, chaque saison.",
+  "The first three added up.": "Les trois premiers additionnés.",
+  "Salary left to pay: what is left of his current contract, paid once to his club. Salary he wants: what he earns with you, every season.": "Salaire restant à payer : ce qui reste de son contrat actuel, payé une seule fois à son club. Salaire demandé : ce qu'il gagne chez vous, chaque saison.",
+  "Prices are an estimate while the transfer window is closed.": "Les prix sont une estimation tant que le mercato est fermé.",
 };

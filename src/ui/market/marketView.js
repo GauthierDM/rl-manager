@@ -252,6 +252,22 @@ const wageHTML = (p) => {
   return wage ? `<div><dt>${t("Salary he wants")}</dt><dd>${formatMoney(wage)}</dd></div>` : "";
 };
 
+/** Argent qui manque pour aller au bout : ce qui se paie tout de suite, puis sa première saison de salaire. */
+const missingFor = (fee, left, wage) => Math.max(0, upfront(Math.max(0, Math.round(fee)) + left, currentDeal()) + wage - (state.career.budgets?.[state.career.userTeamId] ?? 0));
+/** Bouton de l'offre, éteint tant que l'argent manque (Gauthier, 27/12/2026) ; il dit combien. */
+const bidButton = (p, price) => {
+  const label = t(price.total ? "Make offer" : "Talk (free)"), short = missingFor(price.fee, price.salaryLeft, wageDemand(p));
+  return `<button class="btn btn--primary" data-market="bid" data-id="${esc(p.id)}" data-label="${esc(label)}"${short ? " disabled" : ""}>${short ? t("{amount} short", { amount: formatMoney(short) }) : label}</button>`;
+};
+/** Une offre plus basse ou payée en deux fois peut rallumer le bouton. */
+function refreshBidButton() {
+  const input = panel().querySelector("[data-fee-for]"), btn = panel().querySelector('[data-market="bid"]');
+  if (!input || !btn) return;
+  const short = missingFor(Number(input.value) || 0, Number(input.dataset.left), Number(input.dataset.wage));
+  btn.disabled = short > 0;
+  btn.textContent = short ? t("{amount} short", { amount: formatMoney(short) }) : btn.dataset.label;
+}
+
 /** Carte de la cible choisie : face-à-face avec ton titulaire, prix et offre. */
 function dealCardHTML({ player: p, team, price }, coach) {
   const facts = coach
@@ -263,8 +279,8 @@ function dealCardHTML({ player: p, team, price }, coach) {
       <p class="deal-who">${t("{age} y.o.", { age: p.age })}, ${coach ? t("Coach") : t(POSITIONS.label[positionOf(p)])}, ${clubHTML(team)}${coach ? "" : `<br>${traitHTML(p)}${moodHTML(p)}`}</p>
       <dl class="facts">${facts}</dl>
       <dl class="deal-price"><div><dt>${t("Asking fee")}</dt><dd>${price.fee ? formatMoney(price.fee) : t("Free of charge")}</dd></div>${price.salaryLeft ? `<div><dt>${t("Salary left to pay")}</dt><dd>${formatMoney(price.salaryLeft)}</dd></div>` : ""}${wageHTML(p)}</dl>${holdHTML(price)}
-      <div class="deal-offer"><label><span>${t("Your fee ($K)")}</span><input type="number" min="0" step="5" value="${price.fee}" data-fee-for="${esc(p.id)}" aria-label="${t("Your fee for {name}", { name: esc(p.name) })}"></label>
-      ${button("bid", p.id, t(price.total ? "Make offer" : "Talk (free)"), "btn--primary")}</div>
+      <div class="deal-offer"><label><span>${t("Your fee ($K)")}</span><input type="number" min="0" step="5" value="${price.fee}" data-fee-for="${esc(p.id)}" data-left="${price.salaryLeft}" data-wage="${wageDemand(p)}" aria-label="${t("Your fee for {name}", { name: esc(p.name) })}"></label>
+      ${bidButton(p, price)}</div>
       ${coach ? "" : compareHTML(p)}</div></aside>`;
 }
 
@@ -297,7 +313,7 @@ function duelHTML({ filters, found, chosen, coaches, build }) {
       <div class="duel-side"><span class="fx">${mine ? faceHTML(mine, "xl") : ""}</span><footer><div><h3>${mine ? playerNameHTML(mine) : t("Free place")}</h3><p>${mine ? (coaches ? t("Your coach") : `${t(POSITIONS.label[assignedPosition(mine)]).split(" · ")[0]}, ${t("{age} y.o.", { age: mine.age })}`) : ""}</p></div>${mine ? big(mine) : ""}</footer></div>
       <div class="duel-middle"><ul>${rows}</ul><p class="duel-facts">${facts}</p>
         <dl class="facts"><div><dt>${t("Asking fee")}</dt><dd>${price.fee ? formatMoney(price.fee) : t("Free of charge")}</dd></div><div><dt>${t("Salary left to pay")}</dt><dd>${price.salaryLeft ? formatMoney(price.salaryLeft) : "-"}</dd></div>${wageHTML(p)}</dl>
-        ${holdHTML(price)}<div class="deal-offer"><label><span>${t("Your fee ($K)")}</span><input type="number" min="0" step="5" value="${price.fee}" data-fee-for="${esc(p.id)}" aria-label="${t("Your fee for {name}", { name: esc(p.name) })}"></label>${button("bid", p.id, t(price.total ? "Make offer" : "Talk (free)"), "btn--primary")}${build ? foldButton("deal-build", t("Swap, bonus")) : ""}</div></div>
+        ${holdHTML(price)}<div class="deal-offer"><label><span>${t("Your fee ($K)")}</span><input type="number" min="0" step="5" value="${price.fee}" data-fee-for="${esc(p.id)}" data-left="${price.salaryLeft}" data-wage="${wageDemand(p)}" aria-label="${t("Your fee for {name}", { name: esc(p.name) })}"></label>${bidButton(p, price)}${build ? foldButton("deal-build", t("Swap, bonus")) : ""}</div></div>
       <div class="duel-side is-target"><span class="fx">${faceHTML(p, "xl")}</span><footer><div><h3>${playerNameHTML(p)}</h3><p>${coaches ? t("Coach") : t(POSITIONS.label[positionOf(p)]).split(" · ")[0]}, ${t("{age} y.o.", { age: p.age })}, ${clubHTML(team)}${coaches ? "" : `<br>${traitHTML(p)}${moodHTML(p)}`}</p></div>${big(p)}</footer></div></div>
     <div class="shelf">${filters}<div class="shelf-cards">${found.slice(shelf * PER_SHELF, (shelf + 1) * PER_SHELF).map((r) => targetCardHTML(r, coaches, r === chosen)).join("")}</div>
       <div class="shelf-nav"><button type="button" data-shelf="-1" aria-label="${t("Previous")}"${shelf ? "" : " disabled"}>‹</button><span>${shelf + 1} / ${pages}</span><button type="button" data-shelf="1" aria-label="${t("Next")}"${shelf < pages - 1 ? "" : " disabled"}>›</button></div></div>
@@ -555,12 +571,14 @@ export function initMarket(onAction, onSeen = () => {}) {
       onSeen();
     }
   });
+  el.addEventListener("input", (e) => e.target.matches?.("[data-fee-for]") && refreshBidButton());
   el.addEventListener("change", (e) => {
     // Les listes de la recherche (type, région, poste, tri) s'appliquent tout de suite.
     if (e.target.matches?.("select[data-search]")) return applySearch();
     if (e.target.matches?.("[data-deal]")) {
       const key = e.target.dataset.deal;
       deal[key] = e.target.type === "checkbox" ? e.target.checked : key === "bonus" ? Math.max(0, Number(e.target.value) || 0) : e.target.value;
+      refreshBidButton();
       return;
     }
   });
