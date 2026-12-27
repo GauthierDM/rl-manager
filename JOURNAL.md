@@ -1,5 +1,13 @@
 # Journal
 
+## 27/12/2026 — Carrières réelles complétées
+
+- Panne : les équipes d'avant la carrière étaient cherchées avec le pseudo d'aujourd'hui seulement. M0nkey M00n, écrit « Monkey Moon » jusqu'en 2024, n'avait donc pas sa période Team BDS (février 2020 à octobre 2024). `tools/fetchTeamHistory.py` suit maintenant les anciens pseudos, écarte les homonymes (zen avait les équipes d'un Australien) et donne aux équipes leur nom de l'époque. 102 joueurs corrigés, 17 ajoutés ; 24 restent sans rien, introuvables ou trop incertains. Cas réglés à la main : `tools/teamHistoryFixes.json`.
+- Anciennes orgs sur la fiche joueur et dans le Panthéon : vrai logo s'il est dans `assets/logos/old/` (liste dans ui/components/oldLogoManifest.js), sinon leurs lettres.
+- Attention : trop de demandes à Liquipedia le même jour ont fait bloquer l'adresse IP. Ne pas relancer ce script sans lire leurs conditions d'utilisation.
+- Test : tests/history/realClubHistory.test.js vérifie que chaque champion réel était dans l'équipe de son titre.
+- Logos : 45 anciennes orgs, prises dans la collection GitHub lootmarket/esport-team-logos.
+
 ## 27/12/2026 — Jeune sur le point de quitter l'académie
 
 - Demande de Gauthier : un jeune trop âgé (19 ans) ou trop fort (75 de général) partait en fin de mercato, vendu ou libéré, sans que rien ne le dise. Une pop-up s'ouvre maintenant pour chacun, et la saison ne reprend pas sans décision : le signer, le vendre, le prêter ou le laisser partir (docs/design.md, « Départ d'un jeune »).
