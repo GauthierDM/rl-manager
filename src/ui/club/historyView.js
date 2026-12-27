@@ -51,7 +51,8 @@ const view = { org: "all", orgPage: 0, who: "all", playerPage: 0, season: "", fr
 const pills = (attr, list, on) => `<div class="seg-pills">${list.map(([k, label]) => `<button type="button" data-hx="${attr}:${k}" aria-pressed="${k === on}">${label}</button>`).join("")}</div>`;
 const ARROW = { [-1]: "m10 3-5 5 5 5", 1: "m6 3 5 5-5 5" };
 const arrow = (attr, to, dir, off) => `<button type="button" class="hx-arrow" data-hx="${attr}:${to}"${off ? " disabled" : ""} aria-label="${t(dir < 0 ? "Previous" : "Next")}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ARROW[dir]}"/></svg></button>`;
-const pager = (attr, page, size, total) => (total <= size ? "" : `<span class="hx-pages">${arrow(attr, page - 1, -1, page === 0)}<b>${t("{from} to {to} of {total}", { from: page * size + 1, to: Math.min(total, (page + 1) * size), total })}</b>${arrow(attr, page + 1, 1, (page + 1) * size >= total)}</span>`);
+/** first : lignes déjà montrées avant la première page (le podium). */
+const pager = (attr, page, size, total, first = 0) => (total <= size ? "" : `<span class="hx-pages">${arrow(attr, page - 1, -1, page === 0)}<b>${t("{from} to {to} of {total}", { from: first + page * size + 1, to: first + Math.min(total, (page + 1) * size), total: first + total })}</b>${arrow(attr, page + 1, 1, (page + 1) * size >= total)}</span>`);
 
 // ---------- Palmarès : le podium des orgs ----------
 const ORGS_PER_PAGE = 10;
@@ -75,7 +76,7 @@ export function honoursView() {
   const rows = rest.slice(view.orgPage * ORGS_PER_PAGE, (view.orgPage + 1) * ORGS_PER_PAGE)
     .map((o) => `<li class="${o.mine ? "is-mine" : ""}"><em>${o.rank}</em>${orgHTML(o.org)}${Object.keys(LABEL).map((k) => `<span class="won${o[k] ? "" : " is-none"}"><b>${o[k]}</b>${cups(k, o[k])}</span>`).join("")}<small>${esc(o.last)}</small></li>`).join("");
   const me = list.findIndex((o) => o.mine);
-  const tools = `${legend()}${me > 2 ? `<button type="button" class="btn btn--quiet" data-hx="orgPage:${Math.floor((me - 3) / ORGS_PER_PAGE)}">${t("Your org: #{n}", { n: me + 1 })}</button>` : ""}${withReal() ? pills("org", [["all", t("Since 2016")], ["career", t("Your career")]], view.org) : ""}${pager("orgPage", view.orgPage, ORGS_PER_PAGE, rest.length)}`;
+  const tools = `${legend()}${me > 2 ? `<button type="button" class="btn btn--quiet" data-hx="orgPage:${Math.floor((me - 3) / ORGS_PER_PAGE)}">${t("Your org: #{n}", { n: me + 1 })}</button>` : ""}${withReal() ? pills("org", [["all", t("Since 2016")], ["career", t("Your career")]], view.org) : ""}${pager("orgPage", view.orgPage, ORGS_PER_PAGE, rest.length, top.length)}`;
   const html = list.length
     ? `<div class="honours${rest.length ? "" : " is-short"}"><div class="steps">${steps}</div>${rows ? `<section class="tile honours-list"><ol><li class="th"><em></em><span>${t("Organization")}</span>${Object.keys(LABEL).map((k) => `<span${k === "opens" ? ` title="${t("Regional titles (old regional championships and events, then Opens), real and career")}"` : ""}>${t(LABEL[k])}</span>`).join("")}<small>${t("Last title")}</small></li>${rows}</ol></section>` : ""}</div>`
     : `<p class="hint">${t("No tournament played yet. Start the season to fill this list.")}</p>`;
