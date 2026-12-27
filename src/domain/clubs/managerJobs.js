@@ -35,6 +35,8 @@ export function drawJobOffers(career, world, reputation, { fired = false, rng = 
   /** @type {string[]} */
   const picked = [];
   while (picked.length < count && pool.length) picked.push(pool.splice(Math.floor(rng() * pool.length), 1)[0].team.id);
+  // Remercié avec trop peu de clubs à sa portée : les plus modestes des autres complètent.
+  if (fired) picked.push(...orgs.map((x) => x.team.id).filter((id) => !picked.includes(id)).reverse().slice(0, count - picked.length));
   return picked;
 }
 

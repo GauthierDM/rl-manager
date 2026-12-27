@@ -11,6 +11,9 @@ import { startCareer, finishUserWindow, refuseTransfer, officeAction, acceptJob,
 import { playNext, skipStep, seasonFinished, finishSeason } from "../../src/app/liveSeason.js";
 import { officeOf, officeAfterEvent, officeBonus, boardFires, startingStaff, trainingEffects, closeAccounts } from "../../src/domain/clubs/clubOffice.js";
 import { drawJobOffers } from "../../src/domain/clubs/managerJobs.js";
+import { teamRating } from "../../src/domain/clubs/lineup.js";
+import { isOrg } from "../../src/domain/players/players.js";
+import { seededRng } from "../../src/shared/random.js";
 import { managerReputation } from "../../src/domain/clubs/reputation.js";
 
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
@@ -98,6 +101,21 @@ delete career.settings;
 career.fired = { teamId: club.id, season: 1 };
 career.jobOffers = drawJobOffers(career, world(), 0, { fired: true });
 assert.equal(career.jobOffers.length, 3);
+// Toujours 3 offres, même avec 0, 1 ou 2 clubs à sa portée : les plus modestes complètent. 24 tirages par cas.
+const modest = state.teams.filter((t) => t.id !== club.id && isOrg(t) && !(/** @type {any} */ (t).withdrawn))
+  .map((t) => ({ id: t.id, rating: teamRating(t, state.players) })).sort((a, b) => a.rating - b.rating);
+for (const inReach of [0, 1, 2, 3, 8]) {
+  // Réputation qui met la limite entre deux clubs voisins (la portée d'un manager remercié perd 4 points).
+  const limit = inReach ? (modest[inReach - 1].rating + modest[inReach].rating) / 2 : modest[0].rating - 1;
+  const rep = (limit + 4 - OFFICE.jobs.baseRating) / OFFICE.jobs.ratingPerReputation;
+  for (let seed = 1; seed <= 24; seed++) {
+    const drawn = drawJobOffers(career, world(), rep, { fired: true, rng: seededRng(seed) });
+    const label = `${inReach} club(s) à portée, graine ${seed}`;
+    assert.equal(new Set(drawn).size, 3, `3 offres différentes : ${label}`);
+    assert.ok(!drawn.includes(club.id), `jamais le club qui l'a remercié : ${label}`);
+    if (inReach >= 1 && inReach <= 3) assert.deepEqual(new Set(drawn), new Set(modest.slice(0, 3).map((x) => x.id)), `les plus modestes : ${label}`);
+  }
+}
 assert.ok(mustHandleMarket() && declineJobs(), "remercié : il doit choisir");
 assert.equal(acceptJob(career.jobOffers[1]), null);
 assert.ok(!career.fired);

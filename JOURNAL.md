@@ -1,5 +1,10 @@
 # Journal
 
+## 27/12/2026 — Manager remercié : toujours 3 offres
+
+- Panne : quand un ou deux clubs seulement étaient à la portée de sa réputation, un manager remercié recevait moins de 3 offres. Les clubs les plus modestes complètent maintenant la liste, jamais celui qui vient de le remercier.
+- Test : tests/clubs/clubOffice.test.js, 24 tirages par cas au lieu d'un seul.
+
 ## 27/12/2026 — Tous les pays pour les nouveaux joueurs
 
 - Demande de Gauthier : les régens d'une région peuvent venir de tous ses pays officiels (règlement RLCS 2026), même rares. 195 pays en tout, contre 45 avant ; La Réunion pèse 12 % en SSA. Poids d'après les joueurs ayant gagné de l'argent en tournoi (Esports Earnings). La Chine n'est pas dans la liste de l'APAC. Les joueurs déjà créés gardent leur nationalité.
