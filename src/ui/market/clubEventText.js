@@ -31,6 +31,7 @@ export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
   worldsPlace: "The title of {team} gives {to} a Worlds place taken from {from}: {last} finished last of the regions that had one to lose.",
   regionBoost: "{team} puts {region} on the map: {n} other orgs of the region receive ${cash}K each, earn more for {seasons} seasons, sign players and open academies.",
   regionBoostUser: "Your title puts {region} on the map: {n} other orgs of the region receive ${cash}K each, earn more for {seasons} seasons, sign players and open academies. You can also pay for one of these academies at half price, in the Academy tab.",
+  academyFunding: "World champions! Until {year}, you can pay half the price of an academy for another team of your region, even a team without an org. Go to the Academy tab during a transfer window.",
   // Équipe amateur (clubs/amateurTalks.js) : objectif promis à un joueur de ranked raté.
   promiseBroken: "{name} leaves your team: you promised him this objective and missed it ({goal}).",
 };

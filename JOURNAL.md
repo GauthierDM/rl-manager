@@ -7,6 +7,12 @@
 - Attention : trop de demandes à Liquipedia le même jour ont fait bloquer l'adresse IP. Ne pas relancer ce script sans lire leurs conditions d'utilisation.
 - Test : tests/history/realClubHistory.test.js vérifie que chaque champion réel était dans l'équipe de son titre.
 - Logos : 45 anciennes orgs, prises dans la collection GitHub lootmarket/esport-team-logos.
+## 27/12/2026 — Payer l'académie d'une autre équipe
+
+- Un champion du monde peut payer l'académie de n'importe quelle équipe de sa région, même sans org (Radosin Corp était impossible à choisir). Pour une petite équipe, il paie aussi l'entretien et le coach chaque saison, jamais les salaires des jeunes (docs/design.md, section 24).
+- Onglet Académie : le bloc « Aider une autre équipe » reste visible et dit quand c'est possible. Même action depuis la fiche d'une équipe. Les académies payées ont un bouton « Arrêter de payer ».
+- Colonne de droite de l'onglet resserrée sur ordinateur : avec un coach et une académie payée, ses boutons sortaient du cadre.
+- Test : tests/academy/fundedAcademies.test.js.
 
 ## 27/12/2026 — Jeune sur le point de quitter l'académie
 

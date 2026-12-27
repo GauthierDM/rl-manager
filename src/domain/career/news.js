@@ -13,7 +13,7 @@ export const CLUB_TITLE = /** @type {Record<string, string>} */ ({
   sponsor: "{team} signs a new sponsor", megaSponsor: "A huge sponsor for {team}", investor: "An investor bets on {team}", leagueSlot: "{team} moves into {game}",
   otherGameTransfer: "{team} spends big on {game}", bootcampCancelled: "{team} cancels its bootcamp", salaryDelays: "{team} pays its players late", bankruptcy: "{team} goes bankrupt",
   pause: "{org} takes a year off", withdrawal: "{org} leaves for a year", comeback: "{team} is back", comebackRoster: "{team} is back", newOrgYouth: "{name} returns to Rocket League",
-  newOrgOpportunist: "{name} joins Rocket League", newOrgGiant: "{name} lands in {region}", orgSold: "{org} has been sold", ceoReturn: "{team} is back", promiseBroken: "{name} leaves your team", worldsPlace: "{to} takes a Worlds place from {from}", regionBoost: "Money pours into {region}",
+  newOrgOpportunist: "{name} joins Rocket League", newOrgGiant: "{name} lands in {region}", orgSold: "{org} has been sold", ceoReturn: "{team} is back", promiseBroken: "{name} leaves your team", worldsPlace: "{to} takes a Worlds place from {from}", regionBoost: "Money pours into {region}", academyFunding: "You can pay for another team's academy",
 });
 /** Les plus marquants d'abord ; un simple sponsor passe en dernier. */
 const CLUB_ORDER = ["worldsPlace", "regionBoost", "newOrgGiant", "bankruptcy", "megaSponsor", "orgSold", "newOrgOpportunist", "newOrgYouth", "withdrawal", "pause", "comebackRoster", "comeback", "ceoReturn", "leagueSlot", "otherGameTransfer", "investor", "salaryDelays", "bootcampCancelled"];

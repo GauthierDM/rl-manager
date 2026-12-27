@@ -21,6 +21,8 @@ import { ratingPill } from "../components/teamLink.js";
 import { playerNameHTML, teamFlag, orgFlagByName } from "../components/flag.js";
 import { academyInfoButtonHTML, openAcademyRecap } from "../academy/academyRecapModal.js";
 import { withFace } from "../components/face.js";
+import { canFund, openFundModal } from "../academy/fundModal.js";
+import { hasAcademyRecap } from "../../domain/academy/academyRecap.js";
 
 /** Stats affichées : saison en cours dès qu'elle a commencé, sinon la dernière jouée (comme app.js). */
 const shownStats = () => liveRun()?.seasonStats ?? lastSeason()?.players ?? {};
@@ -96,7 +98,7 @@ export function teamSheetHTML(/** @type {any} */ team) {
         <h2>${teamFlag(team)}${esc(team.name)}${mine ? ` <span class="tag">${t("Your club")}</span>` : ""}</h2>
         <p class="dim">${esc(team.region)}${team.org === false ? ` · ${t("(no org)")}` : ""}</p>
       </div>
-      ${academyInfoButtonHTML(team)}
+      ${canFund(team.id) ? `<button type="button" class="btn btn--secondary" data-fund-team="${esc(team.id)}">${t("Pay for its academy")}</button>` : ""}${!canFund(team.id) || hasAcademyRecap(team.id) ? academyInfoButtonHTML(team) : ""}
       <button type="button" class="btn btn--quiet ts-close" data-close aria-label="${t("Close")}">✕</button>
     </header>
     <dl class="summary-figures ts-figures">
@@ -128,6 +130,9 @@ function ensureDialog() {
     // Case « Academy info » : le récap de l'académie s'ouvre par-dessus la fiche (ui/academyRecapModal.js).
     const recap = /** @type {HTMLElement | null} */ (el.closest?.("[data-academy-recap]"));
     if (recap) openAcademyRecap(/** @type {string} */ (recap.dataset.academyRecap));
+    // Académie à payer : la fenêtre de choix s'ouvre par-dessus, et la fiche est redessinée une fois payée.
+    const fund = /** @type {HTMLElement | null} */ (el.closest?.("[data-fund-team]"));
+    if (fund) openFundModal(fund.dataset.fundTeam, () => openTeamSheet(/** @type {string} */ (fund.dataset.fundTeam)));
   });
   document.body.append(dialog);
   return dialog;

@@ -2,7 +2,7 @@
 import { state } from "./state.js";
 import { isOrg, ovrOf } from "../domain/players/players.js";
 import { newLegends } from "../domain/players/legends.js";
-import { realWorldTitles } from "../domain/history/honours.js";
+import { realWorldTitles, seasonYear } from "../domain/history/honours.js";
 import { checkPromises, amateurGoalText } from "../domain/clubs/amateurTalks.js";
 import { goAmateur, isRankedTeam, leaveAmateur } from "../domain/clubs/myTeam.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
@@ -27,10 +27,11 @@ import { clubRevenue, expireClubEffects } from "../domain/clubs/clubs.js";
 import { reinvested, wearChampions } from "../domain/clubs/dynasty.js";
 import { resumePausedClubs, returnWithdrawnOrgs, rollClubEvents, rollNewOrgs, rollOrgSales } from "../domain/economy/clubEvents.js";
 import { computeRegionReview, isReviewSeason } from "../domain/competition/season/regionReview.js";
+import { ACADEMY } from "../domain/rules/economy.js";
 import { REGION_REVIEW } from "../domain/competition/season/config.js";
 import { championPlace, resolveSlots, resolveWorldsQuota } from "../domain/competition/season/slots.js";
 import { boostRegion } from "../domain/economy/regionBoost.js";
-import { academyCost, academyOffseason, finishAcademySeason } from "../domain/academy/academy.js";
+import { academyCost, academyOffseason, finishAcademySeason, handOverAcademy, paySponsors, sponsoringCost } from "../domain/academy/academy.js";
 import { asFreeProspect, freeAcademyCoach } from "../domain/academy/academyShared.js";
 // Primes de performance retirées (Gauthier 08/12/2026) : expireBonuses efface encore celles des anciennes sauvegardes.
 import { expireBonuses } from "../domain/economy/bonuses.js";
@@ -139,13 +140,14 @@ export function applySeason(result) {
   const academyCircuit = finishAcademySeason();
 
   const userTeam = state.teams.find((t) => t.id === career.userTeamId);
-  const userMoney = { structure: clubRevenue(userTeam), salaries: -salaryCost(userTeam), academy: -academyCost() }; // comptes de la saison
+  const userMoney = { structure: clubRevenue(userTeam), salaries: -salaryCost(userTeam), academy: -academyCost() - sponsoringCost() }; // comptes de la saison
   // Budgets : revenus de structure (événements financiers compris) moins salaires, cash prizes pas encore versés,
   // prime des sponsors. Une org en pause revient ensuite, en petit poucet.
   for (const t of state.teams) {
     career.budgets[t.id] += clubRevenue(t) - salaryCost(t);
   }
   career.budgets[career.userTeamId] -= academyCost(); // fonctionnement, salaires des jeunes et du coach d'académie
+  paySponsors(); // académies de petites équipes payées par un autre club
   // Objectifs de saison de toutes les équipes, mesurés avant que les rosters ne bougent (sim/objectives.js).
   const objectives = evaluateGoals(seasonGoals(career, state.teams, state.players), result, state.teams);
   // Équipe amateur : objectifs promis aux joueurs de ranked (domain/clubs/amateurTalks.js). Raté, le joueur quitte le roster.
@@ -231,13 +233,19 @@ export function applySeason(result) {
   clubEvents.push(...promiseEvents, ...orgSales);
   // Arrivée éventuelle d'une nouvelle structure (Solary, BIG, BLG...), qui reprend une équipe sans org.
   clubEvents.push(...rollNewOrgs(world, career.budgets, { season: career.season, userTeamId: career.userTeamId, arrived: (career.newOrgs ??= {}), formerTeams: (state.formerTeams ??= []) }));
+  for (const [oldId, org] of Object.entries(career.newOrgs)) handOverAcademy(oldId, org.id); // académie d'une équipe reprise
   // Titre mondial : la région championne prend une place aux Worlds, et une petite région attire l'argent.
   const championId = result.worlds.ranking[0];
   const championRegion = teamRegions()[championId];
   const placesBefore = regionSlotsOf(career).worlds[championRegion] ?? 0;
   const placeMove = moveChampionPlace(career, result.worlds.ranking);
   if (placeMove) clubEvents.push({ teamId: championId, kind: "worldsPlace", params: placeMove });
-  clubEvents.push(...boostRegion(world, career, { championId, region: championRegion, places: placesBefore }));
+  const boost = boostRegion(world, career, { championId, region: championRegion, places: placesBefore });
+  clubEvents.push(...boost);
+  // Titre de l'utilisateur : il peut payer l'académie d'une autre équipe. L'annonce de l'élan le dit déjà.
+  if (championId === career.userTeamId && isOrg(userTeam) && !boost.length) {
+    clubEvents.push({ teamId: championId, kind: "academyFunding", params: { year: seasonYear(career.season + ACADEMY.funding.titleSeasons) } });
+  }
   // Académies (utilisateur et IA) : entraînement, départs à 19 ans, fondations et recrutement des orgs IA.
   // Après les événements des clubs : une org qui se retire ou fait faillite ferme son académie dès cette intersaison.
   const { left: academyLeft, ai: aiAcademies } = academyOffseason(world, clubRevenue);

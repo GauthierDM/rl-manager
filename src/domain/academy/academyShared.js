@@ -17,7 +17,7 @@ import { coachRetirementChance, coachSalary } from "../clubs/coaches.js";
  *   founded: number, region?: string, players: Player[], coach?: Player | null,
  *   left?: { name: string, season: number }[], trialists?: { key: string, players: Player[] },
  *   roles?: Record<string, import("./academyCircuit.js").AcademyRole>, movedSeason?: number,
- *   youngProTries?: { key: string, ids: string[] },
+ *   youngProTries?: { key: string, ids: string[] }, sponsor?: string, sponsorPaid?: number,
  *   lostBids?: LostBid[], alumni?: any[]
  * }} Academy
  *   region : région où l'académie recrute (absente dans les sauvegardes d'avant : région de l'équipe).
@@ -26,6 +26,7 @@ import { coachRetirementChance, coachSalary } from "../clubs/coaches.js";
  *   roles : titulaires / banc du circuit académique choisis par l'utilisateur (absent ou vide = automatique).
  *   movedSeason : saison du dernier déménagement de l'académie (un par saison).
  *   youngProTries : jeunes pros déjà sollicités pendant la fenêtre en cours (key = saison-fenêtre).
+ *   sponsor : id du club qui paie l'entretien et le coach de cette académie (fundedAcademies.js) ; sponsorPaid : dernière saison payée par lui.
  *   lostBids : enchères perdues contre une académie IA pendant la fenêtre (contre-proposition possible, academy.js).
  */
 /**
@@ -33,14 +34,15 @@ import { coachRetirementChance, coachSalary } from "../clubs/coaches.js";
  *   theirOffer : contrat d'attente signé chez le rival ($K par saison) ; key : saison-fenêtre ; tried : contre-proposition déjà faite.
  */
 
+/** Entretien et coach d'une académie pour une saison : la part que paie le parrain d'une petite équipe. */
+export const academyRunningCost = (/** @type {Academy} */ academy, upkeep = ACADEMY.upkeep) => upkeep + (academy.coach?.contract.salary ?? 0);
+
 /**
  * Coût d'une saison : fonctionnement (upkeep, selon la région : academyPricing.js), salaires des jeunes (contrat signé)
  * et du coach d'académie.
  */
 export const academyCostOf = (/** @type {Academy | null | undefined} */ academy, upkeep = ACADEMY.upkeep) =>
-  academy
-    ? upkeep + academy.players.reduce((s, p) => s + (p.contract?.salary ?? 0), 0) + (academy.coach?.contract.salary ?? 0)
-    : 0;
+  academy ? academyRunningCost(academy, upkeep) + academy.players.reduce((s, p) => s + (p.contract?.salary ?? 0), 0) : 0;
 
 /**
  * Intersaison d'une académie : les jeunes s'entraînent avec le coach d'académie (sans lui, le coach de l'équipe première)

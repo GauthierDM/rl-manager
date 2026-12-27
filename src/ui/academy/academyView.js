@@ -15,7 +15,7 @@ import { positionOf } from "../../domain/players/positions.js";
 import { moraleOf } from "../../domain/players/morale.js";
 import {
   academyOf, aiAcademies, academyScouting, canFoundAcademy, academyCost, academyRegion, prospectList, rivalFor,
-  academyFoundingCost, academyUpkeep, cheapestFoundingCost, fundableClubs, fundingCost,
+  academyFoundingCost, academyUpkeep, cheapestFoundingCost, fundingState, sponsoredAcademies,
   academyCoachCandidates, callUpNeeds, calledUpPlayers, academyCircuit, academyRoles, userAcademyLineup,
   academyLeavers, academyMoveCost, moveRefusal, youngProTargets, counterTargets,
 } from "../../domain/academy/academy.js";
@@ -32,6 +32,7 @@ import { findPerson } from "../players/playerSheet.js";
 import { homegrownDemand } from "../../domain/academy/homegrownPay.js";
 import { exitOptionsHTML } from "./youngExitModal.js";
 import { openAllAcademies } from "./allAcademiesModal.js";
+import { openFundModal } from "./fundModal.js";
 import { openContract } from "../market/contractModal.js";
 import { TRAIT_LABEL, TRAIT_HELP } from "../market/marketView.js";
 import { faceHTML, withFace } from "../components/face.js";
@@ -39,7 +40,7 @@ import { isTabbed, foldButton } from "../components/fit.js";
 import { miniTabsHTML } from "../components/miniTabs.js";
 import { rosterGroups } from "../club/teamSheet.js";
 import { optionHTML } from "../components/dropdown.js";
-import { ratingPill, tierClass } from "../components/teamLink.js";
+import { ratingPill, teamLinkHTML, tierClass } from "../components/teamLink.js";
 
 /** @typedef {import("../../domain/players/players.js").Player} Player */
 /** @typedef {{ season: number, event: string, title: string, place: number, of: number, potential: number }} CircuitLogEntry */
@@ -375,22 +376,36 @@ function moveHTML(/** @type {any} */ team, /** @type {boolean} */ open) {
   return `<p class="academy-move">${t("Move the academy to another region (once per season, the young players follow):")} <select data-academy-move aria-label="${esc(t("New region of the academy"))}" style="width:auto">${options}</select> ${button("moveAcademy", "academy", t("Move"))}</p>`;
 }
 
-/** Payer l'académie d'une autre org de la région (club champion du monde, pendant une fenêtre). */
-function fundHTML(/** @type {any} */ team, /** @type {boolean} */ open) {
-  const clubs = open ? fundableClubs() : [];
-  if (!clubs.length) return "";
-  const done = state.career.fundedAcademySeason === state.career.season;
-  const intro = `<p class="hint">${t("As world champion, you can pay half the price of an academy for another org of {region}, once per season. The org then runs it. Its young players and its academy make the region stronger, so it can earn more places.", { region: esc(team.region) })}</p>`;
-  if (done) return `${intro}<p>${t("You have already funded an academy this season.")}</p>`;
-  const options = clubs.map((c) => optionHTML(c.id, c.name, { number: formatMoney(Math.round(state.career.budgets[c.id] ?? 0)) })).join("");
-  return `${intro}<p class="academy-move"><select data-academy-fund aria-label="${esc(t("Club to help"))}" style="width:auto">${options}</select> ${button("fundAcademy", "academy", t("Pay {cost}", { cost: formatMoney(fundingCost()) }), "btn--primary", (state.career.budgets[team.id] ?? 0) < fundingCost())}</p>`;
+/** Aider une autre équipe : quand c'est possible, le bouton, et les académies déjà payées (club champion du monde). */
+function fundHTML() {
+  const open = windowIsOpen();
+  const { kind, until } = fundingState();
+  const year = seasonYear(until ?? 0);
+  const last = until === state.career.season;
+  const text = {
+    noOrg: t("A team without an org cannot pay for an academy."),
+    noTitle: t("Win the Worlds to pay for another team's academy at half price, for {n} seasons.", { n: ACADEMY.funding.titleSeasons }),
+    done: last ? t("You have already funded an academy this season.") : t("Done this season. Once per season until {year}.", { year }),
+    noTeam: t("No team of your region needs help: they have an academy, or they are in the red."),
+    ready: open ? t("Half price, once per season, until {year}.", { year }) : t("Possible at the next transfer window, until {year}.", { year }),
+  }[kind];
+  const paid = sponsoredAcademies();
+  return `<p class="hint">${text}</p><div class="actions">${kind === "ready" && open ? button("openFund", "academy", t("Choose a team"), "btn--primary") : ""}${paid.length ? foldButton("academy-paid", `${t("Paid academies")} (${paid.length})`) : ""}</div>`;
+}
+
+/** Académies de petites équipes payées par le club : coût par saison, et bouton pour arrêter. */
+function paidHTML() {
+  const paid = sponsoredAcademies();
+  if (!paid.length) return "";
+  const rows = paid.map(({ teamId, cost }) => `<tr><td>${teamLinkHTML(teamId)}</td><td class="num">${formatMoney(cost)}</td><td>${button("stopSponsoring", teamId, t("Stop paying"), "btn--quiet")}</td></tr>`).join("");
+  return foldHTML("academy-paid", `<h2>${t("Paid academies")}</h2>${table(`<th>${t("Team")}</th><th class="num">${t("Cost per season")}</th><th></th>`, rows)}
+    <p class="hint">${t("You pay for the running costs and the coach, not for the young players' salaries. If you stop, a team without an org closes its academy at the end of the season.")}</p>`);
 }
 
 function academyHTML(/** @type {any} */ team) {
   const academy = academyOf();
   const open = windowIsOpen();
-  const fund = fundHTML(team, open);
-  const help = fund ? `<h3>${t("Help your region")}</h3>${fund}` : "";
+  const help = `<h3>${t("Help another team")}</h3>${fundHTML()}${paidHTML()}`;
   if (!academy) return withCircuit(foundingHTML(team) + help, team.id);
   // Effectif illimité : un jeune promu au-delà de 3 + 1 commence en réserve.
   const promoteTip = !open ? t("During a transfer window") : "";
@@ -433,9 +448,8 @@ function academyPageHTML(/** @type {any} */ team) {
   const open = windowIsOpen();
   const trio = rosterGroups(team).starters.map((id) => state.players[id]).filter(Boolean).map((p) => `<li>${faceHTML(p)}<b>${playerNameHTML(p)}</b><strong class="${tierClass(ovr(p))}">${ovr(p)}</strong></li>`).join("");
   const circuit = `<section><h3>${t("Academy circuit")}</h3><p class="hint">${academyCircuit().events.length ? t("{n} events played this season", { n: academyCircuit().events.length }) : t("No academy event played yet this season.")}</p><div class="actions">${foldButton("academy-year", t("Standings"))}${button("showCircuit", "circuit", t("Whole circuit"), "btn--quiet")}${button("allAcademies", "academy", t("See all academy players"), "btn--quiet")}</div></section>`;
-  const fund = fundHTML(team, open);
-  const help = fund ? `<section><h3>${t("Help your region")}</h3><div class="actions">${foldButton("academy-fund", t("Pay for a club's academy"))}</div></section>${foldHTML("academy-fund", `<h2>${t("Help your region")}</h2>${fund}`)}` : "";
-  const side = (/** @type {string} */ html) => `<aside class="race-side kids-side"><section><h3>${t("Level of your trio")}</h3><ul>${trio}</ul></section>${html}${help}${circuit}</aside>${foldHTML("academy-year", circuitHTML(team.id))}`;
+  const help = `<section><h3>${t("Help another team")}</h3>${fundHTML()}</section>`;
+  const side = (/** @type {string} */ html) => `<aside class="race-side kids-side"><section><h3>${t("Level of your trio")}</h3><ul>${trio}</ul></section>${html}${help}${circuit}</aside>${foldHTML("academy-year", circuitHTML(team.id))}${paidHTML()}`;
   if (!academy) return `<div class="race"><section class="race-main kids-none"><h2>${t("Train your own champions")}</h2>${foundingHTML(team)}</section>${side("")}</div>`;
   const roles = academyRoles();
   const startersFull = academy.players.filter((/** @type {Player} */ p) => roles[p.id] === "starter").length >= ACADEMY_STARTERS;
@@ -539,6 +553,7 @@ export function initAcademy(/** @type {(kind: string, id: string) => Promise<str
       if (!btn || btn.disabled) return;
       if (btn.dataset.club === "guide") return openAcademyGuide(); // le tuto gère lui-même la fondation
       if (btn.dataset.club === "allAcademies") return openAllAcademies();
+      if (btn.dataset.club === "openFund") return openFundModal();
       // Promouvoir : pop-up de contrat avec sa prétention salariale (contractModal.js), puis la promotion confirmée.
       if (btn.dataset.club === "promoteOpen") {
         const kid = academyOf()?.players.find((/** @type {Player} */ x) => x.id === btn.dataset.id);
@@ -563,11 +578,6 @@ export function initAcademy(/** @type {(kind: string, id: string) => Promise<str
       }
       if (btn.dataset.club === "moveAcademy") {
         const pick = /** @type {HTMLSelectElement | null} */ (root()?.querySelector("select[data-academy-move]") ?? null);
-        if (!pick?.value) return;
-        id = pick.value;
-      }
-      if (btn.dataset.club === "fundAcademy") {
-        const pick = /** @type {HTMLSelectElement | null} */ (btn.parentElement?.querySelector("select[data-academy-fund]") ?? null);
         if (!pick?.value) return;
         id = pick.value;
       }
