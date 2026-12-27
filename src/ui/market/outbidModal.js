@@ -15,6 +15,7 @@ import { windowIsOpen } from "../../app/career.js";
 import { playerNameHTML } from "../components/flag.js";
 import { logoHTML } from "../components/logo.js";
 import { faceHTML } from "../components/face.js";
+import { tierClass } from "../components/teamLink.js";
 
 /** @typedef {import("../../domain/market/outbids.js").Outbid} Outbid */
 
@@ -94,7 +95,7 @@ export function cardHTML(/** @type {Outbid} */ o, /** @type {number} */ index, /
   const last = index === count - 1;
   const p = { id: o.playerId, name: o.name, nationality: o.nationality, region: o.region };
   const figures = [[t("Age"), o.age], ["OVR", o.ovr], [t("Pot."), o.potential]]
-    .map(([label, value]) => `<div><dt>${esc(String(label))}</dt><dd>${esc(String(value))}</dd></div>`)
+    .map(([label, value]) => `<div><dt>${esc(String(label))}</dt><dd${label === t("Age") ? "" : ` class="${tierClass(Number(value))}"`}>${esc(String(value))}</dd></div>`)
     .join("");
   return `<form method="dialog" class="ob-card">
     <p class="event-tag ob-tag"><span>${t("Outbid")}</span>${count > 1 ? `<span class="event-count">${index + 1} / ${count}</span>` : ""}</p>

@@ -15,7 +15,7 @@ import { positionOf } from "../../domain/players/positions.js";
 import { moraleOf } from "../../domain/players/morale.js";
 import {
   academyOf, aiAcademies, academyScouting, canFoundAcademy, academyCost, academyRegion, prospectList, rivalFor,
-  academyFoundingCost, academyUpkeep, cheapestFoundingCost,
+  academyFoundingCost, academyUpkeep, cheapestFoundingCost, fundableClubs, fundingCost,
   academyCoachCandidates, callUpNeeds, calledUpPlayers, academyCircuit, academyRoles, userAcademyLineup,
   graduateBuyers, graduateLoanHosts, agedOutKids, academyMoveCost, moveRefusal, youngProTargets, counterTargets,
 } from "../../domain/academy/academy.js";
@@ -27,7 +27,7 @@ import { coachSalary } from "../../domain/clubs/coaches.js";
 import { windowIsOpen } from "../../app/career.js";
 import { openAcademyGuide } from "./academyGuide.js";
 import { playerNameHTML } from "../components/flag.js";
-import { potText } from "../components/potential.js";
+import { potPill } from "../components/potential.js";
 import { findPerson } from "../players/playerSheet.js";
 import { homegrownDemand } from "../../domain/academy/homegrownPay.js";
 import { openAllAcademies } from "./allAcademiesModal.js";
@@ -38,6 +38,7 @@ import { isTabbed, foldButton } from "../components/fit.js";
 import { miniTabsHTML } from "../components/miniTabs.js";
 import { rosterGroups } from "../club/teamSheet.js";
 import { optionHTML } from "../components/dropdown.js";
+import { ratingPill, tierClass } from "../components/teamLink.js";
 
 /** @typedef {import("../../domain/players/players.js").Player} Player */
 /** @typedef {{ season: number, event: string, title: string, place: number, of: number, potential: number }} CircuitLogEntry */
@@ -217,7 +218,7 @@ const rankedSince = (/** @type {Player} */ p) =>
 // Tableaux de recrutement côte à côte (Gauthier 03/12/2026) : colonnes resserrées, détails sous le pseudo.
 const recruitHead = `<th>${t("Player")}</th><th class="num">${t("Age")}</th><th>${t("Pos.")}</th><th class="num">OVR</th><th class="num">${t("Pot.")}</th>`;
 const recruitCells = (/** @type {Player} */ p, /** @type {string} */ detail) =>
-  `<td>${withFace(p, `<b>${playerNameHTML(p)}</b><br><small class="dim">${detail}</small>`)}</td><td class="num">${p.age}</td><td>${t(POSITIONS.short[positionOf(p)])}</td><td class="num">${ovr(p)}</td><td class="num">${potText(p)}</td>`;
+  `<td>${withFace(p, `<b>${playerNameHTML(p)}</b><br><small class="dim">${detail}</small>`)}</td><td class="num">${p.age}</td><td>${t(POSITIONS.short[positionOf(p)])}</td><td class="num">${ratingPill(ovr(p))}</td><td class="num">${potPill(p)}</td>`;
 const scoutTable = (/** @type {Player[]} */ list, /** @type {boolean} */ canBid) =>
   table(
     `${recruitHead}<th>${t("Offer")}</th>`,
@@ -346,7 +347,7 @@ function alumniHTML(/** @type {any} */ academy) {
   const rows = alumni
     .map((a) => {
       const current = whereNow(a.id);
-      return `<tr><td><b>${playerNameHTML(a, { link: Boolean(findPerson(a.id)) })}</b></td><td>${t(ALUMNUS_LABEL[a.kind])} <span class="dim">· ${seasonYear(a.season)} · ${a.age} ${t("y.o.")}</span></td><td class="num">${a.ovr}</td><td class="num">${a.potential}</td><td>${current}</td></tr>
+      return `<tr><td><b>${playerNameHTML(a, { link: Boolean(findPerson(a.id)) })}</b></td><td>${t(ALUMNUS_LABEL[a.kind])} <span class="dim">· ${seasonYear(a.season)} · ${a.age} ${t("y.o.")}</span></td><td class="num">${ratingPill(a.ovr)}</td><td class="num">${ratingPill(a.potential)}</td><td>${current}</td></tr>
         <tr class="academy-journey-row"><td colspan="5"><details><summary>${t("Journey of {name}", { name: esc(a.name) })}</summary>${journeyHTML(a.join, a.log)}</details></td></tr>`;
     })
     .join("");
@@ -376,10 +377,23 @@ function moveHTML(/** @type {any} */ team, /** @type {boolean} */ open) {
   return `<p class="academy-move">${t("Move the academy to another region (once per season, the young players follow):")} <select data-academy-move aria-label="${esc(t("New region of the academy"))}" style="width:auto">${options}</select> ${button("moveAcademy", "academy", t("Move"))}</p>`;
 }
 
+/** Payer l'académie d'une autre org de la région (club champion du monde, pendant une fenêtre). */
+function fundHTML(/** @type {any} */ team, /** @type {boolean} */ open) {
+  const clubs = open ? fundableClubs() : [];
+  if (!clubs.length) return "";
+  const done = state.career.fundedAcademySeason === state.career.season;
+  const intro = `<p class="hint">${t("As world champion, you can pay half the price of an academy for another org of {region}, once per season. The org then runs it. Its young players and its academy make the region stronger, so it can earn more places.", { region: esc(team.region) })}</p>`;
+  if (done) return `${intro}<p>${t("You have already funded an academy this season.")}</p>`;
+  const options = clubs.map((c) => optionHTML(c.id, c.name, { number: formatMoney(Math.round(state.career.budgets[c.id] ?? 0)) })).join("");
+  return `${intro}<p class="academy-move"><select data-academy-fund aria-label="${esc(t("Club to help"))}" style="width:auto">${options}</select> ${button("fundAcademy", "academy", t("Pay {cost}", { cost: formatMoney(fundingCost()) }), "btn--primary", (state.career.budgets[team.id] ?? 0) < fundingCost())}</p>`;
+}
+
 function academyHTML(/** @type {any} */ team) {
   const academy = academyOf();
-  if (!academy) return withCircuit(foundingHTML(team), team.id);
   const open = windowIsOpen();
+  const fund = fundHTML(team, open);
+  const help = fund ? `<h3>${t("Help your region")}</h3>${fund}` : "";
+  if (!academy) return withCircuit(foundingHTML(team) + help, team.id);
   // Effectif illimité : un jeune promu au-delà de 3 + 1 commence en réserve.
   const promoteTip = !open ? t("During a transfer window") : "";
   const needs = open ? [] : callUpNeeds();
@@ -397,6 +411,7 @@ function academyHTML(/** @type {any} */ team) {
     <p>${button("gotoTransfers", "academy", t("Recruit for the academy"), "btn--secondary")}</p>
     <h3>${t("Academy coach")}</h3>
     ${coachHTML(academy, open)}
+    ${help}
     ${alumniHTML(academy)}`, team.id);
 }
 
@@ -410,7 +425,7 @@ function youngRow(/** @type {any} */ p, /** @type {any} */ team, /** @type {bool
   const state_ = isGraduate(p) ? t("Too strong for the academy") : aged ? t("Age limit reached") : p.age === ACADEMY.maxAge ? t("Last season in the academy") : tooYoung ? t("Promotion from {age}", { age: PRO_MIN_AGE }) : `${t("Asks for")} ${formatMoney(salary)}`;
   const exit = isGraduate(p) && open ? graduateHTML(p, open) : "";
   return `<li class="kid"><span class="fx">${faceHTML(p, "xl")}</span><div class="kid-who"><h3>${playerNameHTML(p)}</h3><p>${t("{age} y.o.", { age: p.age })}, ${t(POSITIONS.label[positionOf(p)]).split(" · ")[0]}</p><p class="${isGraduate(p) || aged ? "is-warn" : ""}">${state_}</p></div>
-    <div class="kid-bar" role="img" aria-label="OVR ${ovr(p)}, ${t("Potential")} ${p.potential}"><i style="width:${p.potential}%"><b>${p.potential}</b></i><i style="width:${ovr(p)}%"><b>${ovr(p)}</b></i></div>
+    <div class="kid-bar" role="img" aria-label="OVR ${ovr(p)}, ${t("Potential")} ${p.potential}"><i class="${tierClass(p.potential)}" style="width:${p.potential}%"><b>${p.potential}</b></i><i class="${tierClass(ovr(p))}" style="width:${ovr(p)}%"><b>${ovr(p)}</b></i></div>
     <div class="kid-acts">${injured ? button("callUp", p.id, t("Replace the injured"), "btn--primary") : ""}${circuitRoleSelect(p, roles, startersFull)}${button("promoteOpen", p.id, t(aged ? "Sign him" : "Promote"), "btn--secondary", !open || (tooYoung && !aged))}${foldButton(`kid-${p.id}`, t("Journey"))}</div>
     ${foldHTML(`kid-${p.id}`, `<h2>${playerNameHTML(p)}</h2>${journeyHTML(p.academyJoin, p.academyLog)}${exit}<p class="actions">${button("releaseYoung", p.id, t(aged ? "Confirm his exit" : "Release"), "btn--quiet")}</p>`)}</li>`;
 }
@@ -418,9 +433,11 @@ function youngRow(/** @type {any} */ p, /** @type {any} */ team, /** @type {bool
 function academyPageHTML(/** @type {any} */ team) {
   const academy = academyOf();
   const open = windowIsOpen();
-  const trio = rosterGroups(team).starters.map((id) => state.players[id]).filter(Boolean).map((p) => `<li>${faceHTML(p)}<b>${playerNameHTML(p)}</b><strong>${ovr(p)}</strong></li>`).join("");
+  const trio = rosterGroups(team).starters.map((id) => state.players[id]).filter(Boolean).map((p) => `<li>${faceHTML(p)}<b>${playerNameHTML(p)}</b><strong class="${tierClass(ovr(p))}">${ovr(p)}</strong></li>`).join("");
   const circuit = `<section><h3>${t("Academy circuit")}</h3><p class="hint">${academyCircuit().events.length ? t("{n} events played this season", { n: academyCircuit().events.length }) : t("No academy event played yet this season.")}</p><div class="actions">${foldButton("academy-year", t("Standings"))}${button("showCircuit", "circuit", t("Whole circuit"), "btn--quiet")}${button("allAcademies", "academy", t("See all academy players"), "btn--quiet")}</div></section>`;
-  const side = (/** @type {string} */ html) => `<aside class="race-side kids-side"><section><h3>${t("Level of your trio")}</h3><ul>${trio}</ul></section>${html}${circuit}</aside>${foldHTML("academy-year", circuitHTML(team.id))}`;
+  const fund = fundHTML(team, open);
+  const help = fund ? `<section><h3>${t("Help your region")}</h3><div class="actions">${foldButton("academy-fund", t("Pay for a club's academy"))}</div></section>${foldHTML("academy-fund", `<h2>${t("Help your region")}</h2>${fund}`)}` : "";
+  const side = (/** @type {string} */ html) => `<aside class="race-side kids-side"><section><h3>${t("Level of your trio")}</h3><ul>${trio}</ul></section>${html}${help}${circuit}</aside>${foldHTML("academy-year", circuitHTML(team.id))}`;
   if (!academy) return `<div class="race"><section class="race-main kids-none"><h2>${t("Train your own champions")}</h2>${foundingHTML(team)}</section>${side("")}</div>`;
   const roles = academyRoles();
   const startersFull = academy.players.filter((/** @type {Player} */ p) => roles[p.id] === "starter").length >= ACADEMY_STARTERS;
@@ -548,6 +565,11 @@ export function initAcademy(/** @type {(kind: string, id: string) => Promise<str
       }
       if (btn.dataset.club === "moveAcademy") {
         const pick = /** @type {HTMLSelectElement | null} */ (root()?.querySelector("select[data-academy-move]") ?? null);
+        if (!pick?.value) return;
+        id = pick.value;
+      }
+      if (btn.dataset.club === "fundAcademy") {
+        const pick = /** @type {HTMLSelectElement | null} */ (btn.parentElement?.querySelector("select[data-academy-fund]") ?? null);
         if (!pick?.value) return;
         id = pick.value;
       }

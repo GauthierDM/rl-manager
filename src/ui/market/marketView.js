@@ -15,14 +15,13 @@ import { coachingOf } from "../../domain/clubs/coachInfluence.js";
 import { positionOf, assignedPosition, positionMalus } from "../../domain/players/positions.js";
 import { lineupIds, squadOf } from "../../domain/clubs/lineup.js";
 import { windowIsOpen, takeLastTalks } from "../../app/career.js";
-import { teamLinkHTML } from "../components/teamLink.js";
+import { teamLinkHTML, tierClass } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
 import { withFace, faceHTML } from "../components/face.js";
 import { STAT_LABEL } from "../components/statBars.js";
 import { isTabbed, foldButton } from "../components/fit.js";
 import { miniTabsHTML, pickTab } from "../components/miniTabs.js";
 import { stackTable as table } from "../components/stackTable.js";
-import { ovrTone } from "../club/homeView.js";
 import { traitOf, isHomeClub } from "../../domain/players/personality.js";
 import { showMoneyAlert } from "../components/moneyAlert.js";
 import { askSurpriseOffer } from "./surpriseModal.js";
@@ -30,7 +29,7 @@ import { showMarketRecap } from "./transferBoard.js";
 import { openContract } from "./contractModal.js";
 import { userRetirements } from "../../domain/players/retirements.js";
 import { isListed, moraleOf, pendingExitRequests, inContractTalks } from "../../domain/players/morale.js";
-import { potText } from "../components/potential.js";
+import { potPill } from "../components/potential.js";
 import { deal, currentDeal, dealHTML, dealText, forecastHTML, wageDemand, watchAlertCount } from "./marketExtras.js";
 import { upfront } from "../../domain/market/transfers.js";
 import { optionHTML, positionOptions, regionOptions } from "../components/dropdown.js";
@@ -43,7 +42,7 @@ const WINDOW_LABEL = {
 };
 const STATUS_LABEL = {
   accepted: "Accepted", refused: "Refused", countered: "Counter-offer",
-  agreed: "Club agreed", signed: "Signed", walkedAway: "Player said no", stays: "Stays with his teammates",
+  agreed: "Club agreed", signed: "Signed", walkedAway: "Player said no", stays: "Stays with his teammates", cancelled: "Talks cancelled",
 };
 
 // Filtres de recherche et dernier message, gardés entre deux rendus.
@@ -90,7 +89,7 @@ function panel() {
 const playerLine = (p) => withFace(p,
   p.role === "coach"
     ? `<b>${playerNameHTML(p)}</b> <span class="role">${t("Coach · {age} y.o. · Coaching {coaching} · Pot. {pot}", { age: p.age, coaching: Math.round(coachingOf(p)), pot: p.coachPotential ?? "-" })}</span>`
-    : `<b>${playerNameHTML(p)}</b> <span class="role">${t("{age} y.o. · {pos} man · OVR {ovr} · Pot. {pot}", { age: p.age, pos: t(POSITIONS.short[positionOf(p)]), ovr: Math.round(overall(p)), pot: potText(p) })} · ${traitHTML(p)}</span>${moodHTML(p)}`);
+    : `<b>${playerNameHTML(p)}</b> <span class="role">${t("{age} y.o. · {pos} man · OVR {ovr} · Pot. {pot}", { age: p.age, pos: t(POSITIONS.short[positionOf(p)]), ovr: Math.round(overall(p)), pot: potPill(p) })} · ${traitHTML(p)}</span>${moodHTML(p)}`);
 // Liste des transferts et demande de départ (sim/morale.js).
 const moodHTML = (p) =>
   (isListed(p) ? `<span class="role" title="${esc(t("His club accepts to sell him: cheaper fee, more offers."))}"> · <b>${t("Transfer-listed")}</b></span>` : "") +
@@ -223,7 +222,7 @@ function bidsHTML(market) {
         : b.status === "agreed" && b.amateur ? `<span class="actions"><span class="contract-end-tag contract-end-tag--ok">${t("Sets his conditions")}</span>${button("contractOpen", b.id, t("Negotiate conditions"), "btn--primary")}</span>`
         : b.status === "agreed" ? `<span class="actions"><span class="contract-end-tag contract-end-tag--ok">${t("Club agreed")}</span>${button("contractOpen", b.id, t("Negotiate contract"), "btn--primary")}</span>`
         : `<span class="role">${t(STATUS_LABEL[b.status] ?? b.status)}</span>`;
-      return `<tr><td>${b.status === "signed" ? withFace(p, `<b>${playerNameHTML(p)}</b>`) : playerLine(p)}</td><td>${b.fromTeamId ? teamLinkHTML(b.fromTeamId, { fallback: t("Free") }) : esc(t("Free"))}</td><td class="num">${b.fee}${b.deal ? `<br><small class="dim">${esc(dealText(b.deal))}</small>` : ""}</td><td class="num">${b.asking}</td><td>${action}</td></tr>`;
+      return `<tr><td>${b.status === "signed" ? withFace(p, `<b>${playerNameHTML(p)}</b>`) : playerLine(p)}</td><td>${b.fromTeamId ? teamLinkHTML(b.fromTeamId, { fallback: t("Free") }) : esc(t("Free"))}</td><td class="num">${b.fee}${b.deal ? `<br><small class="dim">${esc(dealText(b.deal))}</small>` : ""}</td><td class="num">${b.asking}</td><td><span class="actions">${action}${["countered", "pitch", "agreed"].includes(b.status) ? button("cancelBid", b.id, t("Cancel the talks"), "btn--quiet") : ""}</span></td></tr>`;
     })
     .join("");
   return `<h3>${t("Your offers")}</h3>
@@ -272,7 +271,7 @@ function refreshBidButton() {
 function dealCardHTML({ player: p, team, price }, coach) {
   const facts = coach
     ? `<div><dt>${t("Coaching")}</dt><dd>${Math.round(coachingOf(p))}</dd></div><div><dt>${t("Potential")}</dt><dd>${p.coachPotential ?? "-"}</dd></div>`
-    : `${POSITIONS.list.map((pos) => `<div title="${t("OVR at this position")}"><dt>${t(POSITIONS.short[pos])}</dt><dd>${Math.round(ovrAt(p, pos))}</dd></div>`).join("")}<div><dt>${t("Potential")}</dt><dd>${potText(p)}</dd></div>`;
+    : `${POSITIONS.list.map((pos) => `<div title="${t("OVR at this position")}"><dt>${t(POSITIONS.short[pos])}</dt><dd>${Math.round(ovrAt(p, pos))}</dd></div>`).join("")}<div><dt>${t("Potential")}</dt><dd>${potPill(p)}</dd></div>`;
   return `<aside class="deal-card" data-target-card>
     <div class="deal-face">${faceHTML(p, "xl")}</div>
     <div class="deal-body"><h3>${playerNameHTML(p)}</h3>
@@ -286,7 +285,7 @@ function dealCardHTML({ player: p, team, price }, coach) {
 
 function targetCardHTML({ player: p, team, price }, coach, chosen) {
   const v = Math.round(coach ? coachingOf(p) : overall(p));
-  return `<button type="button" class="target" data-target="${esc(p.id)}" aria-pressed="${chosen}"><span class="target-face">${faceHTML(p, "xl")}<b class="card-ovr${ovrTone(v)}">${v}</b></span>
+  return `<button type="button" class="target" data-target="${esc(p.id)}" aria-pressed="${chosen}"><span class="target-face">${faceHTML(p, "xl")}<b class="card-ovr ${tierClass(v)}">${v}</b></span>
     <span class="target-info"><b>${esc(p.name)}</b><span>${t("{age} y.o.", { age: p.age })}, ${coach ? t("Coach") : t(POSITIONS.short[positionOf(p)])}</span><span>${esc(team?.name ?? t("Free"))}</span><strong>${price.total ? formatMoney(price.total) : t("Free of charge")}${isListed(p) ? ` <em>${t("Listed")}</em>` : ""}</strong></span></button>`;
 }
 
@@ -300,13 +299,13 @@ function duelHTML({ filters, found, chosen, coaches, build }) {
   const { player: p, team, price } = chosen;
   const user = teamById(state.career.userTeamId);
   const mine = coaches ? state.players[user.coachId] ?? null : rivalOf(p);
-  const big = (x) => { const v = Math.round(coaches ? coachingOf(x) : overall(x)); return `<b class="mx-ovr${ovrTone(v)}">${v}</b>`; };
+  const big = (x) => { const v = Math.round(coaches ? coachingOf(x) : overall(x)); return `<b class="mx-ovr ${tierClass(v)}">${v}</b>`; };
   const labels = coaches ? COACH_STATS : STAT_LABEL;
   const rows = Object.keys(labels).filter((k) => p.stats?.[k] != null).map((k) => {
     const [a, b] = [mine?.stats?.[k], p.stats[k]].map((v) => (v == null ? null : Math.round(v)));
     return `<li><b${a > b ? ` class="is-up"` : ""}>${a ?? "-"}</b><span>${t(labels[k])}</span><b${b > (a ?? 0) ? ` class="is-up"` : ""}>${b}</b></li>`;
   }).join("");
-  const facts = coaches ? `${t("Potential")} ${p.coachPotential ?? "-"}` : `${POSITIONS.list.map((pos) => `<span title="${t("OVR at this position")}">${t(POSITIONS.short[pos])} <b>${Math.round(ovrAt(p, pos))}</b></span>`).join("")}<span>${t("Pot.")} <b>${potText(p)}</b></span>`;
+  const facts = coaches ? `${t("Potential")} ${p.coachPotential ?? "-"}` : `${POSITIONS.list.map((pos) => `<span title="${t("OVR at this position")}">${t(POSITIONS.short[pos])} <b>${Math.round(ovrAt(p, pos))}</b></span>`).join("")}<span>${t("Pot.")} ${potPill(p)}</span>`;
   const pages = Math.ceil(found.length / PER_SHELF);
   shelf = Math.min(shelf, pages - 1);
   return `<div class="duel" data-target-card>
@@ -409,13 +408,15 @@ function openRenewalOf(id) {
   const pending = state.career.market?.renewals?.find((r) => r.playerId === id && r.status === "pending");
   openContract(state.players[id], "renew", contractAction(id), { startSalary: pending?.demand ?? null });
 }
+/** Ce qui se paie à la signature : indemnité et salaire restant, ou la première moitié. */
+const buyoutOf = (bid) => upfront(bid.fee + askingPrice({ players: state.players, teams: state.teams }, findPerson(bid.playerId), state.career.market).salaryLeft, bid.deal);
 /** Recrue dont le club est d'accord : même pop-up, contrat proposé au joueur (offerContract). */
 function openRecruitOf(bidId) {
   const bid = state.career.market?.bids?.find((b) => b.id === bidId);
   if (!bid) return;
   // Équipe amateur : le joueur de ranked pose ses conditions (objectif à atteindre pour rester), pas de salaire.
   if (bid.amateur) return openContract(findPerson(bid.playerId), "amateur", contractAction(bidId), { counterGoal: bid.demandGoal ?? null });
-  openContract(findPerson(bid.playerId), "recruit", contractAction(bidId), { fee: bid.fee, startSalary: bid.demand ?? null });
+  openContract(findPerson(bid.playerId), "recruit", contractAction(bidId), { fee: bid.fee, buyout: buyoutOf(bid), startSalary: bid.demand ?? null });
 }
 /** Action d'un bouton de la pop-up de contrat : manque d'argent, sinon action du panneau puis réaffichage. */
 const contractAction = (id) => async (kind, value) => {
@@ -433,7 +434,7 @@ const contractAction = (id) => async (kind, value) => {
   else if (kind === "contract") {
     const bid = state.career.market?.bids?.find((b) => b.id === id);
     if (bid?.amateur) openContract(findPerson(bid.playerId), "amateur", contractAction(id), { counterGoal: talks.goal, terms: value });
-    else if (bid) openContract(findPerson(bid.playerId), "recruit", contractAction(id), { ...extra, fee: bid.fee });
+    else if (bid) openContract(findPerson(bid.playerId), "recruit", contractAction(id), { ...extra, fee: bid.fee, buyout: buyoutOf(bid) });
   }
 };
 
@@ -485,7 +486,7 @@ function moneyShortfall(kind, id, value) {
   if (kind === "bid") return money(upfront(Math.max(0, Math.round(value.fee)) + salaryLeftOf(id), value.deal));
   if (kind === "counter" && bid) return bid.deal ? null : money(bid.asking + salaryLeftOf(bid.playerId)); // montage : vérifié par placeBid
   if (kind === "contract" && bid) {
-    const buyout = upfront(bid.fee + salaryLeftOf(bid.playerId), bid.deal);
+    const buyout = buyoutOf(bid);
     const salary = isOrg(user) ? Math.max(0, Math.round(value.salary)) : 0;
     return money(buyout) ?? (budget - buyout < salary ? { type: "salary", missing: buyout + salary - budget, need: buyout + salary, budget, buyout, salary } : null);
   }

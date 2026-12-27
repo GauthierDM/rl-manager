@@ -19,6 +19,7 @@ import { playerNameHTML } from "../components/flag.js";
 import { injuryBadge } from "./homeView.js";
 import { newsHTML } from "./newsView.js";
 import { todos } from "./todoView.js";
+import { tierClass } from "../components/teamLink.js";
 
 function coachHTML(team) {
   const coach = team.coachId ? state.players[team.coachId] : null;
@@ -37,7 +38,7 @@ function lockerHTML(p, stats) {
   const note = noteOf(stats[p.id]);
   const role = p.role === "coach" ? t("Coach (plays)") : t(POSITIONS.label[assignedPosition(p)]).split(" · ")[0];
   return `<article class="locker">${faceHTML(p, "xl")}
-      <div class="locker-tag"><h3>${playerNameHTML(p)}</h3><b class="locker-ovr">${Math.round(overall(p))}</b><p>${role}${note === "-" ? "" : `, ${t("note {n}", { n: note })}`}${injuryBadge(p)}</p></div></article>`;
+      <div class="locker-tag"><h3>${playerNameHTML(p)}</h3><b class="locker-ovr ${tierClass(overall(p))}">${Math.round(overall(p))}</b><p>${role}${note === "-" ? "" : `, ${t("note {n}", { n: note })}`}${injuryBadge(p)}</p></div></article>`;
 }
 
 /** Tranche du club à une étape déjà jouée, ou null. */

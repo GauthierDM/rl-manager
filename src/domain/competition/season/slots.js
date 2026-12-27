@@ -1,4 +1,4 @@
-import { MAJOR_SLOTS, WORLDS_QUOTA, EXTRA_SLOT_REGION } from "./config.js";
+import { MAJOR_SLOTS, WORLDS_QUOTA, EXTRA_SLOT_REGION, CHAMPION_PLACE } from "./config.js";
 
 // Répartit les 16 slots de Major. Les slots d'une région absente et le 16e slot vont à EXTRA_SLOT_REGION.
 // base : répartition issue d'un bilan des régions (16 slots déjà répartis), à la place de MAJOR_SLOTS.
@@ -36,7 +36,7 @@ export function resolveWorldsQuota(activeRegions, base = null) {
  * Chaque région reste entre min et max et ne bouge que de maxStep slot(s) par rapport à current.
  * Pure et déterministe (égalités départagées par le nom de la région).
  */
-export function reallocateSlots(current, shares, { min = 1, max = 6, maxStep = 1 } = {}) {
+export function reallocateSlots(current, shares, { min = 1, max = 7, maxStep = 1 } = {}) {
   const regions = Object.keys(current).sort();
   const total = regions.reduce((s, r) => s + current[r], 0);
   const ideal = Object.fromEntries(regions.map((r) => [r, total * (shares[r] ?? 0)]));
@@ -58,4 +58,19 @@ export function reallocateSlots(current, shares, { min = 1, max = 6, maxStep = 1
     sum++;
   }
   return next;
+}
+
+/**
+ * Place que la région championne prend aux Worlds (CHAMPION_PLACE), ou null : la région est déjà au plafond, ou aucune autre
+ * région n'a de place à perdre. En partant de la dernière équipe du classement, la première région qui a plus d'une place perd.
+ * @param {Record<string, number>} quota places aux Worlds par région
+ * @param {string[]} ranking ids du champion au dernier
+ * @param {Record<string, string>} regionOf
+ * @returns {{ to: string, from: string, lastId: string } | null}
+ */
+export function championPlace(quota, ranking, regionOf) {
+  const to = regionOf[ranking[0]];
+  if (!to || (quota[to] ?? 0) >= CHAMPION_PLACE.cap) return null;
+  const lastId = ranking.findLast((id) => regionOf[id] !== to && (quota[regionOf[id]] ?? 0) > 1);
+  return lastId ? { to, from: regionOf[lastId], lastId } : null;
 }

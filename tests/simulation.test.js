@@ -41,6 +41,8 @@ import { SEASON_GOALS, DYNAMIC_GOALS } from "../src/domain/rules/economy.js";
 import { styleKeyOf, fitsProject, recruitValue, recruitNeed, weakLinks } from "../src/domain/market/recruiting.js";
 import { initialStyle, clubOf } from "../src/domain/clubs/clubs.js";
 import { rollClubEvents, rollNewOrgs } from "../src/domain/economy/clubEvents.js";
+import { REGION_REVIEW } from "../src/domain/competition/season/config.js";
+import { leaveAmateur } from "../src/domain/clubs/myTeam.js";
 import { reallocateSlots } from "../src/domain/competition/season/slots.js";
 import { computeAwards, worldsStats } from "../src/domain/players/awards.js";
 import { advanceInjuries, healAll, isInjured, isIll } from "../src/domain/players/injuries.js";
@@ -387,6 +389,15 @@ for (let s = 0; s < SEASONS; s++) {
 
 console.log("Doublons de région dans les groupes (12 saisons, 36 tournois) :", drawClashSeen);
 assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${maxYoungGain.toFixed(1)})`);
+
+// La suite suppose un club avec une org : si la sienne a été vendue pendant la carrière, elle revient avec des contrats.
+{
+  const user = state.teams.find((t) => t.id === userId);
+  if (user.org === false) {
+    leaveAmateur(user);
+    for (const id of user.playerIds) state.players[id].contract = { teamId: userId, salary: 100, seasonsLeft: 2 };
+  }
+}
 
 // Offres : accepter fait partir le joueur et paie l'utilisateur ; refuser ne change rien.
 {
@@ -862,10 +873,11 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
   state.career.clubs = saved;
 }
 
-// Bilan des régions (point 16) : saisons 5 et 10, 16 slots de Major et 15 places Worlds conservés, ±1 au plus.
+// Bilan des régions (point 16) : toutes les REGION_REVIEW.every saisons, 16 slots de Major et 15 places Worlds conservés, ±1 au plus.
 {
   const reviews = state.career.history.filter((h) => h.regionReview);
-  assert.deepEqual(reviews.map((h) => h.season), [5, 10], "un bilan toutes les 5 saisons");
+  assert.deepEqual(reviews.map((h) => h.season), state.career.history.map((h) => h.season).filter((n) => n % REGION_REVIEW.every === 0), "un bilan toutes les REGION_REVIEW.every saisons");
+  for (const { placeMove } of state.career.history) if (placeMove) assert.notEqual(placeMove.to, placeMove.from, "la place du champion vient d'une autre région");
   for (const { regionReview: r } of reviews) {
     for (const kind of ["major", "worlds"]) {
       const sum = (/** @type {Record<string, number>} */ o) => Object.values(o).reduce((a, b) => a + b, 0);
@@ -873,7 +885,10 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
       assert.ok(Object.keys(r.after[kind]).every((reg) => Math.abs(r.after[kind][reg] - r.before[kind][reg]) <= 1 && r.after[kind][reg] >= 1), "±1 slot par bilan, 1 au moins");
     }
   }
-  assert.deepEqual(state.career.currentRun ? null : state.career.regionSlots, reviews.at(-1).regionReview.after, "la saison suivante lit la dernière répartition");
+  // Places du dernier bilan, plus celles prises depuis par les régions championnes.
+  const expected = structuredClone(reviews.at(-1).regionReview.after);
+  for (const { season, placeMove } of state.career.history) if (placeMove && season > reviews.at(-1).season) { expected.worlds[placeMove.to]++; expected.worlds[placeMove.from]--; }
+  assert.deepEqual(state.career.currentRun ? null : state.career.regionSlots, expected, "la saison suivante lit la dernière répartition");
   // Une région en plein essor gagne un slot, la plus faible en perd un.
   const next = reallocateSlots({ EU: 5, NA: 4, APAC: 1, SSA: 1 }, { EU: 0.3, NA: 0.3, APAC: 0.35, SSA: 0.05 });
   assert.deepEqual(next, { EU: 4, NA: 4, APAC: 2, SSA: 1 }, "réallocation vers la région en essor");

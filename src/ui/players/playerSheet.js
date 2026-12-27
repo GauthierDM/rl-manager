@@ -93,7 +93,7 @@ function statsHTML(/** @type {any} */ p) {
   if (!p.stats) return "";
   const keys = [...STATS, REACTIVITY_STAT].filter((k) => p.stats[k] != null);
   // Couleur de la barre : mêmes paliers que les pastilles de note.
-  const row = (/** @type {string} */ k) => meter(t(/** @type {Record<string, string>} */ (STAT_LABEL)[k]), p.stats[k], tierClass(Math.round(p.stats[k])).replace("ovr--", "ps-meter--"));
+  const row = (/** @type {string} */ k) => meter(t(/** @type {Record<string, string>} */ (STAT_LABEL)[k]), p.stats[k], tierClass(p.stats[k]));
   return `<section class="ps-block ps-attrs"><h3>${t("Attributes")}</h3>${keys.map(row).join("")}</section>`;
 }
 
@@ -324,7 +324,7 @@ export function playerSheetHTML(/** @type {string} */ id) {
   const job = coach ? esc(t("Coach")) : p.stats ? esc(t(POSITIONS.label[positionOf(p)])) : "";
   const level = coach ? coachingOf(p) : retired ? null : overall(p);
   const figures = retired ? "" : `<dl class="ps-figures">
-      <div class="ps-level ${tierClass(Math.round(level ?? 0)).replace("ovr--", "ps-level--")}"><dt>${!coach ? "OVR" : t("Coaching")}</dt><dd>${level == null ? "-" : Math.round(level)}</dd></div>
+      <div class="ps-level ${level == null ? "" : tierClass(level)}"><dt>${!coach ? "OVR" : t("Coaching")}</dt><dd>${level == null ? "-" : Math.round(level)}</dd></div>
       ${fig(t("Potential"), coach ? ratingPill(p.coachPotential) : potPill(p))}
       ${coach ? "" : fig(t("Value"), formatMoney(transferFee(p)))}
       ${hurt ? fig(t("Injured"), `<span class="injury">${t("{n} events", { n: hurt })}</span>`) : ""}

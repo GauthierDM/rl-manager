@@ -16,7 +16,8 @@ import { foldButton, isPhone } from "../components/fit.js";
 import { playerNameHTML } from "../components/flag.js";
 import { logoHTML } from "../components/logo.js";
 import { miniTabsHTML } from "../components/miniTabs.js";
-import { ovrTone } from "../club/homeView.js";
+import { tierClass } from "../components/teamLink.js";
+import { kitAccent } from "../components/teamKit.js";
 
 export const MATCH_LAYOUTS = { 1: "Banner", 2: "Face to face", 3: "Arena" };
 
@@ -27,7 +28,8 @@ function trioOf(team) {
   const rank = (p) => { const i = POSITIONS.list.indexOf(posOf(p)); return i < 0 ? 9 : i; };
   return ids.map((id) => state.players[id] ?? amateurPlayer(id)).filter(Boolean).sort((a, b) => rank(a) - rank(b));
 }
-const ovrHTML = (p) => { const v = Math.round(overall(p)); return `<b class="mx-ovr${ovrTone(v)}">${v}</b>`; };
+/** Bande oblique : la note sur la couleur de son niveau, le bord à la couleur du club (Gauthier, 27/12/2026). */
+const bandHTML = (p, team) => { const v = Math.round(overall(p)); return `<b class="mx-band ${tierClass(v)}" style="--club:${esc(kitAccent(team))}">${v}</b>`; };
 const noteText = (p) => { const n = noteOf(liveRun()?.seasonStats?.[p.id]); return n === "-" ? "" : t("note {n}", { n }); };
 const faces = (trio) => trio.map((p) => `<span class="fx">${faceHTML(p, "xl")}</span>`).join("");
 const teamLine = (team, pressure) => {
@@ -68,8 +70,9 @@ export function matchupHTML(x) {
   }
   const rows = [0, 1, 2].map((i) => {
     const [p, o] = [mine[i], theirs[i]];
-    const side = (y, cls) => (y ? `<div class="mx-man ${cls}"><span class="fx">${faceHTML(y, "xl")}</span><div><h3>${y.contract || state.players[y.id] ? playerNameHTML(y) : esc(y.name)}</h3><small>${noteText(y)}</small></div>${ovrHTML(y)}</div>` : `<div class="mx-man ${cls}"></div>`);
-    return `<div class="mx-row">${side(p, "")}<span>${p && posOf(p) ? t(POSITIONS.label[posOf(p)]).split(" · ")[0] : ""}</span>${side(o, "is-right")}</div>`;
+    const role = p && posOf(p) ? t(POSITIONS.label[posOf(p)]).split(" · ")[0] : "";
+    const side = (y, cls, team) => (y ? `<div class="mx-man ${cls}"><span class="fx">${faceHTML(y, "xl")}</span>${bandHTML(y, team)}<div><h3>${y.contract || state.players[y.id] ? playerNameHTML(y) : esc(y.name)}</h3><small>${[role, noteText(y)].filter(Boolean).join(", ")}</small></div></div>` : `<div class="mx-man ${cls}"></div>`);
+    return `<div class="mx-row">${side(p, "", x.mine)}${side(o, "is-right", x.theirs)}</div>`;
   }).join("");
   const plan = `<div class="mx-plan"><div class="mx-box">${x.plan}</div><div class="mx-box">${x.report}</div><div class="mx-box">${x.coach}</div></div>`;
   return `<div class="mx mx-2"><section class="mx-faces"><header><div>${logoHTML(x.mine)}<div><h2>${esc(x.mine.name)}</h2><small>${teamLine(x.mine, x.pressure)}${hot(x.mine)}</small></div></div><p>${x.label}</p><div class="is-right">${logoHTML(x.theirs)}<div><h2>${esc(x.theirs.name)}</h2><small>${teamLine(x.theirs, x.pressure)}${hot(x.theirs)}</small></div></div></header>${rows}</section>

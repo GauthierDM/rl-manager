@@ -100,8 +100,8 @@
 .kid-who p { margin: 0; font-size: 0.78rem; line-height: 1.35; color: var(--color-muted); }
 .kid-who .is-warn { color: var(--color-error); }
 .kid-bar { position: relative; height: 2.5rem; border-radius: 0.6rem; }
-.kid-bar i { position: absolute; inset: 0 auto 0 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 0.6rem; border-radius: inherit; background: var(--color-accent-wash); }
-.kid-bar i + i { background: var(--color-accent); color: var(--color-accent-ink); }
+.kid-bar i { position: absolute; inset: 0 auto 0 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 0.6rem; border-radius: inherit; background: color-mix(in oklab, var(--tier) 26%, var(--color-paper)); color: var(--tier); }
+.kid-bar i + i { background: var(--tier); color: var(--color-accent-ink); }
 .kid-bar b { color: inherit; font: 800 1rem/1 var(--font-display); font-style: normal; }
 .kid-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; width: 13.5rem; }
 .kid-acts select, .kid-acts [data-club="callUp"] { grid-column: 1 / -1; width: 100% !important; min-height: 2rem; font-size: 0.8rem; }

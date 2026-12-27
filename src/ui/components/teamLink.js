@@ -6,15 +6,18 @@ import { esc } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { teamFlag, orgFlagByName } from "./flag.js";
 
-// Paliers de note, mêmes seuils que ui/homeView.js (90 vert, 85 or, 81 bleu, sous 75 atténué).
-export const tierClass = (/** @type {number} */ v) => (v >= 90 ? "ovr--elite" : v >= 85 ? "ovr--gold" : v >= 81 ? "ovr--blue" : v < 75 ? "ovr--low" : "");
+// Niveaux d'une note, palette « Arcade » (Gauthier, 27/12/2026) : 90 vert vif, 85 or, 81 rose, 75 orange, en dessous turquoise.
+// La classe pose la couleur dans --tier (styles/rating.css) ; chaque affichage de note l'utilise à sa façon.
+export function tierClass(/** @type {number} */ value) {
+  const v = Math.round(value); // le niveau suit le chiffre affiché : 74,6 s'écrit 75
+  return `tier-${v >= 90 ? "elite" : v >= 85 ? "strong" : v >= 81 ? "good" : v >= 75 ? "fair" : "low"}`;
+}
 
 /** Note dans une pastille colorée selon son palier. */
 export function ratingPill(/** @type {number | null | undefined} */ value) {
   if (value == null || Number.isNaN(+value)) return `<span class="dim">-</span>`;
   const v = Math.round(value);
-  const cls = tierClass(v);
-  return `<span class="ovr${cls ? ` ${cls}` : ""}">${v}</span>`;
+  return `<span class="ovr ${tierClass(v)}">${v}</span>`;
 }
 
 /** Équipe retrouvée par son nom (titres réels, palmarès) : null si elle n'existe plus dans le jeu. */

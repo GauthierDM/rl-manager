@@ -56,12 +56,20 @@ export const UPSETS = {
   /** Les `protectedTop` meilleures équipes de l'événement n'y ont pas droit. */
   protectedTop: 3,
 };
+/**
+ * Place du champion (Gauthier, 27/12/2026 ; slots.js championPlace) : après les Worlds, la région championne prend une place
+ * aux Worlds à la région de l'équipe la moins bien classée. Une région qui n'a qu'une place ne perd rien.
+ * cap : cette règle ne fait jamais dépasser ce nombre de places, pour toutes les régions. Au-delà, seul le bilan des régions en donne.
+ */
+export const CHAMPION_PLACE = { cap: 3 };
 // Bilan des régions (season/regionReview.js) : toutes les `every` saisons, les slots de Major et le quota Worlds
 // sont redistribués selon la puissance de chaque région sur les dernières saisons.
 export const REGION_REVIEW = {
   every: 5,
   /** Poids des trois critères (parts de chaque région, additionnées). */
-  weights: { results: 0.5, level: 0.35, investment: 0.15 },
+  weights: { results: 0.7, level: 0.2, investment: 0.1 },
+  /** Une académie compte comme cet argent investi dans la région ($K). */
+  academyValue: 300,
   /** Niveau : moyenne des N meilleures équipes ; chaque `levelHalving` points sous la meilleure région divise le poids par 2. */
   topTeams: 4,
   levelHalving: 3,
@@ -69,6 +77,6 @@ export const REGION_REVIEW = {
   worldsPoints: [48, 36, 27, 27, 18, 18, 18, 18, 12, 12, 12, 12, 6, 6, 6, 6, 3, 3, 3, 3],
   /** Bornes par région et variation au plus par bilan (une région gagne ou perd au plus `maxStep` slot). */
   minSlots: 1,
-  maxSlots: 6,
+  maxSlots: 7,
   maxStep: 1,
 };

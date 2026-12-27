@@ -242,9 +242,23 @@ export function placeBid(world, market, playerId, fee, budgets, deal = null) {
   const value = offerValue(offered, terms, swap);
   if (value >= asking) bid.status = trioOf(world, p) ? "pitch" : "agreed";
   else if (value >= asking * USER_BIDS.counterFrom) bid.status = "countered";
+  if (previous?.status === "cancelled" && previous.bluffed) bid.bluffed = true; // son agent ne bluffe qu'une fois par fenêtre
   market.bids = market.bids.filter((b) => b.playerId !== playerId || b.status === "signed");
   market.bids.push(bid);
   return bid;
+}
+
+/**
+ * Annule une négociation en cours (Gauthier, 27/12/2026) : rien n'est payé, et une nouvelle offre reste possible pendant la fenêtre.
+ * @param {Market} market
+ * @param {string} bidId
+ * @returns {{ error: string } | null}
+ */
+export function cancelBid(market, bidId) {
+  const bid = market.bids?.find((b) => b.id === bidId && ["pitch", "agreed", "countered"].includes(b.status));
+  if (!bid) return { error: "These talks are already over." };
+  bid.status = "cancelled";
+  return null;
 }
 
 /**

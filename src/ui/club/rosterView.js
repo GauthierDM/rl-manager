@@ -16,9 +16,9 @@ import { assignedPosition, positionOf, positionMalus } from "../../domain/player
 import { isListed, inContractTalks } from "../../domain/players/morale.js";
 import { pendingOffers, pendingLoanOffers, isLoanListed, loanHosts, mustAcceptOffers, releaseCost } from "../../domain/market/transfers.js";
 import { ROLE_LABEL } from "./teamSheet.js";
-import { teamLinkHTML } from "../components/teamLink.js";
+import { teamLinkHTML, ratingPill, tierClass } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
-import { ratingHTML, ovrTone, injuryBadge, worldTitlesOf, majorTitlesOf } from "./homeView.js";
+import { injuryBadge, worldTitlesOf, majorTitlesOf } from "./homeView.js";
 import { faceHTML } from "../components/face.js";
 import { stackTable } from "../components/stackTable.js";
 import { statBarsHTML } from "../components/statBars.js";
@@ -101,7 +101,7 @@ function loanedOutHTML(team) {
   const away = loanedOut(state.players, team.id);
   if (!away.length) return "";
   const rows = away.map((p) => `<li>${faceHTML(p)}<b>${playerNameHTML(p)}</b><span>${t("On loan at {team}", { team: teamLinkHTML(p.loan.toTeamId) })}</span>
-    <span>OVR ${ratingHTML(overall(p))}</span><span>${t("Pot.")} ${ratingHTML(p.potential)}</span>
+    <span>OVR ${ratingPill(overall(p))}</span><span>${t("Pot.")} ${ratingPill(p.potential)}</span>
     <span title="${t("Your club pays {pct} % of his salary during the loan.", { pct: Math.round(100 * LOANS.ownerShare) })}">${formatMoney(Math.round(p.contract.salary * LOANS.ownerShare))}</span><span>${t("Back at the end of the season")}</span></li>`).join("");
   return `<h3>${t("On loan")}</h3><ul class="loaned">${rows}</ul>`;
 }
@@ -111,11 +111,11 @@ function playerCardHTML(p, { role, starter, stats, market }) {
   const life = playerLifeHTML(p);
   const loan = loanSelect(p, role);
   return `<article class="card${starter ? " is-starter" : ""}">
-    <header class="card-top">${faceHTML(p, "xl")}<div><b class="card-ovr${ovrTone(overall(p))}">${Math.round(overall(p))}</b><h3>${playerNameHTML(p)}</h3></div></header>
+    <header class="card-top">${faceHTML(p, "xl")}<div><b class="card-ovr ${tierClass(overall(p))}">${Math.round(overall(p))}</b><h3>${playerNameHTML(p)}</h3></div></header>
     <div class="card-body">
       <p class="card-role">${t(ROLE_LABEL[role])}, ${t("{age} y.o.", { age: p.age })}${injuryBadge(p)}${statusTags(p, market)}</p>
       ${statBarsHTML(p)}
-      <dl class="facts">${fact(t("Potential"), Math.round(p.potential))}${fact(t("Note"), noteOf(stats))}${fact(t("Salary"), formatMoney(p.contract.salary))}${fact(t("Contract"), seasons(p.contract.seasonsLeft))}</dl>
+      <dl class="facts">${fact(t("Potential"), ratingPill(p.potential))}${fact(t("Note"), noteOf(stats))}${fact(t("Salary"), formatMoney(p.contract.salary))}${fact(t("Contract"), seasons(p.contract.seasonsLeft))}</dl>
       <dl class="facts facts--small">${fact(t("Goals"), stats?.goals ?? 0)}${fact(t("Saves"), stats?.saves ?? 0)}${fact(t("Points"), stats?.points ?? 0)}${fact("Worlds", worldTitlesOf(p), t("Worlds won"))}${fact("Majors", majorTitlesOf(p), t("Majors won"))}</dl>
       ${life.state}
       <div class="card-set">

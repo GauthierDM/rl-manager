@@ -7,7 +7,7 @@ import { eventRange } from "../../domain/competition/placeRange.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { saveCareer } from "../../infra/supabase/auth.js";
 import { logoHTML } from "../components/logo.js";
-import { teamLinkHTML } from "../components/teamLink.js";
+import { teamLinkHTML, ratingPill } from "../components/teamLink.js";
 import { playerNameHTML } from "../components/flag.js";
 import { matchCardHTML } from "../components/matchCard.js";
 import { LiveSeriesView } from "./liveMatchView.js";
@@ -358,7 +358,7 @@ function rosterPanelHTML(pressure) {
   const row = (id, role) => {
     const p = players[id];
     const s = stats[id];
-    const ovr = `<span class="ovr">${Math.round(overall(p))}</span>`;
+    const ovr = ratingPill(overall(p));
     const pos = role === "coach" ? t("Coach") : t(POSITIONS.short[assignedPosition(p)]);
     return `<tr class="fr-row--${role}"><td>${withFace(p, `<b>${playerNameHTML(p)}</b>${injury(p)}`)}</td><td class="dim">${esc(pos)}</td><td class="num">${ovr}</td><td class="num">${s?.games ?? 0}</td><td class="num">${noteOf(s)}</td></tr>`;
   };

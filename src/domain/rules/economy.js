@@ -520,6 +520,11 @@ export const RESERVES = { above: 1500, share: 0.6 };
  * qui ne fait monter que le potentiel. Un jeune qui dépasse maxAge quitte l'académie s'il n'a pas été promu.
  */
 export const ACADEMY = {
+  /**
+   * Académie offerte (Gauthier, 27/12/2026 ; academy/fundedAcademies.js) : un club champion du monde sur les `titleSeasons`
+   * dernières saisons paie costShare × le prix de fondation pour une autre org de sa région, une fois par saison.
+   */
+  funding: { costShare: 0.5, titleSeasons: 3 },
   foundingCost: 500,
   upkeep: 100, // fonctionnement par saison (staff, bootcamps)
   salary: 15, // jeune de 13 ans et plus signé sans concurrence (par saison)
@@ -812,3 +817,11 @@ export const DEBT = {
   aiMaxSales: 2,
   aiMinUpgrade: 0,
 };
+
+/**
+ * Élan d'une région (Gauthier, 27/12/2026 ; economy/regionBoost.js) : une région d'au plus maxPlaces places aux Worlds gagne
+ * le titre. Ses autres orgs reçoivent cash ($K) et revenueFactor × leurs revenus pendant `seasons` saisons, les `recruiters` plus
+ * riches se renforcent, et chacune peut ouvrir une académie (chance foundChance par intersaison) dès qu'elle a de quoi la payer
+ * et `spare` saisons d'entretien devant elle, sans condition de revenus.
+ */
+export const REGION_BOOST = { maxPlaces: 2, cash: 250, revenueFactor: 1.5, seasons: 3, recruiters: 3, foundChance: 0.6, spare: 1 };

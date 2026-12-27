@@ -160,9 +160,8 @@ html.pc {
 .duel-side h3 .flag { width: 0.9em; }
 .duel-side p { font-size: 0.8rem; color: var(--color-muted); }
 .duel-side.is-target footer { background: var(--color-accent); color: var(--color-accent-ink); }
-.duel-side.is-target :is(p, b, .role, .mx-ovr, .player-link:hover, .team-link:hover) { color: inherit; }
-.mx-ovr { flex: none; font: 800 2.9rem/1 var(--font-display); color: var(--color-ink); }
-.mx-ovr.is-elite { color: var(--color-accent); } .mx-ovr.is-gold { color: var(--color-gold); } .mx-ovr.is-blue { color: var(--color-blue); }
+.duel-side.is-target :is(p, b:not(.mx-ovr), .role, .player-link:hover, .team-link:hover) { color: inherit; }
+.mx-ovr { flex: none; font: 800 2.9rem/1 var(--font-display); }
 .duel-middle { display: grid; align-content: space-between; gap: 0.5rem; min-height: 0; padding: 0.8rem 1.4rem 1rem; }
 .duel-middle ul { list-style: none; margin: 0; padding: 0; }
 .duel-middle li { display: grid; grid-template-columns: 3rem 1fr 3rem; align-items: center; min-height: 1.95rem; border-bottom: var(--rule-hair) solid var(--color-rule); text-align: center; font-size: 0.85rem; }
@@ -239,14 +238,13 @@ html.pc {
 .mx-faces > header .is-right { flex-direction: row-reverse; text-align: right; }
 .mx-faces > header .logo { width: 2.4rem; height: 2.4rem; }
 .mx-faces > header p { max-width: 11rem; text-align: center; font-size: 0.8rem; font-weight: 600; color: var(--color-ink-2); }
-.mx-row { display: grid; grid-template-columns: minmax(0, 1fr) 4.6rem minmax(0, 1fr); align-items: center; min-height: 0; overflow: hidden; background: var(--color-paper-2); border-radius: var(--radius-l); }
-.mx-row > span { text-align: center; font-size: 0.75rem; color: var(--color-muted); }
-.mx-man { display: flex; align-items: center; gap: 0.8rem; height: 100%; min-width: 0; min-height: 0; }
-.mx-man .fx { flex: none; width: 9.4rem; height: 100%; }
-.mx-man > div { flex: 1; min-width: 0; }
-.mx-man h3 { margin: 0; color: var(--color-ink); font-size: 1.25rem; overflow-wrap: anywhere; }
+.mx-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; min-height: 0; overflow: hidden; background: var(--color-paper-2); border-radius: var(--radius-l); }
+.mx-man { display: flex; align-items: center; height: 100%; min-width: 0; min-height: 0; }
+.mx-man .fx { flex: none; width: 8rem; height: 100%; }
+.mx-man > div { flex: 1; min-width: 0; padding: 0 0.7rem; }
+.mx-man h3 { margin: 0; color: var(--color-ink); font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx-man small { white-space: nowrap; }
 .mx-man h3 .flag { width: 0.95em; }
-.mx-man .mx-ovr { font-size: 2.3rem; }
 .mx-man.is-right { flex-direction: row-reverse; text-align: right; }
 .mx-side { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0.8rem; min-height: 0; }
 .mx-side > footer { display: flex; align-items: center; justify-content: space-between; padding: 0.7rem 1rem; }

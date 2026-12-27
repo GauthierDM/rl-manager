@@ -1,5 +1,18 @@
 # Journal
 
+## 27/12/2026 — Couleurs du général
+
+- Une couleur par niveau pour le général et le potentiel, sur toutes les pages (docs/design.md, « Couleurs des notes »). Avant, tout ce qui était sous 81 était blanc.
+- Potentiel inexact : pointillé, à la couleur de son niveau probable. Avant-match : bande oblique, bord à la couleur du club.
+- Le niveau suit le chiffre affiché : 74,6 s'écrit 75 et prend la couleur de 75. Test : tests/players/ratingTiers.test.js.
+
+## 27/12/2026 — Places des régions et petites régions
+
+- Après les Worlds, la région championne prend une place à celle de la dernière équipe (docs/design.md, section 24). Une région à une place ne perd rien, et cette règle ne fait jamais dépasser trois places (plafond choisi par Gauthier) : au-delà, seul le bilan des régions compte.
+- Bilan des régions, toujours tous les 5 ans : surtout sur les résultats, avec jusqu'à 7 places par région (6 avant). Panne : une équipe reprise par une autre org perdait ses résultats dans ce bilan.
+- Un titre mondial d'une petite région pousse ses autres orgs (argent, recrues, académies), et le club champion peut payer une académie à moitié prix (onglet Académie). Avant, aucune org de SSA ne pouvait en ouvrir.
+- Test : tests/competition/championPlace.test.js.
+
 ## 27/12/2026 — Panthéon : joueurs, palmarès et frise
 
 - La fenêtre « Historique et palmarès », à faire défiler dans tous les sens, est remplacée par trois onglets à côté du club, choisis par Gauthier parmi huit maquettes (docs/design.md, section 13).
@@ -9,6 +22,7 @@
 ## 27/12/2026 — Joueurs suivis, presse, offre surprise
 
 - Joueurs suivis : indemnité, salaire restant, salaire demandé et budget nécessaire pour chacun, avec un bouton « Négocier ». Le salaire demandé est aussi dans Acheter, avant la négociation. Dans les deux, le bouton est éteint et dit combien il manque si le budget ne couvre pas tout ; une offre plus basse ou payée en deux fois peut le rallumer.
+- Négociation du salaire d'une recrue : la fenêtre montre l'argent en caisse, le prix du transfert, ce qui reste pour le salaire et ce qui reste après une saison. Un salaire impossible à payer éteint le bouton. « Annuler la négociation » arrête sans rien payer, et une nouvelle offre reste possible. La prévision de fin de saison oubliait le salaire restant à racheter : corrigé.
 - Presse : une question sans réponse disparaît quand l'événement suivant est joué. Avant, la question sur le Major 1 restait des semaines et bloquait les suivantes.
 - Offre surprise en fin de mercato (docs/design.md, section 18). Tests : tests/market/dealTerms.test.js, tests/career/inbox.test.js.
 

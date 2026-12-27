@@ -3,7 +3,7 @@
 // Trois critères, chacun converti en part de la puissance mondiale (somme 1) :
 // - résultats internationaux : points de championnat aux Majors + points des Worlds, sur les saisons du bilan ;
 // - niveau des rosters : moyenne des meilleures équipes de la région ;
-// - investissements : revenus de structure des orgs de la région (une grosse org qui arrive pèse ici).
+// - investissements : revenus de structure des orgs de la région et académies ouvertes (une grosse org qui arrive pèse ici).
 // Pur : aucun accès à l'état du jeu, tout est passé en paramètre.
 import { REGION_REVIEW } from "./config.js";
 import { reallocateSlots } from "./slots.js";
@@ -63,7 +63,7 @@ export const isReviewSeason = (season) => season > 0 && season % REGION_REVIEW.e
  *   revenueOf: (team: any) => number,
  *   current: { major: Record<string, number>, worlds: Record<string, number> },
  *   regionOfTeam?: Record<string, string>,
- * }} input history : saisons du bilan ; regionOfTeam : région de chaque équipe (par défaut celle de teams)
+ * }} input history : saisons du bilan ; regionOfTeam : région de chaque équipe, anciennes comprises (par défaut celle de teams)
  */
 export function computeRegionReview({ teams, history, revenueOf, current, regionOfTeam }) {
   const cfg = REGION_REVIEW;

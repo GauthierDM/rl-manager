@@ -4,7 +4,7 @@ import { turnPro } from "../domain/clubs/myTeam.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { ROSTER } from "../domain/rules/playerRules.js";
 import {
-  bidForYoung, callUpFromAcademy, counterOfferYoung, foundAcademy, hireAcademyCoach, loanGraduate, moveAcademy, promoteFromAcademy, releaseAcademyCoach, releaseFromAcademy, resetAcademyRoles, sellGraduate, sendBackToAcademy, setAcademyRole, signYoungPro,
+  bidForYoung, callUpFromAcademy, counterOfferYoung, foundAcademy, fundAcademy, hireAcademyCoach, loanGraduate, moveAcademy, promoteFromAcademy, releaseAcademyCoach, releaseFromAcademy, resetAcademyRoles, sellGraduate, sendBackToAcademy, setAcademyRole, signYoungPro,
 } from "../domain/academy/academy.js";
 import { windowIsOpen } from "./marketWindow.js";
 
@@ -72,6 +72,9 @@ export function counterYoungAction(/** @type {string} */ value) {
   snapshotWorld(state.career);
   return res;
 }
+
+// Payer l'académie d'une autre org de la région (club champion du monde), pendant une fenêtre : id du club.
+export const fundAcademyAction = (teamId) => (windowIsOpen() ? clubAction(() => fundAcademy(teamId)) : "The transfer window is closed.");
 
 // Déménager l'académie (une fois par saison, pendant une fenêtre) : région d'arrivée.
 export const moveAcademyAction = (region) => (windowIsOpen() ? clubAction(() => moveAcademy(region)) : "The transfer window is closed.");

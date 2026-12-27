@@ -27,6 +27,10 @@ export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
   orgSoldUser: "Your org has been sold. The new owners pull it out of esports: all your money is gone, the academy closes and your team is amateur again. Your starters stay without salary; your sub and reserve are free but can come back. Turn pro again with your cash prizes, or win a Major or the Worlds and the org will come back, with you as CEO.",
   ceoReturn: "After a big title without an org, {team}'s org returns to Rocket League with a small budget.",
   ceoReturnUser: "Your orgless team won a big title: the org returns to Rocket League and names you CEO again. Salaries and revenue are back, with an underdog's budget.",
+  // Titre mondial : place aux Worlds et élan de la région (competition/season/slots.js, economy/regionBoost.js).
+  worldsPlace: "The title of {team} gives {to} a Worlds place taken from {from}: {last} finished last of the regions that had one to lose.",
+  regionBoost: "{team} puts {region} on the map: {n} other orgs of the region receive ${cash}K each, earn more for {seasons} seasons, sign players and open academies.",
+  regionBoostUser: "Your title puts {region} on the map: {n} other orgs of the region receive ${cash}K each, earn more for {seasons} seasons, sign players and open academies. You can also pay for one of these academies at half price, in the Academy tab.",
   // Équipe amateur (clubs/amateurTalks.js) : objectif promis à un joueur de ranked raté.
   promiseBroken: "{name} leaves your team: you promised him this objective and missed it ({goal}).",
 };
