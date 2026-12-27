@@ -1,5 +1,11 @@
 # Journal
 
+## 27/12/2026 — Nouveau logo du jeu
+
+- Choix de Gauthier après plusieurs séries de maquettes : le ballon de Rocket League en 3D avec un faisceau de lumière, en argent (version J, couleur 11). Il a refusé les logos à plat.
+- Toutes les icônes d'assets/brand/ sont refaites aux mêmes noms, donc aucun changement dans index.html ni dans le manifeste. Image d'origine : rlm-logo-source.png ; l'ancienne reste en .jpg.
+- Le ballon imite celui de Psyonix : une version payante aura besoin d'un autre logo.
+
 ## 26/12/2026 — Fin de mercato : qui est parti où
 
 - Les réactions des autres clubs se faisaient sans être annoncées : la liste de tous les transferts s'ouvrait sans dire ce qui venait de changer, et la fenêtre des Worlds se fermait en silence. Un récapitulatif montre maintenant les seuls transferts faits après le clic, puis le match suivant s'enchaîne (docs/design.md, section 18).
