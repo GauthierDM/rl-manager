@@ -264,7 +264,9 @@ for sp in result.values():
     for s in sp:
         k=known.get(key(s)) or {}; now,mine=game.get(k.get('page'),(None,None))
         # Équipe du jeu sous son nom actuel : le nom du jeu, pour le lien vers sa fiche. Sinon, le nom de l'époque.
-        s['team']=mine if mine and k['name']==now else k.get('name') or s['team']
+        s['team']=mine if mine and k['name']==now else k.get('name') or re.sub(r' \([^)]*(Team|Organization)\)$','',s['team'],flags=re.I)
+# « TBD » : équipe sans nom, rien à montrer.
+result={i:sp2 for i,sp in result.items() if (sp2:=[s for s in sp if s['team']!='TBD'])}
 tag=lambda s: ['coach'] if s.get('coach') else ['sub'] if s.get('sub') else ['loan'] if s.get('loan') else []
 compact={pid:[[s['team'],s['from'],s['to']]+tag(s) for s in sp] for pid,sp in sorted(result.items())}
 lines=[f'  {json.dumps(k)}: {json.dumps(v,ensure_ascii=False,separators=(",",":"))}' for k,v in compact.items()]

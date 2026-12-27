@@ -203,7 +203,7 @@ function realClubsHTML(/** @type {any} */ p) {
   const rows = spells.map((s) => {
     const team = state.teams.find((x) => x.name.toLowerCase() === s.team.toLowerCase());
     // Nom coupé s'il est trop long : il reste lisible au survol.
-    const name = `<span class="ps-club" title="${esc(s.team)}">${team ? logoHTML(team) + teamLinkHTML(team) : `${oldLogoHTML(s.team, s.from)}<span>${esc(s.team)}</span>`}</span>`;
+    const name = `<span class="ps-club" title="${esc(s.team)}">${team ? logoHTML(team) + teamLinkHTML(team) : `${oldLogoHTML(s.team)}<span>${esc(s.team)}</span>`}</span>`;
     const period = s.to ? `${monthLabel(s.from)} – ${monthLabel(s.to)}` : `${t("since")} ${monthLabel(s.from)}`;
     const tag = s.coach ? t("Coach") : s.sub ? t("Substitute") : s.loan ? t("On loan") : "";
     return `<li class="ps-spell"><span class="ps-period">${esc(period)}</span>${name}<span class="ps-how">${esc(tag)}</span></li>`;

@@ -2,6 +2,8 @@
 // Historique réel des équipes avant la carrière (data/teamHistory.json, Liquipedia) : format, cohérence, lecture.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { REAL_MAJOR_CHAMPIONS } from "../../src/domain/history/majorChampions.js";
+import { REAL_WORLD_CHAMPIONS } from "../../src/domain/history/worldChampions.js";
 import { setRealClubHistory, realClubHistoryOf } from "../../src/domain/history/realClubHistory.js";
 
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
@@ -35,6 +37,20 @@ const ferra = realClubHistoryOf("eu-coach-ferra");
 assert.ok(ferra[0].coach && ferra[0].team === "Gentle Mates", "Ferra coache Gentle Mates");
 assert.ok(ferra.some((s) => !s.coach && s.team === "PSG eSports"), "ses années de joueur au PSG");
 assert.ok(Object.keys(data).filter((id) => id.includes("-coach-")).length > 30, "la plupart des coachs connus ont un historique");
+
+// 3 bis. Anciens pseudos (« Monkey Moon ») suivis, homonymes écartés (zen n'est pas l'Australien ZeN de 2016).
+const monkey = realClubHistoryOf("eu-m0nkeym00n").find((s) => s.team === "Team BDS");
+assert.deepEqual([monkey?.from, monkey?.to], ["2020-02", "2024-10"], "M0nkey M00n chez Team BDS");
+assert.ok(realClubHistoryOf("eu-zen").every((s) => s.from >= "2020-01"), "zen : pas les équipes de son homonyme");
+// Chaque champion réel encore dans le jeu était dans l'équipe de son titre cette année-là.
+const words = (/** @type {string} */ name) => name.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w && !["team", "esports", "gaming"].includes(w));
+const people = teams.flatMap((/** @type {any} */ t) => [...t.players, ...(t.coach ? [t.coach] : [])]);
+for (const c of [...REAL_WORLD_CHAMPIONS, ...REAL_MAJOR_CHAMPIONS]) {
+  for (const p of people.filter((/** @type {any} */ x) => c.players.includes(x.name) && data[x.id])) {
+    const there = realClubHistoryOf(p.id).filter((s) => s.from.slice(0, 4) <= String(c.year) && (s.to ?? "9999").slice(0, 4) >= String(c.year));
+    assert.ok(there.some((s) => words(s.team).some((w) => [...words(c.team), ...words(c.org)].includes(w))), `${p.name}, champion ${c.season} avec ${c.team}`);
+  }
+}
 
 // 4. Un régen ou un joueur inconnu n'a rien.
 assert.deepEqual(realClubHistoryOf("regen-123"), []);

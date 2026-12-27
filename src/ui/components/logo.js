@@ -2,7 +2,7 @@ import { esc } from "../../shared/format.js";
 import { hash } from "../../infra/persistence/loader.js";
 import { state } from "../../app/state.js";
 import { LOGO_IDS } from "./logoManifest.js";
-import { OLD_LOGOS } from "./oldLogoManifest.js";
+import { OLD_LOGO_IDS, SAME_ORG } from "./oldLogoManifest.js";
 import { generateLogo, toDataUri } from "../../lib/logoGenerator/index.js";
 
 export function initials(name) {
@@ -20,12 +20,11 @@ export function textOn(hex) {
 /**
  * Logo d'une org qui ne joue pas dans la partie (palmarès réel, équipes d'avant la carrière) : le vrai s'il est connu, sinon ses lettres.
  * @param {string} name
- * @param {string} [from] « AAAA-MM » : début du passage, quand deux équipes ont porté ce nom ou qu'elle a changé de logo
  */
-export function oldLogoHTML(name, from = "") {
-  const id = name === "G2 Esports" ? "g2" : name.toLowerCase().replaceAll(" ", "-");
-  const old = OLD_LOGOS[`${name}|${from}`] ?? OLD_LOGOS[name];
-  const src = old ? `old/${old}` : LOGO_IDS.has(id) ? id : "";
+export function oldLogoHTML(name) {
+  const slug = name.normalize("NFD").toLowerCase().replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const id = SAME_ORG[slug] ?? slug;
+  const src = OLD_LOGO_IDS.has(id) ? `old/${id}` : LOGO_IDS.has(id) ? id : "";
   const letters = `<b>${esc(initials(name))}</b>`;
   return src
     ? `<span class="logo logo--image logo--old" title="${esc(name)}">${letters}<img src="assets/logos/${esc(src)}.png" alt="" loading="lazy" onerror="this.parentElement.classList.add('logo--broken');this.remove()"></span>`

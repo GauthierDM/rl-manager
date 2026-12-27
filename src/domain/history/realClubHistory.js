@@ -1,7 +1,7 @@
 // @ts-check
 // Historique réel des équipes des joueurs et des coachs existants, avant la carrière (Gauthier 04/12/2026).
 // Données statiques : data/teamHistory.json, construit par tools/fetchTeamHistory.py à partir des pages
-// « Player Transfers » de Liquipedia (CC BY-SA 3.0), relevé le 04/12/2026. Clé = id du joueur de teams.json
+// « Player Transfers » de Liquipedia (CC BY-SA 3.0), relevé le 27/12/2026. Clé = id du joueur de teams.json
 // (pas le pseudo : un régen homonyme n'hérite de rien). Ligne = [équipe, début "AAAA-MM", fin "AAAA-MM" | null, "sub" | "loan" | "coach"].
 // Un coach garde aussi ses équipes de joueur (sans étiquette).
 
