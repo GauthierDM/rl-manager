@@ -148,7 +148,12 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
     progressPlayer(p, { note: null, worldsPlace: null }, rng);
     p.age++;
   }
-  world.prospects = world.prospects.filter((p) => p.age <= PROSPECT_MAX_AGE);
+  world.prospects = world.prospects.filter((p) => {
+    if (p.age <= PROSPECT_MAX_AGE) return true;
+    // Ancien pro resté sans club : sa fiche est gardée, sinon le palmarès perdrait son nom.
+    if (p.proYears > 0) world.retired[p.id] ??= { name: p.name, age: p.age, teamName: "", teamId: null, region: p.region, season, ovr: Math.round(ovrOf(p)), proYears: p.proYears, nationality: p.nationality };
+    return false;
+  });
 
   // 7. Nouveaux régens : autant que de retraités, répartis selon la région des partants,
   //    plus un crack possible par région.

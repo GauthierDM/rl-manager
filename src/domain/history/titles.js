@@ -1,0 +1,126 @@
+// @ts-check
+// Palmarès du Panthéon (docs/design.md, section 13) : trophées par paliers, joueurs les plus titrés, frise des saisons.
+// Tout est relu dans career.history, la saison en cours et les titres réels : rien de nouveau dans la sauvegarde.
+import { clubsOf } from "../clubs/seasonClubs.js";
+import { seasonYear } from "./honours.js";
+import { REAL_MAJOR_CHAMPIONS } from "./majorChampions.js";
+import { REAL_WORLD_CHAMPIONS } from "./worldChampions.js";
+
+/** Un trophée d'une autre couleur en remplace 10, puis 100 (Gauthier, 27/12/2026). */
+export const TROPHY_STEPS = /** @type {const} */ ([100, 10, 1]);
+
+/** Trophées à dessiner pour n titres, les plus gros d'abord : 22 -> 2 de 10 et 2 simples. */
+export function trophies(/** @type {number} */ n) {
+  let left = n;
+  return TROPHY_STEPS.map((step) => {
+    const count = Math.floor(left / step);
+    left -= count * step;
+    return { step, count };
+  }).filter((x) => x.count);
+}
+
+/**
+ * @typedef {object} PlayerTitles
+ * @property {string | null} id   null : champion réel absent du jeu, connu par son pseudo.
+ * @property {string} name        Pseudo d'un champion réel, "" sinon.
+ * @property {number} worlds
+ * @property {number} majors
+ * @property {number} opens       Opens gagnés en carrière (les joueurs des Régionales réelles ne sont pas connus).
+ * @property {Record<string, number>} clubs  Clubs de ses titres (id, ou nom d'org pour un titre réel) et leur poids.
+ * @property {{ team: string, season: number }} last  Dernier titre : saison de carrière, 0 ou moins avant la carrière.
+ */
+
+const WEIGHT = { worlds: 100, majors: 10, opens: 1 };
+
+/**
+ * Joueurs les plus titrés : Worlds (tout l'effectif sacré), puis Majors, puis Opens (le club du joueur à ce moment de la saison).
+ * @param {any[]} history
+ * @param {any} live  career.currentRun, facultatif : ses Opens et Majors comptent dès qu'ils sont joués.
+ * @param {{ withReal?: boolean, idOf?: (name: string) => string | null }} [opts] idOf : id d'un champion réel présent dans le jeu
+ * @returns {PlayerTitles[]}
+ */
+export function playerTitles(history, live, { withReal = true, idOf = () => null } = {}) {
+  /** @type {Map<string, PlayerTitles>} */
+  const all = new Map();
+  const add = (/** @type {string | null} */ id, /** @type {string} */ name, /** @type {"worlds" | "majors" | "opens"} */ kind, /** @type {string} */ team, /** @type {number} */ season, n = 1) => {
+    const key = id ?? `name:${name.toLowerCase()}`;
+    const x = all.get(key) ?? { id, name, worlds: 0, majors: 0, opens: 0, clubs: {}, last: { team, season } };
+    all.set(key, x);
+    x[kind] += n;
+    x.clubs[team] = (x.clubs[team] ?? 0) + WEIGHT[kind] * n;
+    if (season >= x.last.season) x.last = { team, season };
+  };
+  if (withReal) {
+    const past = [...REAL_MAJOR_CHAMPIONS.map((c) => ({ c, kind: /** @type {const} */ ("majors") })), ...REAL_WORLD_CHAMPIONS.map((c) => ({ c, kind: /** @type {const} */ ("worlds") }))];
+    for (const { c, kind } of past) for (const name of c.players) add(idOf(name), name, kind, c.org, c.year - seasonYear(0));
+  }
+  const addSplits = (/** @type {any} */ run, /** @type {Record<string, any>} */ stats) => {
+    // Vainqueurs de chaque split, comptés une fois : ensuite, un seul passage sur les joueurs.
+    const won = (run.splits ?? []).map((/** @type {any} */ split) => {
+      /** @type {Record<string, number>} */
+      const opens = {};
+      for (const o of split.opens ?? []) if (o.ranking?.[0]) opens[o.ranking[0]] = (opens[o.ranking[0]] ?? 0) + 1;
+      return { opens, major: split.major?.ranking?.[0] };
+    });
+    for (const [id, s] of Object.entries(stats)) {
+      const clubs = clubsOf(s);
+      if (!s.games || !clubs.length) continue;
+      won.forEach((/** @type {{ opens: Record<string, number>, major?: string }} */ w, /** @type {number} */ i) => {
+        const club = /** @type {string} */ (i ? clubs.at(-1) : clubs[0]);
+        if (w.major === club) add(id, "", "majors", club, run.season);
+        if (w.opens[club]) add(id, "", "opens", club, run.season, w.opens[club]);
+      });
+    }
+  };
+  for (const h of history ?? []) {
+    addSplits(h, h.players ?? {});
+    if (!h.champion) continue;
+    const squad = h.championSquad;
+    for (const id of new Set(squad ? [...squad.starters, ...(squad.subbedIn ?? []), ...(squad.bench ?? [])] : h.championRoster ?? [])) add(id, "", "worlds", h.champion, h.season);
+  }
+  if (live?.run) addSplits(live.run, live.pending?.before?.seasonStats ?? live.seasonStats ?? {});
+  return [...all.values()].sort((a, b) => b.worlds - a.worlds || b.majors - a.majors || b.opens - a.opens);
+}
+
+/**
+ * Une saison de la frise. Avant la carrière : season null et label de la saison réelle.
+ * @typedef {object} TimelineSeason
+ * @property {string} key
+ * @property {number | null} season
+ * @property {string} label       Court, sous la colonne : « S4 », « '33 ».
+ * @property {string} name        En entier : « Season 4 (2017) », « 2033 ».
+ * @property {any} run            Saison de carrière (archivée ou en cours), null avant la carrière.
+ * @property {import("./worldChampions.js").WorldChampionship | undefined} [real]
+ * @property {string | null} worlds   Champion du monde : id, ou nom de l'org avant la carrière.
+ * @property {(string | null)[]} majors
+ * @property {number | null} place    Place du club aux Worlds ; 0 : absent ; null : pas encore joués, ou avant la carrière.
+ */
+
+/**
+ * @param {any[]} history
+ * @param {any} run      career.currentRun?.run, facultatif
+ * @param {string} teamId
+ * @param {boolean} [withReal]
+ * @returns {TimelineSeason[]} de la plus ancienne à la plus récente
+ */
+export function timeline(history, run, teamId, withReal = true) {
+  const past = (withReal ? REAL_WORLD_CHAMPIONS : []).map((c) => {
+    const closed = /^Season (\d+)$/.exec(c.season);
+    return {
+      key: `real-${c.season}`, season: null, run: null, real: c, worlds: c.org, place: null,
+      label: closed ? `S${closed[1]}` : `’${String(c.year).slice(2)}`,
+      name: c.season === String(c.year) ? c.season : `${c.season} (${c.year})`,
+      majors: REAL_MAJOR_CHAMPIONS.filter((m) => m.season === c.season).map((m) => m.org),
+    };
+  });
+  const played = [...(history ?? []), ...(run ? [run] : [])].filter((h) => h.splits).map((h) => {
+    const year = String(seasonYear(h.season)), ranking = h.worlds?.ranking;
+    return {
+      key: String(h.season), season: h.season, run: h, label: `’${year.slice(2)}`, name: year,
+      worlds: ranking?.[0] ?? h.champion ?? null,
+      majors: h.splits.map((/** @type {any} */ s) => s.major?.ranking?.[0] ?? null),
+      place: ranking?.length ? ranking.indexOf(teamId) + 1 : null,
+    };
+  });
+  return [...past, ...played];
+}

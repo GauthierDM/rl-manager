@@ -4,7 +4,6 @@
 .phone .tab-panels .panel { margin: 0; padding: 0; background: none; border: 0; }
 .phone :is([data-tab-panel="office"], [data-tab-panel="qualification"], [data-tab-panel="academy"], [data-tab-panel="players"], [data-tab-panel="rosters"]) > h2, .phone [data-tab-panel="players"] > .scroll { display: none; }
 .phone .fold[open] { width: calc(100vw - 1rem); max-height: calc(100dvh - 2rem); padding: 1rem; }
-.phone .fold[open] .overview-grid { grid-template-columns: minmax(0, 1fr); }
 .phone :is(.mini-tabs, .seg-pills) { flex-wrap: nowrap; margin-inline: -1rem; padding-inline: 1rem; overflow-x: auto; scrollbar-width: none; }
 .phone :is(.mini-tabs, .seg-pills) button { flex: none; min-height: 2.75rem; }
 .phone .pager button { min-width: 2.75rem; height: 2.75rem; }

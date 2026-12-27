@@ -1,101 +1,211 @@
-// Historique et palmarès, dans le panthéon : derniers tournois, orgs les plus titrées, historique des champions du monde.
-// Lecture seule : les titres réels viennent de data/worldChampions.js, ceux de la carrière de la sauvegarde.
+// Panthéon, à côté de l'onglet du club : Joueurs, Palmarès et Frise (Gauthier, 27/12/2026 ; choisis parmi huit maquettes).
+// Lecture seule : titres réels dans domain/history, titres de carrière dans la sauvegarde. Sur ordinateur, chaque vue tient dans l'écran.
 import { state, teamById } from "../../app/state.js";
 import { esc, rangeText } from "../../shared/format.js";
 import { eventRange } from "../../domain/competition/placeRange.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
-import { playerName } from "../../infra/persistence/careerStore.js";
-import { championHistory, championOrgs, seasonYear } from "../../domain/history/honours.js";
-import { logoHTML } from "../components/logo.js";
-import { teamLinkHTML } from "../components/teamLink.js";
-import { personRefHTML } from "../components/flag.js";
-
+import { championOrgs, majorsOf, regionalsOf, seasonYear } from "../../domain/history/honours.js";
+import { playerTitles, timeline, trophies } from "../../domain/history/titles.js";
+import { REAL_MAJOR_CHAMPIONS } from "../../domain/history/majorChampions.js";
+import { clubsOf } from "../../domain/clubs/seasonClubs.js";
+import { findPerson, findPersonByName } from "../../domain/history/people.js";
+import { hasLogoImage, initials, logoHTML } from "../components/logo.js";
+import { teamByName, teamLinkHTML } from "../components/teamLink.js";
+import { personRefHTML, playerNameByIdHTML } from "../components/flag.js";
+import { faceHTML } from "../components/face.js";
+import { bracketColors } from "../components/teamColor.js";
+import { optionHTML } from "../components/dropdown.js";
 
 const nameOfTeam = (id) => teamById(id)?.name ?? id;
-// Saison de carrière affichée par son année (saison 1 = 2027, voir data/honours.js).
-const careerLabel = (season) => String(seasonYear(season));
+const withReal = () => !state.career?.invented;
+const live = () => state.career?.currentRun;
 
-/**
- * Tournois terminés d'une saison (Opens de la région du club, Majors, Worlds), dans l'ordre joué.
- * run : saison en cours (state.career.currentRun.run) ou saison archivée (career.history[i]), même format.
- */
-function eventsOf(run, region) {
+// ---------- Orgs ----------
+/** Équipe connue par son id ou son nom d'org, y compris une équipe reprise par une nouvelle org. */
+const teamOf = (ref) => teamById(ref) ?? teamByName(ref) ?? state.formerTeams.find((x) => x.name === ref);
+/** Fichier du logo d'une vraie org qui ne joue pas dans la partie. */
+const logoFile = (name) => (name === "G2 Esports" ? "g2" : name.toLowerCase().replaceAll(" ", "-"));
+function orgLogo(ref) {
+  const team = teamOf(ref);
+  if (team) return logoHTML(team);
+  const file = logoFile(String(ref));
+  return hasLogoImage(file) ? logoHTML({ id: file, name: ref, playerIds: [] }) : `<span class="logo is-letters" title="${esc(ref)}">${esc(initials(String(ref)))}</span>`;
+}
+const orgHTML = (ref, name) => `<span class="org">${orgLogo(ref)}<b>${teamLinkHTML(teamOf(ref) ?? name ?? ref)}</b></span>`;
+const isMine = (ref) => teamOf(ref)?.id === state.career.userTeamId;
+
+// ---------- Trophées ----------
+const SHAPE = {
+  worlds: '<path d="M13 5h22v13a11 11 0 0 1-22 0zM22 28h4v8h-4zM14 43h20l-4-7H18z"/><path class="ln" d="M13 9H5c0 9 3 12 10 13M35 9h8c0 9-3 12-10 13"/>',
+  majors: '<path d="M24 3 39 11v12c0 9-7 14-15 18C16 37 9 32 9 23V11z"/><path class="cut" d="m24 11 3.3 7 7.7.9-5.7 5.200 1.600 7.600L24 27.9l-6.9 3.800 1.600-7.600-5.7-5.200 7.7-.9z"/>',
+  opens: '<path class="rib" d="M13 3h8l5 13h-8zM35 3h-8l-5 13h8z"/><circle cx="24" cy="29" r="14"/><circle class="cut" cx="24" cy="29" r="7.5"/>',
+};
+const cup = (kind, step = 1) => `<svg class="cup is-${step}" viewBox="0 0 48 48" aria-hidden="true">${SHAPE[kind]}</svg>`;
+const LABEL = { worlds: "Worlds", majors: "Majors", opens: "Opens" };
+/** Trophées de n titres : un simple par titre, un d'une autre couleur pour 10, puis pour 100. */
+const cups = (kind, n) => `<span class="cups" role="img" aria-label="${n} ${t(LABEL[kind])}">${trophies(n).map((x) => cup(kind, x.step).repeat(x.count)).join("")}</span>`;
+const legend = () => `<p class="cup-legend">${[1, 10, 100].map((n) => `<span>${cup("worlds", n)}${t(n === 1 ? "1 title" : "{n} titles", { n })}</span>`).join("")}</p>`;
+
+// ---------- État des vues, gardé tant que le jeu est ouvert ----------
+const view = { org: "all", orgPage: 0, who: "all", playerPage: 0, season: "", from: null };
+const pills = (attr, list, on) => `<div class="seg-pills">${list.map(([k, label]) => `<button type="button" data-hx="${attr}:${k}" aria-pressed="${k === on}">${label}</button>`).join("")}</div>`;
+const ARROW = { [-1]: "m10 3-5 5 5 5", 1: "m6 3 5 5-5 5" };
+const arrow = (attr, to, dir, off) => `<button type="button" class="hx-arrow" data-hx="${attr}:${to}"${off ? " disabled" : ""} aria-label="${t(dir < 0 ? "Previous" : "Next")}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ARROW[dir]}"/></svg></button>`;
+const pager = (attr, page, size, total) => (total <= size ? "" : `<span class="hx-pages">${arrow(attr, page - 1, -1, page === 0)}<b>${t("{from} to {to} of {total}", { from: page * size + 1, to: Math.min(total, (page + 1) * size), total })}</b>${arrow(attr, page + 1, 1, (page + 1) * size >= total)}</span>`);
+
+// ---------- Palmarès : le podium des orgs ----------
+const ORGS_PER_PAGE = 10;
+function orgRows() {
+  const list = championOrgs(state.career?.history, nameOfTeam, (s) => String(seasonYear(s)), live()?.run, view.org === "all" && withReal());
+  return list.map((o, i) => ({ org: o.org, rank: i + 1, worlds: o.worlds, majors: majorsOf(o), opens: regionalsOf(o), last: o.last, mine: isMine(o.org) }));
+}
+const figures = (o) => `<dl>${Object.keys(LABEL).map((k) => `<div><dt>${t(LABEL[k])}</dt><dd>${o[k]}</dd>${cups(k, o[k])}</div>`).join("")}</dl>`;
+
+/** Outils et contenu de chaque vue : la barre du Panthéon affiche les outils à côté des onglets. */
+export function honoursView() {
+  const list = orgRows();
+  const top = list.slice(0, 3), rest = list.slice(3);
+  const pages = Math.max(1, Math.ceil(rest.length / ORGS_PER_PAGE));
+  view.orgPage = Math.min(Math.max(0, view.orgPage), pages - 1);
+  const colors = bracketColors(top.map((o) => teamOf(o.org)?.id ?? o.org), state.career.userTeamId);
+  const steps = [1, 0, 2].filter((i) => top[i]).map((i) => {
+    const o = top[i];
+    return `<section class="step is-${i + 1}${o.mine ? " is-mine" : ""}" style="--c:${colors[teamOf(o.org)?.id ?? o.org]}">${orgLogo(o.org)}<h3>${teamLinkHTML(teamOf(o.org) ?? o.org)}</h3><div><em>${i + 1}</em>${figures(o)}<p>${t("Last title")} : ${esc(o.last)}</p></div></section>`;
+  }).join("");
+  const rows = rest.slice(view.orgPage * ORGS_PER_PAGE, (view.orgPage + 1) * ORGS_PER_PAGE)
+    .map((o) => `<li class="${o.mine ? "is-mine" : ""}"><em>${o.rank}</em>${orgHTML(o.org)}${Object.keys(LABEL).map((k) => `<span class="won${o[k] ? "" : " is-none"}"><b>${o[k]}</b>${cups(k, o[k])}</span>`).join("")}<small>${esc(o.last)}</small></li>`).join("");
+  const me = list.findIndex((o) => o.mine);
+  const tools = `${legend()}${me > 2 ? `<button type="button" class="btn btn--quiet" data-hx="orgPage:${Math.floor((me - 3) / ORGS_PER_PAGE)}">${t("Your org: #{n}", { n: me + 1 })}</button>` : ""}${withReal() ? pills("org", [["all", t("Since 2016")], ["career", t("Your career")]], view.org) : ""}${pager("orgPage", view.orgPage, ORGS_PER_PAGE, rest.length)}`;
+  const html = list.length
+    ? `<div class="honours${rest.length ? "" : " is-short"}"><div class="steps">${steps}</div>${rows ? `<section class="tile honours-list"><ol><li class="th"><em></em><span>${t("Organization")}</span>${Object.keys(LABEL).map((k) => `<span${k === "opens" ? ` title="${t("Regional titles (old regional championships and events, then Opens), real and career")}"` : ""}>${t(LABEL[k])}</span>`).join("")}<small>${t("Last title")}</small></li>${rows}</ol></section>` : ""}</div>`
+    : `<p class="hint">${t("No tournament played yet. Start the season to fill this list.")}</p>`;
+  return { tools, html };
+}
+
+// ---------- Joueurs les plus titrés ----------
+const LOCKERS = 5, PLAYERS_PER_PAGE = 15;
+/** Personne d'une ligne : fiche du jeu, ou pseudo seul pour un champion réel absent du jeu. */
+const personOf = (x) => (x.id ? findPerson(x.id)?.person : { id: `real-${x.name}`, name: x.name, age: 21 + state.career.season - x.last.season });
+const faceOf = (x) => faceHTML(personOf(x), "xl", { team: teamOf(x.last.team) ?? undefined, yearsAgo: Math.max(0, state.career.season - x.last.season) });
+const nameOf = (x) => (x.id ? playerNameByIdHTML(x.id) : personRefHTML({ id: null, name: x.name }));
+/** Clubs de ses titres, le plus titré d'abord. Un titre réel donne un nom d'org, un titre de carrière un id : la même équipe compte une fois. */
+function clubsHTML(x) {
+  const by = {};
+  for (const [ref, weight] of Object.entries(x.clubs)) {
+    const key = teamOf(ref)?.id ?? ref;
+    by[key] = (by[key] ?? 0) + weight;
+  }
+  return `<span class="clubs">${Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([ref]) => orgLogo(ref)).join("")}</span>`;
+}
+
+export function playersView() {
+  const { career } = state;
+  const all = playerTitles(career.history, live(), { withReal: withReal(), idOf: (name) => findPersonByName(name)?.person.id ?? null }).filter((x) => !x.id || findPerson(x.id));
+  const here = view.who === "here" ? new Set(career.history.flatMap((h) => Object.entries(h.players ?? {}).filter(([, s]) => clubsOf(s).includes(career.userTeamId)).map(([id]) => id)).concat(teamById(career.userTeamId).playerIds)) : null;
+  const list = here ? all.filter((x) => here.has(x.id)) : all;
+  view.playerPage = Math.min(Math.max(0, view.playerPage), Math.max(0, Math.ceil(list.length / PLAYERS_PER_PAGE) - 1));
+  const from = view.playerPage * PLAYERS_PER_PAGE, shown = list.slice(from, from + PLAYERS_PER_PAGE);
+  const refOf = (x) => teamOf(x.last.team)?.id ?? x.last.team;
+  const colors = bracketColors(shown.slice(0, LOCKERS).map(refOf), career.userTeamId);
+  const lockers = shown.slice(0, LOCKERS).map((x, i) => `<li style="--c:${colors[refOf(x)]}"><em>${from + i + 1}</em>${faceOf(x)}<div><h3>${nameOf(x)}</h3>${clubsHTML(x)}<dl>${Object.keys(LABEL).map((k) => `<div>${cup(k)}<dd>${x[k]}</dd><dt>${t(LABEL[k])}</dt></div>`).join("")}</dl></div></li>`).join("");
+  const rows = shown.slice(LOCKERS).map((x, i) => `<li><em>${from + LOCKERS + i + 1}</em><span class="fx">${faceOf(x)}</span><b>${nameOf(x)}</b>${clubsHTML(x)}<span class="nums">${Object.keys(LABEL).map((k) => `<b>${x[k]}</b>${cup(k)}`).join("")}</span></li>`).join("");
+  const tools = `${pills("who", [["all", t("All players")], ["here", t("Played for you")]], view.who)}${pager("playerPage", view.playerPage, PLAYERS_PER_PAGE, list.length)}`;
+  const html = list.length
+    ? `<ol class="stars">${lockers}</ol>${rows ? `<ol class="tile stars-list">${rows}</ol>` : ""}`
+    : `<p class="hint">${t("No title yet. The first winners appear here after the first Open.")}</p>`;
+  return { tools, html };
+}
+
+// ---------- Frise ----------
+const COLUMNS = 43;
+/** Tournois d'une saison de carrière (Opens de la région du club, Majors, Worlds), dans l'ordre joué. */
+function eventsOf(run, team) {
   const events = [];
   for (const split of run.splits ?? []) {
-    for (const open of split.opens ?? []) {
-      if (open.region === region && open.ranking?.length) events.push({ name: open.name, kind: "open", ranking: open.ranking, hybrid: open.hybrid });
-    }
-    if (split.major?.ranking) events.push({ name: split.major.name, kind: "major", ranking: split.major.ranking });
+    for (const o of split.opens ?? []) if (o.region === team.region && o.ranking?.length) events.push({ name: o.name.replace(/ \(.*/, ""), kind: "open", event: o });
+    if (split.major?.ranking?.length) events.push({ name: split.major.name, kind: "major", event: split.major });
   }
-  if (run.worlds?.ranking) events.push({ name: "World Championship", kind: "worlds", ranking: run.worlds.ranking });
-  return events.map((e) => ({ ...e, season: run.season }));
+  if (run.worlds?.ranking?.length) events.push({ name: "Worlds", kind: "worlds", event: run.worlds });
+  return events.map((e) => ({ ...e, place: e.event.ranking.indexOf(team.id) + 1 }));
+}
+const tierOf = (n) => (!n ? "none" : n === 1 ? "first" : n === 2 ? "second" : n <= 4 ? "top4" : n <= 8 ? "top8" : "low");
+const placeHTML = (e) => `<i class="place is-${tierOf(e.place)}">${e.place ? rangeText(eventRange(e.kind, e.event, e.place)) : t("absent")}</i>`;
+
+/** Champions, finaliste et effectif d'une saison de la frise. */
+function championOf(s) {
+  if (s.real) return { ref: s.real.org, name: s.real.team, runnerUp: s.real.runnerUp, players: s.real.players.map((name) => ({ id: null, name })), coach: s.real.coach ? { id: null, name: s.real.coach } : null, extra: [] };
+  const h = s.run, squad = h.championSquad, ref = (id) => ({ id, name: findPerson(id)?.person.name ?? t("Forgotten player") });
+  return { ref: s.worlds, name: squad?.name ?? nameOfTeam(s.worlds), runnerUp: nameOfTeam(h.worlds?.ranking?.[1]) ?? "", players: (squad ? squad.starters : h.championRoster ?? []).map(ref), coach: squad?.coach ? ref(squad.coach) : null, extra: squad ? [...(squad.subbedIn ?? []), ...(squad.bench ?? [])].map(ref) : [] };
 }
 
-/** Tous les tournois joués, du plus récent au plus ancien (saison en cours puis précédentes). */
-function recentEvents(region) {
-  const archived = (state.career?.history ?? []).filter((h) => h.splits);
-  const current = state.career?.currentRun?.run;
-  const seasons = current ? [...archived, current] : archived;
-  return seasons.flatMap((run) => eventsOf(run, region)).reverse();
+function seasonHTML(s, team) {
+  const year = s.season ?? s.real.year - seasonYear(0);
+  let left = `<p class="hint">${t("The World Championship of this season has not been played yet.")}</p>`;
+  if (s.worlds) {
+    const c = championOf(s), kit = teamOf(c.ref) ?? undefined;
+    const linked = (ref) => (ref.id && !findPerson(ref.id) ? esc(ref.name) : personRefHTML(ref));
+    const faces = c.players.slice(0, 3).map((ref) => {
+      const p = ref.id ? findPerson(ref.id)?.person : findPersonByName(ref.name)?.person ?? { id: `real-${ref.name}`, name: ref.name, age: 21 + state.career.season - year };
+      return `<span>${p ? faceHTML(p, "xl", { team: kit, yearsAgo: Math.max(0, state.career.season - year) }) : ""}</span>`;
+    }).join("");
+    const staff = [c.coach && `${t("Coach:")} ${linked(c.coach)}`, c.extra.length && `${t("Bench:")} ${c.extra.map(linked).join(", ")}`].filter(Boolean).join(" · ");
+    const key = kit?.id ?? c.ref;
+    left = `<div class="trio" style="--c:${bracketColors([key], state.career.userTeamId)[key]}">${faces}</div><h3>${t("{team}, world champion {year}", { team: esc(c.name), year: esc(s.name) })}</h3><p class="names">${c.players.map((ref) => `<span>${linked(ref)}</span>`).join("")}</p><p class="dim">${t("Final won against {team}.", { team: esc(c.runnerUp) })}${staff ? ` ${staff}` : ""}</p>`;
+  }
+  const rows = s.run
+    ? eventsOf(s.run, team).map((e) => `<tr class="is-${e.kind}"><td>${esc(tr(e.name))}</td><td>${orgHTML(e.event.ranking[0], e.event.winnerName)}</td><td>${orgHTML(e.event.ranking[1])}</td><td>${placeHTML(e)}</td></tr>`)
+    : [...REAL_MAJOR_CHAMPIONS.filter((m) => m.season === s.real.season).map((m) => [m.event, m.org, m.team, m.runnerUp]), ["Worlds", s.real.org, s.real.team, s.real.runnerUp]]
+      .map(([event, org, name, second]) => `<tr><td>${esc(event)}</td><td>${orgHTML(org, name)}</td><td>${orgHTML(second)}</td><td></td></tr>`);
+  return `<section class="tile line-champion">${left}</section><section class="tile"><h3>${t("Tournaments of {season}", { season: esc(s.name) })}</h3>${rows.length ? `<table><thead><tr><th>${t("Event")}</th><th>${t("Winner")}</th><th>${t("Runner-up")}</th><th>${s.run ? t("You") : ""}</th></tr></thead><tbody>${rows.join("")}</tbody></table>` : `<p class="hint">${t("No tournament played yet. Start the season to fill this list.")}</p>`}</section>`;
 }
 
-const teamCell = (id, uid) => {
-  const team = teamById(id);
-  if (!team) return `<span class="dim">-</span>`;
-  return `<span class="cell-team${id === uid ? " is-mine" : ""}">${logoHTML(team)} ${teamLinkHTML(team)}</span>`;
-};
-
-function recentHTML(team) {
-  const events = recentEvents(team.region);
-  if (!events.length) return `<p class="hint">${t("No tournament played yet. Start the season to fill this list.")}</p>`;
-  const rows = events
-    .map((e) => {
-      const place = e.ranking.indexOf(team.id);
-      const yours = place < 0 ? `<span class="dim">-</span>` : rangeText(eventRange(e.kind, e, place + 1));
-      return `<tr class="ev-${e.kind}"><td><b>${esc(tr(e.name))}</b><small class="dim"> · ${careerLabel(e.season)}</small></td><td>${teamCell(e.ranking[0], team.id)}</td><td>${teamCell(e.ranking[1], team.id)}</td><td class="num">${yours}</td></tr>`;
-    })
-    .join("");
-  // Liste complète dans une zone qui défile, en-tête fixe (.scroll, styles.css).
-  return `<div class="scroll"><table class="sheet"><thead><tr><th>${t("Event")}</th><th>${t("Winner")}</th><th>${t("Runner-up")}</th><th class="num">${t("You")}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+export function timelineView() {
+  const { career } = state, team = teamById(career.userTeamId);
+  const all = timeline(career.history, live()?.run, team.id, withReal());
+  if (!all.length) return { tools: "", html: `<p class="hint">${t("No tournament played yet. Start the season to fill this list.")}</p>` };
+  const chosen = all.find((s) => s.key === view.season) ?? all.findLast((s) => s.worlds) ?? all[all.length - 1];
+  const last = Math.max(0, all.length - COLUMNS);
+  const at = all.indexOf(chosen);
+  if (view.from == null) view.from = at < last ? at : last;
+  view.from = Math.min(Math.max(0, view.from), last);
+  const shown = all.slice(view.from, view.from + COLUMNS), n = shown.length;
+  const lines = Math.max(2, ...shown.map((s) => s.majors.length));
+  const cell = (ref, cls = "") => `<i class="won-by${cls}${ref && isMine(ref) ? " is-mine" : ""}">${ref ? orgLogo(ref) : ""}</i>`;
+  const cols = shown.map((s) => `<button type="button" class="line-col${s === chosen ? " is-on" : ""}${s.run ? "" : " is-real"}" data-hx="season:${esc(s.key)}" aria-pressed="${s === chosen}" aria-label="${esc(s.name)}${s.worlds ? `, ${esc(nameOfTeam(s.worlds))}` : ""}">${cell(s.worlds, " is-worlds")}${Array.from({ length: lines }, (_, i) => cell(s.majors[i])).join("")}<span></span><b>${esc(s.label)}</b></button>`).join("");
+  // Place aux Worlds : échelle resserrée vers le bas, une place de podium compte plus que la 15e.
+  const y = (p) => 8 + (Math.log(p || 22) / Math.log(22)) * 84;
+  const dots = shown.map((s, i) => ({ s, x: ((i + 0.5) / n) * 100 })).filter(({ s }) => s.place != null);
+  const place = (s) => (s.place ? eventRange("worlds", s.run.worlds, s.place)[0] : "");
+  const career1 = shown.findIndex((s) => s.run);
+  const tools = `<p class="line-key"><i></i>${t("Your titles")}</p><label class="line-go">${t("Go to")} <select data-hx-season>${[...all].reverse().map((s) => optionHTML(s.key, s.name, { detail: s.worlds ? nameOfTeam(s.worlds) : "", selected: s === chosen })).join("")}</select></label>${last ? `<span class="hx-pages">${arrow("from", view.from - 10, -1, view.from === 0)}${arrow("from", view.from + 10, 1, view.from === last)}</span>` : ""}`;
+  return {
+    tools,
+    html: `<section class="tile line" style="--n:${n};--lines:${lines}"><div class="line-names"><span>Worlds</span>${Array.from({ length: lines }, (_, i) => `<span>Major ${i + 1}</span>`).join("")}<span>${t("You at Worlds")}</span></div>
+      <div class="line-grid">${cols}<svg class="line-curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${dots.map(({ s, x }) => `${x.toFixed(2)},${y(s.place).toFixed(1)}`).join(" ")}"/></svg>
+      <div class="line-dots" aria-hidden="true">${dots.map(({ s, x }) => `<i class="is-${tierOf(s.place)}" style="left:${x.toFixed(2)}%;top:${y(s.place).toFixed(1)}%">${place(s)}</i>`).join("")}</div>${career1 > 0 ? `<p style="left:${((career1 / n) * 100).toFixed(2)}%">${t("Your career starts")}</p>` : ""}</div></section>
+      <div class="line-season">${seasonHTML(chosen, team)}</div>`,
+  };
 }
 
-function orgsHTML() {
-  // Case « réels + carrière » : total, détail en infobulle.
-  const cell = (/** @type {number} */ real, /** @type {number} */ career) =>
-    `<td class="num" title="${t("{real} real + {career} career", { real, career })}">${real + career || `<span class="dim">0</span>`}</td>`;
-  const rows = championOrgs(state.career?.history, nameOfTeam, careerLabel, state.career?.currentRun?.run, !state.career?.invented)
-    .map((o, i) => `<tr><td class="rank">${i + 1}</td><td><b>${teamLinkHTML(o.org)}</b></td>${cell(o.real, o.career)}${cell(o.realMajors, o.majors)}${cell(o.realRegionals, o.regionals)}<td class="num"><b>${o.total}</b></td><td class="dim">${esc(o.last)}</td></tr>`)
-    .join("");
-  // Toutes les orgs titrées (Worlds, Majors ou Régionales), dans une zone qui défile.
-  return `<div class="scroll"><table class="sheet"><thead><tr><th>#</th><th>${t("Organization")}</th><th class="num" title="${t("World titles, real and career")}">Worlds</th><th class="num" title="${t("Majors won, real and career")}">Majors</th><th class="num" title="${t("Regional titles (old regional championships and events, then Opens), real and career")}">${t("Regionals")}</th><th class="num" title="${t("All titles: Worlds + Majors + Regionals")}">${t("Total")}</th><th>${t("Last title")}</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="hint">${t("Ranked by Worlds, then Majors, then Regionals. Regionals = regional championships of the closed-league era (Seasons 2 to X), regional events (2021 to 2023) and Opens (since 2024).")}</p>`;
-}
-
-// Effectif sacré : titulaires, puis remplaçants entrés en jeu, remplaçants restés sur le banc et coach.
-function squadHTML(c) {
-  // Chaque nom : drapeau + pseudo cliquable (fiche joueur), y compris retraités et joueurs devenus coachs.
-  const starters = c.players.map(personRefHTML).join(", ") || `<span class="dim">-</span>`;
-  const line = (label, refs) => (refs?.length ? `<br><small><span class="dim">${label}</span> ${refs.map(personRefHTML).join(", ")}</small>` : "");
-  return starters + line(t("Came in:"), c.subbedIn) + line(t("Bench:"), c.bench) + line(t("Coach:"), c.coach ? [c.coach] : []);
-}
-
-function championsHTML() {
-  const rows = championHistory(state.career?.history, nameOfTeam, playerName, careerLabel, !state.career?.invented)
-    .map((c) => {
-      const tag = c.careerSeason ? ` <span class="tag">${t("Career")}</span>` : "";
-      return `<tr${c.careerSeason ? ` class="is-career"` : ""}><td>${esc(c.label)}${tag}</td><td><b>${teamLinkHTML(c.team)}</b></td><td>${squadHTML(c)}</td><td class="dim">${teamLinkHTML(c.runnerUp)}</td></tr>`;
-    })
-    .join("");
-  return `<div class="scroll"><table class="sheet"><thead><tr><th>${t("Season")}</th><th>${t("World champion")}</th><th>${t("Players")}</th><th>${t("Runner-up")}</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="hint">${t("Real results from Liquipedia. Season 9 (2020) was cancelled and RLCS X had no World Championship. Titles won in your career are saved with your career only.")}</p>`;
-}
-
-/** Fenêtre « Historique et palmarès », ouverte depuis le panthéon. */
-export function historyDialogHTML(team) {
-  return `<dialog id="home-history" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button>
-    <div class="overview-grid">
-      <section class="panel overview-recent"><h2>${t("Latest tournaments")}</h2>${recentHTML(team)}</section>
-      <section class="panel overview-orgs"><h2>${t("Most titled organizations")}</h2>${orgsHTML()}</section>
-      <section class="panel overview-champions"><h2>${t("World champions")}</h2>${championsHTML()}</section>
-    </div></div></dialog>`;
+/** Filtres, pages et saison choisie. */
+export function initHistory(/** @type {HTMLElement} */ el, /** @type {() => void} */ onChange) {
+  const set = (key, value) => {
+    if (key === "season") view.season = value;
+    else if (key === "org") Object.assign(view, { org: value, orgPage: 0 });
+    else if (key === "who") Object.assign(view, { who: value, playerPage: 0 });
+    else view[key] = Number(value);
+    onChange();
+  };
+  el.addEventListener("click", (e) => {
+    const button = e.target.closest?.("[data-hx]");
+    if (!button || button.disabled) return;
+    const at = button.dataset.hx, cut = at.indexOf(":");
+    set(at.slice(0, cut), at.slice(cut + 1));
+    el.querySelector(`[data-hx="${CSS.escape(at)}"]`)?.focus();
+  });
+  el.addEventListener("change", (e) => {
+    if (!e.target.matches?.("[data-hx-season]")) return;
+    view.from = null;
+    set("season", e.target.value);
+  });
 }

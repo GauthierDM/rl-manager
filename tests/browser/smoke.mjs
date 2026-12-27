@@ -83,6 +83,12 @@ try {
       const panel = $('[data-tab-panel="' + b.dataset.tab + '"]');
       if (panel.hidden || !panel.textContent.trim()) throw new Error("onglet vide : " + b.dataset.tab);
       if (document.documentElement.scrollWidth > innerWidth + 1) throw new Error("déborde : " + b.dataset.tab); }`);
+  await run("panthéon : joueurs, palmarès et frise", `$('#sub-nav [data-tab="records"]').click(); await wait(100);
+    for (const v of ["players", "honours", "timeline"]) { $('[data-pantheon="' + v + '"]').click(); await wait(60);
+      if (!$("#records").querySelector(".stars, .honours, .line")) throw new Error("vue vide : " + v);
+      if (document.documentElement.scrollWidth > innerWidth + 1) throw new Error("déborde : " + v); }
+    $('[data-hx^="season:real-"]').click(); await wait(60); if (!$(".line-champion .trio")) throw new Error("saison réelle sans champion");
+    $('[data-pantheon="club"]').click();`);
   await run("listes déroulantes habillées", `if (CSS.supports("appearance", "base-select")) { $('#sub-nav [data-tab="roster"]').click(); await wait(100); await closeAll();
       if (!$("[data-line-position] selectedcontent") || !$("[data-line-position] option small") || !$('[data-life="captain"] option .face')) throw new Error("liste sans détail ou sans visage"); }`);
   await run("récapitulatif des transferts en fin de mercato", `const s = (await import("/src/app/state.js")).state, c = await import("/src/app/career.js");
