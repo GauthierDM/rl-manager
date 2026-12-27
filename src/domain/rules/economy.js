@@ -492,11 +492,12 @@ export const CLUB_EVENTS = {
 
 /**
  * Usure des dynasties (23/12/2026, clubs/dynasty.js), selon les titres mondiaux du club sur les seasons dernières saisons :
- * - raisePerTitle : hausse de salaire des champions d'un club IA à chaque titre ; pour l'utilisateur, hausse du salaire
- *   demandé pour prolonger, par titre récent (au plus maxRaise) ;
+ * - raisePerTitle : hausse de salaire des champions d'un club IA à chaque titre ;
+ * - renewalPerTitle : club de l'utilisateur, hausse du salaire demandé pour prolonger, par titre récent (au plus
+ *   maxRenewalRaise). 20 % et 60 % avant le 27/12/2026 : un trio champion demandait plus de 500 K par saison et par joueur ;
  * - challengePerTitle : chance, par titre récent, qu'un titulaire champion veuille un nouveau défi (au plus maxChallenge).
  */
-export const DYNASTY = { seasons: 5, raisePerTitle: 0.2, maxRaise: 0.6, challengePerTitle: 0.3, maxChallenge: 0.75 };
+export const DYNASTY = { seasons: 5, raisePerTitle: 0.2, renewalPerTitle: 0.05, maxRenewalRaise: 0.15, challengePerTitle: 0.3, maxChallenge: 0.75 };
 
 /**
  * Pré-contrats des orgs IA éliminées des Worlds (market/preContracts.js), deux passes par saison (LCQ, Worlds) :

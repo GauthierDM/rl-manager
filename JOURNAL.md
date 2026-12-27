@@ -1,5 +1,11 @@
 # Journal
 
+## 27/12/2026 — Salaires de prolongation
+
+- Panne d'équilibrage : chaque titre mondial récent ajoutait 20 % à la demande (60 % au plus), soit plus de 500 K par saison pour un joueur à 90. Désormais 5 % par titre, 15 % au plus, et jamais plus de 125 % du prix du marché tous facteurs réunis (docs/design.md, sections 4 et 7).
+- Laisser partir un joueur puis le reprendre ne coûte plus moins cher : il demande au moins le prix de sa prolongation.
+- Test : tests/market/renewalSalary.test.js.
+
 ## 27/12/2026 — Les jeunes promus jouent avant le coach
 
 - Panne : avec deux blessés, un jeune promu de l'académie était rangé en réserve et le coach entrait avant lui. La réserve passe maintenant avant le coach, qui ne joue que s'il ne reste pas trois joueurs valides (docs/design.md, « Rôles »).

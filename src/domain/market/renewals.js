@@ -2,8 +2,9 @@
 // Renouvellement des contrats expirés des joueurs et du coach de l'utilisateur.
 // Partie de domain/market/transfers.js (façade qui réexporte tout le mercato).
 import { recentWorldTitles, titleSalaryFactor } from "../clubs/dynasty.js";
-import { ovrOf, isOrg, proSalaryFor } from "../players/players.js";
+import { ovrOf, isOrg, proSalaryFor, salaryFor } from "../players/players.js";
 import { CONTRACT_TALKS, POSITIONS } from "../rules/playerRules.js";
+import { HOMEGROWN_PAY } from "../rules/economy.js";
 import { acceptsOffer } from "./lowOffer.js";
 import { cleanTitleBonus, salaryDemandWithBonus, withTitleBonus } from "./contractBonus.js";
 import { teamRating } from "../clubs/lineup.js";
@@ -15,7 +16,7 @@ import { isHomegrownAt, homegrownBaseSalary } from "../academy/homegrownPay.js";
 import { lastGoalResults } from "../clubs/objectives.js";
 import { state } from "../../app/state.js";
 import { teamDebtLevel, debtRenewalBlocker } from "../economy/debt.js";
-import { isCoach, refreshCandidates, teamOf, wouldStart } from "./marketShared.js";
+import { isCoach, markLeftClub, refreshCandidates, teamOf, wouldStart } from "./marketShared.js";
 import { agentDemand } from "./dealTerms.js";
 import { DEALS } from "../rules/dealRules.js";
 import { isRankedTeam } from "../clubs/myTeam.js";
@@ -39,19 +40,17 @@ export function expiredContracts(/** @type {World} */ world, /** @type {string} 
 /**
  * Salaire demandé pour prolonger : comme un nouveau contrat (niveau, poste, durée), sans le facteur
  * « équipe plus faible » puisqu'il connaît déjà le club. Équipe sans org : 0.
+ * Un joueur parti libre puis rappelé demande au moins ce prix (contractDemand, userBids.js).
  */
 export function renewalDemand(/** @type {World} */ world, /** @type {Player} */ p, /** @type {Team} */ team, /** @type {Terms} */ terms) {
   if (!isOrg(team)) return 0;
   if (isCoach(p)) return coachSalary(coachingOf(p));
   const T = CONTRACT_TALKS;
   // Formé dans l'académie du club : base alignée sur ses finances (homegrownPay.js) ; sinon barème (players.js).
-  let demand = isHomegrownAt(p, team) ? homegrownBaseSalary(p, team) : proSalaryFor(p, team.region);
-  if (terms.position && terms.position !== positionOf(p)) demand *= T.wrongPositionFactor;
-  if (terms.bench) demand *= T.benchFactor;
-  if (terms.clause) demand *= DEALS.clause.salaryFactor;
+  const homegrown = isHomegrownAt(p, team);
+  const scale = proSalaryFor(p, team.region);
+  let demand = homegrown ? homegrownBaseSalary(p, team) : scale;
   demand *= agentDemand(p);
-  if (p.age >= T.veteranAge && terms.seasons === 1) demand *= T.shortDealFactor;
-  if (p.age <= T.prospectAge && p.potential - ovrOf(p) >= T.prospectGap && terms.seasons === 3) demand *= T.longDealFactor;
   // Fidélité gagnée avec les primes de performance (sim/bonuses.js) : il demande moins pour rester.
   demand *= 1 - (/** @type {any} */ (p).loyalty?.discount ?? 0);
   // Personnalité : le fidèle prolonge moins cher (encore moins dans son club formateur), l'ambitieux financier plus cher,
@@ -59,6 +58,15 @@ export function renewalDemand(/** @type {World} */ world, /** @type {Player} */ 
   demand *= renewalFactor(p, team.id, lastGoalResults(state.career)[team.id] === false);
   // Champion du monde : chaque titre récent du club fait monter les prétentions (clubs/dynasty.js).
   demand *= titleSalaryFactor(recentWorldTitles(state.career?.history, team.id));
+  // Tous ces facteurs se multiplient : plafond par rapport au prix du marché.
+  const marketPrice = homegrown ? Math.max(scale, salaryFor(ovrOf(p), HOMEGROWN_PAY.marketRegion)) : scale;
+  demand = Math.min(demand, marketPrice * T.maxRenewalFactor);
+  // Conditions choisies par l'utilisateur.
+  if (terms.position && terms.position !== positionOf(p)) demand *= T.wrongPositionFactor;
+  if (terms.bench) demand *= T.benchFactor;
+  if (terms.clause) demand *= DEALS.clause.salaryFactor;
+  if (p.age >= T.veteranAge && terms.seasons === 1) demand *= T.shortDealFactor;
+  if (p.age <= T.prospectAge && p.potential - ovrOf(p) >= T.prospectGap && terms.seasons === 3) demand *= T.longDealFactor;
   return Math.round(demand);
 }
 
@@ -71,7 +79,7 @@ function leaveOnExpiry(/** @type {World} */ world, /** @type {Market} */ market,
   else {
     team.playerIds = team.playerIds.filter((id) => id !== playerId);
     delete world.players[playerId];
-    world.prospects.push({ ...p, teamId: null, teamName: "", contract: { teamId: null, salary: 0, seasonsLeft: 0 } });
+    world.prospects.push({ ...markLeftClub(p, team.id, state.career?.season ?? market.season), teamId: null, teamName: "", contract: { teamId: null, salary: 0, seasonsLeft: 0 } });
   }
   team.rating = teamRating(team, world.players);
   if (!team.coachId && !market.coachCandidates?.length) {

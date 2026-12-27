@@ -20,7 +20,7 @@ export const recentWorldTitles = (history, teamId) =>
   (history ?? []).slice(-DYNASTY.seasons).filter((h) => h.champion === teamId).length;
 
 /** Facteur sur le salaire demandé pour prolonger, selon les titres mondiaux récents du club. */
-export const titleSalaryFactor = (/** @type {number} */ titles) => 1 + Math.min(DYNASTY.maxRaise, titles * DYNASTY.raisePerTitle);
+export const titleSalaryFactor = (/** @type {number} */ titles) => 1 + Math.min(DYNASTY.maxRenewalRaise, titles * DYNASTY.renewalPerTitle);
 
 /** Chance qu'un titulaire champion veuille un nouveau défi (jamais un fidèle dans son club formateur). */
 export function newChallengeChance(/** @type {import("../players/players.js").Player} */ p, /** @type {number} */ titles) {

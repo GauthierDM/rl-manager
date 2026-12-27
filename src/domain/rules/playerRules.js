@@ -319,6 +319,9 @@ export const CONTRACT_TALKS = {
   // Clause Remplaçant : il ne joue que si un titulaire est blessé, et demande 25 % de moins.
   // Un joueur qui serait titulaire chez toi (meilleur que ton 3e titulaire) refuse la clause.
   benchFactor: 0.75,
+  // Prolongation : agent, caractère, titres et finances du club cumulés ne dépassent jamais 125 % du prix du marché
+  // (Gauthier 27/12/2026). Le poste, la durée et les clauses choisis s'appliquent après.
+  maxRenewalFactor: 1.25,
 };
 
 /**

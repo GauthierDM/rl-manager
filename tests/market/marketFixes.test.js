@@ -108,7 +108,7 @@ const total = (/** @type {Record<string, number>} */ b) => Object.values(b).redu
   assert.equal(reinvested(RESERVES.above + 1000), 1000 * RESERVES.share);
   const history = [{ champion: "team-vitality" }, { champion: user.id }, { champion: "team-vitality" }];
   assert.equal(recentWorldTitles(history, "team-vitality"), 2);
-  assert.ok(titleSalaryFactor(2) > titleSalaryFactor(1) && titleSalaryFactor(9) === 1 + DYNASTY.maxRaise);
+  assert.ok(titleSalaryFactor(2) > titleSalaryFactor(1) && titleSalaryFactor(9) === 1 + DYNASTY.maxRenewalRaise);
   const vit = /** @type {any} */ (world.teams.find((/** @type {any} */ t) => t.id === "team-vitality"));
   const p = state.players[lineupIds(vit, state.players)[0]];
   assert.equal(newChallengeChance(p, 0), 0);
