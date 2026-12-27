@@ -19,7 +19,7 @@ const EVENT_HELP = {
 let notice = "";
 
 const nation = (code) => {
-  const special = { "gb-eng": "England", "gb-sct": "Scotland", "gb-wls": "Wales" };
+  const special = { "gb-eng": "England", "gb-sct": "Scotland", "gb-wls": "Wales", "gb-nir": "Northern Ireland" };
   if (special[code]) return t(special[code]);
   try {
     return new Intl.DisplayNames([getLang()], { type: "region" }).of(code.toUpperCase()) ?? code;

@@ -1,5 +1,12 @@
 # Journal
 
+## 27/12/2026 — Tous les pays pour les nouveaux joueurs
+
+- Demande de Gauthier : les régens d'une région peuvent venir de tous ses pays officiels (règlement RLCS 2026), même rares. 195 pays en tout, contre 45 avant ; La Réunion pèse 12 % en SSA. Poids d'après les joueurs ayant gagné de l'argent en tournoi (Esports Earnings). La Chine n'est pas dans la liste de l'APAC. Les joueurs déjà créés gardent leur nationalité.
+- 136 drapeaux ajoutés (flag-icons 7.10.0). Une langue pour chaque nouveau pays.
+- Adaptation : une région ne parle que les langues des pays qui pèsent au moins 1,5 % de ses joueurs, sinon le malus de langue aurait presque disparu. Seul changement : la SSA parle aussi français (La Réunion) et portugais (Angola).
+- Test : tests/players/nationality.test.js.
+
 ## 27/12/2026 — Offres de clubs dans le Bureau
 
 - Panne : quand des clubs voulaient le manager, le bouton « offre(s) » écrasait le cadran de la réputation (titre coupé sur trois lignes, barre réduite). Le cadran s'élargit maintenant pour son bouton sur ordinateur, et prend toute la ligne sur téléphone.

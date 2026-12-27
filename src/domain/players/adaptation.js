@@ -14,9 +14,14 @@ import { nationalityOf } from "./nationality.js";
  * @typedef {{ id?: string, region: string, playerIds: string[] }} AdaptingTeam
  */
 
-/** Langues parlées dans une région : celles de ses nationalités, plus la langue commune du milieu pro. */
+/** Part minimale des joueurs d'une région pour que la langue d'une nationalité y soit parlée : un pays rare n'impose pas la sienne. */
+export const REGION_LANGUAGE_MIN_SHARE = 0.015;
+
+/** Langues parlées dans une région : celles de ses nationalités courantes, plus la langue commune du milieu pro. */
 export function regionLanguages(/** @type {string} */ region) {
-  const natives = (REGION_NATIONALITIES[region] ?? []).flatMap(([code]) => NATIONALITY_LANGUAGES[code] ?? []);
+  const pool = REGION_NATIONALITIES[region] ?? [];
+  const total = pool.reduce((sum, [, weight]) => sum + weight, 0);
+  const natives = pool.filter(([, weight]) => weight >= total * REGION_LANGUAGE_MIN_SHARE).flatMap(([code]) => NATIONALITY_LANGUAGES[code] ?? []);
   return new Set([...natives, ...(REGION_EXTRA_LANGUAGES[/** @type {keyof typeof REGION_EXTRA_LANGUAGES} */ (region)] ?? [])]);
 }
 

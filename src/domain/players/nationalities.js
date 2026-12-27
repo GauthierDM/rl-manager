@@ -3,7 +3,7 @@
 // Joueurs et coachs de teams.json : nationalité réelle relevée sur Liquipedia le 29/11/2026 (champ country).
 // Homonymes vérifiés à la main (diaz, juicy, Duggy, Scrub, Tinny, Misty). Joueur sans page Liquipedia
 // (Axfood, Ronsy, Zago...) : nationalité la plus fréquente de ses coéquipiers.
-// Sous-divisions : gb-eng (Angleterre), gb-sct (Écosse), gb-wls (pays de Galles) ; "eu" = organisation européenne.
+// Sous-divisions : gb-eng (Angleterre), gb-sct (Écosse), gb-wls (pays de Galles), gb-nir (Irlande du Nord) ; "eu" = organisation européenne.
 
 /** @type {{ [playerId: string]: string }} */
 export const PLAYER_NATIONALITY = {
@@ -104,17 +104,42 @@ export const ORG_NATIONALITY = {
 
 /**
  * Nationalités plausibles d'un régen ou d'un coach généré, selon la région (poids relatifs,
- * d'après la répartition des joueurs RLCS de la région).
+ * environ 1000 par région). Pays : règlement RLCS 2026 ; poids : joueurs ayant gagné de l'argent en tournoi (Esports Earnings).
  * @type {{ [region: string]: Array<[code: string, weight: number]> }}
  */
 export const REGION_NATIONALITIES = {
-  EU: [["fr", 25], ["gb-eng", 12], ["es", 12], ["de", 10], ["nl", 9], ["dk", 5], ["se", 5], ["be", 4], ["pt", 4], ["it", 4], ["pl", 3], ["no", 3], ["fi", 2], ["hu", 2]],
-  NA: [["us", 72], ["ca", 20], ["mx", 5], ["pr", 3]],
-  MENA: [["sa", 70], ["kw", 8], ["ae", 6], ["ma", 6], ["eg", 5], ["jo", 3], ["dz", 2]],
-  SAM: [["br", 60], ["ar", 15], ["cl", 15], ["uy", 4], ["pe", 3], ["co", 3]],
-  OCE: [["au", 82], ["nz", 18]],
-  APAC: [["jp", 35], ["sg", 12], ["my", 10], ["th", 10], ["ph", 10], ["kr", 8], ["id", 8], ["in", 7]],
-  SSA: [["za", 88], ["na", 5], ["zw", 4], ["ke", 3]],
+  EU: [
+    ["fr", 240], ["es", 115], ["gb-eng", 105], ["de", 95], ["nl", 85], ["dk", 45], ["se", 45], ["be", 40], ["it", 40], ["pt", 38], ["no", 30], ["pl", 28],
+    ["fi", 20], ["hu", 20], ["ie", 20], ["ch", 20], ["at", 18], ["gb-sct", 12], ["cz", 12], ["gb-wls", 8], ["is", 8], ["hr", 6], ["mt", 6], ["tr", 6],
+    ["ro", 5], ["ru", 5], ["ee", 4], ["lt", 4], ["gr", 4], ["gb-nir", 3], ["lu", 3], ["sk", 3], ["rs", 3], ["ua", 3], ["si", 2], ["bg", 2],
+    ["lv", 2], ["al", 2], ["me", 1], ["ba", 1], ["mk", 1], ["md", 1], ["cy", 1], ["am", 1], ["ge", 1], ["ad", 1], ["mc", 1], ["sm", 1],
+    ["li", 1],
+  ],
+  NA: [
+    ["us", 700], ["ca", 195], ["mx", 50], ["pr", 25], ["cr", 5], ["pa", 4], ["do", 4], ["gt", 3], ["jm", 3], ["sv", 2], ["hn", 2], ["tt", 2],
+    ["ni", 1], ["bs", 1], ["bb", 1], ["bz", 1], ["ht", 1], ["ag", 1], ["dm", 1], ["gd", 1], ["kn", 1], ["lc", 1], ["vc", 1], ["vi", 1],
+  ],
+  MENA: [
+    ["sa", 660], ["kw", 70], ["ma", 60], ["ae", 55], ["eg", 45], ["jo", 22], ["dz", 20], ["qa", 20], ["om", 18], ["bh", 12], ["tn", 10], ["iq", 8],
+    ["lb", 8], ["ye", 8], ["il", 6], ["ps", 4], ["ly", 3], ["kz", 3], ["af", 2], ["az", 2], ["uz", 2], ["kg", 1], ["tj", 1], ["tm", 1],
+  ],
+  SAM: [
+    ["br", 590], ["ar", 140], ["cl", 140], ["uy", 35], ["co", 35], ["pe", 30], ["py", 10], ["ve", 8], ["ec", 6], ["bo", 4], ["gy", 1], ["sr", 1],
+  ],
+  OCE: [
+    ["au", 810], ["nz", 175], ["fj", 4], ["nc", 3], ["pg", 2], ["ws", 1], ["to", 1], ["vu", 1], ["sb", 1], ["ki", 1], ["fm", 1], ["mh", 1],
+    ["nr", 1], ["pw", 1], ["tv", 1],
+  ],
+  APAC: [
+    ["jp", 330], ["sg", 110], ["my", 95], ["th", 90], ["ph", 90], ["id", 85], ["kr", 70], ["in", 70], ["hk", 12], ["tw", 12], ["pk", 10], ["vn", 8],
+    ["bn", 5], ["bd", 5], ["mv", 5], ["lk", 3], ["np", 2], ["mn", 2], ["kh", 2], ["mm", 2], ["mo", 2], ["la", 1], ["bt", 1], ["tl", 1],
+  ],
+  SSA: [
+    ["za", 760], ["re", 120], ["ke", 30], ["na", 25], ["ao", 20], ["zw", 15], ["ng", 6], ["gh", 5], ["mz", 5], ["mu", 4], ["sn", 3], ["ci", 3],
+    ["mg", 3], ["cm", 2], ["bw", 2], ["bj", 1], ["bf", 1], ["bi", 1], ["cv", 1], ["cf", 1], ["td", 1], ["km", 1], ["cg", 1], ["cd", 1],
+    ["gq", 1], ["er", 1], ["sz", 1], ["et", 1], ["ga", 1], ["gm", 1], ["gn", 1], ["gw", 1], ["dj", 1], ["ls", 1], ["lr", 1], ["mw", 1],
+    ["ml", 1], ["mr", 1], ["ne", 1], ["rw", 1], ["st", 1], ["sc", 1], ["sl", 1], ["tz", 1], ["tg", 1], ["ug", 1], ["zm", 1],
+  ],
 };
 
 /**
@@ -152,6 +177,6 @@ export const HISTORIC_PLAYER_NATIONALITY = {
 
 /** Noms affichés que le navigateur ne connaît pas (Intl.DisplayNames ne gère que les pays). */
 export const SPECIAL_NATION_NAMES = {
-  en: { eu: "Europe", "gb-eng": "England", "gb-sct": "Scotland", "gb-wls": "Wales" },
-  fr: { eu: "Europe", "gb-eng": "Angleterre", "gb-sct": "Écosse", "gb-wls": "Pays de Galles" },
+  en: { eu: "Europe", "gb-eng": "England", "gb-sct": "Scotland", "gb-wls": "Wales", "gb-nir": "Northern Ireland" },
+  fr: { eu: "Europe", "gb-eng": "Angleterre", "gb-sct": "Écosse", "gb-wls": "Pays de Galles", "gb-nir": "Irlande du Nord" },
 };

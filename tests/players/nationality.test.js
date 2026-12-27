@@ -8,6 +8,8 @@ import { buildBaseData } from "../../src/infra/persistence/loader.js";
 import { PLAYER_NATIONALITY, ORG_NATIONALITY, REGION_NATIONALITIES } from "../../src/domain/players/nationalities.js";
 import { NEW_ORGS } from "../../src/domain/rules/economy.js";
 import { nationalityOf, drawNationality, ensureNationality, teamNationality, orgNationalityByName, nationalityByName } from "../../src/domain/players/nationality.js";
+import { NATIONALITY_LANGUAGES } from "../../src/domain/players/languages.js";
+import { regionLanguages } from "../../src/domain/players/adaptation.js";
 import { REAL_WORLD_CHAMPIONS } from "../../src/domain/history/worldChampions.js";
 import * as majors from "../../src/domain/history/majorChampions.js";
 import { createNormalRegen } from "../../src/domain/players/regens.js";
@@ -37,6 +39,25 @@ for (const org of NEW_ORGS.orgs) assert.ok(ORG_NATIONALITY[org.key], `nationalit
 for (const code of Object.values(ORG_NATIONALITY)) assert.ok(hasFlag(code), `drapeau d'org ${code}`);
 for (const t of state.teams) if (t.org) assert.ok(ORG_NATIONALITY[t.id], `nationalité de l'org ${t.name}`);
 
+// Pays possibles de chaque région : drapeau, langue, poids entier positif, aucun doublon.
+for (const [region, pool] of Object.entries(REGION_NATIONALITIES)) {
+  assert.equal(new Set(pool.map(([c]) => c)).size, pool.length, `${region} : pays en double`);
+  for (const [code, weight] of pool) {
+    assert.ok(hasFlag(code), `${region} : drapeau de ${code}`);
+    assert.ok(NATIONALITY_LANGUAGES[code]?.length, `${region} : langue de ${code}`);
+    assert.ok(Number.isInteger(weight) && weight > 0, `${region} : poids de ${code}`);
+  }
+}
+
+// Langues de région : un pays rare (moins de 1,5 % des joueurs) n'ajoute pas la sienne, sinon le malus d'adaptation disparaît.
+const REGION_LANGUAGES = {
+  EU: "da de en es fi fr hu it nl no pl pt sv", NA: "en es fr", MENA: "ar fr", SAM: "es pt", OCE: "en",
+  APAC: "en hi id ja ko ms th tl zh", SSA: "en fr pt",
+};
+for (const [region, expected] of Object.entries(REGION_LANGUAGES)) {
+  assert.equal([...regionLanguages(region)].sort().join(" "), expected, `langues parlées en ${region}`);
+}
+
 // Régens et coachs générés : nationalité plausible de leur région, stable pour un même id.
 for (const [region, pool] of Object.entries(REGION_NATIONALITIES)) {
   const codes = new Set(pool.map(([c]) => c));
@@ -51,6 +72,11 @@ for (const [region, pool] of Object.entries(REGION_NATIONALITIES)) {
 assert.equal(drawNationality("x-1", "SAM"), drawNationality("x-1", "SAM"), "tirage déterministe");
 const sam = Array.from({ length: 4000 }, (_, i) => drawNationality(`sam-${i}`, "SAM"));
 assert.ok(sam.filter((c) => c === "br").length / sam.length > 0.5, "SAM : majorité de Brésiliens");
+
+// Joueur déjà créé : sa nationalité enregistrée ne change pas, même si le tirage de sa région donne autre chose.
+const kept = Array.from({ length: 50 }, (_, i) => ({ id: `kept-${i}`, region: "SSA", nationality: "zw" }));
+ensureNationality(kept);
+assert.ok(kept.every((x) => x.nationality === "zw" && nationalityOf(x) === "zw"), "nationalité enregistrée gardée");
 
 // Ancienne sauvegarde sans nationalité : fixée une fois, ne change plus si le joueur change de région.
 const old = /** @type {any} */ ({ id: "p-old-7", region: "OCE" });

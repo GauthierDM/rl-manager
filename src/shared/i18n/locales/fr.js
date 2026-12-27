@@ -1819,6 +1819,7 @@ export const FR = {
   "England": "Angleterre",
   "Scotland": "Écosse",
   "Wales": "Pays de Galles",
+  "Northern Ireland": "Irlande du Nord",
   "the Worlds": "les Worlds",
   // Légendes du club désignées par le jeu (ui/club/legendText.js).
   "{n} games for the club": "{n} manches pour le club",
