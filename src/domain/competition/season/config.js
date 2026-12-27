@@ -77,6 +77,6 @@ export const REGION_REVIEW = {
   worldsPoints: [48, 36, 27, 27, 18, 18, 18, 18, 12, 12, 12, 12, 6, 6, 6, 6, 3, 3, 3, 3],
   /** Bornes par région et variation au plus par bilan (une région gagne ou perd au plus `maxStep` slot). */
   minSlots: 1,
-  maxSlots: 6,
+  maxSlots: 7,
   maxStep: 1,
 };

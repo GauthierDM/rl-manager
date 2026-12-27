@@ -37,7 +37,7 @@ export function resolveWorldsQuota(activeRegions, base = null) {
  * keep : régions qui ne peuvent rien perdre à ce bilan.
  * Pure et déterministe (égalités départagées par le nom de la région).
  */
-export function reallocateSlots(current, shares, { min = 1, max = 6, maxStep = 1, keep = /** @type {string[]} */ ([]) } = {}) {
+export function reallocateSlots(current, shares, { min = 1, max = 7, maxStep = 1, keep = /** @type {string[]} */ ([]) } = {}) {
   const regions = Object.keys(current).sort();
   const total = regions.reduce((s, r) => s + current[r], 0);
   const ideal = Object.fromEntries(regions.map((r) => [r, total * (shares[r] ?? 0)]));

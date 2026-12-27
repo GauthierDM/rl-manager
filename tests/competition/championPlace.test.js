@@ -36,6 +36,10 @@ assert.equal(reallocateSlots({ EU: 3, NA: 3, SSA: 3 }, shares).SSA, 2, "sans tit
 const kept = reallocateSlots({ EU: 3, NA: 3, SSA: 3 }, shares, { keep: ["SSA"] });
 assert.equal(kept.SSA, 3);
 assert.equal(kept.EU + kept.NA + kept.SSA, 9);
+const strong = { EU: 0.9, NA: 0.05, SSA: 0.05 };
+assert.equal(reallocateSlots({ EU: 6, NA: 5, SSA: 4 }, strong).EU, 7, "une région peut monter à 7 places par le bilan");
+assert.equal(reallocateSlots({ EU: 7, NA: 4, SSA: 4 }, strong).EU, 7, "jamais plus de 7");
+assert.equal(reallocateSlots({ EU: 7, NA: 4, SSA: 4 }, { EU: 0.2, NA: 0.4, SSA: 0.4 }).EU, 6, "elle peut aussi en reperdre");
 const teams = ["EU", "NA", "SSA"].map((region) => ({ id: region, region, rating: region === "SSA" ? 60 : 85 }));
 const review = computeRegionReview({ teams, history: [{ worlds: { ranking: ["ancienne", "EU", "NA"] } }], revenueOf: () => 100, current: { major: { EU: 3, NA: 3, SSA: 3 }, worlds: { EU: 3, NA: 3, SSA: 3 } }, regionOfTeam: { EU: "EU", NA: "NA", SSA: "SSA", ancienne: "SSA" } });
 assert.equal(review.after.worlds.SSA, 3, "protégée, même si l'équipe championne a changé de nom depuis");
