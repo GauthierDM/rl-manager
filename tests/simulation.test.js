@@ -42,6 +42,7 @@ import { styleKeyOf, fitsProject, recruitValue, recruitNeed, weakLinks } from ".
 import { initialStyle, clubOf } from "../src/domain/clubs/clubs.js";
 import { rollClubEvents, rollNewOrgs } from "../src/domain/economy/clubEvents.js";
 import { REGION_REVIEW } from "../src/domain/competition/season/config.js";
+import { leaveAmateur } from "../src/domain/clubs/myTeam.js";
 import { reallocateSlots } from "../src/domain/competition/season/slots.js";
 import { computeAwards, worldsStats } from "../src/domain/players/awards.js";
 import { advanceInjuries, healAll, isInjured, isIll } from "../src/domain/players/injuries.js";
@@ -388,6 +389,15 @@ for (let s = 0; s < SEASONS; s++) {
 
 console.log("Doublons de région dans les groupes (12 saisons, 36 tournois) :", drawClashSeen);
 assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${maxYoungGain.toFixed(1)})`);
+
+// La suite suppose un club avec une org : si la sienne a été vendue pendant la carrière, elle revient avec des contrats.
+{
+  const user = state.teams.find((t) => t.id === userId);
+  if (user.org === false) {
+    leaveAmateur(user);
+    for (const id of user.playerIds) state.players[id].contract = { teamId: userId, salary: 100, seasonsLeft: 2 };
+  }
+}
 
 // Offres : accepter fait partir le joueur et paie l'utilisateur ; refuser ne change rien.
 {
@@ -875,7 +885,10 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
       assert.ok(Object.keys(r.after[kind]).every((reg) => Math.abs(r.after[kind][reg] - r.before[kind][reg]) <= 1 && r.after[kind][reg] >= 1), "±1 slot par bilan, 1 au moins");
     }
   }
-  assert.deepEqual(state.career.currentRun ? null : state.career.regionSlots, reviews.at(-1).regionReview.after, "la saison suivante lit la dernière répartition");
+  // Places du dernier bilan, plus celles prises depuis par les régions championnes.
+  const expected = structuredClone(reviews.at(-1).regionReview.after);
+  for (const { season, placeMove } of state.career.history) if (placeMove && season > reviews.at(-1).season) { expected.worlds[placeMove.to]++; expected.worlds[placeMove.from]--; }
+  assert.deepEqual(state.career.currentRun ? null : state.career.regionSlots, expected, "la saison suivante lit la dernière répartition");
   // Une région en plein essor gagne un slot, la plus faible en perd un.
   const next = reallocateSlots({ EU: 5, NA: 4, APAC: 1, SSA: 1 }, { EU: 0.3, NA: 0.3, APAC: 0.35, SSA: 0.05 });
   assert.deepEqual(next, { EU: 4, NA: 4, APAC: 2, SSA: 1 }, "réallocation vers la région en essor");

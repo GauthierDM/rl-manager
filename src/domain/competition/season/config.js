@@ -65,7 +65,7 @@ export const CHAMPION_PLACE = { cap: 3 };
 // Bilan des régions (season/regionReview.js) : toutes les `every` saisons, les slots de Major et le quota Worlds
 // sont redistribués selon la puissance de chaque région sur les dernières saisons.
 export const REGION_REVIEW = {
-  every: 3,
+  every: 5,
   /** Poids des trois critères (parts de chaque région, additionnées). */
   weights: { results: 0.7, level: 0.2, investment: 0.1 },
   /** Une académie compte comme cet argent investi dans la région ($K). */

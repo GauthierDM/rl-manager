@@ -55,7 +55,7 @@ export function regionReviewHTML() {
     <h3>${t("Regional review")}</h3>
     ${moved}${status}
     <p class="hint">${t("After each Worlds, the winning region takes a place from the region of the last-placed team. A region with only one place loses nothing, and a region with {cap} places or more takes nothing. The Majors do not change.", { cap: CHAMPION_PLACE.cap })}</p>
-    <p class="hint">${t("Every {every} seasons, Major and Worlds places are shared out again by each region's power: international results ({r} %), level of its best rosters ({l} %), money invested and academies ({i} %). A region gains or loses at most one place, and a region that won the Worlds since the last review keeps its Worlds places. Next review: after the {year} season.", { every, r: Math.round(w.results * 100), l: Math.round(w.level * 100), i: Math.round(w.investment * 100), year: seasonYear(next) })}</p>
+    <p class="hint">${t("Every {every} seasons, Major and Worlds places are shared out again by each region's power: international results ({r} %), level of its best rosters ({l} %), money invested and academies ({i} %). A region gains or loses at most one place, even if it won the Worlds. Next review: after the {year} season.", { every, r: Math.round(w.results * 100), l: Math.round(w.level * 100), i: Math.round(w.investment * 100), year: seasonYear(next) })}</p>
     ${review ? `<p class="hint">${t("Last review: after the {year} season.", { year: seasonYear(last.season) })}</p>` : ""}
     <div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>
   </section>`;

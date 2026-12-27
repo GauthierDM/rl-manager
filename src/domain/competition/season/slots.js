@@ -34,14 +34,13 @@ export function resolveWorldsQuota(activeRegions, base = null) {
 /**
  * Nouvelle répartition proportionnelle aux parts de puissance (shares, somme 1), au même total de slots.
  * Chaque région reste entre min et max et ne bouge que de maxStep slot(s) par rapport à current.
- * keep : régions qui ne peuvent rien perdre à ce bilan.
  * Pure et déterministe (égalités départagées par le nom de la région).
  */
-export function reallocateSlots(current, shares, { min = 1, max = 7, maxStep = 1, keep = /** @type {string[]} */ ([]) } = {}) {
+export function reallocateSlots(current, shares, { min = 1, max = 7, maxStep = 1 } = {}) {
   const regions = Object.keys(current).sort();
   const total = regions.reduce((s, r) => s + current[r], 0);
   const ideal = Object.fromEntries(regions.map((r) => [r, total * (shares[r] ?? 0)]));
-  const lo = (r) => (keep.includes(r) ? current[r] : Math.max(min, current[r] - maxStep));
+  const lo = (r) => Math.max(min, current[r] - maxStep);
   const hi = (r) => Math.min(max, current[r] + maxStep);
   const next = Object.fromEntries(regions.map((r) => [r, Math.min(hi(r), Math.max(lo(r), Math.round(ideal[r])))]));
   let sum = regions.reduce((s, r) => s + next[r], 0);

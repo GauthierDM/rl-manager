@@ -4,7 +4,6 @@
 // - résultats internationaux : points de championnat aux Majors + points des Worlds, sur les saisons du bilan ;
 // - niveau des rosters : moyenne des meilleures équipes de la région ;
 // - investissements : revenus de structure des orgs de la région et académies ouvertes (une grosse org qui arrive pèse ici).
-// Une région championne du monde pendant ces saisons ne perd pas de place aux Worlds.
 // Pur : aucun accès à l'état du jeu, tout est passé en paramètre.
 import { REGION_REVIEW } from "./config.js";
 import { reallocateSlots } from "./slots.js";
@@ -84,7 +83,6 @@ export function computeRegionReview({ teams, history, revenueOf, current, region
   const power = Object.fromEntries(
     regions.map((r) => [r, w.results * shares.results[r] + w.level * shares.level[r] + w.investment * shares.investment[r]])
   );
-  const champions = history.map((h) => regionOf[h.worlds?.ranking?.[0] ?? ""]).filter(Boolean);
   const limits = { min: cfg.minSlots, max: cfg.maxSlots, maxStep: cfg.maxStep };
   return {
     regions: Object.fromEntries(
@@ -96,6 +94,6 @@ export function computeRegionReview({ teams, history, revenueOf, current, region
       }])
     ),
     before: { major: { ...current.major }, worlds: { ...current.worlds } },
-    after: { major: reallocateSlots(current.major, power, limits), worlds: reallocateSlots(current.worlds, power, { ...limits, keep: champions }) },
+    after: { major: reallocateSlots(current.major, power, limits), worlds: reallocateSlots(current.worlds, power, limits) },
   };
 }

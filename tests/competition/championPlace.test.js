@@ -30,19 +30,19 @@ assert.equal(championPlace({ ...quota, SSA: 3 }, ["ssa", "na"], regionOf), null,
 assert.equal(championPlace({ ...quota, EU: 2 }, ["eu", "na"], regionOf)?.to, "EU", "l'Europe descendue à 2 peut remonter à 3");
 assert.equal(championPlace({ ...quota, EU: 3 }, ["eu", "na"], regionOf), null, "même plafond pour l'Europe : seul le bilan peut la faire remonter");
 
-// 2. Bilan : une région championne garde ses places aux Worlds, le total ne bouge pas.
+// 2. Bilan : 7 places au plus, le total ne bouge pas, et une région championne peut perdre une place comme les autres.
 const shares = { EU: 0.6, NA: 0.3, SSA: 0.1 };
-assert.equal(reallocateSlots({ EU: 3, NA: 3, SSA: 3 }, shares).SSA, 2, "sans titre, elle en perdrait une");
-const kept = reallocateSlots({ EU: 3, NA: 3, SSA: 3 }, shares, { keep: ["SSA"] });
-assert.equal(kept.SSA, 3);
-assert.equal(kept.EU + kept.NA + kept.SSA, 9);
+const shared = reallocateSlots({ EU: 3, NA: 3, SSA: 3 }, shares);
+assert.equal(shared.SSA, 2);
+assert.equal(shared.EU + shared.NA + shared.SSA, 9);
 const strong = { EU: 0.9, NA: 0.05, SSA: 0.05 };
 assert.equal(reallocateSlots({ EU: 6, NA: 5, SSA: 4 }, strong).EU, 7, "une région peut monter à 7 places par le bilan");
 assert.equal(reallocateSlots({ EU: 7, NA: 4, SSA: 4 }, strong).EU, 7, "jamais plus de 7");
 assert.equal(reallocateSlots({ EU: 7, NA: 4, SSA: 4 }, { EU: 0.2, NA: 0.4, SSA: 0.4 }).EU, 6, "elle peut aussi en reperdre");
 const teams = ["EU", "NA", "SSA"].map((region) => ({ id: region, region, rating: region === "SSA" ? 60 : 85 }));
-const review = computeRegionReview({ teams, history: [{ worlds: { ranking: ["ancienne", "EU", "NA"] } }], revenueOf: () => 100, current: { major: { EU: 3, NA: 3, SSA: 3 }, worlds: { EU: 3, NA: 3, SSA: 3 } }, regionOfTeam: { EU: "EU", NA: "NA", SSA: "SSA", ancienne: "SSA" } });
-assert.equal(review.after.worlds.SSA, 3, "protégée, même si l'équipe championne a changé de nom depuis");
+const review = computeRegionReview({ teams, history: [{ worlds: { ranking: ["ancienne", "EU", "NA", "EU2", "NA2", "EU3", "NA3"] } }], revenueOf: () => 100, current: { major: { EU: 3, NA: 3, SSA: 3 }, worlds: { EU: 3, NA: 3, SSA: 3 } }, regionOfTeam: { EU: "EU", EU2: "EU", EU3: "EU", NA: "NA", NA2: "NA", NA3: "NA", SSA: "SSA", ancienne: "SSA" } });
+assert.ok(review.regions.SSA.results > 0, "le titre compte, même si l'équipe championne a été remplacée depuis");
+assert.equal(review.after.worlds.SSA, 2, "championne du monde, elle peut quand même perdre une place");
 
 // 3. Élan de la région, sur les vraies équipes.
 const readJson = (/** @type {string} */ name) => JSON.parse(readFileSync(new URL(`../../data/${name}`, import.meta.url), "utf8"));
