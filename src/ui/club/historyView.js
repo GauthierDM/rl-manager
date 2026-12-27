@@ -9,7 +9,7 @@ import { playerTitles, timeline, trophies } from "../../domain/history/titles.js
 import { REAL_MAJOR_CHAMPIONS } from "../../domain/history/majorChampions.js";
 import { clubsOf } from "../../domain/clubs/seasonClubs.js";
 import { findPerson, findPersonByName } from "../../domain/history/people.js";
-import { hasLogoImage, initials, logoHTML } from "../components/logo.js";
+import { logoHTML, oldLogoHTML } from "../components/logo.js";
 import { teamByName, teamLinkHTML } from "../components/teamLink.js";
 import { personRefHTML, playerNameByIdHTML } from "../components/flag.js";
 import { faceHTML } from "../components/face.js";
@@ -23,13 +23,10 @@ const live = () => state.career?.currentRun;
 // ---------- Orgs ----------
 /** Équipe connue par son id ou son nom d'org, y compris une équipe reprise par une nouvelle org. */
 const teamOf = (ref) => teamById(ref) ?? teamByName(ref) ?? state.formerTeams.find((x) => x.name === ref);
-/** Fichier du logo d'une vraie org qui ne joue pas dans la partie. */
-const logoFile = (name) => (name === "G2 Esports" ? "g2" : name.toLowerCase().replaceAll(" ", "-"));
+
 function orgLogo(ref) {
   const team = teamOf(ref);
-  if (team) return logoHTML(team);
-  const file = logoFile(String(ref));
-  return hasLogoImage(file) ? logoHTML({ id: file, name: ref, playerIds: [] }) : `<span class="logo is-letters" title="${esc(ref)}">${esc(initials(String(ref)))}</span>`;
+  return team ? logoHTML(team) : oldLogoHTML(String(ref));
 }
 const orgHTML = (ref, name) => `<span class="org">${orgLogo(ref)}<b>${teamLinkHTML(teamOf(ref) ?? name ?? ref)}</b></span>`;
 const isMine = (ref) => teamOf(ref)?.id === state.career.userTeamId;

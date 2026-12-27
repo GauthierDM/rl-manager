@@ -25,7 +25,6 @@
 
 .org { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
 .org b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-#records .logo.is-letters { display: inline-grid; place-items: center; flex: none; border-radius: 0.3rem; background: var(--color-slot); color: var(--color-ink); font-size: 0.7rem; font-weight: 700; }
 #records :is(.honours, .stars, .stars-list, .line, .line-season) :is(h3, p, ol, dl, dd, dt) { margin: 0; padding: 0; max-width: none; list-style: none; }
 #records :is(.honours, .stars, .stars-list, .line, .line-season) em { font-style: normal; }
 #records .dim { color: var(--color-muted); }

@@ -2,6 +2,7 @@ import { esc } from "../../shared/format.js";
 import { hash } from "../../infra/persistence/loader.js";
 import { state } from "../../app/state.js";
 import { LOGO_IDS } from "./logoManifest.js";
+import { OLD_LOGOS } from "./oldLogoManifest.js";
 import { generateLogo, toDataUri } from "../../lib/logoGenerator/index.js";
 
 export function initials(name) {
@@ -14,6 +15,21 @@ export function textOn(hex) {
   const n = parseInt(hex.slice(1), 16);
   const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
   return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#000" : "#fff";
+}
+
+/**
+ * Logo d'une org qui ne joue pas dans la partie (palmarès réel, équipes d'avant la carrière) : le vrai s'il est connu, sinon ses lettres.
+ * @param {string} name
+ * @param {string} [from] « AAAA-MM » : début du passage, quand deux équipes ont porté ce nom ou qu'elle a changé de logo
+ */
+export function oldLogoHTML(name, from = "") {
+  const id = name === "G2 Esports" ? "g2" : name.toLowerCase().replaceAll(" ", "-");
+  const old = OLD_LOGOS[`${name}|${from}`] ?? OLD_LOGOS[name];
+  const src = old ? `old/${old}` : LOGO_IDS.has(id) ? id : "";
+  const letters = `<b>${esc(initials(name))}</b>`;
+  return src
+    ? `<span class="logo logo--image logo--old" title="${esc(name)}">${letters}<img src="assets/logos/${esc(src)}.png" alt="" loading="lazy" onerror="this.parentElement.classList.add('logo--broken');this.remove()"></span>`
+    : `<span class="logo logo--old logo--broken" title="${esc(name)}">${letters}</span>`;
 }
 
 /** Vrai si un logo réel existe dans logos/ pour cette équipe (liste dans logoManifest.js). */

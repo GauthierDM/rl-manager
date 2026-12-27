@@ -25,7 +25,7 @@ import { adaptationMalus, adaptationProgress, isAdapted, sharesLanguage } from "
 import { transferFee } from "../../domain/market/transfers.js";
 import { liveRun } from "../../app/liveSeason.js";
 import { playerNameHTML } from "../components/flag.js";
-import { logoHTML } from "../components/logo.js";
+import { logoHTML, oldLogoHTML } from "../components/logo.js";
 import { ratingPill, teamLinkHTML, tierClass } from "../components/teamLink.js";
 import { formHTML, languageName } from "../club/teamLifeView.js";
 import { languagesOf } from "../../domain/clubs/teamLife.js";
@@ -203,14 +203,14 @@ function realClubsHTML(/** @type {any} */ p) {
   const rows = spells.map((s) => {
     const team = state.teams.find((x) => x.name.toLowerCase() === s.team.toLowerCase());
     // Nom coupé s'il est trop long : il reste lisible au survol.
-    const name = `<span class="ps-club" title="${esc(s.team)}">${team ? logoHTML(team) + teamLinkHTML(team) : `<span>${esc(s.team)}</span>`}</span>`;
+    const name = `<span class="ps-club" title="${esc(s.team)}">${team ? logoHTML(team) + teamLinkHTML(team) : `${oldLogoHTML(s.team, s.from)}<span>${esc(s.team)}</span>`}</span>`;
     const period = s.to ? `${monthLabel(s.from)} – ${monthLabel(s.to)}` : `${t("since")} ${monthLabel(s.from)}`;
     const tag = s.coach ? t("Coach") : s.sub ? t("Substitute") : s.loan ? t("On loan") : "";
     return `<li class="ps-spell"><span class="ps-period">${esc(period)}</span>${name}<span class="ps-how">${esc(tag)}</span></li>`;
   }).join("");
   return `<section class="ps-block"><h3>${t("Teams before the career")}${pagerHTML()}</h3>
     <ol class="ps-career" data-ps-list="3">${rows}</ol>
-    <p class="hint ps-source">${t("Source: Liquipedia transfer pages (CC BY-SA), as of 4 December 2026.")}</p></section>`;
+    <p class="hint ps-source">${t("Source: Liquipedia transfer pages (CC BY-SA), as of 27 December 2026.")}</p></section>`;
 }
 
 /** Palmarès : Worlds et Majors gagnés, puis trophées individuels. */

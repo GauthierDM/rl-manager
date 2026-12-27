@@ -264,6 +264,8 @@ tr.qualified td:last-child { color: var(--color-accent); font-weight: 600; }
 .logo--image b { visibility: hidden; }
 .logo--broken { background: var(--logo-bg); }
 .logo--broken b { visibility: visible; }
+/* Org d'avant la carrière, sans équipe dans le jeu (oldLogoHTML) */
+.logo--old { --logo-bg: var(--color-slot); color: var(--color-ink); }
 
 /* ---------- Visionneuse ---------- */
 .viewer-bar {
