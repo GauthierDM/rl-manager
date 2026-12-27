@@ -72,6 +72,16 @@ export function refreshCandidates(world, market, rng) {
   market.candidates = [...ready, ...generated].map((p) => ({ ...p, stats: { ...p.stats }, contract: contractFor(p) }));
 }
 
+/** Note le club que le joueur vient de quitter libre (fin de contrat ou libération). */
+export const markLeftClub = (/** @type {Player} */ p, /** @type {string} */ teamId, /** @type {number} */ season) =>
+  /** @type {Player & { leftClub?: { teamId: string, season: number } }} */ ({ ...p, leftClub: { teamId, season } });
+
+/** Vient-il de quitter ce club libre, cette saison ou la précédente ? */
+export function justLeft(/** @type {Player} */ p, /** @type {string} */ teamId, /** @type {number} */ season) {
+  const left = /** @type {ReturnType<typeof markLeftClub>} */ (p).leftClub;
+  return left?.teamId === teamId && season - left.season <= 1;
+}
+
 export const isCoach = (/** @type {Player} */ p) => p.role === "coach";
 
 /**

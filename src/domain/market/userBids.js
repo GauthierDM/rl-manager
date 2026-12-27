@@ -22,7 +22,8 @@ import { teamDebtLevel, fireSaleFactor } from "../economy/debt.js";
 import { noteSpending } from "../career/challenges.js";
 import { agentOf, agentDemand, askingWith, offerValue, upfront, recordDues, paySellOn } from "./dealTerms.js";
 import { DEALS, AGENTS } from "../rules/dealRules.js";
-import { closePlayerTalks, isCoach, refreshCandidates, salaryLeft, teamOf, transferFee, wouldStart } from "./marketShared.js";
+import { renewalDemand } from "./renewals.js";
+import { closePlayerTalks, isCoach, justLeft, markLeftClub, refreshCandidates, salaryLeft, teamOf, transferFee, wouldStart } from "./marketShared.js";
 
 /** @typedef {import("./transfers.js").Bid} Bid */
 /** @typedef {import("./transfers.js").Market} Market */
@@ -155,7 +156,8 @@ const findTarget = (/** @type {World} */ world, /** @type {string} */ id) =>
  * Salaire annuel demandé par le joueur (ou le coach) pour ces conditions.
  * Base = salaire de son niveau ; il veut plus pour jouer hors de son poste, pour rejoindre une équipe
  * nettement plus faible que la sienne, pour 1 seule saison passé 24 ans, pour 3 saisons s'il est un jeune à fort potentiel,
- * ou pour quitter le trio sans org qu'il a monté.
+ * ou pour quitter le trio sans org qu'il a monté. Agent libre qui vient de quitter ce club : au moins le prix de sa
+ * prolongation, pour que le laisser partir et le rappeler ne coûte jamais moins cher (Gauthier 27/12/2026).
  * @param {World} world
  * @param {Player} p
  * @param {Team} team équipe qui recrute
@@ -181,6 +183,7 @@ export function contractDemand(world, p, team, terms) {
   // Joueur d'un trio sans org : il lâche son projet et ses coéquipiers, il veut plus (encore plus s'il le porte).
   const trio = trioOf(world, p);
   if (trio) demand *= T.leaveTrioFactor * (leadsTrio(world, trio, p) ? T.trioLeaderFactor : 1);
+  if (!current && justLeft(p, team.id, state.career?.season ?? 0)) demand = Math.max(demand, renewalDemand(world, p, team, terms));
   return Math.round(demand);
 }
 
@@ -503,7 +506,7 @@ export function releasePlayer(/** @type {World} */ world, /** @type {Market} */ 
   budgets[user.id] -= cost.total;
   user.playerIds = user.playerIds.filter((id) => id !== playerId);
   delete world.players[playerId];
-  world.prospects.push({ ...p, teamId: null, teamName: "", contract: { teamId: null, salary: 0, seasonsLeft: 0 } });
+  world.prospects.push({ ...markLeftClub(p, user.id, state.career?.season ?? market.season), teamId: null, teamName: "", contract: { teamId: null, salary: 0, seasonsLeft: 0 } });
   (market.released ??= []).push(playerId);
   closePlayerTalks(market, playerId);
   user.rating = teamRating(user, world.players);
