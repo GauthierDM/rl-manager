@@ -13,7 +13,7 @@ import { teamLinkHTML } from "../components/teamLink.js";
 /** Nombre maximal d'événements dans la file (les autres restent dans le mercato). */
 const MAX_QUEUE = 6;
 /** Gros événements des autres clubs de la région qui méritent la fenêtre. */
-const REGION_HEADLINES = new Set(["bankruptcy", "megaSponsor", "pause", "withdrawal", "comeback", "comebackRoster", "orgSold", "ceoReturn"]);
+const REGION_HEADLINES = new Set(["bankruptcy", "megaSponsor", "pause", "withdrawal", "comeback", "comebackRoster", "orgSold", "ceoReturn", "worldsPlace", "regionBoost"]);
 
 /** Ton (couleur), icône et titre accrocheur de chaque événement. */
 const LOOK = {
@@ -34,6 +34,8 @@ const LOOK = {
   newOrgGiant: { tone: "new", icon: "crown", title: "A giant lands!" },
   orgSold: { tone: "bad", icon: "drain", title: "The org is sold!" },
   ceoReturn: { tone: "good", icon: "crown", title: "The org is back!" },
+  worldsPlace: { tone: "new", icon: "crown", title: "A Worlds place changes region!" },
+  regionBoost: { tone: "good", icon: "coin", title: "The region takes off!" },
   promiseBroken: { tone: "bad", icon: "drain", title: "Promise broken" },
 };
 
@@ -93,7 +95,7 @@ function queuedEvents() {
   const region = teamById(userId)?.region;
   const mine = events.filter((e) => e.teamId === userId);
   const arrivals = events.filter((e) => e.kind.startsWith("newOrg") && e.teamId !== userId);
-  const regional = events.filter((e) => e.teamId !== userId && !e.kind.startsWith("newOrg") && REGION_HEADLINES.has(e.kind) && teamById(e.teamId)?.region === region);
+  const regional = events.filter((e) => e.teamId !== userId && !e.kind.startsWith("newOrg") && REGION_HEADLINES.has(e.kind) && [teamById(e.teamId)?.region, e.params?.from].includes(region));
   return { season: last.season, list: [...mine, ...arrivals, ...regional].slice(0, MAX_QUEUE), total: events.length };
 }
 

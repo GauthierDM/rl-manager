@@ -664,6 +664,7 @@ const CLUB_ACTIONS = {
   academyRole: clubProjects.setAcademyRoleAction,
   resetAcademyRoles: clubProjects.resetAcademyRolesAction,
   moveAcademy: clubProjects.moveAcademyAction, // région d'arrivée
+  fundAcademy: clubProjects.fundAcademyAction, // club de la région
   youngPro: clubProjects.signYoungProAction, // jeune pro d'un autre club vers l'académie
   // Contre-proposition après une enchère perdue : "id|montant" ; refus = message, réussite = pop-up « Accord trouvé ».
   counterYoung: (value) => {
