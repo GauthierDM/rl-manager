@@ -557,8 +557,8 @@ export const ACADEMY = {
   trainingBonus: 1,
   /**
    * Sortie de l'académie (Gauthier 03/12/2026) : un jeune de 13 ans et plus qui atteint graduateOvr d'OVR doit la quitter.
-   * L'utilisateur le promeut, le prête ou le vend pendant la fenêtre ; s'il est encore là quand il valide son mercato,
-   * il est vendu au meilleur acheteur (promu en réserve si personne n'en veut). Indemnité : transferFee × saleFactor.
+   * L'utilisateur le promeut, le prête ou le vend pendant la fenêtre ; une pop-up l'exige avant la fin
+   * du mercato (ui/academy/youngExitModal.js). Indemnité : transferFee × saleFactor.
    * Les académies IA le promeuvent (réserve comprise), sinon il part libre. On ne peut plus signer un jeune à ce niveau.
    */
   graduateOvr: 75,

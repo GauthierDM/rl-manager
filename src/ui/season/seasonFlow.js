@@ -29,6 +29,7 @@ import { injuryEventsLeft, absenceLabel } from "../../domain/players/injuries.js
 import { showOutbids } from "../market/outbidModal.js";
 import { showClubEvents } from "../club/clubEventModal.js";
 import { confirmFinishMarket } from "../market/finishMarketDialog.js";
+import { settleYoungExits } from "../academy/youngExitModal.js";
 import { askSurpriseOffer } from "../market/surpriseModal.js";
 import { showMarketRecap } from "../market/transferBoard.js";
 import { preContractAlertCount } from "../market/preContractView.js";
@@ -132,6 +133,10 @@ async function waitForMarket() {
     return true;
   }
   if (!(await confirmFinishMarket())) return true;
+  // Jeune sur le point de quitter l'académie : la saison attend une décision pour chacun.
+  const settled = await settleYoungExits();
+  saveCareer();
+  if (!settled) return true;
   await askSurpriseOffer();
   // Joueur vendu à la dernière minute : l'effectif est à compléter avant de fermer le mercato.
   if (!finishTransferWindow()) {

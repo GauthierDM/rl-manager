@@ -20,6 +20,9 @@ import { academyOf, keepLists, liveWorld, userTeam } from "./academyCore.js";
 /** Jeunes qui ont dépassé l'âge de l'académie (ACADEMY.maxAge) : à signer ou à laisser partir pendant le mercato. */
 export const agedOutKids = () => academyOf()?.players.filter((p) => p.age > ACADEMY.maxAge) ?? [];
 
+/** Jeunes sur le point de quitter l'académie, trop âgés ou trop forts : l'utilisateur décide avant la fin du mercato. */
+export const academyLeavers = () => academyOf()?.players.filter((p) => p.age > ACADEMY.maxAge || isGraduate(p)) ?? [];
+
 /**
  * Moral d'un jeune à l'âge limite : temps de jeu sur le circuit pendant sa dernière saison (comparé au jeune
  * qui a le plus joué), et fidélité. Posé sur p.morale (fiche joueur, choix de le signer).

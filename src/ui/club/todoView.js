@@ -8,6 +8,7 @@ import { unreadCount, waitingPlayers } from "../../domain/career/inbox.js";
 import { fatigueOf } from "../../domain/clubs/teamLife.js";
 import { bossOf } from "../../app/liveSeason.js";
 import { TEAM_LIFE } from "../../domain/rules/teamLifeRules.js";
+import { academyLeavers } from "../../domain/academy/academy.js";
 import { preContractAlertCount } from "../market/preContractView.js";
 import { watchAlertCount } from "../market/marketExtras.js";
 
@@ -23,6 +24,8 @@ export function todos(team) {
   add(offers, t("Answer the offers for your players ({n}).", { n: offers }), "market", true);
   add(renewals, t("Settle the ending contracts ({n}).", { n: renewals }), "market", true);
   add(market?.candidates.length, t("Complete your roster."), "market", true);
+  const leavers = market ? academyLeavers().length : 0;
+  add(leavers, t("Decide for the young players about to leave your academy ({n}).", { n: leavers }), "academy", true);
   const waiting = waitingPlayers(career, team).length;
   add(waiting, t("Reply to your players ({n}).", { n: waiting }), "inbox", true);
   const press = (career.inbox ?? []).some((m) => m.question && !m.answer);

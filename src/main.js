@@ -454,6 +454,7 @@ const MARKET_ACTIONS = {
   letGo,
   exitAccept: (id) => answerExit(id, true),
   exitRefuse: (id) => answerExit(id, false),
+  youngWaiting: () => "A young player is about to leave your academy: decide before you finish your transfer window.",
   finish: () => (finishUserWindow() ? null : "Answer every offer, settle ending contracts and complete your roster before the next matches."),
 };
 initMarket(async (kind, id, value) => {
