@@ -210,7 +210,7 @@ function realClubsHTML(/** @type {any} */ p) {
   }).join("");
   return `<section class="ps-block"><h3>${t("Teams before the career")}${pagerHTML()}</h3>
     <ol class="ps-career" data-ps-list="3">${rows}</ol>
-    <p class="hint ps-source">${t("Source: Liquipedia transfer pages (CC BY-SA), as of 27 December 2026.")}</p></section>`;
+    <p class="hint ps-source">${t("Source: Liquipedia transfer pages (CC BY-SA), as of 4 December 2026.")}</p></section>`;
 }
 
 /** Palmarès : Worlds et Majors gagnés, puis trophées individuels. */

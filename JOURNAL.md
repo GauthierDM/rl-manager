@@ -1,11 +1,5 @@
 # Journal
 
-## 27/12/2026 — Carrières réelles complétées
-
-- Panne : les équipes d'avant la carrière étaient cherchées avec le pseudo d'aujourd'hui seulement. M0nkey M00n, écrit « Monkey Moon » jusqu'en 2024, n'avait donc pas sa période Team BDS (février 2020 à octobre 2024). `tools/fetchTeamHistory.py` suit maintenant les anciens pseudos, écarte les homonymes (zen avait les équipes d'un Australien) et donne aux équipes leur nom de l'époque. 102 joueurs corrigés, 17 ajoutés ; 24 restent sans rien, introuvables ou trop incertains. Cas réglés à la main : `tools/teamHistoryFixes.json`.
-- Anciennes orgs sur la fiche joueur et dans le Panthéon : vrai logo s'il est dans `assets/logos/old/` (liste dans ui/components/oldLogoManifest.js), sinon leurs lettres.
-- Attention : trop de demandes à Liquipedia le même jour ont fait bloquer l'adresse IP. Ne pas relancer ce script sans lire leurs conditions d'utilisation.
-- Test : tests/history/realClubHistory.test.js vérifie que chaque champion réel était dans l'équipe de son titre.
 ## 27/12/2026 — Salaires de prolongation
 
 - Panne d'équilibrage : chaque titre mondial récent ajoutait 20 % à la demande (60 % au plus), soit plus de 500 K par saison pour un joueur à 90. Désormais 5 % par titre, 15 % au plus, et jamais plus de 125 % du prix du marché tous facteurs réunis (docs/design.md, sections 4 et 7).
