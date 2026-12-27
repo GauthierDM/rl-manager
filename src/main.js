@@ -9,7 +9,7 @@ import { loadData } from "./infra/persistence/loader.js";
 import { snapshotWorld, restoreWorld } from "./infra/persistence/careerStore.js";
 import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
-  answerPressQuestion, replyOnSocial, replyToMessage, chooseDilemma, playCup, setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
+  answerPressQuestion, replyOnSocial, replyToMessage, chooseDilemma, playCup, setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, cancelTalks, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
   proposeContract, proposePreContract, releaseTeamCoach, renewContract, letGo, changeSquadRole, loanPlayer,
   changeTraining, chooseCaptain, talkToPlayer, toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./app/career.js";
@@ -446,6 +446,7 @@ const MARKET_ACTIONS = {
   sign: signRecruit,
   bid: bidForPlayer,
   counter: acceptCounterOffer,
+  cancelBid: cancelTalks,
   pitch: pitchToPlayer,
   hire: hireStaffCoach,
   contract: proposeContract,

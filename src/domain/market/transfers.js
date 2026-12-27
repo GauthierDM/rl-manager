@@ -33,12 +33,13 @@ export * from "./dealTerms.js";
  *   goal : objectif promis à un joueur de ranked qui rejoint l'équipe amateur de l'utilisateur (clubs/amateurTalks.js)
  * @typedef {{
  *   id: string, kind: "player" | "coach", playerId: string, fromTeamId: string | null, fee: number, asking: number,
- *   status: "pitch" | "agreed" | "refused" | "countered" | "signed" | "walkedAway" | "stays", demand?: number,
+ *   status: "pitch" | "agreed" | "refused" | "countered" | "signed" | "walkedAway" | "stays" | "cancelled", demand?: number,
  *   deal?: import("./dealTerms.js").Deal, bluffed?: boolean, amateur?: boolean, demandGoal?: string
  * }} Bid offre de l'utilisateur pour un joueur ou un coach d'une autre équipe (ou libre).
  *   pitch : joueur d'un trio sans org, à convaincre de quitter son projet avant le contrat ; stays : il reste avec son trio.
  *   countered : le club veut le prix demandé ; agreed : le club est d'accord, reste le contrat avec le joueur
- *   (demand = sa contre-proposition de salaire) ; signed : transfert fait ; walkedAway : le joueur a refusé.
+ *   (demand = sa contre-proposition de salaire) ; signed : transfert fait ; walkedAway : le joueur a refusé ;
+ *   cancelled : l'utilisateur a arrêté, il peut refaire une offre.
  *   amateur : joueur de ranked qui négocie avec l'équipe amateur de l'utilisateur un objectif promis, pas un salaire
  *   (demandGoal = l'objectif qu'il a redit après une promesse trop basse).
  * @typedef {{ id: string, playerId: string, hostId: string, status: "pending" | "accepted" | "refused" }} LoanOffer

@@ -9,6 +9,7 @@
 ## 27/12/2026 — Joueurs suivis, presse, offre surprise
 
 - Joueurs suivis : indemnité, salaire restant, salaire demandé et budget nécessaire pour chacun, avec un bouton « Négocier ». Le salaire demandé est aussi dans Acheter, avant la négociation. Dans les deux, le bouton est éteint et dit combien il manque si le budget ne couvre pas tout ; une offre plus basse ou payée en deux fois peut le rallumer.
+- Négociation du salaire d'une recrue : la fenêtre montre l'argent en caisse, le prix du transfert, ce qui reste pour le salaire et ce qui reste après une saison. Un salaire impossible à payer éteint le bouton. « Annuler la négociation » arrête sans rien payer, et une nouvelle offre reste possible. La prévision de fin de saison oubliait le salaire restant à racheter : corrigé.
 - Presse : une question sans réponse disparaît quand l'événement suivant est joué. Avant, la question sur le Major 1 restait des semaines et bloquait les suivantes.
 - Offre surprise en fin de mercato (docs/design.md, section 18). Tests : tests/market/dealTerms.test.js, tests/career/inbox.test.js.
 

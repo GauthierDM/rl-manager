@@ -69,3 +69,9 @@
 /* Contre-offre du joueur (offre entre 85 et 100 % de sa demande) : son prix, à accepter d'un clic. */
 .rn-counter { padding: var(--space-xs) var(--space-sm); border: var(--rule-hair) solid var(--color-rule); border-radius: 0.25rem; background: var(--color-accent-wash); font-size: var(--text-sm); }
 .rn-counter p { margin: 0; }
+/* Recrue : l'argent avant, pendant et après le transfert. */
+.rn-money { display: grid; grid-template-columns: repeat(4, minmax(0, auto)); gap: var(--space-xs) var(--space-sm); margin: 0; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-s); background: var(--color-paper-3); }
+.rn-money dt { font-size: var(--text-xs); color: var(--color-muted); }
+.rn-money dd { margin: 0; font: 800 var(--text-lg)/1.2 var(--font-display); }
+.rn-money .is-neg { color: var(--color-error); }
+@media (max-width: 40rem) { .rn-money { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

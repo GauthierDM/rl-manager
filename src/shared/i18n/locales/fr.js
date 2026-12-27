@@ -2299,4 +2299,13 @@ export const FR = {
   "The first three added up.": "Les trois premiers additionnés.",
   "Salary left to pay: what is left of his current contract, paid once to his club. Salary he wants: what he earns with you, every season.": "Salaire restant à payer : ce qui reste de son contrat actuel, payé une seule fois à son club. Salaire demandé : ce qu'il gagne chez vous, chaque saison.",
   "Prices are an estimate while the transfer window is closed.": "Les prix sont une estimation tant que le mercato est fermé.",
+  "Cancel the talks": "Annuler la négociation",
+  "Talks cancelled": "Négociation annulée",
+  "These talks are already over.": "Cette négociation est déjà terminée.",
+  "In the bank": "En caisse",
+  "Transfer to pay": "Transfert à payer",
+  "Left for his salary": "Reste pour son salaire",
+  "Left after one season": "Reste après 1 saison",
+  "Too expensive for you: the most you can offer is {amount} per season.": "Trop cher pour vous : vous pouvez proposer {amount} par saison au maximum.",
+  "You no longer have enough money for this transfer. You can cancel the talks.": "Vous n'avez plus assez d'argent pour ce transfert. Vous pouvez annuler la négociation.",
 };
