@@ -1,6 +1,8 @@
 // @ts-check
 // Bilan de saison : meilleur tournoi, bête noire, victime, MVP de l'équipe, et une ancienne saison sans ces détails.
 import assert from "node:assert/strict";
+import { MAJOR_POINTS } from "../../src/domain/competition/season/config.js";
+import { archiveSeason } from "../../src/infra/persistence/historyArchive.js";
 import { mateTraits, seasonRecap } from "../../src/domain/history/seasonRecap.js";
 
 const others = Array.from({ length: 15 }, (_, i) => `t${i}`);
@@ -28,4 +30,24 @@ assert.ok(traits.a.key === "goals" && traits.a.value === 50 && traits.b.key === 
 
 const old = seasonRecap({ ...season, rivals: undefined }, { id: "me", region: "EU" }, teams);
 assert.ok(old.nemesis === null && old.victim === null && old.board === null, "ancienne saison : ces images sont sautées");
+
+// Saison archivée : même carte. Les totaux restent, et la place d'un club sorti en qualifications aussi.
+const played = { ...season, userTeamId: "me", season: 1, majorPoints: { me: 6 } };
+const kept = seasonRecap(archiveSeason(played), { id: "me", region: "EU" }, teams);
+assert.deepEqual([kept.rank, kept.points, kept.events[2].range], [2, 20, [17, 32]]);
+// Archivée avant le 27/12/2026, sans ses totaux : recalculés si le barème est certain, sinon laissés vides.
+const me = { id: "me", region: "EU" };
+/** @param {number} place @param {boolean} hybrid */
+const archivedAt = (place, hybrid) => {
+  const majors = [at(1), others].map((ranking) => ({ ranking }));
+  /** @type {Record<string, number>} */
+  const majorPoints = {};
+  majors.forEach((m, k) => m.ranking.forEach((id, i) => (majorPoints[id] = (majorPoints[id] ?? 0) + MAJOR_POINTS[k === 0 ? 1 : 2][i])));
+  const open = { name: "Open 1 (EU)", region: "EU", ranking: at(place), ...(hybrid ? { hybrid } : {}) };
+  return { archived: true, season: 1, splits: [{ opens: [open], major: majors[0] }, { opens: [], major: majors[1] }], worlds: { ranking: others }, players: {}, majorPoints };
+};
+assert.equal(seasonRecap(archivedAt(1, false), me, teams).points, 45);
+assert.equal(seasonRecap(archivedAt(6, true), me, teams).points, 35);
+assert.equal(seasonRecap(archivedAt(6, false), me, teams).points, null, "deux barèmes possibles : pas de points inventés");
+assert.equal(seasonRecap({ ...archivedAt(1, false), majorPoints: { me: 31 } }, me, teams).rank, null, "barème inconnu");
 console.log("OK : bilan de saison");

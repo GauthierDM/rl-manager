@@ -6,6 +6,7 @@ import { state, teamById } from "../../app/state.js";
 import { esc } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { nationalityOf } from "../../domain/players/nationality.js";
+import { clubsOf } from "../../domain/clubs/seasonClubs.js";
 import { ageNow } from "../../domain/history/people.js";
 import { kitOf } from "./teamKit.js";
 import { personFace } from "../../lib/faceGenerator/index.js";
@@ -22,15 +23,23 @@ function shirtTeam(/** @type {any} */ p) {
  * Portrait d'une personne. size : "s" à côté d'un pseudo, "m" dans une fenêtre, "l" sur la fiche, "xl" en grand et sans fond (vestiaire, cartes).
  * @param {any} p
  * @param {"s" | "m" | "l" | "xl"} [size]
+ * @param {{ team?: any, yearsAgo?: number }} [then] portrait d'une saison passée : club porté à ce moment-là, et années écoulées depuis
  */
-export function faceHTML(p, size = "s") {
+export function faceHTML(p, size = "s", { team: worn, yearsAgo = 0 } = {}) {
   if (!p?.id) return "";
-  const team = shirtTeam(p), kit = team ? kitOf(team) : null;
-  const age = ageNow(p) ?? state.players[p.id]?.age ?? 20;
+  const team = worn ?? shirtTeam(p), kit = team ? kitOf(team) : null;
+  const age = Math.max(14, (ageNow(p) ?? state.players[p.id]?.age ?? 20) - yearsAgo);
   // À côté d'un pseudo, le portrait est décoratif : le nom est déjà lu.
   const label = size === "l" ? ` role="img" aria-label="${esc(t("Drawn portrait of {name}", { name: p.name ?? "" }))}"` : ` aria-hidden="true"`;
   return `<player-face class="face face--${size}" data-id="${esc(p.id)}" data-name="${esc(p.name ?? "")}" data-nat="${esc(nationalityOf(p))}" data-age="${Math.round(age)}" data-kit="${kit ? esc(`${kit.primary} ${kit.secondary}`) : ""}"${state.career?.invented ? " data-invented" : ""}${size === "xl" ? " data-bare" : ""}${label}></player-face>`;
 }
+
+/**
+ * Portrait tel qu'il était à la fin d'une saison : maillot du dernier club joué, même s'il a changé de club ou est devenu coach depuis.
+ * @param {any} season entrée de career.history
+ * @param {string} id
+ */
+export const faceThen = (season, id) => ({ team: teamById(clubsOf(season.players?.[id]).at(-1) ?? "") ?? undefined, yearsAgo: Math.max(0, (state.career?.season ?? 0) - 1 - season.season) });
 
 /** Portrait puis contenu (pseudo, rôle…), alignés : pour les lignes de tableau. */
 export const withFace = (/** @type {any} */ p, /** @type {string} */ html) => `<span class="with-face">${faceHTML(p)}<span>${html}</span></span>`;
@@ -58,9 +67,9 @@ function sourceOf(/** @type {DOMStringMap} */ d) {
 }
 
 /** Image d'un portrait sans fond, pour un dessin qui n'est pas du HTML (terrain du match). */
-export function faceSource(/** @type {any} */ p) {
+export function faceSource(/** @type {any} */ p, /** @type {{ team?: any, yearsAgo?: number }} */ then = {}) {
   const holder = document.createElement("template");
-  holder.innerHTML = faceHTML(p, "xl");
+  holder.innerHTML = faceHTML(p, "xl", then);
   const face = /** @type {HTMLElement | null} */ (holder.content.firstElementChild);
   return face ? sourceOf(face.dataset) : "";
 }

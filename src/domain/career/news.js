@@ -64,13 +64,18 @@ export function worldNews({ career, team, live, windowOpen, retirees, personOf, 
     kind: /** @type {const} */ ("rumour"), title: r.key, detail: "Only a rumour for now.", params: r.params, playerId: r.playerId, teamId: personOf(r.playerId).teamId, mine: team.playerIds.includes(r.playerId),
   })).sort((/** @type {News} */ a, /** @type {News} */ b) => Number(b.mine) - Number(a.mine));
 
+  // Roster figé trop longtemps : qui s'est fait virer, et par qui.
+  const clashNames = (/** @type {any} */ m) => {
+    const [out, a, b] = m.clash ? [m.clash.outId, ...m.clash.byIds].map((id) => personOf(id)?.name) : [];
+    return out && a && b ? { out, a, b } : null;
+  };
   // Un joueur qui a bougé deux fois : seulement son dernier club.
   const moves = new Map();
   for (const m of market?.aiTransfers ?? []) if (m.kind !== "coach" && m.toTeamId && personOf(m.playerId)) moves.set(m.playerId, m);
   const transfers = [...moves.values()].sort((a, b) => level(b.playerId) - level(a.playerId)).map((m) => ({
     kind: /** @type {const} */ ("transfer"), title: m.kind === "loan" ? "{player} on loan at {team}" : "{player} joins {team}",
-    detail: m.kind === "loan" ? "{from} lends him until the end of the season." : !m.fromTeamId ? "He had no club." : m.fee > 0 ? "{from} receives {fee}." : "He leaves {from} for free.",
-    params: { player: personOf(m.playerId).name, team: teamName(m.toTeamId), from: m.fromTeamId ? teamName(m.fromTeamId) : "", fee: m.fee }, playerId: m.playerId, teamId: m.toTeamId,
+    detail: clashNames(m) ? "{out} was kicked out by {a} and {b} after a falling-out." : m.kind === "loan" ? "{from} lends him until the end of the season." : !m.fromTeamId ? "He had no club." : m.fee > 0 ? "{from} receives {fee}." : "He leaves {from} for free.",
+    params: { player: personOf(m.playerId).name, team: teamName(m.toTeamId), from: m.fromTeamId ? teamName(m.fromTeamId) : "", fee: m.fee, ...clashNames(m) }, playerId: m.playerId, teamId: m.toTeamId,
   }));
   if (live || !last) return mix([played, form, rumours, transfers]);
 

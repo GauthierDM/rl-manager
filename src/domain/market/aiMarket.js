@@ -33,7 +33,7 @@ import { isInDebt } from "../economy/debt.js";
 /**
  * @typedef {{
  *   kind?: "player" | "coach" | "loan", playerId: string, fromTeamId: string | null, toTeamId: string, fee: number, total: number,
- *   reason?: string | null, international?: boolean, phase?: 1 | 3
+ *   reason?: string | null, international?: boolean, phase?: 1 | 3, clash?: { outId: string, byIds: string[] }
  * }} AiTransfer kind "coach" : changement de coach (playerId = nouveau coach, fromTeamId = toTeamId) ;
  *   fromTeamId null : agent libre ; phase 3 : réaction après le mercato de l'utilisateur (runAiReactions) ;
  *   kind "loan" : prêt jusqu'à la fin de la saison (sim/loans.js)
@@ -390,9 +390,17 @@ export function runAiMarket(world, budgets, { window, season, skipTeamIds = [], 
       });
       if (!pick) break;
       const reason = top3Ctx && pick.seller && top3Ctx.onlySellers.has(pick.seller.id) ? "newOrgTop3" : need.reason;
-      done.push(makeMove(world, budgets, buyer, pick, { closed, sales, index, nextId, reason }, rng));
-      // Roster figé : la recrue prend la place du plus faible titulaire, qui part en agent libre (sang neuf).
-      if (need.reason === "stale" && !lineupIds(buyer, world.players).includes(pick.p.id)) releasePlayer(world, buyer, lineupIds(buyer, world.players).at(-1) ?? "");
+      const move = makeMove(world, budgets, buyer, pick, { closed, sales, index, nextId, reason }, rng);
+      done.push(move);
+      // Roster figé : embrouille dans le trio, les deux autres virent un titulaire (celui que la recrue remplace, sinon le plus faible), qui part en agent libre.
+      if (need.reason === "stale") {
+        const now = lineupIds(buyer, world.players);
+        const outId = now.includes(pick.p.id) ? starters.find((p) => !now.includes(p.id))?.id : now.at(-1);
+        if (outId) {
+          releasePlayer(world, buyer, outId);
+          move.clash = { outId, byIds: starters.map((p) => p.id).filter((id) => id !== outId) };
+        }
+      }
       buyersOfWindow.add(buyer.id);
       counter[buyer.region] = (counter[buyer.region] ?? 0) + 1;
     }

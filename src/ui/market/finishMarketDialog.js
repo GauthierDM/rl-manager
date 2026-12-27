@@ -28,8 +28,8 @@ export function confirmFinishMarket() {
     <h2>${t("Finish your transfer window first")}</h2>
     <p>${t("Your transfer window is still open. Finish it before the next matches: the AI teams that lost a player then react, and you see their moves before you play.")}</p>
     <div class="release-actions">
-      <button value="cancel" class="btn--secondary">${t("Not yet")}</button>
-      <button value="confirm" class="btn--primary" autofocus>${t("Finish my transfer window")}</button>
+      <button value="cancel" class="btn btn--secondary">${t("Not yet")}</button>
+      <button value="confirm" class="btn btn--primary" autofocus>${t("Finish my transfer window")}</button>
     </div>
   </form>`;
   return new Promise((resolve) => {

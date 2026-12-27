@@ -12,12 +12,12 @@ import { findPerson } from "../../domain/history/people.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { mustAcceptOffers, pendingOffers, pendingRenewals } from "../../domain/market/transfers.js";
 import { waitingPlayers } from "../../domain/career/inbox.js";
-import { faceHTML } from "../components/face.js";
+import { faceHTML, faceThen } from "../components/face.js";
 import { foldButton } from "../components/fit.js";
 import { playerNameHTML } from "../components/flag.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
-import { openCups } from "../season/offCircuitView.js";
+import { summerCupsHTML } from "../season/offCircuitView.js";
 import { rosterGroups } from "./teamSheet.js";
 import { summaryHTML } from "./homeView.js";
 import { mailText, senderName } from "./inboxView.js";
@@ -46,7 +46,7 @@ function squadHTML(result, team) {
     if (!p) return "";
     const track = (p.track ?? []).map((x) => x[1]), before = track.at(-2), now = state.players[id]?.stats ? Math.round(overall(state.players[id])) : track.at(-1);
     const level = now == null ? "" : `<p>${t("Level")} ${before != null && before !== now ? `${before} → ` : ""}<b class="${before != null && now < before ? "is-down" : "is-up"}">${now}</b>${!team.playerIds.includes(id) ? `, ${t("left the club")}` : ""}</p>`;
-    return `<li><span class="fx">${faceHTML(p, "xl")}</span><div><header><h3>${playerNameHTML(p)}</h3><b>${noteOf(s)}</b></header><p>${t("{goals} goals, {saves} saves", { goals: s?.goals ?? 0, saves: s?.saves ?? 0 })}</p>${level}</div></li>`;
+    return `<li><span class="fx">${faceHTML(p, "xl", faceThen(result, id))}</span><div><header><h3>${playerNameHTML(p)}</h3><b>${noteOf(s)}</b></header><p>${t("{goals} goals, {saves} saves", { goals: s?.goals ?? 0, saves: s?.saves ?? 0 })}</p>${level}</div></li>`;
   }).join("");
   return `<section class="off-squad"><header><b>${ordinal(rank)}</b><div><h2>${t("in {region}, {n} points in {year}", { region: esc(team.region), n: result.totals[team.id] ?? 0, year: seasonYear(result.season) })}</h2><p>${feats(result, team)}</p></div></header><ul>${rows}</ul></section>`;
 }
@@ -88,12 +88,12 @@ function mailsHTML(team) {
 export function offseasonHTML(team) {
   const result = lastSeason(), { career } = state;
   const club = teamById(result.userTeamId) ?? team; // club dirigé cette saison-là
-  const year = seasonYear(career.season), left = todos(team).filter((x) => x.tab).length, cups = openCups();
+  const year = seasonYear(career.season), left = todos(team).filter((x) => x.tab).length;
   const news = newsList().slice(0, ROWS).map(newsLineHTML).join(""), feed = (career.feed ?? []).slice(0, ROWS).map((p, i) => postLineHTML(p, i, true)).join("");
-  return `<div class="off">${squadHTML(result, club)}${dealsHTML(career.market)}${mailsHTML(team)}
+  return `<div class="off"><div class="off-left">${squadHTML(result, club)}${summerCupsHTML()}</div>${dealsHTML(career.market)}${mailsHTML(team)}
       <section class="tile off-block"><header><h2>${t("News")}</h2><button type="button" class="btn btn--quiet" data-news-all>${t("Read everything")}</button></header><ul class="off-news">${news}</ul></section>
       <section class="tile off-block"><header><h2>${t("Social media")}</h2></header>${feed ? `<ul class="news-posts">${feed}</ul>` : `<p class="hint">${t("Fans react after each event.")}</p>`}</section>
       <footer><p>${left ? t(left > 1 ? "<b>{n} things left to settle</b> before {year}." : "<b>One thing left to settle</b> before {year}.", { n: left, year }) : t("<b>Everything is ready</b> for {year}.", { year })}</p>
-        <button type="button" class="btn btn--quiet" data-rewind>${t("Watch the {year} recap", { year: seasonYear(result.season) })}</button>${foldButton("year-details", t("Season details"))}<button type="button" class="btn btn--quiet" data-cups>${t("Summer tournaments")}${cups ? `<span class="count">${cups}</span>` : ""}</button><button type="button" class="btn btn--quiet" data-goto-tab="market">${t("Go to the transfer window")}</button></footer></div>
+        <button type="button" class="btn btn--quiet" data-rewind>${t("Watch the {year} recap", { year: seasonYear(result.season) })}</button>${foldButton("year-details", t("Season details"))}<button type="button" class="btn btn--quiet" data-goto-tab="market">${t("Go to the transfer window")}</button></footer></div>
     <dialog id="year-details" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button>${summaryHTML(result, club)}</div></dialog>`;
 }

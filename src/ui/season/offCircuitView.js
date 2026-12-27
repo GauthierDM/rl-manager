@@ -58,6 +58,21 @@ export function renderOffCircuit() {
     <div class="office-grid">${cups.events.map((e) => `<section class="office-card"><h3>${t(EVENT_LABEL[e.id])}</h3><p class="hint">${t(EVENT_HELP[e.id])}</p>${e.done ? resultHTML(e) : liveRun() ? "" : entryForm(e, team)}</section>`).join("")}</div>`;
 }
 
+const CUP_SHORT = { solo: "Sixteen players, one on one.", duo: "Sixteen duos, two on two.", summer: "Eight invited clubs, best of 7.", nations: "The best trio of each country." };
+/** Tournois du menu de fin de saison : un tournoi par carte, avec sa dotation puis son résultat. */
+export function summerCupsHTML() {
+  const events = state.career.offCircuit?.events ?? [];
+  if (!events.length) return "";
+  const team = teamById(state.career.userTeamId), open = openCups();
+  const cards = events.map((e) => {
+    const at = e.done ? e.ranking.findIndex((i) => e.entries[i].mine) + 1 : 0, first = e.done ? e.entries[e.ranking[0]] : null;
+    const prize = OFF_CIRCUIT[e.id].prizes[0], closed = e.id === "summer" && !isInvited(state.career, team);
+    const status = first ? (at ? t("Your result: {place}.", { place: topText(placeRange("cup", at)) }) : t("Winner: {name}", { name: e.id === "nations" ? nation(first.key) : first.name })) : closed ? t("Not invited") : prize ? t("{amount} for the winner", { amount: formatMoney(prize) }) : t("For the honour");
+    return `<button type="button" class="cup-card${e.done ? " is-done" : ""}" data-cups="${e.id}"><b>${t(EVENT_LABEL[e.id])}</b><span>${t(CUP_SHORT[e.id])}</span><strong>${esc(status)}</strong></button>`;
+  }).join("");
+  return `<section class="off-cups"><header><h2>${t("Summer tournaments")}</h2><p>${t(open ? "{n} to play before the season" : "All played", { n: open })}</p></header>${cards}</section>`;
+}
+
 /** Tournois où l'utilisateur peut encore s'inscrire (pastille). */
 export const openCups = () => (state.career?.offCircuit && !liveRun() ? state.career.offCircuit.events.filter((e) => !e.done).length : 0);
 

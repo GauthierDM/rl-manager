@@ -135,7 +135,8 @@
 .crew li { display: flex; align-items: center; gap: 0.7rem; font-weight: 600; }
 .crew li > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crew li .face { width: 2.9rem; height: 2.9rem; }
-.crew > p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem; color: var(--color-muted); }
+.crew > p { display: flex; flex-wrap: wrap; gap: 0.1rem 1rem; max-width: none; margin: 0; overflow: hidden; font-size: 0.78rem; color: var(--color-ink-2); }
+.crew > p b { font-weight: 500; color: var(--color-muted); }
 
 /* Match en direct : plein terrain */
 .pc[data-screen="live"] { font-size: calc(var(--text-scale, 1) * min(100vw / 96, 100vh / 46.25)) !important; }

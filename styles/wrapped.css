@@ -85,6 +85,13 @@
 
 /* Album du panthéon */
 .album-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.2rem; margin-top: 1rem; }
+.album h2 .dim { font-weight: 500; }
+.pc .album[open] { width: min(112rem, calc(100vw - 3rem)); overflow: hidden; }
+.pc .album .fold-body { position: relative; }
+.pc .album .fold-close { position: absolute; top: 0; right: 0; margin: 0; }
+.pc .album h2 { margin: 0.4rem 0 1.4rem; }
+.pc .album-cards { grid-template-columns: repeat(4, minmax(0, calc((100vh - 14.2rem) * 1080 / 1512))); justify-content: center; }
+.album .world-pager { margin-top: 0.8rem; }
 .album-cards button { aspect-ratio: 1080 / 1512; padding: 0; border: 0; border-radius: 1rem; background: var(--color-paper-2); cursor: pointer; }
 .album-cards canvas { display: block; width: 100%; height: 100%; }
 .pc .hall-cups header .btn { min-height: 1.8rem; padding: 0 0.9rem; font-size: 0.78rem; }

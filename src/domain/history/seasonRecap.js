@@ -3,6 +3,7 @@
 // Relu dans career.history : une ancienne saison donne aussi son bilan, sans ce qui n'était pas encore noté (adversaires, conseil).
 import { eventRange } from "../competition/placeRange.js";
 import { sortByPoints } from "../../shared/format.js";
+import { MAJOR_POINTS, OPEN_POINTS } from "../competition/season/config.js";
 import { clubStats } from "../clubs/seasonClubs.js";
 
 /** @typedef {import("../competition/placeRange.js").EventKind} EventKind */
@@ -16,8 +17,46 @@ const TIER = { open: 0, openDirect: 0, openLong: 0, kickoff: 0, cup: 0, major: 1
 function rangeIn(/** @type {any} */ event, /** @type {EventKind} */ kind, /** @type {string} */ teamId) {
   const i = event?.ranking?.indexOf(teamId) ?? -1;
   if (i >= 0) return eventRange(kind, event, i + 1);
+  if (event?.userRange) return event.userRange; // saison archivée : sorti en qualifications
   const out = event?.qualifier?.eliminated?.indexOf(teamId) ?? -1;
   return out >= 0 ? eventRange(kind, event, 17 + out) : null;
+}
+
+/** Opens joués le 26/12/2026 au matin : quatre places partagées de la 5e à la 8e. */
+const SHARED_OPEN_POINTS = [15, 10, 7, 7, 4, 4, 4, 4, 2, 2, 2, 2, 1, 1, 1, 1];
+
+/**
+ * Points de saison possibles d'une saison archivée sans ses totaux (avant le 27/12/2026), recalculés depuis les classements.
+ * Les points de Major gardés disent quel barème était en place ; aucun ne colle : liste vide. Un Open sans « hybrid » a pu être joué avec deux barèmes.
+ * @returns {Record<string, number>[]}
+ */
+function rebuiltTotals(/** @type {any} */ season) {
+  const [first, second] = season.splits;
+  /** @param {Record<string, number>} sum @param {any} event @param {number[]} table */
+  const add = (sum, event, table) => event?.ranking?.forEach((/** @type {string} */ id, /** @type {number} */ i) => (sum[id] = (sum[id] ?? 0) + (table[i] ?? 0)));
+  const saved = Object.entries(season.majorPoints ?? {});
+  const late = /** @type {const} */ ([2, 1]).find((k) => {
+    /** @type {Record<string, number>} */
+    const majors = {};
+    add(majors, first?.major, MAJOR_POINTS[1]);
+    add(majors, second?.major, MAJOR_POINTS[k]);
+    return saved.length && saved.every(([id, n]) => n === (majors[id] ?? 0));
+  });
+  if (!late) return [];
+  return [OPEN_POINTS[1], SHARED_OPEN_POINTS].map((old) => {
+    const sum = Object.fromEntries(saved);
+    for (const [s, table] of /** @type {const} */ ([[first, OPEN_POINTS[1]], [second, OPEN_POINTS[late]]])) for (const o of s?.opens ?? []) add(sum, o, o.hybrid ? table : old);
+    return sum;
+  });
+}
+
+/** Place dans la région et points de la saison ; null pour ce que la sauvegarde ne permet pas de savoir. */
+function standing(/** @type {any} */ season, /** @type {{ id: string, region: string }} */ team, /** @type {any[]} */ teams) {
+  const region = teams.filter((t) => t.region === team.region);
+  const found = (season.totals ? [season.totals] : season.archived ? rebuiltTotals(season) : [{}])
+    .map((totals) => ({ rank: sortByPoints(region, totals).findIndex((t) => t.id === team.id) + 1, points: totals[team.id] ?? 0 }));
+  const sure = (/** @type {"rank" | "points"} */ key) => (found.length && found.every((x) => x[key] === found[0][key]) ? found[0][key] : null);
+  return { rank: sure("rank"), points: sure("points") };
 }
 
 /**
@@ -52,9 +91,8 @@ export function seasonRecap(season, team, teams) {
   const nemesis = rivals.filter((r) => r.l > r.w).sort((a, b) => b.l - b.w - (a.l - a.w) || b.l - a.l)[0] ?? null;
   const victim = rivals.filter((r) => r.w > r.l).sort((a, b) => b.w - b.l - (a.w - a.l) || b.w - a.w)[0] ?? null;
 
-  const rank = sortByPoints(teams.filter((t) => t.region === team.region), season.totals ?? {}).findIndex((t) => t.id === team.id) + 1;
   return {
-    events, best, mates, nemesis, victim, rank, points: season.totals?.[team.id] ?? 0,
+    events, best, mates, nemesis, victim, ...standing(season, team, teams),
     games: Math.max(0, ...mates.map((m) => m.games)), goals: mates.reduce((n, m) => n + m.goals, 0), board: season.board ?? null,
   };
 }

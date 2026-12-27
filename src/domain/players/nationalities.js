@@ -82,6 +82,7 @@ export const PLAYER_NATIONALITY = {
  * @type {{ [teamIdOrOrgKey: string]: string }}
  */
 export const ORG_NATIONALITY = {
+  ikkaku: "fr", // sans org, pays donné par Gauthier (26/12/2026)
   "100-thieves": "us", "5head": "sa", "bgns": "au", "god-speed": "my", "gracesblaze": "jp", "synthesis": "za", "take-flyte": "au", "al-qadsiah": "sa", "all-gamers-global": "cn", "astralis": "dk",
   "atypical": "ar", "bearclaw-gaming": "us", "big": "de", "blg": "cn", "bs-competition": "de",
   "btf-esports": "nl", "canterbury-bankstown-bulldogs": "au", "cloud9": "us", "dignitas": "us", "dreamstation": "us",

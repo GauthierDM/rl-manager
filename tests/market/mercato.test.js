@@ -153,7 +153,12 @@ for (let season = 1; season <= 10; season++) {
   const m = state.career.market;
   handleWindow();
   reactions += m.aiTransfers.filter((x) => x.phase === 3).length;
-  stale += m.aiTransfers.filter((x) => x.reason === "stale").length;
+  for (const x of m.aiTransfers.filter((y) => y.reason === "stale")) {
+    stale++;
+    // Embrouille : le viré a quitté le club, les deux autres titulaires sont ceux qui l'ont mis dehors.
+    assert.ok(x.clash && x.clash.byIds.length === 2 && !x.clash.byIds.includes(x.clash.outId), "embrouille racontée");
+    assert.ok(!state.teams.find((y) => y.id === x.toTeamId)?.playerIds.includes(x.clash.outId), "le joueur viré est parti");
+  }
   top3 += m.aiTransfers.filter((x) => x.reason === "newOrgTop3").length;
   goalChanges += Object.keys(m.goalChanges ?? {}).length;
   listed += Object.values(state.players).filter((p) => isListed(p)).length;

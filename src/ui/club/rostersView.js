@@ -91,7 +91,8 @@ function teamsPageHTML(/** @type {string | undefined} */ uid) {
   page = Math.max(0, Math.min(page, pages - 1));
   const cards = list.slice(page * size, (page + 1) * size).map(({ team, rating }) => {
     const { starters, bench, reserve, coach, coachPlays } = rosterGroups(team);
-    const others = [coach && !coachPlays ? `${t("Coach")} ${playerNameHTML(coach)}` : "", ...[...bench, ...reserve].slice(0, 2).map((id) => playerNameHTML(state.players[id]))].filter(Boolean).join(", ");
+    const names = (/** @type {string[]} */ ids) => ids.map((id) => playerNameHTML(state.players[id])).join(", ");
+    const others = [[t("Coach"), coach && !coachPlays ? playerNameHTML(coach) : ""], [t("Bench"), names(bench)], [t("Reserve"), names(reserve)]].filter(([, who]) => who).map(([role, who]) => `<span><b>${role}</b> ${who}</span>`).join("");
     return `<article class="crew${team.id === uid ? " is-mine" : ""}"><header>${logoHTML(team)}<h3>${teamLinkHTML(team)}</h3><b>${Math.round(rating)}</b></header>
       <ul>${starters.map((id) => state.players[id]).filter(Boolean).map((p) => `<li>${faceHTML(p)}<span>${playerNameHTML(p)}${injuryEventsLeft(p) ? ` <span class="injury">${t(absenceLabel(p))}</span>` : ""}</span>${ratingPill(overall(p))}</li>`).join("")}</ul><p>${others || t("No coach.")}</p></article>`;
   }).join("");

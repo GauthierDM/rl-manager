@@ -9,7 +9,7 @@ import { mateTraits, seasonRecap } from "../../domain/history/seasonRecap.js";
 import { SEASON_STEPS } from "../../domain/competition/season/seasonRunner.js";
 import { OFFICE } from "../../domain/rules/officeRules.js";
 import { amateurTeam } from "../../domain/competition/season/amateurs.js";
-import { faceHTML } from "../components/face.js";
+import { faceHTML, faceThen } from "../components/face.js";
 import { logoHTML } from "../components/logo.js";
 import { ACCOUNT_LABEL } from "../club/officeView.js";
 import { AWARD_LABELS } from "../club/homeView.js";
@@ -17,7 +17,7 @@ import { downloadSeasonCard, drawSeasonCard } from "./seasonCard.js";
 
 const person = (id) => findPerson(id)?.person;
 const name = (id) => esc(person(id)?.name ?? "");
-const face = (id) => `<span class="fx">${person(id) ? faceHTML(person(id), "xl") : ""}</span>`;
+const face = (season, id) => `<span class="fx">${person(id) ? faceHTML(person(id), "xl", faceThen(season, id)) : ""}</span>`;
 const clubOf = (id) => teamById(id) ?? amateurTeam(id);
 
 const TRAIT = {
@@ -28,14 +28,14 @@ const TRAIT = {
 const heightOf = (range) => (range ? Math.max(8, 100 - 17 * Math.log2(range[1])) : 2);
 
 function coverHTML(season, r) {
-  return { tone: "blue", cls: "wr-cover", html: `<h2>${t("Your {year} season", { year: seasonYear(season.season) })}</h2><p>${t("{steps} stages, {games} games, {goals} goals. Let's rewind.", { steps: SEASON_STEPS.length, games: r.games, goals: r.goals })}</p><div class="wr-trio">${r.mates.map((m) => face(m.id)).join("")}</div>` };
+  return { tone: "blue", cls: "wr-cover", html: `<h2>${t("Your {year} season", { year: seasonYear(season.season) })}</h2><p>${t("{steps} stages, {games} games, {goals} goals. Let's rewind.", { steps: SEASON_STEPS.length, games: r.games, goals: r.goals })}</p><div class="wr-trio">${r.mates.map((m) => face(season, m.id)).join("")}</div>` };
 }
 
-function trioHTML(r) {
+function trioHTML(season, r) {
   if (!r.mates.length) return null;
   const traits = mateTraits(r.mates);
   // Le meilleur est en tête (seasonRecap) : cadre doré.
-  const cards = r.mates.map((m, i) => `<article class="${i ? "" : "is-mvp"}">${i ? "" : `<em>${t("Team MVP")}</em>`}${face(m.id)}<div><header><h3>${name(m.id)}</h3><b>${m.note.toFixed(2)}</b></header>
+  const cards = r.mates.map((m, i) => `<article class="${i ? "" : "is-mvp"}">${i ? "" : `<em>${t("Team MVP")}</em>`}${face(season, m.id)}<div><header><h3>${name(m.id)}</h3><b>${m.note.toFixed(2)}</b></header>
       <dl>${[["Goals", m.goals], ["Assists", m.assists], ["Saves", m.saves], ["Games", m.games]].map(([k, v]) => `<div><dd>${v}</dd><dt>${t(k)}</dt></div>`).join("")}</dl><p>${TRAIT[traits[m.id].key](traits[m.id].value)}</p></div></article>`).join("");
   return { tone: "blue", cls: "wr-mates", html: `<h2>${t("Your trio, player by player")}</h2><div class="wr-cards">${cards}</div>` };
 }
@@ -76,7 +76,7 @@ function awardsHTML(season) {
   const list = (season.awards ?? []).filter((a) => person(a.playerId)).slice(0, 5);
   if (!list.length) return null;
   const mine = new Set(Object.entries(season.players ?? {}).filter(([, s]) => s.teamIds?.includes(season.userTeamId)).map(([id]) => id));
-  return { tone: "blue", cls: "wr-awards", html: `<h2>${t("The best in the world this year")}</h2><p>${t("{year} champion", { year: seasonYear(season.season) })} : <b>${esc(clubOf(season.champion)?.name ?? "")}</b></p><div class="wr-cards">${list.map((a) => `<article class="${mine.has(a.playerId) ? "is-mine" : ""}">${face(a.playerId)}<div><small>${t(AWARD_LABELS[a.kind].label)}</small><h3>${name(a.playerId)}</h3></div></article>`).join("")}</div>` };
+  return { tone: "blue", cls: "wr-awards", html: `<h2>${t("The best in the world this year")}</h2><p>${t("{year} champion", { year: seasonYear(season.season) })} : <b>${esc(clubOf(season.champion)?.name ?? "")}</b></p><div class="wr-cards">${list.map((a) => `<article class="${mine.has(a.playerId) ? "is-mine" : ""}">${face(season, a.playerId)}<div><small>${t(AWARD_LABELS[a.kind].label)}</small><h3>${name(a.playerId)}</h3></div></article>`).join("")}</div>` };
 }
 
 const cardHTML = (season) => ({
@@ -91,7 +91,7 @@ export function openWrapped(season) {
   const team = teamById(season.userTeamId ?? state.career.userTeamId);
   if (!team || !season.splits) return Promise.resolve();
   const recap = seasonRecap(season, team, state.teams);
-  const slides = [coverHTML(season, recap), trioHTML(recap), roadHTML(recap), duelHTML(recap), moneyHTML(season), boardHTML(recap), awardsHTML(season), cardHTML(season)].filter(Boolean);
+  const slides = [coverHTML(season, recap), trioHTML(season, recap), roadHTML(recap), duelHTML(recap), moneyHTML(season), boardHTML(recap), awardsHTML(season), cardHTML(season)].filter(Boolean);
   let at = 0;
   dialog ??= document.body.appendChild(Object.assign(document.createElement("dialog"), { className: "wrapped" }));
   const d = dialog;

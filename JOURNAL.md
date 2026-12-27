@@ -1,5 +1,12 @@
 # Journal
 
+## 27/12/2026 — Huit corrections de Gauthier
+
+- Les cartes de saison d'avant la dernière avaient disparu : l'archivage retirait les totaux de points, et le panthéon ne montrait que les saisons qui les avaient. Les totaux sont maintenant gardés ; les anciennes cartes sont reconstruites (docs/design.md, section 20).
+- Page des équipes : le remplaçant était écrit à la suite du coach, sans son rôle. Les données étaient bonnes.
+- Effectif figé : le titulaire remplacé restait parfois sur le banc. Il part maintenant toujours, viré par les deux autres.
+- Maillot de la saison sur la carte et le bilan, tournois d'été en grand à l'intersaison, fond rouge arrondi pour une défaite, boutons du navigateur habillés (fin de mercato, libération), drapeaux d'Ikkaku et des équipes EU sans majorité.
+
 ## 26/12/2026 — News illustrées et menu de fin de saison
 
 - Accueil : news avec visages et logos sous le trio, à la place des réseaux et du classement (la place reste sur le bouton « 1er en EU »). « Nouvelles » a quitté le mercato.

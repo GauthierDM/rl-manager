@@ -43,8 +43,8 @@ export function confirmRelease({ name, coach, cost, budget }) {
     </table>
     ${short ? `<p class="release-warning">${t("Not enough budget for this release.")}</p>` : ""}
     <div class="release-actions">
-      <button value="cancel" class="btn--secondary" autofocus>${t("Cancel")}</button>
-      <button value="confirm" class="btn--danger"${short ? " disabled" : ""}>${t("Release")}</button>
+      <button value="cancel" class="btn btn--secondary" autofocus>${t("Cancel")}</button>
+      <button value="confirm" class="btn btn--danger"${short ? " disabled" : ""}>${t("Release")}</button>
     </div>
   </form>`;
   return new Promise((resolve) => {

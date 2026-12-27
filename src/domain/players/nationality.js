@@ -39,8 +39,8 @@ export function ensureNationality(/** @type {Array<{ id: string, region?: string
 
 /**
  * Drapeau d'une équipe : pays du siège de l'org ; pour une équipe sans org, la nationalité partagée
- * par au moins deux de ses joueurs (la plus fréquente), sinon aucun drapeau (null).
- * @param {{ id: string, logo?: string, playerIds?: string[] }} team
+ * par au moins deux de ses joueurs (la plus fréquente), sinon le drapeau européen en EU et aucun ailleurs (null).
+ * @param {{ id: string, region?: string, logo?: string, playerIds?: string[] }} team
  * @param {Record<string, { id: string, region?: string, nationality?: string }>} players
  * @returns {string | null}
  */
@@ -57,7 +57,7 @@ export function teamNationality(team, players) {
     if (p) counts[nationalityOf(p)] = (counts[nationalityOf(p)] ?? 0) + 1;
   }
   const [code, n] = Object.entries(counts).sort((a, b) => b[1] - a[1])[0] ?? [null, 0];
-  return n >= 2 ? code : null;
+  return n >= 2 ? code : team.region === "EU" ? "eu" : null;
 }
 
 /** Drapeau d'une org connue seulement par son nom (palmarès réel, org disparue du jeu) ; null si inconnue. */

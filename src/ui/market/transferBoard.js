@@ -17,6 +17,7 @@ import { playerNameHTML } from "../components/flag.js";
 import { currentTab } from "../components/tabs.js";
 import { CLUB_EVENT_TEXT } from "./clubEventText.js";
 import { faceHTML } from "../components/face.js";
+import { findPerson } from "../../domain/history/people.js";
 
 /** @typedef {import("../../domain/market/aiMarket.js").AiTransfer} AiTransfer */
 /** @typedef {"region" | "all" | "abroad"} BoardFilter */
@@ -29,7 +30,7 @@ export const MOVE_REASON = {
   sponsor: "New sponsor",
   rebuild: "Rebuild after a huge sponsor",
   missedGoal: "Missed its season goal",
-  stale: "Roster unchanged for too long",
+  stale: "Falling-out in the team",
   newOrgTop3: "New org signs a top-3 player",
   reaction: "Replaces a player who left this window",
   preContract: "Pre-contract signed last season",
@@ -83,6 +84,12 @@ function clubSide(/** @type {string | null} */ teamId, /** @type {string} */ fal
   return `<span class="tb-club">${logoHTML(team)}<span class="tb-club-text">${teamLinkHTML(team)}<small>${esc(team.region ?? "")}</small></span></span>`;
 }
 
+/** Roster figé trop longtemps : le joueur viré par ses deux coéquipiers. */
+function clashHTML(/** @type {AiTransfer} */ m) {
+  const [out, a, b] = m.clash ? [m.clash.outId, ...m.clash.byIds].map((id) => findPerson(id)?.person) : [];
+  return out && a && b ? `<p class="tb-clash">${faceHTML(out)}<span>${t("{out} was kicked out by {a} and {b} after a falling-out.", { out: playerNameHTML(out), a: playerNameHTML(a), b: playerNameHTML(b) })}</span></p>` : "";
+}
+
 /** Une carte de transfert. */
 function moveHTML(/** @type {AiTransfer} */ m) {
   const p = state.players[m.playerId];
@@ -104,7 +111,7 @@ function moveHTML(/** @type {AiTransfer} */ m) {
   return `<li class="tb-move${m.international ? " is-abroad" : ""}${mine ? " is-mine" : ""}">
     <div class="with-face">${p ? faceHTML(p) : ""}<div class="tb-player"><b>${name}</b><span>${esc(meta)}</span></div></div>
     <div class="tb-route">${from}<span class="tb-arrow" aria-label="${t("moves to")}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>${fee ? `<em>${esc(fee)}</em>` : ""}</span>${clubSide(m.toTeamId, "")}</div>
-    ${badges ? `<div class="tb-badges">${badges}</div>` : ""}
+    ${clashHTML(m)}${badges ? `<div class="tb-badges">${badges}</div>` : ""}
   </li>`;
 }
 

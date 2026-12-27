@@ -52,6 +52,7 @@
 .tb-arrow em { font-style: normal; font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-ink-2); white-space: nowrap; }
 .tb-move.is-abroad .tb-arrow { color: var(--abroad); }
 
+.tb-clash { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.6rem; max-width: none; margin: 0; color: var(--color-ink-2); font-size: var(--text-sm); }
 .tb-badges { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
 .tb-badge { padding: 0.0625rem var(--space-2xs); border-radius: var(--radius-pill); background: var(--color-paper-3); color: var(--color-ink-2); font-size: var(--text-xs); }
 .tb-badge.is-abroad { background: color-mix(in oklch, var(--abroad) 22%, var(--color-paper)); color: var(--abroad); font-weight: 600; }

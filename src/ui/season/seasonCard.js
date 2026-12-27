@@ -6,7 +6,7 @@ import { seasonYear } from "../../domain/history/honours.js";
 import { findPerson } from "../../domain/history/people.js";
 import { seasonRecap } from "../../domain/history/seasonRecap.js";
 import { generatedLogoSrc, hasLogoImage } from "../components/logo.js";
-import { faceSource } from "../components/face.js";
+import { faceSource, faceThen } from "../components/face.js";
 
 const W = 1080, H = 1512;
 const COLORS = { top: "#1c4686", bottom: "#0b2348", dark: "#07162e", ink: "#eef2f8", soft: "#c3cde0", lime: "#c8f02e", limeInk: "#05092a" };
@@ -49,7 +49,7 @@ export async function drawSeasonCard(season) {
   c.fillRect(0, 0, W, H);
 
   // Trio : le meilleur devant, au milieu.
-  const faces = await Promise.all(recap.mates.map((m) => image(faceSource(findPerson(m.id)?.person))));
+  const faces = await Promise.all(recap.mates.map((m) => image(faceSource(findPerson(m.id)?.person, faceThen(season, m.id)))));
   const spots = [[190, 700], [-110, 600], [590, 600]];
   for (const i of [1, 2, 0]) if (faces[i]) c.drawImage(faces[i], spots[i][0], 1000 - spots[i][1], spots[i][1], spots[i][1]);
 
@@ -60,11 +60,14 @@ export async function drawSeasonCard(season) {
   }
   text(team.name, 204, 104, 58, { font: TITLE, weight: 800, max: 600 });
   text(`RLCS ${seasonYear(season.season)}`, 204, 154, 34, { color: COLORS.soft });
-  text(ordinal(recap.rank), W - 56, 136, 104, { font: TITLE, weight: 800, align: "right", max: 240 });
+  if (recap.rank) text(ordinal(recap.rank), W - 56, 136, 104, { font: TITLE, weight: 800, align: "right", max: 240 });
 
   c.fillStyle = COLORS.lime;
   c.fillRect(0, 1000, W, 286);
-  text(t("{rank} in {region}, {n} points", { rank: ordinal(recap.rank), region: team.region, n: recap.points }), 56, 1088, 74, { font: TITLE, weight: 800, color: COLORS.limeInk });
+  // Ancienne saison dont les points n'ont pas été gardés : la place seule, sinon le meilleur tournoi.
+  const headline = recap.rank ? t(recap.points == null ? "{rank} in {region}" : "{rank} in {region}, {n} points", { rank: ordinal(recap.rank), region: team.region, n: recap.points ?? 0 })
+    : recap.best?.range ? `${topText(recap.best.range)}, ${tr(recap.best.name)}` : "";
+  text(headline, 56, 1088, 74, { font: TITLE, weight: 800, color: COLORS.limeInk });
   const step = (W - 112) / recap.events.length;
   recap.events.forEach((e, i) => {
     const x = 56 + step * (i + 0.5);

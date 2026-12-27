@@ -30,6 +30,8 @@ for (const pl of Object.values(state.players)) {
 // Orgs : pays du siège ; G2 européenne ; nouvelles orgs toutes couvertes.
 const team = (/** @type {string} */ id) => state.teams.find((x) => x.id === id);
 assert.equal(teamNationality(/** @type {any} */ (team("gentle-mates")), state.players), "fr");
+assert.equal(teamNationality(/** @type {any} */ (team("ikkaku")), {}), "fr", "Ikkaku : français même si son effectif change");
+assert.equal(teamNationality(/** @type {any} */ (team("rmh-ez")), state.players), "eu", "RMH EZ : trois nationalités, drapeau européen");
 assert.equal(ORG_NATIONALITY.g2, "eu", "G2 : drapeau européen");
 for (const org of NEW_ORGS.orgs) assert.ok(ORG_NATIONALITY[org.key], `nationalité de la nouvelle org ${org.name}`);
 for (const code of Object.values(ORG_NATIONALITY)) assert.ok(hasFlag(code), `drapeau d'org ${code}`);
