@@ -72,7 +72,7 @@ assert.deepEqual(fundableClubs(), [], "réservé aux champions du monde");
 state.career.history = [{ season: 2, champion }];
 state.career.budgets[champion] = 1000;
 const [first, second] = fundableClubs();
-assert.ok(first.region === "SSA" && isOrg(first) && first.id !== champion);
+assert.ok(first.region === "SSA" && first.id !== champion);
 const cost = fundingCost();
 assert.ok("error" in fundAcademy("karmine-corp"), "pas une autre région");
 assert.deepEqual(fundAcademy(first.id), {});

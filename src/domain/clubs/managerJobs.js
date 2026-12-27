@@ -76,6 +76,7 @@ export function takeJob(career, world, teamId, rng = Math.random) {
   const academies = (career.aiAcademies ??= {});
   const taken = academies[team.id] ?? null;
   delete academies[team.id];
+  if (taken) delete taken.sponsor; // l'utilisateur paie lui-même son académie
   if (career.academy) academies[former.id] = career.academy;
   career.academy = taken;
 

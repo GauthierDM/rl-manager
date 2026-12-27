@@ -10,7 +10,7 @@ import { ACADEMY } from "../rules/economy.js";
 import { ovrOf, isOrg } from "../players/players.js";
 import { isContestedPepite } from "../players/regens.js";
 import { squadOf, teamRating } from "../clubs/lineup.js";
-import { aiSignProspect } from "./aiAcademies.js";
+import { aiKidSalary, aiSignProspect } from "./aiAcademies.js";
 import { releaseSurplus } from "../market/transferWindow.js";
 import { pickByWeight } from "../../shared/random.js";
 
@@ -51,7 +51,7 @@ export function contestPepites(world, academies, { season, userTeamId }, rng = M
     if (!options.length) continue;
     const winner = pickByWeight(rng, options, (o) => o.weight);
     if (winner.academy) {
-      aiSignProspect(world, winner.academy, p, ACADEMY.salary, season);
+      aiSignProspect(world, winner.academy, p, aiKidSalary(world.teams.find((t) => t.id === winner.id)), season);
       moves.push({ kind: "player", playerId: p.id, fromTeamId: null, toTeamId: winner.id, fee: 0, total: 0, reason: "pepiteAcademy" });
       continue;
     }

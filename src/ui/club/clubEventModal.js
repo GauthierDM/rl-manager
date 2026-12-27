@@ -36,6 +36,7 @@ const LOOK = {
   ceoReturn: { tone: "good", icon: "crown", title: "The org is back!" },
   worldsPlace: { tone: "new", icon: "crown", title: "A Worlds place changes region!" },
   regionBoost: { tone: "good", icon: "coin", title: "The region takes off!" },
+  academyFunding: { tone: "good", icon: "star", title: "Help another team!" },
   promiseBroken: { tone: "bad", icon: "drain", title: "Promise broken" },
 };
 

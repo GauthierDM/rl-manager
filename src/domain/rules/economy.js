@@ -523,9 +523,10 @@ export const RESERVES = { above: 1500, share: 0.6 };
 export const ACADEMY = {
   /**
    * Académie offerte (Gauthier, 27/12/2026 ; academy/fundedAcademies.js) : un club champion du monde sur les `titleSeasons`
-   * dernières saisons paie costShare × le prix de fondation pour une autre org de sa région, une fois par saison.
+   * dernières saisons paie costShare × le prix de fondation pour une autre équipe de sa région, une fois par saison.
+   * Petite équipe (sans org, ou revenus sous smallRevenue, en $K) : il paie aussi l'entretien et le coach chaque saison.
    */
-  funding: { costShare: 0.5, titleSeasons: 3 },
+  funding: { costShare: 0.5, titleSeasons: 3, smallRevenue: 300 },
   foundingCost: 500,
   upkeep: 100, // fonctionnement par saison (staff, bootcamps)
   salary: 15, // jeune de 13 ans et plus signé sans concurrence (par saison)

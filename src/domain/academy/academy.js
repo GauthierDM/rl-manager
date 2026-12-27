@@ -9,7 +9,9 @@
 export {
   academyOf, aiAcademies, academyRegion, academyPrices, academyFoundingCost, academyUpkeep, cheapestFoundingCost, canFoundAcademy, academyCost, foundAcademy, academyMoveCost, moveRefusal, moveAcademy,
 } from "./academyCore.js";
-export { fundableClubs, fundingCost, fundAcademy } from "./fundedAcademies.js";
+export {
+  fundableClubs, fundingCost, fundingState, fundAcademy, handOverAcademy, isSmallTeam, paySponsors, sponsoredAcademies, sponsoringCost, stopSponsoring, yearlyCostFor,
+} from "./fundedAcademies.js";
 export {
   academyScouting, prospectList, youngProTerms, youngProTargets, signYoungPro, rivalFor, bidForYoung, counterOffers, counterChance, counterTargets, counterOfferYoung,
 } from "./academyRecruiting.js";

@@ -8,7 +8,7 @@ import { DEALS } from "../../domain/rules/dealRules.js";
 import { askingPrice, contractDemand, projectBudget, duesTotal, swapValue } from "../../domain/market/transfers.js";
 import { watchNews } from "../../domain/market/scouting.js";
 import { payrollOf } from "../../domain/market/loans.js";
-import { academyCost } from "../../domain/academy/academy.js";
+import { academyCost, sponsoringCost } from "../../domain/academy/academy.js";
 import { clubRevenue } from "../../domain/clubs/clubs.js";
 import { officePrice } from "../../domain/clubs/clubOffice.js";
 import { OFFICE } from "../../domain/rules/officeRules.js";
@@ -52,7 +52,7 @@ export function budgetForecast(hire) {
   const staff = (office?.staff ?? []).reduce((s, r) => s + officePrice(office, OFFICE.staff[r].salary), 0);
   const levels = Object.values(office?.facilities ?? {}).reduce((a, b) => a + b, 0);
   return projectBudget({
-    budget: career.budgets[team.id] ?? 0, revenue: clubRevenue(team), payroll: payrollOf(state.players, team), academy: academyCost(), dues: duesTotal(career),
+    budget: career.budgets[team.id] ?? 0, revenue: clubRevenue(team), payroll: payrollOf(state.players, team), academy: academyCost() + sponsoringCost(), dues: duesTotal(career),
     office: (office?.sponsor?.seasons > 1 ? office.sponsor.fixed : 0) - staff - (levels ? levels * officePrice(office, OFFICE.facilities.upkeep) : 0),
   }, hire);
 }

@@ -1,5 +1,12 @@
 # Journal
 
+## 27/12/2026 — Payer l'académie d'une autre équipe
+
+- Un champion du monde peut payer l'académie de n'importe quelle équipe de sa région, même sans org (Radosin Corp était impossible à choisir). Pour une petite équipe, il paie aussi l'entretien et le coach chaque saison, jamais les salaires des jeunes (docs/design.md, section 24).
+- Onglet Académie : le bloc « Aider une autre équipe » reste visible et dit quand c'est possible. Même action depuis la fiche d'une équipe. Les académies payées ont un bouton « Arrêter de payer ».
+- Colonne de droite de l'onglet resserrée sur ordinateur : avec un coach et une académie payée, ses boutons sortaient du cadre.
+- Test : tests/academy/fundedAcademies.test.js.
+
 ## 27/12/2026 — Jeune sur le point de quitter l'académie
 
 - Demande de Gauthier : un jeune trop âgé (19 ans) ou trop fort (75 de général) partait en fin de mercato, vendu ou libéré, sans que rien ne le dise. Une pop-up s'ouvre maintenant pour chacun, et la saison ne reprend pas sans décision : le signer, le vendre, le prêter ou le laisser partir (docs/design.md, « Départ d'un jeune »).

@@ -7,6 +7,7 @@ import { ovrOf, regionLevel, statsForOvr } from "../players/players.js";
 import { randInt } from "../../shared/random.js";
 import { createReplacement, drawNormalPotential } from "../players/regens.js";
 import { lineupIds, teamRating } from "../clubs/lineup.js";
+import { isOrg } from "../players/players.js";
 import { academyContract, fitsAcademy, markJoined, rivalMaxBid } from "./academyShared.js";
 import { transferFee } from "../market/marketShared.js";
 import { aiSignProspect, rivalAcademyFor, signableProspects } from "./aiAcademies.js";
@@ -148,9 +149,10 @@ export function signYoungPro(/** @type {string} */ id, rng = Math.random) {
   return { signed: true };
 }
 
-/** Académie IA qui s'intéresse aussi à ce prospect (la plus riche de sa région avec de la place), ou null. */
+/** Académie IA qui s'intéresse aussi à ce prospect (la plus riche de sa région avec de la place), ou null. Sans org, on ne peut pas surenchérir. */
 export function rivalFor(/** @type {Player} */ p) {
-  const rival = rivalAcademyFor(p, aiAcademies(), state.career.budgets);
+  const bidders = Object.fromEntries(Object.entries(aiAcademies()).filter(([id]) => isOrg(state.teams.find((t) => t.id === id))));
+  const rival = rivalAcademyFor(p, bidders, state.career.budgets);
   return rival ? { ...rival, name: teamName(rival.teamId) } : null;
 }
 
