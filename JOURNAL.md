@@ -7,6 +7,11 @@
 - Championne du monde, elle est dans la frise avec ses 3 joueurs. Classement de plus de 25 lignes : lignes plus basses, pour tenir sans défiler.
 - Test : tests/competition/qualifier.test.js.
 
+## 28/12/2026 — Les coachs baissent avec l'âge
+
+- Demande de Gauthier : un coach perd du général et du potentiel en vieillissant (en simulation, Extra valait encore 89 à 50 ans). La baisse commence à 40 ans et s'accélère ; pas de rattrapage dans une carrière déjà commencée (docs/design.md, section 1 « Coach », avec les mesures).
+- Test : tests/clubs/coachDecline.test.js.
+
 ## 28/12/2026 — Panthéon des coachs
 
 - Demande de Gauthier : un palmarès des coachs, à côté de celui des joueurs. Nouvel onglet Coachs, une ligne par coach et une colonne par saison, choisi parmi trois maquettes (docs/design.md, section 13).

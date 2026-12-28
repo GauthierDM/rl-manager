@@ -355,12 +355,17 @@ export const AWARDS = { minGames: 20 };
 /** Progression continue : chaque Open et chaque Major appliquent une part de la progression annuelle. */
 export const IN_SEASON_GROWTH = { perEvent: 0.06, minGames: 3 };
 
-/** Coachs : note de coaching qui monte avec l'âge et l'expérience, jusqu'à leur potentiel. */
+/** Coachs : note de coaching qui monte avec l'âge et l'expérience jusqu'à leur potentiel, puis baisse dès 40 ans. */
 export const COACH_GROWTH = {
   perSeason: [{ maxAge: 31, gain: 2 }, { maxAge: 37, gain: 1 }, { maxAge: Infinity, gain: 0 }],
   goodResultsBonus: 1, // équipe dans le top 4 des Worlds
   potentialMargin: [2, 8], // coach généré : potentiel = coaching + marge
   max: 95,
+  /** Baisse par saison du coaching et du potentiel (Gauthier, 28/12/2026) : de plus en plus vite, jamais sous declineFloor. */
+  decline: [{ maxAge: 39, loss: 0 }, { maxAge: 44, loss: 1 }, { maxAge: 49, loss: 2 }, { maxAge: 54, loss: 3 }, { maxAge: Infinity, loss: 4 }],
+  /** Dès la baisse, le potentiel jamais atteint fond en plus de ce montant par saison, jusqu'à rejoindre le coaching. */
+  unusedPotentialLoss: 2,
+  declineFloor: 40,
   /**
    * Retraite des coachs (en poste ou libres) à partir de 50 ans (cahier des charges, section 7), de plus en plus probable avec l'âge.
    * Avant le 29/11/2026 : 30 % par saison dès 40 ans.

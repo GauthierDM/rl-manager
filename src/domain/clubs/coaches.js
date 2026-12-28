@@ -2,7 +2,7 @@
 // Recrutement des coachs (docs/design.md, section 1 « Coach »).
 // En début de saison, une équipe IA sans coach en recrute un si elle en a les moyens.
 // L'utilisateur, lui, choisit son coach parmi des candidats (sim/transfers.js).
-// Les coachs progressent avec l'âge jusqu'à leur potentiel de coach, et des joueurs retraités
+// Les coachs progressent avec l'âge jusqu'à leur potentiel de coach, puis baissent dès 40 ans, et des joueurs retraités
 // (presque toujours les légendes) deviennent coachs : ils attendent une équipe dans world.coachPool.
 import { statsForOvr, isOrg, ovrOf } from "../players/players.js";
 import { COACH_HIRING } from "../rules/economy.js";
@@ -195,19 +195,45 @@ const coachingOfCoach = (/** @type {Player} */ c) => c.stats.coaching ?? c.stats
 
 /**
  * Une saison de plus pour un coach : sa note de coaching (et son mental) montent selon l'âge,
- * un peu plus si l'équipe a brillé aux Worlds, sans dépasser son potentiel de coach. Retourne le gain.
+ * un peu plus si l'équipe a brillé aux Worlds, sans dépasser son potentiel de coach. Dès 40 ans, elle baisse
+ * avec son potentiel (declineCoach). Retourne la variation de coaching.
  * @param {Player} coach
  * @param {number | null} worldsPlace
  */
 export function progressCoach(coach, worldsPlace) {
   const coaching = coachingOfCoach(coach);
   coach.coachPotential ??= Math.min(COACH_GROWTH.max, coaching + COACH_GROWTH.potentialMargin[0]);
-  const base = COACH_GROWTH.perSeason.find((r) => coach.age <= r.maxAge)?.gain ?? 0;
   const bonus = worldsPlace != null && worldsPlace <= 4 ? COACH_GROWTH.goodResultsBonus : 0;
+  if (coachLoss(coach.age) > 0) return declineCoach(coach, bonus);
+  const base = COACH_GROWTH.perSeason.find((r) => coach.age <= r.maxAge)?.gain ?? 0;
   const gain = Math.max(0, Math.min(coach.coachPotential, coaching + base + bonus) - coaching);
   coach.stats.coaching = coaching + gain;
   coach.stats.mental = Math.min(99, coach.stats.mental + gain);
   return gain;
+}
+
+/** Points de coaching perdus par saison à cet âge (0 avant 40 ans). */
+const coachLoss = (/** @type {number} */ age) => COACH_GROWTH.decline.find((r) => age <= r.maxAge)?.loss ?? 0;
+
+/**
+ * Une saison de plus pour un coach sur le déclin : coaching et potentiel baissent, un peu moins après de bons Worlds.
+ * Rien ne se passe avant 40 ans. La baisse part de la note actuelle : un coach déjà âgé dans une ancienne sauvegarde
+ * baisse saison après saison, sans rattrapage. Retourne la variation de coaching.
+ * @param {Player} coach
+ * @param {number} [bonus]
+ */
+export function declineCoach(coach, bonus = 0) {
+  const loss = coachLoss(coach.age);
+  if (loss === 0) return 0;
+  const { declineFloor, unusedPotentialLoss } = COACH_GROWTH;
+  const before = coachingOfCoach(coach);
+  // Un coach déjà sous le plancher garde sa note.
+  const after = Math.max(Math.min(before, declineFloor), before - Math.max(0, loss - bonus));
+  coach.stats.coaching = after;
+  coach.coachPotential = Math.max(after, (coach.coachPotential ?? before) - loss - unusedPotentialLoss);
+  // Sans club, son prix suit sa note ; en poste, son contrat court jusqu'au prochain renouvellement.
+  if (!coach.contract.teamId) coach.contract.salary = coachSalary(after);
+  return after - before;
 }
 
 /** Chance qu'un joueur qui prend sa retraite devienne coach (forte pour une légende). */

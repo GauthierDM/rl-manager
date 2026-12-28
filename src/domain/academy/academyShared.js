@@ -9,7 +9,7 @@ import { ovrOf } from "../players/players.js";
 import { isContestedPepite } from "../players/regens.js";
 import { isInjured } from "../players/injuries.js";
 import { teamRating } from "../clubs/lineup.js";
-import { coachRetirementChance, coachSalary } from "../clubs/coaches.js";
+import { coachRetirementChance, coachSalary, declineCoach } from "../clubs/coaches.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
 /**
@@ -63,6 +63,7 @@ export function trainAcademy(academy, fallbackCoaching, season, rng, { keepAged 
     p.age++;
   }
   if (academy.coach) {
+    declineCoach(academy.coach);
     academy.coach.age++;
     // Le coach d'académie prend sa retraite comme un coach libre (COACH_GROWTH).
     if (rng() < coachRetirementChance(academy.coach.age)) academy.coach = null;
