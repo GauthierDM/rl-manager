@@ -43,7 +43,7 @@ export const CHALLENGERS = {
   /** Places garanties par région au classement Worlds, puis invitations au niveau. */
   perRegion: 2,
   /** Équipes d'une même région au plus, garanties comprises : les autres régions ont leur chance de gagner. */
-  maxPerRegion: 5,
+  maxPerRegion: 7,
   /** Niveau : note de l'équipe + ce nombre de points pour la meilleure équipe de la saison, en proportion pour les autres. */
   pointsWeight: 3,
   /** L'invitation d'un vainqueur de LCQ reste dans sa région si la suivante est au plus à cet écart de la plus faible invitée. */
