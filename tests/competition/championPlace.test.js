@@ -7,8 +7,7 @@ import * as careerFacade from "../../src/app/career.js";
 import { state } from "../../src/app/state.js";
 import { buildBaseData } from "../../src/infra/persistence/loader.js";
 import { snapshotWorld } from "../../src/infra/persistence/careerStore.js";
-import { shareSlots } from "../../src/domain/competition/season/slots.js";
-import { computeRegionReview, pointsPerTeam } from "../../src/domain/competition/season/regionReview.js";
+import { computeRegionReview } from "../../src/domain/competition/season/regionReview.js";
 import { REGION_BOOST } from "../../src/domain/rules/economy.js";
 import { boostRegion, boostedRegions } from "../../src/domain/economy/regionBoost.js";
 import { clubRevenue } from "../../src/domain/clubs/clubs.js";
@@ -16,22 +15,33 @@ import { isOrg } from "../../src/domain/players/players.js";
 import { aiAcademiesOffseason } from "../../src/domain/academy/aiAcademies.js";
 import { academyPrices, aiAcademies, fundableClubs, fundAcademy, fundingCost } from "../../src/domain/academy/academy.js";
 
-// 1. Bilan : on repart de zéro, 1 place par région, 7 au plus, même règle pour l'Europe, et le total ne bouge pas.
+// 1. Bilan : chaque place se gagne grâce à une équipe, 1 à 7 par région, même règle pour toutes, total constant.
 const total = (/** @type {Record<string, number>} */ o) => Object.values(o).reduce((a, b) => a + b, 0);
-assert.deepEqual(shareSlots(9, { EU: 0.62, NA: 0.3, SSA: 0.08 }), { EU: 5, NA: 3, SSA: 1 }, "plus forts restes : 3,72 / 1,8 / 0,48 pour 6 places");
-assert.deepEqual(shareSlots(16, { EU: 0.9, NA: 0.05, SSA: 0.05, OCE: 0 }), { EU: 7, NA: 4, SSA: 4, OCE: 1 }, "jamais plus de 7 : le surplus va aux autres");
-const weakEurope = shareSlots(16, { EU: 0, NA: 0.3, MENA: 0.3, SAM: 0.1, OCE: 0.2, APAC: 0.05, SSA: 0.05 });
-assert.equal(weakEurope.EU, 1, "l'Europe descend à 1 place sans résultat, comme les autres");
-assert.equal(shareSlots(16, { EU: 0.1, NA: 0.3, MENA: 0.3, SAM: 0.1, OCE: 0.1, APAC: 0.05, SSA: 0.05 }).EU, 2, "ou à 2");
-assert.equal(total(weakEurope), 16);
-assert.equal(total(shareSlots(15, { EU: 0, NA: 0, MENA: 0, SAM: 0, OCE: 0, APAC: 0, SSA: 0 })), 15, "sans aucun résultat, partage égal");
-// Une équipe SSA qui marque 40 points vaut mieux que trois équipes EU à 20 : c'est la moyenne par équipe qui compte, puis son carré.
-const regionOfTeam = { EU: "EU", EU2: "EU", EU3: "EU", NA: "NA", ancienne: "SSA" };
-const perTeam = pointsPerTeam([{ majorPoints: { EU: 20, EU2: 20, EU3: 20, NA: 0, ancienne: 40 } }, { majorPoints: { NA: 40 } }], regionOfTeam, ["EU", "NA", "SSA"]);
-assert.deepEqual(perTeam, { EU: 10, NA: 20, SSA: 20 }, "équipes à zéro ignorées, saison sans point comptée pour zéro, équipe remplacée depuis comptée");
-const review = computeRegionReview({ history: [{ majorPoints: { EU: 20, NA: 10, ancienne: 40 } }], current: { major: { EU: 5, NA: 3, SSA: 1 }, worlds: { EU: 4, NA: 3, SSA: 1 } }, regionOfTeam });
-assert.deepEqual([review.regions.SSA.power, review.regions.EU.power], [76.2, 19], "parts au carré");
-assert.ok(review.after.major.SSA === 6 && review.after.major.EU === 2 && total(review.after.major) === 9 && total(review.after.worlds) === 8, "plus de limite d'une place par bilan");
+/** Bilan de saisons où chaque région aligne ces points, de la 1re à la dernière équipe. */
+const reviewOf = (/** @type {Record<string, number[]>[]} */ seasons, /** @type {number} */ places) => {
+  const regions = Object.keys(seasons[0]);
+  const history = seasons.map((season) => ({ majorPoints: Object.fromEntries(regions.flatMap((r) => (season[r] ?? []).map((pts, i) => [`${r}-${i}`, pts]))) }));
+  const regionOfTeam = Object.fromEntries(regions.flatMap((r) => Array.from({ length: 9 }, (_, i) => [`${r}-${i}`, r])));
+  const now = Object.fromEntries(regions.map((r, i) => [r, i ? 1 : places - regions.length + 1]));
+  return computeRegionReview({ history, current: { major: now, worlds: now }, regionOfTeam });
+};
+const twice = (/** @type {Record<string, number[]>} */ season) => [season, season];
+// MENA : 100, puis 50 et 25 faute de 2e et de 3e équipe. EU, profonde, passe devant avec ses 5 équipes.
+const deep = reviewOf(twice({ EU: [50, 45, 40, 35, 30], NA: [40, 30, 20], MENA: [100] }), 9);
+assert.deepEqual(deep.after.major, { EU: 5, NA: 2, MENA: 2 }, "une énorme équipe seule n'a pas 3 places, une région profonde en a plus");
+assert.deepEqual(deep.regions, { EU: { last: 30, next: 15 }, NA: { last: 30, next: 20 }, MENA: { last: 50, next: 25 } }, "points de la dernière place gagnée et de l'équipe suivante");
+assert.equal(reviewOf([{ EU: [50, 45, 40], NA: [40, 30] }, { EU: [50], NA: [40, 30] }], 4).after.major.NA, 2, "une 2e équipe EU vue une seule saison ne compte pas encore : 25 contre 30");
+// Petite région championne : son titre vaut une 2e place, sans 2e équipe.
+const small = { EU: [60, 50, 40, 30, 20], NA: [50, 40, 30, 20], SSA: [3] };
+assert.equal(reviewOf(twice(small), 9).after.worlds.SSA, 1);
+assert.equal(reviewOf([small, { ...small, SSA: [100] }], 9).after.worlds.SSA, 2, "(3 + 100) / 2 / 2 = 25,75, mieux que la 5e équipe EU");
+const giant = reviewOf(twice({ EU: [90, 90, 90, 90, 90, 90, 90, 90, 90], NA: [5], OCE: [] }), 12).after.major;
+assert.deepEqual(giant, { EU: 7, NA: 4, OCE: 1 }, "jamais plus de 7, jamais moins de 1");
+const none = reviewOf([{ EU: [], NA: [], MENA: [], SAM: [], OCE: [], APAC: [], SSA: [] }], 15).after.major;
+assert.ok(total(none) === 15 && Math.max(...Object.values(none)) === 3, "sans aucun résultat, partage égal");
+// Points des Worlds ajoutés à ceux des Majors ; équipe remplacée depuis et région sans point comptées.
+const worlds = computeRegionReview({ history: [{ majorPoints: { ancienne: 10 }, worlds: { ranking: ["ancienne", "EU"] } }], current: { major: { EU: 1, SSA: 1 }, worlds: { EU: 1, SSA: 1 } }, regionOfTeam: { EU: "EU", ancienne: "SSA" } });
+assert.deepEqual([worlds.regions.SSA.last, worlds.regions.EU.last], [58, 36]);
 
 // 2. Élan de la région, sur les vraies équipes.
 const readJson = (/** @type {string} */ name) => JSON.parse(readFileSync(new URL(`../../data/${name}`, import.meta.url), "utf8"));

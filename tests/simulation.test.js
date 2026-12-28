@@ -195,7 +195,7 @@ state.career = {
   worlds: {},
   history: [],
   seenSeason: true,
-  equalPlaces: true, // posé par startCareer en jeu : pas de bilan en plus
+  earnedPlaces: true, // posé par startCareer en jeu : pas de bilan en plus
   settings: { sacking: false }, // utilisateur joué par le script : il garde son club
   prospects: [],
   retired: {},

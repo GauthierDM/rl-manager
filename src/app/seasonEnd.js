@@ -291,10 +291,12 @@ export function applySeason(result) {
   }
   checkSeasonEnd(career, { team: userTeam, legends: clubHall.length });
   // Bilan des régions toutes les REGION_REVIEW.every saisons : slots de Major et quota Worlds redistribués dès la saison suivante.
-  // Carrière d'avant les règles égales (28/12/2026, sans equalPlaces) : un bilan de plus, une seule fois, à sa première fin de saison.
+  // Carrière d'avant les places gagnées par équipe (28/12/2026, sans earnedPlaces) : un bilan de plus, une seule fois, à sa première
+  // fin de saison, même si l'ancien calcul (equalPlaces) lui en a déjà donné un.
   const onTime = isReviewSeason(career.season);
-  if (onTime || !career.equalPlaces) career.history.at(-1).regionReview = { ...runRegionReview(career), ...(onTime ? {} : { once: true }) };
-  career.equalPlaces = true;
+  if (onTime || !career.earnedPlaces) career.history.at(-1).regionReview = { ...runRegionReview(career), ...(onTime ? {} : { once: true }) };
+  career.earnedPlaces = true;
+  delete career.equalPlaces;
   // Sauvegarde légère : seule la saison qui vient de se jouer garde le détail des matchs (data/historyArchive.js).
   archiveOldSeasons(career.history);
   // Niveau de chaque joueur à la fin de la saison : courbe d'évolution de sa fiche.

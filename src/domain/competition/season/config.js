@@ -57,13 +57,14 @@ export const UPSETS = {
   protectedTop: 3,
 };
 // Bilan des régions (season/regionReview.js, Gauthier 27/12/2026) : toutes les `every` saisons, les slots de Major et le quota
-// Worlds repartent de zéro. Une place par région, puis les autres selon les résultats internationaux des dernières saisons,
-// en moyenne par équipe. Ni le niveau des rosters ni l'argent ne comptent plus. Même règle pour toutes les régions (Gauthier, 28/12/2026) :
-// plus de minimum à part pour l'Europe, et un titre mondial ne prend plus de place à une autre région.
+// Worlds repartent de zéro. Une place par région, puis chaque place se gagne grâce à une équipe : la 3e dépend de la 3e équipe de la
+// région (Gauthier, 28/12/2026). Même règle pour toutes les régions ; ni le niveau des rosters ni l'argent ne comptent.
 export const REGION_REVIEW = {
   every: 5,
-  /** La part de chaque région est mise à cette puissance : au carré, l'écart entre une bonne et une petite région se creuse. */
-  shareExponent: 2,
+  /** Une n-ième équipe doit avoir marqué pendant au moins ce nombre de saisons du bilan pour que ses points comptent. */
+  minSeasons: 2,
+  /** Sinon la région n'a pas encore pu le prouver : la place vaut la précédente multipliée par ce facteur. */
+  unprovenFactor: 0.5,
   /** Niveau (prix des académies seulement) : moyenne des N meilleures équipes ; chaque `levelHalving` points sous la meilleure région divise le poids par 2. */
   topTeams: 4,
   levelHalving: 3,

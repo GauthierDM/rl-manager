@@ -145,8 +145,8 @@ assert.equal(cased.worlds.ranking[0], CASE, "elle joue et gagne les Worlds");
 assert.equal(new Set(cased.worlds.field).size, 20);
 assert.ok(cased.worlds.lcq.every((/** @type {any} */ l) => !l.ranking.includes(CASE) && !l.qualifier.eliminated.includes(CASE)), "déjà qualifiée : pas de LCQ");
 assert.equal(lcqRegions({ [CASE]: 66 }, { NA: [], EU: [] })[0], "EU", "ses points de Major comptent pour sa région");
-const review = computeRegionReview({ history: [{ majorPoints: { [CASE]: 66 }, worlds: { ranking: [CASE] } }], current: { major: { EU: 8, NA: 8 }, worlds: { EU: 8, NA: 8 } }, regionOfTeam: {} });
-assert.ok(review.regions.EU.perTeam > 0 && review.regions.NA.perTeam === 0, "et pour le bilan des régions");
+const review = computeRegionReview({ history: [{ majorPoints: { [CASE]: 66 }, worlds: { ranking: [CASE] } }], current: { major: { EU: 4, NA: 4 }, worlds: { EU: 4, NA: 4 } }, regionOfTeam: {} });
+assert.deepEqual(review.after.major, { EU: 7, NA: 1 }, "et pour le bilan des régions");
 
 // Au bord de la qualification : à égalité avec un pro, elle joue le barrage comme lui.
 const edge = { totals: { a: 9, b: 5 }, splits: [{ splitPoints: { a: 9, b: 5 }, opens: [{ points: { [CASE]: 5 } }], major: /** @type {any} */ (null) }] };

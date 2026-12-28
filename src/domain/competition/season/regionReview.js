@@ -1,10 +1,9 @@
-// Bilan des régions (Gauthier, 27/12/2026) : toutes les REGION_REVIEW.every saisons, les slots de Major et le quota Worlds
-// repartent de zéro. Une place par région ; les autres se partagent selon les résultats internationaux des dernières saisons
-// (points de championnat aux Majors + points des Worlds), en moyenne par équipe de la région qui a marqué, saison par saison :
-// une région qui n'envoie qu'une équipe n'est pas désavantagée. Chaque part est mise au carré.
+// Bilan des régions (Gauthier, 27/12/2026, chaque place méritée par une équipe depuis le 28/12/2026) : toutes les
+// REGION_REVIEW.every saisons, les slots de Major et le quota Worlds repartent de zéro. Une place par région ; les autres vont une par
+// une à la région dont la prochaine équipe a marqué le plus (points de championnat aux Majors + points des Worlds) : la 3e place
+// dépend de la 3e équipe. Une seule équipe énorme ne suffit donc pas à remplir une région.
 // Pur : aucun accès à l'état du jeu, tout est passé en paramètre.
 import { REGION_REVIEW } from "./config.js";
-import { shareSlots } from "./slots.js";
 import { amateurTeam } from "./amateurs.js";
 
 /** Parts (somme 1) d'un dictionnaire de valeurs positives ; parts égales si tout est nul. */
@@ -59,24 +58,51 @@ export function regionLevels(teams, regions) {
 export const isReviewSeason = (season) => season > 0 && season % REGION_REVIEW.every === 0;
 
 /**
- * Points moyens par équipe et par saison de chaque région : chaque saison, total de la région / nombre de ses équipes qui ont marqué.
+ * Valeur de chaque place d'une région : la n-ième vaut la moyenne des points de sa n-ième équipe, sur les saisons où elle a marqué.
+ * Vue moins de REGION_REVIEW.minSeasons saisons, cette équipe n'a rien prouvé : la place vaut la précédente × unprovenFactor.
  * @param {{ majorPoints?: Record<string, number>, worlds?: { ranking?: string[] } }[]} history saisons du bilan
  * @param {Record<string, string>} regionOf région de chaque équipe, anciennes comprises
  * @param {string[]} regions
- * @returns {Record<string, number>}
+ * @returns {Record<string, number[]>} REGION_REVIEW.maxSlots valeurs par région, celle de la 1re place d'abord
  */
-export function pointsPerTeam(history, regionOf, regions) {
-  const sums = Object.fromEntries(regions.map((r) => [r, 0]));
-  for (const season of history) {
+function placeValues(history, regionOf, regions) {
+  const { minSeasons, unprovenFactor, maxSlots } = REGION_REVIEW;
+  const seasons = history.map((season) => {
     /** @type {Record<string, number>} */
     const points = { ...season.majorPoints };
     (season.worlds?.ranking ?? []).forEach((id, i) => (points[id] = (points[id] ?? 0) + (REGION_REVIEW.worldsPoints[i] ?? 0)));
-    for (const r of regions) {
-      const scored = Object.keys(points).filter((id) => regionIn(regionOf, id) === r && points[id] > 0);
-      if (scored.length) sums[r] += scored.reduce((s, id) => s + points[id], 0) / scored.length;
+    return Object.entries(points).filter(([, pts]) => pts > 0).sort((a, b) => b[1] - a[1]);
+  });
+  return Object.fromEntries(regions.map((r) => {
+    const ranked = seasons.map((season) => season.filter(([id]) => regionIn(regionOf, id) === r).map(([, pts]) => pts));
+    /** @type {number[]} */
+    const values = [];
+    for (let n = 0; n < maxSlots; n++) {
+      const seen = ranked.filter((pts) => n < pts.length).map((pts) => pts[n]);
+      const mean = seen.length ? seen.reduce((a, b) => a + b, 0) / seen.length : 0;
+      values.push(n === 0 || seen.length >= minSeasons ? mean : values[n - 1] * unprovenFactor);
     }
+    return [r, values];
+  }));
+}
+
+/**
+ * Partage `total` places : minSlots par région, puis une par une à la plus grande valeur suivante, sans dépasser maxSlots.
+ * Égalité : la région qui a le moins de places, puis l'ordre alphabétique.
+ * @param {number} total
+ * @param {Record<string, number[]>} values
+ */
+function sharePlaces(total, values) {
+  const { minSlots, maxSlots } = REGION_REVIEW;
+  const regions = Object.keys(values);
+  const places = Object.fromEntries(regions.map((r) => [r, minSlots]));
+  for (let left = total - regions.length * minSlots; left > 0; left--) {
+    const [next] = regions.filter((r) => places[r] < maxSlots)
+      .sort((a, b) => values[b][places[b]] - values[a][places[a]] || places[a] - places[b] || a.localeCompare(b));
+    if (!next) break;
+    places[next]++;
   }
-  return Object.fromEntries(regions.map((r) => [r, sums[r] / Math.max(1, history.length)]));
+  return places;
 }
 
 /**
@@ -88,12 +114,14 @@ export function pointsPerTeam(history, regionOf, regions) {
  */
 export function computeRegionReview({ history, current, regionOfTeam }) {
   const regions = Object.keys(current.major);
-  const perTeam = pointsPerTeam(history, regionOfTeam, regions);
-  const power = toShares(Object.fromEntries(regions.map((r) => [r, perTeam[r] ** REGION_REVIEW.shareExponent])));
-  const share = (/** @type {Record<string, number>} */ now) => shareSlots(regions.reduce((s, r) => s + (now[r] ?? 0), 0), power);
+  const values = placeValues(history, regionOfTeam, regions);
+  const share = (/** @type {Record<string, number>} */ now) => sharePlaces(regions.reduce((s, r) => s + (now[r] ?? 0), 0), values);
+  const major = share(current.major);
+  const round = (/** @type {number | undefined} */ x) => (x === undefined ? null : Math.round(x * 10) / 10);
   return {
-    regions: Object.fromEntries(regions.map((r) => [r, { perTeam: Math.round(perTeam[r] * 10) / 10, power: Math.round(power[r] * 1000) / 10 }])), // power en %
+    // Points de l'équipe qui gagne le dernier slot de Major de la région, et de la suivante (null : maximum atteint).
+    regions: Object.fromEntries(regions.map((r) => [r, { last: round(values[r][major[r] - 1]), next: round(values[r][major[r]]) }])),
     before: { major: { ...current.major }, worlds: { ...current.worlds } },
-    after: { major: share(current.major), worlds: share(current.worlds) },
+    after: { major, worlds: share(current.worlds) },
   };
 }

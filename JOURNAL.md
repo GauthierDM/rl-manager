@@ -1,5 +1,12 @@
 # Journal
 
+## 28/12/2026 — Places des régions : chaque place se gagne grâce à une équipe
+
+- Question de Gauthier : pourquoi la MENA a-t-elle autant de places que l'Europe, alors qu'elle n'a que Team Falcons et Twisted Minds ? Le bilan prenait la moyenne par équipe, ce qui favorisait une région avec peu d'équipes très fortes.
+- Nouveau calcul : la 3e place dépend de la 3e équipe de la région (docs/design.md, section 24, avec les mesures). L'attractivité, le prix des académies et les âges d'or ne changent pas.
+- Carrière en cours : les places sont recalculées une fois à la fin de la saison, même si l'ancien calcul l'avait déjà fait.
+- Tests : tests/competition/championPlace.test.js, tests/competition/equalPlaces.test.js.
+
 ## 28/12/2026 — Les sponsors paient plus, surtout après un titre
 
 - Demande de Gauthier : l'argent doit suivre les titres et les stars. Le sponsor principal paie 3 fois plus chaque saison et 2 fois plus en primes. Ses offres montent avec les Worlds des 4 dernières saisons (+50 % chacun), les Majors des 2 dernières (+15 %) et chaque star (+10 %), et doublent au maximum (docs/design.md, section 16, avec les mesures).

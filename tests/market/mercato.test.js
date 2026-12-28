@@ -25,7 +25,7 @@ const newCareer = () => {
   state.formerTeams = [];
   state.career = {
     season: 1, userTeamId: "karmine-corp", budgets: Object.fromEntries(state.teams.map((t) => [t.id, t.budget])),
-    worlds: {}, history: [], seenSeason: true, equalPlaces: true, settings: { sacking: false }, prospects: [], retired: {},
+    worlds: {}, history: [], seenSeason: true, earnedPlaces: true, settings: { sacking: false }, prospects: [], retired: {},
   };
   snapshotWorld(state.career);
 };
