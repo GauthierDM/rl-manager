@@ -1,7 +1,8 @@
 // Saison découpée en étapes jouables une par une.
 // L'état (run) ne contient que des données sérialisables : il est sauvegardé entre deux étapes.
-import { KickoffStage, WorldsStage } from "../tournament/engine.js";
-import { PRESSURE, WORLDS_BONUS_SLOTS, WORLDS_DIRECT, PLAY_IN_SIZE, KICKOFF_REGIONS, KICKOFF_TEAMS } from "./config.js";
+import { ChallengersStage, KickoffStage, WorldsStage } from "../tournament/engine.js";
+import { challengersField } from "./challengers.js";
+import { CHALLENGERS, PRESSURE, WORLDS_BONUS_SLOTS, WORLDS_DIRECT, PLAY_IN_SIZE, KICKOFF_REGIONS, KICKOFF_TEAMS } from "./config.js";
 import { resolveSlots, resolveWorldsQuota, withoutKickoffSlot } from "./slots.js";
 import { qualifyForMajor, worldsBonusRegion, kickoffTeam, majorRace, worldsRace, seasonPoints, regionalWorldsQualifiers, lcqRegions } from "./qualification.js";
 import { playTiebreak } from "./tiebreak.js";
@@ -24,6 +25,7 @@ export const SEASON_STEPS = [
   { id: "open6", kind: "open", split: 2, open: 6, title: "Open 6" },
   { id: "major2", kind: "major", split: 2, title: "Major 2" },
   { id: "lcq", kind: "lcq", split: 2, title: "Last Chance Qualifier" },
+  { id: "challengers", kind: "challengers", split: 2, title: "Challengers Cup" },
   { id: "worlds", kind: "worlds", split: 2, title: "World Championship" },
 ];
 
@@ -32,6 +34,7 @@ export const majorName = (split) => `Major ${split}`;
 export const KICKOFF_NAME = "Kick-Off";
 export const lcqName = (region) => `LCQ ${region}`;
 export const WORLDS_NAME = "World Championship";
+export const CHALLENGERS_NAME = "Challengers Cup";
 
 const groupByRegion = (teams) => {
   const byRegion = {};
@@ -58,26 +61,37 @@ export function createSeasonRun(teams, season = 1, regionSlots = null, slotSeeds
     majorPoints: zeros(teams),
     splits: [1, 2].map((split) => ({ split, splitPoints: zeros(teams), opens: [], major: null })),
     worldsPrep: null,
+    challengers: null,
     worlds: null,
   };
 }
 
-/** Version du calendrier : 2 depuis que le Kick-Off suit l'Open 1 (26/12/2026). */
-const CALENDAR = 2;
+/** Version du calendrier : 2 depuis que le Kick-Off suit l'Open 1 (26/12/2026), 3 avec la Coupe Challengers avant les Worlds (28/12/2026). */
+const CALENDAR = 3;
+/** Étape des Worlds avant l'arrivée de la Coupe Challengers. */
+const OLD_WORLDS_STEP = 11;
 const hasKickoff = (regions) => KICKOFF_REGIONS.every((r) => regions.includes(r));
 
-/** Saison sauvegardée avant l'arrivée du Kick-Off : il se joue si l'Open 2 n'a pas commencé, sinon il est sauté. */
+/**
+ * Saison sauvegardée avant l'arrivée du Kick-Off : il se joue si l'Open 2 n'a pas commencé, sinon il est sauté.
+ * Avant la Coupe Challengers : elle se joue si les Worlds n'ont pas commencé, sinon elle attend la saison suivante.
+ */
 export function upgradeCalendar(currentRun) {
   const run = currentRun?.run;
   if (!run || run.calendar === CALENDAR) return;
+  const old = run.calendar ?? 1;
   run.calendar = CALENDAR;
-  run.kickoff = null;
-  if (run.stepIndex <= 1) {
-    if (hasKickoff(run.regions)) run.slots = withoutKickoffSlot(run.slots);
-    return;
+  const later = () => {
+    run.stepIndex++;
+    if (currentRun.pending) currentRun.pending.before.stepIndex++;
+  };
+  if (old < 2) {
+    run.kickoff = null;
+    if (run.stepIndex > 1) later();
+    else if (hasKickoff(run.regions)) run.slots = withoutKickoffSlot(run.slots);
   }
-  run.stepIndex++;
-  if (currentRun.pending) currentRun.pending.before.stepIndex++;
+  run.challengers ??= null;
+  if (run.stepIndex > OLD_WORLDS_STEP) later();
 }
 
 export const currentStep = (run) => SEASON_STEPS[run.stepIndex] ?? null;
@@ -117,6 +131,7 @@ export function playNextStep(run, teams, { rate, onGame, onSeries, direct } = {}
   else if (step.kind === "kickoff") playKickoff(ctx);
   else if (step.kind === "major") playMajor(ctx, step);
   else if (step.kind === "lcq") playLcq(ctx);
+  else if (step.kind === "challengers") playChallengers(ctx);
   else if (step.kind === "worlds") playWorlds(ctx);
   run.stepIndex++;
   return step;
@@ -284,6 +299,22 @@ function playLcq({ run, teams, everyone, amateurs, resolver }) {
   };
 }
 
+// Coupe Challengers : les équipes non qualifiées aux Worlds (challengers.js). Ses points ne comptent que pour le bilan des régions.
+function playChallengers({ run, teams, everyone, teamById, resolver }) {
+  const places = challengersField(run, teams);
+  if (!places.length) return; // pas assez d'équipes (tests avec quelques régions)
+  const field = places.map((x) => teamById[x.team.id]);
+  const stage = new ChallengersStage(CHALLENGERS_NAME, field.map((t) => t.id), regionsOf(everyone)).play(resolver(PRESSURE.challengers, CHALLENGERS_NAME, field));
+  run.challengers = {
+    name: CHALLENGERS_NAME,
+    field: field.map((t) => t.id),
+    invited: places.filter((x) => x.invited).map((x) => x.team.id),
+    ranking: stage.ranking,
+    points: Object.fromEntries(stage.ranking.map((id, i) => [id, CHALLENGERS.points[i] ?? 0])),
+    stage: stage.toData(),
+  };
+}
+
 // Worlds : seeds 1 à 12 en groupes directs, play-in de 8 (qualifiés restants, vainqueurs LCQ, repêchés).
 function playWorlds({ run, teams, everyone, teamById, resolver }) {
   const prep = run.worldsPrep;
@@ -328,6 +359,7 @@ export function seasonResult(run) {
     totals: run.totals,
     majorPoints: run.majorPoints,
     worlds: run.worlds,
+    challengers: run.challengers ?? null,
     kickoff: run.kickoff ?? null,
     slotSeeds: run.slotsAfter ?? null,
     hot: run.hot ?? {},

@@ -1,9 +1,9 @@
 // Bilan des régions (Gauthier, 27/12/2026, chaque place méritée par une équipe depuis le 28/12/2026) : toutes les
 // REGION_REVIEW.every saisons, les slots de Major et le quota Worlds repartent de zéro. Une place par région ; les autres vont une par
-// une à la région dont la prochaine équipe a marqué le plus (points de championnat aux Majors + points des Worlds) : la 3e place
+// une à la région dont la prochaine équipe a marqué le plus (points des Majors, des Worlds et de la Coupe Challengers) : la 3e place
 // dépend de la 3e équipe. Une seule équipe énorme ne suffit donc pas à remplir une région.
 // Pur : aucun accès à l'état du jeu, tout est passé en paramètre.
-import { REGION_REVIEW } from "./config.js";
+import { CHALLENGERS, REGION_REVIEW } from "./config.js";
 import { amateurTeam } from "./amateurs.js";
 
 /** Parts (somme 1) d'un dictionnaire de valeurs positives ; parts égales si tout est nul. */
@@ -60,7 +60,7 @@ export const isReviewSeason = (season) => season > 0 && season % REGION_REVIEW.e
 /**
  * Valeur de chaque place d'une région : la n-ième vaut la moyenne des points de sa n-ième équipe, sur les saisons où elle a marqué.
  * Vue moins de REGION_REVIEW.minSeasons saisons, cette équipe n'a rien prouvé : la place vaut la précédente × unprovenFactor.
- * @param {{ majorPoints?: Record<string, number>, worlds?: { ranking?: string[] } }[]} history saisons du bilan
+ * @param {{ majorPoints?: Record<string, number>, worlds?: { ranking?: string[] }, challengers?: { ranking?: string[] } | null }[]} history saisons du bilan
  * @param {Record<string, string>} regionOf région de chaque équipe, anciennes comprises
  * @param {string[]} regions
  * @returns {Record<string, number[]>} REGION_REVIEW.maxSlots valeurs par région, celle de la 1re place d'abord
@@ -71,6 +71,7 @@ function placeValues(history, regionOf, regions) {
     /** @type {Record<string, number>} */
     const points = { ...season.majorPoints };
     (season.worlds?.ranking ?? []).forEach((id, i) => (points[id] = (points[id] ?? 0) + (REGION_REVIEW.worldsPoints[i] ?? 0)));
+    (season.challengers?.ranking ?? []).forEach((id, i) => (points[id] = (points[id] ?? 0) + (CHALLENGERS.points[i] ?? 0)));
     return Object.entries(points).filter(([, pts]) => pts > 0).sort((a, b) => b[1] - a[1]);
   });
   return Object.fromEntries(regions.map((r) => {
@@ -107,7 +108,7 @@ function sharePlaces(total, values) {
 
 /**
  * @param {{
- *   history: { majorPoints?: Record<string, number>, worlds?: { ranking?: string[] } }[],
+ *   history: { majorPoints?: Record<string, number>, worlds?: { ranking?: string[] }, challengers?: { ranking?: string[] } | null }[],
  *   current: { major: Record<string, number>, worlds: Record<string, number> },
  *   regionOfTeam: Record<string, string>,
  * }} input history : saisons du bilan ; current : places avant le bilan (leur total ne change pas) ; regionOfTeam : anciennes équipes comprises

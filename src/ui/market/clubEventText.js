@@ -44,6 +44,7 @@ export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
   farewell: "{player} leaves {from} for one last season at {team} ({region}), at twice the market salary. A sponsor pays ${sponsor}K of it.",
   farewellUser: "{player} leaves {from} for one last season with you ({region}). A sponsor pays ${sponsor}K of his salary. He stops at the end of the season.",
   majorCities: "In {year}, the Majors will be played in {city1} and {city2}. For 3 years, more players come from a country that hosts a Major.",
+  cupSponsor: "{brands} will sponsor the {year} Challengers Cup: ${total}K for each of the 32 teams, the same amount for everyone, on top of the prize money.",
   goldenStart: "The generation is ready: it signs at {clubs}. These players do not want to leave {region} for now.",
   goldenEnd: "After five years at the top, the generation is running out of steam. Its players are open to clubs from other regions again.",
   // Équipe amateur (clubs/amateurTalks.js) : objectif promis à un joueur de ranked raté.

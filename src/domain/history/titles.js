@@ -26,14 +26,15 @@ export function trophies(/** @type {number} */ n) {
  * @property {number} worlds
  * @property {number} majors
  * @property {number} opens       Opens gagnés en carrière (les joueurs des Régionales réelles ne sont pas connus).
+ * @property {number} challengers Coupes Challengers
  * @property {Record<string, number>} clubs  Clubs de ses titres (id, ou nom d'org pour un titre réel) et leur poids.
  * @property {{ team: string, season: number }} last  Dernier titre : saison de carrière, 0 ou moins avant la carrière.
  */
 
-const WEIGHT = { worlds: 100, majors: 10, opens: 1 };
+const WEIGHT = { worlds: 100, majors: 10, opens: 1, challengers: 0.5 };
 
 /**
- * Joueurs les plus titrés : Worlds (tout l'effectif sacré), puis Majors, puis Opens (le club du joueur à ce moment de la saison).
+ * Joueurs les plus titrés : Worlds (tout l'effectif sacré), puis Majors, puis Opens, puis Coupes Challengers (le club du joueur à ce moment de la saison).
  * @param {any[]} history
  * @param {any} live  career.currentRun, facultatif : ses Opens et Majors comptent dès qu'ils sont joués.
  * @param {{ withReal?: boolean, idOf?: (name: string) => string | null }} [opts] idOf : id d'un champion réel présent dans le jeu
@@ -42,9 +43,9 @@ const WEIGHT = { worlds: 100, majors: 10, opens: 1 };
 export function playerTitles(history, live, { withReal = true, idOf = () => null } = {}) {
   /** @type {Map<string, PlayerTitles>} */
   const all = new Map();
-  const add = (/** @type {string | null} */ id, /** @type {string} */ name, /** @type {"worlds" | "majors" | "opens"} */ kind, /** @type {string} */ team, /** @type {number} */ season, n = 1) => {
+  const add = (/** @type {string | null} */ id, /** @type {string} */ name, /** @type {"worlds" | "majors" | "opens" | "challengers"} */ kind, /** @type {string} */ team, /** @type {number} */ season, n = 1) => {
     const key = id ?? `name:${name.toLowerCase()}`;
-    const x = all.get(key) ?? { id, name, worlds: 0, majors: 0, opens: 0, clubs: {}, last: { team, season } };
+    const x = all.get(key) ?? { id, name, worlds: 0, majors: 0, opens: 0, challengers: 0, clubs: {}, last: { team, season } };
     all.set(key, x);
     x[kind] += n;
     x.clubs[team] = (x.clubs[team] ?? 0) + WEIGHT[kind] * n;
@@ -70,6 +71,7 @@ export function playerTitles(history, live, { withReal = true, idOf = () => null
         if (w.major === club) add(id, "", "majors", club, run.season);
         if (w.opens[club]) add(id, "", "opens", club, run.season, w.opens[club]);
       });
+      if (run.challengers?.ranking?.[0] === clubs.at(-1)) add(id, "", "challengers", /** @type {string} */ (clubs.at(-1)), run.season);
     }
   };
   for (const h of history ?? []) {
@@ -79,7 +81,7 @@ export function playerTitles(history, live, { withReal = true, idOf = () => null
     for (const id of new Set(squad ? [...squad.starters, ...(squad.subbedIn ?? []), ...(squad.bench ?? [])] : h.championRoster ?? [])) add(id, "", "worlds", h.champion, h.season);
   }
   if (live?.run) addSplits(live.run, live.pending?.before?.seasonStats ?? live.seasonStats ?? {});
-  return [...all.values()].sort((a, b) => b.worlds - a.worlds || b.majors - a.majors || b.opens - a.opens);
+  return [...all.values()].sort((a, b) => b.worlds - a.worlds || b.majors - a.majors || b.opens - a.opens || b.challengers - a.challengers);
 }
 
 /**

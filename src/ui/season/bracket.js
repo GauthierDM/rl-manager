@@ -13,7 +13,7 @@ import { findPerson } from "../../domain/history/people.js";
 import { rosterGroups } from "../club/teamSheet.js";
 
 /** @typedef {{ a: string, b: string, scoreA: number, scoreB: number, winnerId: string | null, pending?: boolean, label?: string }} Line */
-/** @typedef {"open" | "lcq" | "major" | "worlds" | "kickoff" | "playIn"} BracketKind */
+/** @typedef {"open" | "lcq" | "major" | "worlds" | "kickoff" | "challengers" | "playIn"} BracketKind */
 /**
  * at : colonne et hauteur de chaque match. next : où va le gagnant. drop : où repart un perdant de l'Upper.
  * heads : titre au-dessus d'une colonne [titre, colonne, hauteur]. final : le match qui montre les joueurs, à droite.
@@ -46,7 +46,7 @@ const TWELVE = {
   drop: DROP, final: "gf", labels: LABELS,
   heads: [["Upper quarterfinals", 2, 0], ["Semifinals", 3, 0], ["Lower round 1", 0, 14.8], ["Lower round 2", 1, 14.8], ["Lower quarterfinals", 2, 14.8]],
 };
-/** Opens et LCQ d'avant le 26/12/2026 : élimination directe à 8. @type {Tree} */
+/** Coupe Challengers, et Opens et LCQ d'avant le 26/12/2026 : élimination directe à 8. @type {Tree} */
 const DIRECT = {
   at: { qf1: [0, 2.2], qf2: [0, 9], qf3: [0, 17.6], qf4: [0, 24.4], sf1: [1, 5.6], sf2: [1, 21], final: [2, 0] },
   next: { qf1: "sf1", qf2: "sf1", qf3: "sf2", qf4: "sf2", sf1: "final", sf2: "final" },
@@ -56,7 +56,7 @@ const DIRECT = {
 };
 /** @type {Record<BracketKind, Tree>} */
 const TREES = {
-  open: EIGHT, lcq: EIGHT, major: EIGHT, worlds: TWELVE,
+  open: EIGHT, lcq: EIGHT, major: EIGHT, worlds: TWELVE, challengers: DIRECT,
   kickoff: {
     at: { ko1: [0, 5.6], ko2: [0, 21], kq1: [1, 5.6], kq2: [1, 21], ks1: [2, 5.6], ks2: [2, 21], kf: [3, 0] },
     next: { ko1: "kq1", ko2: "kq2", kq1: "ks1", kq2: "ks2", ks1: "kf", ks2: "kf" },

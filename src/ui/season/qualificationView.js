@@ -16,6 +16,7 @@ import { noteOf } from "../../domain/competition/match/stats.js";
 import { rosterGroups } from "../club/teamSheet.js";
 import { liveRun } from "../../app/liveSeason.js";
 import { worldsBonusRegion, kickoffTeam, majorRace, worldsRace, qualifyingZone, lcqRegions } from "../../domain/competition/season/qualification.js";
+import { challengersField } from "../../domain/competition/season/challengers.js";
 import { WORLDS_BONUS_SLOTS } from "../../domain/competition/season/config.js";
 
 const regionsInPlay = () => REGION_ORDER.filter((r) => state.teams.some((team) => team.region === r));
@@ -103,9 +104,12 @@ function racesOf(run, last) {
   const bonus = live ? worldsBonusRegion(run, byRegion) : null;
   const lcq = new Set(live && anyMajor ? lcqRegions(run.majorPoints, byRegion) : []);
   const quota = live ? (r) => (run.worldsQuota?.[r] ?? 0) + (r === bonus ? WORLDS_BONUS_SLOTS : 0) : (r) => last.worlds.quota[r] ?? 0;
+  // Coupe Challengers : si la saison s'arrêtait là, puis la vraie liste une fois le LCQ joué (season/challengers.js).
+  const cup = live ? run.challengers?.field ?? challengersField(run, state.teams).map((x) => x.team.id) : last.challengers?.field ?? [];
+  const lcqWinners = src.worldsPrep?.lcqWinners ?? src.worlds?.lcqWinners ?? [];
   const splits = src.splits.filter((s) => (live ? s.opens?.length : true));
   return [
-    { key: "worlds", label: t("Worlds"), ...worldsRace(src, state.teams), quota, lcq: (r) => lcq.has(r) },
+    { key: "worlds", label: t("Worlds"), ...worldsRace(src, state.teams), quota, lcq: (r) => lcq.has(r) && !run.worldsPrep, cup: new Set(cup), winners: new Set(lcqWinners), early: live && !run.worldsPrep },
     ...splits.map((s) => ({ key: String(s.split), label: t("Major {n}", { n: s.split }), ...majorRace(src, s, state.teams), quota: (r) => src.slots?.[r] ?? 0, first: (r) => kickoffTeam(src, s.split, r), lcq: () => false })),
   ];
 }
@@ -119,11 +123,12 @@ function raceHTML(team, last) {
   const quota = race.quota(region);
   const pts = (x) => race.points[x.id] ?? 0;
   const list = sortByPoints(race.teams.filter((x) => x.region === region), race.points);
-  const zone = qualifyingZone(list, quota, race.first?.(region));
-  const cutAt = list.findLastIndex((x) => zone.has(x.id) && x.id !== race.first?.(region));
+  const zone = new Set([...qualifyingZone(list, quota, race.first?.(region)), ...(race.winners ?? [])]);
+  const cutAt = list.findLastIndex((x) => zone.has(x.id) && x.id !== race.first?.(region) && !race.winners?.has(x.id));
+  const cupAt = list.findLastIndex((x) => race.cup?.has(x.id));
   const max = Math.max(...list.map(pts), 1);
-  const cut = (label) => `<li class="race-cut">${label}</li>`;
-  const rows = list.map((x, i) => `<li class="${[x.id === team.id && "is-mine", zone.has(x.id) && "is-in"].filter(Boolean).join(" ")}"><span>${i + 1}</span>${logoHTML(x)}<b>${teamLinkHTML(x)}</b><div><i style="width:${((100 * pts(x)) / max).toFixed(1)}%"></i><em>${pts(x)}</em></div></li>${quota && i === cutAt ? cut(t("The first {n} qualify", { n: quota })) : ""}${race.lcq(region) && i === list.length - 1 ? cut(t("All the others play the LCQ")) : ""}`).join("");
+  const cut = (label, cls = "") => `<li class="race-cut${cls}">${label}</li>`;
+  const rows = list.map((x, i) => `<li class="${[x.id === team.id && "is-mine", zone.has(x.id) ? "is-in" : race.cup?.has(x.id) && "is-cup"].filter(Boolean).join(" ")}"><span>${i + 1}</span>${logoHTML(x)}<b>${teamLinkHTML(x)}</b><div><i style="width:${((100 * pts(x)) / max).toFixed(1)}%"></i><em>${pts(x)}</em></div></li>${quota && i === cutAt ? cut(t("The first {n} qualify", { n: quota })) : ""}${i === cupAt ? cut(t(race.early ? "Challengers Cup (before the LCQ)" : "Challengers Cup"), " race-cut--cup") : ""}${race.lcq(region) && i === list.length - 1 ? cut(t("All the others play the LCQ")) : ""}`).join("");
   const pill = (attr, value, label, on) => `<button type="button" data-race-${attr}="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
   // À droite : la place du club dans sa région, même quand une autre est affichée.
   const home = sortByPoints(race.teams.filter((x) => x.region === team.region), race.points);

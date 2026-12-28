@@ -97,6 +97,8 @@ export const DEFAULT_TREASURY_SHARE = 1 / 3;
 const places = (/** @type {[number, number][]} */ rows) => rows.flatMap(([n, prize]) => Array(n).fill(prize));
 export const EVENT_PRIZES = {
   worlds: places([[1, 300], [1, 153], [2, 99], [2, 84], [2, 66], [4, 37.5], [4, 17.25], [2, 9], [2, 6]]),
+  /** Coupe Challengers : 5 % des gains des Worlds, avec la même part à chaque tour (les places 17 à 24 se partagent celle des derniers). */
+  challengers: places([[1, 15], [1, 7.65], [2, 4.95], [4, 3.75], [8, 1.36875], [8, 0.1875]]),
   major: places([[1, 102], [1, 51], [2, 36], [2, 22.5], [2, 15], [4, 9], [4, 4.5]]),
   /** Open EU/NA ; les autres régions appliquent OPEN_PRIZE_FACTOR. */
   open: places([[1, 21], [1, 12], [2, 8.1], [2, 4.8], [2, 3.6], [4, 2.4], [4, 1.8]]),
@@ -119,6 +121,22 @@ export const RESULTS_SPONSORING = {
   ],
   majorWon: 100,
   majorPlayed: 25,
+};
+
+/**
+ * Coupe Challengers, argent partagé à parts égales entre les 32 équipes ($K par équipe, competition/season/cupMoney.js) : droits télé
+ * chaque année, et une édition sur deux un ou deux gros sponsors (noms en texte seulement, aucun logo). S'y ajoute une prime de résultat,
+ * par place, versée au club. Limite : le dernier de la Coupe, même une année avec sponsor, touche moins que le dernier des Worlds,
+ * qui touche moins que le vainqueur de la Coupe (RESULTS_SPONSORING.worlds, EVENT_PRIZES et ORG_PRIZE_SHARE).
+ */
+export const CUP_MONEY = {
+  tv: 25,
+  results: [30, 15, 8, 8],
+  sponsor: {
+    chance: 0.5, twoBrands: 0.5, amount: [12, 20],
+    brands: ["HP", "Ferrari", "Red Bull", "Logitech", "Porsche", "Samsung", "Sony", "Adidas", "Puma", "BMW", "Lenovo", "Nike", "Intel", "Mastercard"],
+    inventedBrands: ["Voltano", "Kerion", "Brisk Cola", "Halvor Motors", "Nuvexa", "Pixelane", "Tarmac Oil", "Orbello"],
+  },
 };
 
 /**
@@ -182,7 +200,7 @@ export const AMATEUR_TALKS = {
  * de prime compte pour salaryWeight $K de salaire face à sa prétention (le curseur de signature bouge), jusqu'à maxShare
  * de sa prétention au plus.
  */
-export const CONTRACT_BONUS = { open: 1, major: 2, worlds: 4, salaryWeight: 0.5, maxShare: 0.3 };
+export const CONTRACT_BONUS = { challengers: 0.5, open: 1, major: 2, worlds: 4, salaryWeight: 0.5, maxShare: 0.3 };
 
 export const AMATEUR_TEAM = { stayBase: 0.35, stayFromReputation: 0.6, starPenalty: 40, minStay: 0.1, maxStay: 0.95, attractiveGap: 3, upgradeGap: 2, contractSeasons: 2 };
 
@@ -199,7 +217,7 @@ export const AMATEUR_DONATION = { minChance: 0.05, maxChance: 0.5, fromOvr: 60, 
  * - joueurs : pour chaque joueur qui a joué au moins une saison chez lui, points selon son meilleur OVR connu, au plus playersMax.
  */
 export const REPUTATION = {
-  titles: { worlds: 25, major: 10, open: 3, bigTop4: 2 },
+  titles: { worlds: 25, major: 10, open: 3, challengers: 2, bigTop4: 2 },
   titlesMax: 60,
   players: [{ minOvr: 88, points: 6 }, { minOvr: 84, points: 3 }, { minOvr: 80, points: 1 }],
   playersMax: 40,

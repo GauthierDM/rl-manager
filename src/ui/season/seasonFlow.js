@@ -69,6 +69,7 @@ const STEP_TEXT = {
   major: "International LAN: 16 teams, groups then double-elimination playoffs.",
   window: "Transfer window between the two splits. Offers for your players arrive here.",
   lcq: "Last Chance Qualifier: same format as an Open, and only the winner goes to the Worlds play-in.",
+  challengers: "The Worlds of the teams that did not qualify: 32 teams in one Swiss stage of 5 rounds, then the first 8 in single elimination.",
   worlds: "World Championship: play-in, groups and playoffs.",
 };
 
@@ -247,7 +248,7 @@ export function renderFlow() {
   // Sans défilement (fit.css) sur ordinateur, y compris l'ouverture de saison et le mercato (betweenView.js).
   markScreen(isTabbed() || (view && view.kind !== "window") ? "event" : "flow");
   // Majors et Worlds : plusieurs régions, la région de chaque structure s'affiche à côté de son nom (teamLink.js).
-  $("season-flow").classList.toggle("show-regions", ["kickoff", "major", "worlds"].includes(view?.kind));
+  $("season-flow").classList.toggle("show-regions", ["kickoff", "major", "challengers", "worlds"].includes(view?.kind));
   renderBar();
   if (!view) renderIntro();
   else if (!viewDone(view)) renderPreview(view);
@@ -489,7 +490,7 @@ function rankingHTML(view, data, uid) {
   const items = (data.ranking ?? [])
     .map((id, i) => {
       const t = teamById(id);
-      const pts = data.points ? `${data.points[id] ?? 0} pts` : view.kind === "lcq" ? (id === data.winnerId ? tr("Worlds play-in") : "") : i || view.kind === "kickoff" ? "" : topText([1, 1]);
+      const pts = data.points && view.kind !== "challengers" ? `${data.points[id] ?? 0} pts` : view.kind === "lcq" ? (id === data.winnerId ? tr("Worlds play-in") : "") : i || view.kind === "kickoff" ? "" : topText([1, 1]);
       return `<li class="${id === uid ? "mine" : ""}"><span>${rangeText(eventRange(view.kind === "lcq" ? "open" : view.kind, data, i + 1))}</span>${logoHTML(t)}<span>${teamLinkHTML(t)}</span><span class="pts">${pts}</span></li>`;
     })
     .join("");

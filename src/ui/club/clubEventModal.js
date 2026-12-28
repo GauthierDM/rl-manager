@@ -39,6 +39,7 @@ const LOOK = {
   worldsPlace: { tone: "new", icon: "crown", title: "A Worlds place changes region!" },
   regionBoost: { tone: "good", icon: "coin", title: "The region takes off!" },
   academyFunding: { tone: "good", icon: "star", title: "Help another team!" },
+  cupSponsor: { tone: "good", icon: "coin", title: "Big money for the Cup!" },
   goldenSpark: { tone: "new", icon: "bolt", title: "Something is starting" },
   farewell: { tone: "new", icon: "star", title: "One last dance!" },
   goldenStart: { tone: "new", icon: "crown", title: "A golden age begins!" },
@@ -102,7 +103,7 @@ function queuedEvents() {
   const userId = career.userTeamId;
   const region = teamById(userId)?.region;
   const mine = events.filter((e) => e.teamId === userId);
-  const arrivals = events.filter((e) => e.kind.startsWith("newOrg") && e.teamId !== userId);
+  const arrivals = events.filter((e) => (e.kind.startsWith("newOrg") || e.kind === "cupSponsor") && e.teamId !== userId);
   const regional = events.filter((e) => e.teamId !== userId && !e.kind.startsWith("newOrg") && (isSpark(e) || REGION_HEADLINES.has(e.kind)) && [teamById(e.teamId)?.region, e.params?.from, e.params?.region].includes(region));
   return { season: last.season, list: [...mine, ...arrivals, ...regional].slice(0, MAX_QUEUE), total: events.length };
 }

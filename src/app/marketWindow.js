@@ -15,6 +15,7 @@ import { drawRumours } from "../domain/market/scouting.js";
 import { clubRevenue, initClubs } from "../domain/clubs/clubs.js";
 import { endAcademyCallUps, resolveAgedOut, resolveGraduates } from "../domain/academy/academy.js";
 import { outbidsFromReactions, recordOutbid } from "../domain/market/outbids.js";
+import { drawCupSponsor } from "../domain/competition/season/cupMoney.js";
 import { ensureMajorCities } from "../domain/regions/majorCities.js";
 import { keepLists, liveWorld } from "./world.js";
 
@@ -141,6 +142,7 @@ export function startCareer() {
   state.career.adaptationSince ??= state.career.season; // chacun démarre adapté à sa région d'origine (sim/adaptation.js)
   state.career.earnedPlaces = true; // places des régions : pas de bilan en plus pour une nouvelle carrière (app/seasonEnd.js)
   ensureMajorCities(state.career);
+  drawCupSponsor(state.career, state.career.season);
   initClubs(state.teams); // mentalités de recrutement calculées sur les rosters de départ
   const world = liveWorld();
   hireMissingCoaches(world, state.career.budgets, { season: state.career.season, skipTeamIds: [state.career.userTeamId] });

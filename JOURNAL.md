@@ -1,5 +1,11 @@
 # Journal
 
+## 28/12/2026 — Coupe Challengers
+
+- Demande de Gauthier : une compétition pour les équipes non qualifiées aux Worlds. 32 équipes, juste avant les Worlds, avec droits télé et parfois un gros sponsor (docs/design.md, section 12).
+- Elle mesure enfin les 2es et 3es équipes des petites régions pour le bilan des places.
+- Tests : tests/competition/challengers.test.js.
+
 ## 28/12/2026 — Venir d'une région plus attractive se paie
 
 - Remarque de Gauthier : Falcons recrutait au même prix que Gentle Mates alors que la MENA n'est pas une grande région. Une star NA ne demandait rien de plus, et les 25 % d'une star EU disparaissaient au premier renouvellement.

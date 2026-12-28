@@ -130,7 +130,7 @@ assert.equal(race.points[CASE], 45, "ses points des 3 Opens sont dans la course"
 assert.equal(race.teams.find((t) => t.id === CASE)?.rating, 200, "avec sa note de la saison");
 assert.equal(kickoffTeam({ ...run, kickoff: { ...run.kickoff, teamId: null } }, 1, "EU"), CASE, "Kick-Off gagné avant la correction : sa place aussi");
 assert.ok(!majorRace(run, run.splits[0], [...state.teams, { id: "amc-eu-02", fromAmateur: CASE }]).teams.some((t) => t.id === CASE), "reprise par l'utilisateur : pas deux fois");
-while (run.stepIndex < 12) playNextStep(run, state.teams);
+while (run.stepIndex < 13) playNextStep(run, state.teams);
 const cased = seasonResult(run);
 for (const split of cased.splits) {
   assert.equal(split.major.field.length, 16);
@@ -167,6 +167,7 @@ const LATE = `am-${host.toLowerCase()}-20`;
 outsider.amateurs[LATE] = 200;
 playNextStep(outsider, state.teams);
 assert.ok(outsider.worldsPrep.lcqWinners.includes(LATE), "un amateur qui gagne son LCQ va aux Worlds");
+playNextStep(outsider, state.teams); // Coupe Challengers
 playNextStep(outsider, state.teams);
 assert.equal(outsider.worlds.qualifiedVia[LATE], "play_in");
 

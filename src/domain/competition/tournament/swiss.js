@@ -4,20 +4,23 @@ import { Bracket, Match, BO, standingsOf } from "./core.js";
 const buchholz = (r, byId) => [...r.met].reduce((sum, id) => sum + byId[id].w, 0);
 
 // Appariement dans un bilan donné, du mieux au moins bien placé : le premier contre le dernier, sans revanche si possible.
-function pairWithin(list, allowRematch) {
+// regionOf : au plus `same` matchs entre deux équipes d'une même région.
+function pairWithin(list, allowRematch, regionOf = null, same = 0) {
   if (list.length === 0) return [];
   const [first, ...rest] = list;
   for (let i = rest.length - 1; i >= 0; i--) {
     const other = rest[i];
     if (!allowRematch && first.met.has(other.id)) continue;
-    const tail = pairWithin(rest.filter((_, j) => j !== i), allowRematch);
+    const left = same - Number(regionOf !== null && regionOf[first.id] === regionOf[other.id]);
+    if (left < 0) continue;
+    const tail = pairWithin(rest.filter((_, j) => j !== i), allowRematch, regionOf, left);
     if (tail) return [[first, other], ...tail];
   }
   return null;
 }
 
 // Règlement RLCS 2026 : équipes au même bilan, rangées au score Buchholz puis à la tête de série.
-function pairSwissRound(active, byId) {
+function pairSwissRound(active, byId, regionOf) {
   const buckets = new Map();
   for (const r of active) {
     const key = `${r.w}-${r.l}`;
@@ -26,20 +29,30 @@ function pairSwissRound(active, byId) {
   }
   const pairs = [];
   const ordered = [...buckets.values()].sort((x, y) => y[0].w - x[0].w);
+  let floating = []; // nombre impair au même bilan : la dernière joue avec le bilan suivant
   for (const list of ordered) {
-    const sorted = [...list].sort((x, y) => buchholz(y, byId) - buchholz(x, byId) || x.seed - y.seed);
-    pairs.push(...(pairWithin(sorted, false) ?? pairWithin(sorted, true) ?? []));
+    const sorted = [...floating, ...[...list].sort((x, y) => buchholz(y, byId) - buchholz(x, byId) || x.seed - y.seed)];
+    floating = sorted.length % 2 ? [sorted.pop()] : [];
+    let found = null;
+    // Le moins possible de matchs entre équipes d'une même région, sans revanche.
+    if (regionOf) for (let same = 0; !found && same <= sorted.length / 2; same++) found = pairWithin(sorted, false, regionOf, same);
+    pairs.push(...(found ?? pairWithin(sorted, false) ?? pairWithin(sorted, true) ?? []));
   }
   return pairs;
 }
 
 // Groupe suisse de 16 : 3 victoires pour passer, 3 défaites pour sortir, la moitié des équipes passe.
-// teamIds : dans l'ordre des têtes de série. label(round) : intitulé des matchs.
+// Options : regionOf ({ id: région }) évite les matchs entre équipes d'une même région ; avec rounds, tout le monde joue ce nombre de
+// rondes et les `through` premières passent ; firstRound tire les affiches de la ronde 1. teamIds : dans l'ordre des têtes de série. label(round) : intitulé des matchs.
 export class SwissStage {
-  constructor(id, teamIds, label = (/** @type {number} */ round) => `Round ${round}`) {
-    if (teamIds.length !== 16) throw new Error(`${id} needs 16 teams, got ${teamIds.length}`);
+  constructor(id, teamIds, label = (/** @type {number} */ round) => `Round ${round}`, { regionOf = null, rounds = 0, through = teamIds.length / 2, firstRound = null } = {}) {
+    if (!rounds && teamIds.length !== 16) throw new Error(`${id} needs 16 teams, got ${teamIds.length}`);
     this.id = id;
     this.label = label;
+    this.regionOf = regionOf;
+    this.rounds = rounds;
+    this.through = through;
+    this.firstRound = firstRound;
     this.teamIds = teamIds;
     this.bracket = new Bracket(id, "swiss");
     /** Du meilleur au moins bon : { id, seed, w, l, buchholz }. */
@@ -56,7 +69,7 @@ export class SwissStage {
     let round = 0;
     while (active.length > 0) {
       round++;
-      const pairs = pairSwissRound(active, byId);
+      const pairs = round === 1 && this.firstRound ? this.firstRound().map((ids) => ids.map((id) => byId[id])) : pairSwissRound(active, byId, this.regionOf);
       if (pairs.length === 0) break;
       pairs.forEach(([a, b], i) => {
         const m = new Match({ id: `${this.id}-r${round}-${i + 1}`, label: this.label(round), round, bestOf: BO.swiss });
@@ -69,13 +82,12 @@ export class SwissStage {
         won.w++;
         lost.l++;
       });
-      active = active.filter((r) => r.w < 3 && r.l < 3);
+      active = this.rounds ? (round < this.rounds ? active : []) : active.filter((r) => r.w < 3 && r.l < 3);
     }
     this.placings = rec.map((r) => ({ id: r.id, seed: r.seed, w: r.w, l: r.l, buchholz: buchholz(r, byId) })).sort(bySwissPlace);
     this.ranking = this.placings.map((r) => r.id);
-    const half = this.teamIds.length / 2;
-    this.qualified = this.ranking.slice(0, half);
-    this.eliminated = this.ranking.slice(half);
+    this.qualified = this.ranking.slice(0, this.through);
+    this.eliminated = this.ranking.slice(this.through);
     return this;
   }
 

@@ -44,6 +44,7 @@ export function archiveSeason(season) {
       major: slimEvent(s.major),
     })),
     worlds: { ranking: season.worlds?.ranking ?? [] },
+    ...(season.challengers ? { challengers: slimEvent(season.challengers) } : {}),
     players: Object.fromEntries(
       Object.entries(season.players ?? {}).map(([id, s]) => [id, { ...s, score: round(/** @type {any} */ (s).score ?? 0) }]),
     ),

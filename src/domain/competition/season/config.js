@@ -1,5 +1,5 @@
 // Règles de la saison RLCS. Modifier les valeurs ici uniquement.
-export const PRESSURE = { open: 0, tiebreak: 1, kickoff: 2, major: 2, lcq: 1, worlds: 3 };
+export const PRESSURE = { open: 0, tiebreak: 1, kickoff: 2, major: 2, lcq: 1, challengers: 1, worlds: 3 };
 /** Points par place, règlement RLCS 2026, annexe A. Clé : split (Opens 1 à 3 et Major 1, puis Opens 4 à 6 et Major 2). */
 export const OPEN_POINTS = {
   1: [15, 10, 7, 7, 5, 5, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1],
@@ -38,6 +38,19 @@ export const WORLDS_DIRECT = 12; // seeds 1 à 12 : groupes directs
 export const PLAY_IN_SIZE = 8; // seeds 13 à 20 : play-in, 4 qualifiés pour les groupes
 export const LCQ_COUNT = 4; // un LCQ dans chacune des 4 régions les plus performantes de la saison (points aux Majors)
 export const LCQ_REGIONS = ["EU", "NA", "MENA", "SAM"]; // ordre de départage à égalité de points
+/** Coupe Challengers (season/challengers.js, Gauthier 28/12/2026) : 32 équipes non qualifiées aux Worlds. */
+export const CHALLENGERS = {
+  /** Places garanties par région au classement Worlds, puis invitations au niveau. */
+  perRegion: 2,
+  /** Équipes d'une même région au plus, garanties comprises : les autres régions ont leur chance de gagner. */
+  maxPerRegion: 5,
+  /** Niveau : note de l'équipe + ce nombre de points pour la meilleure équipe de la saison, en proportion pour les autres. */
+  pointsWeight: 3,
+  /** L'invitation d'un vainqueur de LCQ reste dans sa région si la suivante est au plus à cet écart de la plus faible invitée. */
+  levelMargin: 3,
+  /** Points pour le bilan des régions, jamais pour la qualification aux Worlds. Le vainqueur vaut une 9e à 12e place aux Worlds. */
+  points: [12, 9, 7, 7, 5, 5, 5, 5, ...Array(8).fill(3), ...Array(16).fill(1)],
+};
 /**
  * Têtes de série du premier Major (règlement 2.3.5.1) : « NA1 » = la 1re équipe NA aux points.
  * Ensuite, chaque slot suit les résultats de sa région (regionSlots.js).

@@ -2,8 +2,9 @@
 import { state, teamById } from "./state.js";
 import { amateurTeam } from "../domain/competition/season/amateurs.js";
 import { isOrg } from "../domain/players/players.js";
-import { EVENT_PRIZES, MY_TEAM_PRO, OPEN_PRIZE_FACTOR, ORG_PRIZE_SHARE, RESULTS_SPONSORING } from "../domain/rules/economy.js";
+import { CUP_MONEY, EVENT_PRIZES, MY_TEAM_PRO, OPEN_PRIZE_FACTOR, ORG_PRIZE_SHARE, RESULTS_SPONSORING } from "../domain/rules/economy.js";
 import { isRankedTeam } from "../domain/clubs/myTeam.js";
+import { cupShare } from "../domain/competition/season/cupMoney.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { IN_SEASON_GROWTH, MISSED_EVENT_NOTE } from "../domain/rules/playerRules.js";
 import { progressPlayer, seasonNote } from "../domain/players/progression.js";
@@ -97,7 +98,7 @@ export function creditAwards(awards) {
 
 // ---------- Cash prizes et sponsoring (docs/design.md, section 4) ----------
 
-/** Cash prize ($K) d'une place (0 = 1re) dans un Open, un Major ou les Worlds. */
+/** Cash prize ($K) d'une place (0 = 1re) dans un Open, un Major, la Coupe Challengers ou les Worlds. */
 export function eventPrize(kind, place, region) {
   const base = EVENT_PRIZES[kind]?.[place] ?? 0;
   return kind === "open" ? base * (OPEN_PRIZE_FACTOR[region] ?? 0) : base;
@@ -133,12 +134,33 @@ function payEvent(event, kind) {
   event.prizePaid = true;
 }
 
+// Coupe Challengers, une seule fois : droits télé et gros sponsor, le même montant pour chaque équipe (competition/season/cupMoney.js),
+// puis la prime de résultat des premières. L'argent va au club ; sans org, à ses joueurs. Une équipe amateur des qualifs n'a pas de caisse.
+function payCupShare(run) {
+  const cup = run?.challengers;
+  if (!cup || cup.sharePaid) return;
+  const share = cupShare(state.career, run.season);
+  for (const team of state.teams.filter((t) => cup.field.includes(t.id))) {
+    const amount = share + (CUP_MONEY.results[cup.ranking.indexOf(team.id)] ?? 0);
+    if (isOrg(team) || isRankedTeam(team.id)) {
+      state.career.budgets[team.id] = (state.career.budgets[team.id] ?? 0) + amount;
+      if (team.id === state.career.userTeamId) noteLedger("prizes", amount);
+    } else {
+      const members = rewardedIds(team, state.players);
+      for (const id of members) state.players[id].careerEarnings = (state.players[id].careerEarnings ?? 0) + amount / members.length;
+    }
+  }
+  cup.sharePaid = share;
+}
+
 // Tous les événements terminés et pas encore payés : au fil de la saison, puis en fin de saison.
 export function payPrizes(run) {
   for (const split of run?.splits ?? []) {
     (split.opens ?? []).forEach((open) => payEvent(open, "open"));
     payEvent(split.major, "major");
   }
+  payCupShare(run);
+  payEvent(run?.challengers, "challengers");
   payEvent(run?.worlds, "worlds");
 }
 

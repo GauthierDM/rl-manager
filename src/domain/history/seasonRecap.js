@@ -12,7 +12,7 @@ import { clubStats } from "../clubs/seasonClubs.js";
 /** @typedef {{ id: string, games: number, goals: number, assists: number, saves: number, note: number }} Mate */
 /** @typedef {{ teamId: string, w: number, l: number }} Rival */
 
-const TIER = { open: 0, openDirect: 0, openLong: 0, kickoff: 0, cup: 0, major: 1, worlds: 2 };
+const TIER = { open: 0, openDirect: 0, openLong: 0, kickoff: 0, challengers: -1, cup: 0, major: 1, worlds: 2 };
 
 /** Place du club dans un événement, qualifications de l'Open comprises. @returns {[number, number] | null} */
 function rangeIn(/** @type {any} */ event, /** @type {EventKind} */ kind, /** @type {string} */ teamId) {
@@ -72,6 +72,7 @@ export function seasonRecap(season, team, teams) {
     ...(s.opens ?? []).filter((/** @type {any} */ o) => o.region === team.region).map((/** @type {any} */ o) => ({ name: o.name.replace(/ \(.*/, ""), kind: "open", range: rangeIn(o, "open", team.id) })),
     { name: s.major?.name ?? "", kind: "major", range: rangeIn(s.major, "major", team.id) },
   ]);
+  if (season.challengers?.ranking?.includes(team.id)) events.push({ name: "Challengers Cup", kind: "challengers", range: rangeIn(season.challengers, "challengers", team.id) });
   events.push({ name: "Worlds", kind: "worlds", range: rangeIn(season.worlds, "worlds", team.id) });
   // Meilleur tournoi : la meilleure place, le plus prestigieux à égalité, puis le plus récent.
   const best = events.filter((e) => e.range).reduce((/** @type {Played | null} */ top, e) => {

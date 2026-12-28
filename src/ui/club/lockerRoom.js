@@ -48,12 +48,13 @@ function rangeAt(run, step, team) {
   const event = step.kind === "open" ? split?.opens?.find((o) => o.region === team.region && o.name.startsWith(`${step.title} `))
     : step.kind === "kickoff" ? run?.kickoff
     : step.kind === "major" ? split?.major
+    : step.kind === "challengers" ? run?.challengers
     : step.kind === "worlds" ? run?.worlds : null;
   const i = event?.ranking?.indexOf(team.id) ?? -1;
   return i < 0 ? null : eventRange(step.kind, event, i + 1);
 }
 
-const SHORT = { lcq: "LCQ", worlds: "Worlds" };
+const SHORT = { lcq: "LCQ", challengers: "Challengers", worlds: "Worlds" };
 /** Étapes de la saison, avec la place du club dans celles déjà jouées. */
 export function seasonRoadHTML(team) {
   const run = liveRun()?.run ?? null;

@@ -84,9 +84,11 @@
 .race-bars:has(> :nth-child(26)) li i { height: 0.8rem; }
 .race-bars li em { font-style: normal; font-weight: 700; }
 .race-bars .is-in i { background: var(--color-blue); }
+.race-bars .is-cup i { background: var(--color-gold); }
 .race-bars .is-mine i { background: var(--color-accent); }
 .race-bars .is-mine > b { color: var(--color-accent); }
 .race-cut { display: flex; align-items: center; gap: 0.8rem; font-size: 0.78rem; font-weight: 700; color: var(--color-accent); }
+.race-cut--cup { color: var(--color-gold); }
 .race-cut::after { content: ""; flex: 1; border-top: 0.125rem dashed currentColor; }
 .race-side { display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; min-height: 0; padding: 1.2rem 1.4rem; background: var(--color-paper-2); border-radius: var(--radius-l); }
 .race-rank { font: 800 6.4rem/0.9 var(--font-display); letter-spacing: -0.05em; }

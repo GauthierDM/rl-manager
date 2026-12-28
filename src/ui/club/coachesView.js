@@ -39,7 +39,7 @@ function eraHTML(x, first) {
   const bars = [];
   for (const w of x.wins.filter((win) => win.season >= first)) {
     const ref = refOf(w.team), year = won.get(w.season) ?? { worlds: 0, majors: 0 };
-    if (w.kind !== "opens") year[w.kind]++;
+    if (w.kind === "worlds" || w.kind === "majors") year[w.kind]++;
     won.set(w.season, year);
     if (bars.at(-1)?.ref === ref) bars.at(-1).to = w.season;
     else bars.push({ ref, from: w.season, to: w.season });

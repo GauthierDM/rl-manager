@@ -7,7 +7,7 @@ import { REAL_MAJOR_CHAMPIONS } from "./majorChampions.js";
 import { playerTitles } from "./titles.js";
 import { REAL_WORLD_CHAMPIONS } from "./worldChampions.js";
 
-/** @typedef {"worlds" | "majors" | "opens"} TitleKind */
+/** @typedef {"worlds" | "majors" | "opens" | "challengers"} TitleKind */
 /** @typedef {{ kind: TitleKind, team: string, season: number }} CoachWin team : id, ou nom d'org avant la carrière ; season : 0 ou moins avant la carrière */
 /**
  * @typedef {object} CoachTitles
@@ -16,10 +16,11 @@ import { REAL_WORLD_CHAMPIONS } from "./worldChampions.js";
  * @property {number} worlds
  * @property {number} majors      Tous ses Majors, y compris ceux dont le club n'est plus connu (absents de wins).
  * @property {number} opens
+ * @property {number} challengers Coupes Challengers
  * @property {CoachWin[]} wins    Du plus ancien au plus récent.
  */
 
-const ORDER = { opens: 0, majors: 1, worlds: 2 };
+const ORDER = { opens: 0, majors: 1, challengers: 2, worlds: 3 };
 
 /**
  * Qui coachait chaque club, saison par saison, dans les saisons où les vainqueurs n'étaient pas encore notés avec leur coach.
@@ -45,10 +46,10 @@ function pastCoaches(career) {
   };
 }
 
-/** Opens et Majors joués d'une saison. @returns {{ kind: "opens" | "majors", event: any }[]} */
-const eventsOf = (/** @type {any} */ run) => (run?.splits ?? []).flatMap((/** @type {any} */ s) => [
+/** Opens, Majors et Coupe Challengers joués d'une saison. @returns {{ kind: "opens" | "majors" | "challengers", event: any }[]} */
+const eventsOf = (/** @type {any} */ run) => [...(run?.splits ?? []).flatMap((/** @type {any} */ s) => [
   ...(s.opens ?? []).map((/** @type {any} */ event) => ({ kind: "opens", event })), { kind: "majors", event: s.major },
-]).filter((/** @type {any} */ e) => e.event?.ranking?.length);
+]), { kind: "challengers", event: run?.challengers }].filter((/** @type {any} */ e) => e.event?.ranking?.length);
 
 /**
  * Coachs les plus titrés : Worlds, puis Majors, puis Opens. Un ancien joueur ne garde ici que ses titres de coach.
@@ -61,7 +62,7 @@ export function coachTitles(career, { withReal = true, idOf = () => null } = {})
   const all = new Map();
   const of = (/** @type {string | null} */ id, name = "") => {
     const key = id ?? `name:${name.toLowerCase()}`;
-    const x = all.get(key) ?? { id, name, worlds: 0, majors: 0, opens: 0, wins: [] };
+    const x = all.get(key) ?? { id, name, worlds: 0, majors: 0, opens: 0, challengers: 0, wins: [] };
     all.set(key, x);
     return x;
   };
@@ -101,7 +102,7 @@ export function coachTitles(career, { withReal = true, idOf = () => null } = {})
     if (missing > 0) of(id).majors += missing;
   }
   for (const x of all.values()) x.wins.sort((a, b) => a.season - b.season || ORDER[a.kind] - ORDER[b.kind]);
-  return [...all.values()].sort((a, b) => b.worlds - a.worlds || b.majors - a.majors || b.opens - a.opens);
+  return [...all.values()].sort((a, b) => b.worlds - a.worlds || b.majors - a.majors || b.opens - a.opens || b.challengers - a.challengers);
 }
 
 /**
