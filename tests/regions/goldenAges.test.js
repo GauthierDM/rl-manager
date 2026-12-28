@@ -9,6 +9,7 @@ import { seededRng } from "../../src/shared/random.js";
 import { ovrOf, isOrg } from "../../src/domain/players/players.js";
 import { createNormalRegen } from "../../src/domain/players/regens.js";
 import { teamRating } from "../../src/domain/clubs/lineup.js";
+import { clubRevenue } from "../../src/domain/clubs/clubs.js";
 import { placeBid } from "../../src/domain/market/transfers.js";
 import { GOLDEN, SPARKS, AMBASSADOR } from "../../src/domain/rules/regionRules.js";
 import { activeSparks, addSpark, countryStrength, regionBase } from "../../src/domain/regions/countries.js";
@@ -61,10 +62,15 @@ career.goldenAges.nextAt = 99; // une seule vague pour ce test
 const regens = Array.from({ length: 400 }, (_, i) => createNormalRegen(rng, `r${i}`, "OCE").nationality);
 assert.ok(regens.filter((n) => n === wave.country).length > 400 * GOLDEN.regenShare, "les nouveaux joueurs viennent plus souvent du pays");
 
+// Clubs de la vague : les 3 moins forts des 5 orgs les plus riches de la région, celle de l'utilisateur à part.
+const richest = () => state.teams.filter((t) => t.region === "OCE" && isOrg(t) && t.id !== user.id).sort((a, b) => career.budgets[b.id] + clubRevenue(b) - career.budgets[a.id] - clubRevenue(a)).slice(0, GOLDEN.richest);
+const weakest = () => richest().sort((a, b) => teamRating(a, world.players) - teamRating(b, world.players)).slice(0, GOLDEN.clubs).map((t) => t.id);
+/** @type {string[]} */ let expected = [];
 let last = kids().map(ovrOf);
 /** @type {string[]} */ const news = [];
 for (career.season = 2; career.season < wave.end + GOLDEN.fade.seasons + 1; career.season++) {
   for (const p of kids()) p.age++;
+  if (career.season + 1 === wave.start) expected = weakest();
   news.push(...goldenOffseason(world, career, { championIds: [], championRegions: [] }, rng).map((e) => e.kind));
   const now = kids().map(ovrOf), season = career.season + 1;
   assert.ok(now.every((x, i) => x - last[i] <= GOLDEN.maxGain + 0.01), "pas de saut d'OVR");
@@ -78,6 +84,8 @@ for (career.season = 2; career.season < wave.end + GOLDEN.fade.seasons + 1; care
   }
 }
 assert.deepEqual(news, ["goldenStart", "goldenEnd"]);
+assert.deepEqual(wave.clubs, expected, "les moins forts des clubs riches");
+assert.equal(expected.length, 3);
 assert.ok(Math.max(...last) < 90 && kids().every((p) => !isGolden(p, career.season)), "la génération est retombée");
 assert.deepEqual(user.playerIds, mine, "l'équipe de l'utilisateur est intacte");
 const seen = [...world.teams.flatMap((/** @type {any} */ t) => t.playerIds), ...world.prospects.map((/** @type {any} */ p) => p.id)];

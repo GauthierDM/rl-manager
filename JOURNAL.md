@@ -1,5 +1,11 @@
 # Journal
 
+## 28/12/2026 — Âges d'or : plus de rivaux pour le club le plus fort
+
+- Demande de Gauthier : calmer Falcons, qui n'a que Twisted Minds comme rival. Les jeunes d'un âge d'or allaient toujours aux trois clubs les plus riches de leur région.
+- Ils vont maintenant aux moins forts des cinq plus riches, dans toutes les régions. L'argent et l'effectif de départ de Falcons ne changent pas (docs/design.md, section 24, avec les mesures).
+- Test : tests/regions/goldenAges.test.js.
+
 ## 28/12/2026 — Académies : dès que le club en a les moyens
 
 - Demande de Gauthier : les clubs IA riches n'avaient pas toujours d'académie. Il fallait de gros revenus, une grosse caisse, puis un tirage à 35 %. Pioneers et PWR n'y arrivaient jamais.

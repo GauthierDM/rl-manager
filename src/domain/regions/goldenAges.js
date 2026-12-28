@@ -132,11 +132,13 @@ function moveTo(/** @type {GoldenPlayer} */ p, /** @type {number} */ ovr) {
   for (let i = 0; i < 4 && Math.abs(ovr - ovrOf(p)) > 0.05; i++) shiftOvr(p, ovr - ovrOf(p));
 }
 
-/** Clubs qui portent la vague : les orgs les plus riches de la région (argent en caisse et revenus), jamais celle de l'utilisateur ni un club qui porte déjà une autre vague ; à défaut d'orgs, les meilleures équipes. */
+/** Clubs qui portent la vague : les moins forts des GOLDEN.richest orgs les plus riches de la région (argent en caisse et revenus), jamais celle de l'utilisateur ni un club qui porte déjà une autre vague ; à défaut d'orgs, les meilleures équipes. */
 const waveClubs = (/** @type {World} */ world, /** @type {any} */ career, /** @type {Wave} */ wave, /** @type {number} */ season) => {
   const wealth = (/** @type {Team} */ t) => (isOrg(t) ? 1e6 + (career.budgets[t.id] ?? 0) + clubRevenue(t) : t.rating);
   const busy = new Set(runningWaves(career, season).filter((w) => w !== wave).flatMap((w) => w.clubs));
-  return world.teams.filter((t) => t.region === wave.region && t.id !== career.userTeamId && !busy.has(t.id)).sort((a, b) => wealth(b) - wealth(a)).slice(0, GOLDEN.clubs);
+  return world.teams.filter((t) => t.region === wave.region && t.id !== career.userTeamId && !busy.has(t.id))
+    .sort((a, b) => wealth(b) - wealth(a)).slice(0, GOLDEN.richest)
+    .sort((a, b) => teamRating(a, world.players) - teamRating(b, world.players)).slice(0, GOLDEN.clubs);
 };
 
 /** Les joueurs encore libres de la génération signent chez les clubs de la vague, qui libèrent leurs joueurs en trop. */

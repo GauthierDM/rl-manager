@@ -42,6 +42,8 @@ export const GOLDEN = {
   /** Génération : 3 clubs de 3 joueurs, nés au déclic à cet âge et à ce niveau. */
   clubs: 3,
   perClub: 3,
+  /** Clubs qui portent la vague : les moins forts parmi ce nombre d'orgs les plus riches de la région (28/12/2026), pour que le plus fort ait des rivaux. */
+  richest: 5,
   ages: [15, 16],
   birthOvr: [76, 78],
   /** OVR moyen du trio du premier club, année par année ; le 2e et le 3e club sont en dessous (clubGap), et le trio est un peu étalé. */
