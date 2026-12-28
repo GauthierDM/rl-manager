@@ -1,5 +1,6 @@
 // Pendant et à la fin de la saison : titres, trophées, cash prizes, notes et progression continue.
 import { state, teamById } from "./state.js";
+import { amateurTeam } from "../domain/competition/season/amateurs.js";
 import { isOrg } from "../domain/players/players.js";
 import { EVENT_PRIZES, MY_TEAM_PRO, OPEN_PRIZE_FACTOR, ORG_PRIZE_SHARE, RESULTS_SPONSORING } from "../domain/rules/economy.js";
 import { isRankedTeam } from "../domain/clubs/myTeam.js";
@@ -47,6 +48,8 @@ export function creditMajors(splits) {
  */
 export function squadAtWorlds(teamId) {
   const team = state.teams.find((t) => t.id === teamId);
+  const amateur = team ? null : amateurTeam(teamId);
+  if (amateur) return { name: amateur.name, starters: [...amateur.playerIds], subbedIn: [], bench: [], coach: null };
   if (!team) return null;
   const before = state.career.currentRun?.preWorldsStats;
   const played = before ? worldsStats(state.seasonStats ?? {}, before) : null;

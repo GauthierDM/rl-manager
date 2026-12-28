@@ -8,7 +8,7 @@ import { esc, formatMoney, ordinal, sortByPoints, topText } from "../../shared/f
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { seasonRecap } from "../../domain/history/seasonRecap.js";
-import { worldsBonusRegion } from "../../domain/competition/season/qualification.js";
+import { worldsBonusRegion, worldsRace } from "../../domain/competition/season/qualification.js";
 import { WORLDS_BONUS_SLOTS } from "../../domain/competition/season/config.js";
 import { teamGoal } from "../../domain/clubs/objectives.js";
 import { teamRating } from "../../domain/clubs/lineup.js";
@@ -47,8 +47,8 @@ function pastHTML(team) {
 /** Milieu : la course aux Worlds de la région, ou les notes d'équipe tant qu'aucun point n'est joué. */
 function raceHTML(team) {
   const run = liveRun()?.run;
-  const totals = run?.totals ?? {};
-  const region = state.teams.filter((x) => x.region === team.region);
+  const { teams, points: totals } = run ? worldsRace(run, state.teams) : { teams: state.teams, points: {} };
+  const region = teams.filter((x) => x.region === team.region);
   const started = region.some((x) => totals[x.id] > 0);
   const value = (x) => (started ? totals[x.id] ?? 0 : Math.round(teamRating(x, state.players)));
   const list = started ? sortByPoints(region, totals) : [...region].sort((a, b) => value(b) - value(a));

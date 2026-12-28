@@ -14,8 +14,8 @@ export const toShares = (values) => {
   return Object.fromEntries(regions.map((r) => [r, sum > 0 ? Math.max(0, values[r]) / sum : 1 / regions.length]));
 };
 
-/** Région d'une équipe, amateurs compris (elles peuvent marquer des points de Major). */
-const regionIn = (/** @type {Record<string, string>} */ regionOf, /** @type {string} */ id) => regionOf[id] ?? amateurTeam(id)?.region ?? "";
+/** Région d'une équipe, amateurs compris (elles peuvent jouer un Major et les Worlds). */
+export const regionIn = (/** @type {Record<string, string>} */ regionOf, /** @type {string} */ id) => regionOf[id] ?? amateurTeam(id)?.region ?? "";
 
 /**
  * Total des résultats internationaux par région : points de championnat aux Majors + points des Worlds (REGION_REVIEW.worldsPoints).
@@ -30,7 +30,7 @@ export function regionResults(history, regionOf, regions) {
   for (const season of history) {
     for (const [id, pts] of Object.entries(season.majorPoints ?? {})) if (regionIn(regionOf, id) in results) results[regionIn(regionOf, id)] += pts;
     (season.worlds?.ranking ?? []).forEach((id, i) => {
-      if (regionOf[id] in results) results[regionOf[id]] += REGION_REVIEW.worldsPoints[i] ?? 0;
+      if (regionIn(regionOf, id) in results) results[regionIn(regionOf, id)] += REGION_REVIEW.worldsPoints[i] ?? 0;
     });
   }
   return results;

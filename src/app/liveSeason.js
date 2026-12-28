@@ -131,8 +131,10 @@ function simulateStep() {
   const eventName = userEventName(step, team);
   const previous = live.view;
   // Tournoi commencé avant un changement de format : il se termine comme il a été simulé, sans le rejouer.
-  const oldMajor = step.kind === "major" && !live.run.splits[step.split - 1].major?.openToAmateurs; // d'avant les amateurs au Major
-  if (previous && (pending.rules !== RULES || oldMajor)) return;
+  // De même pour un Major ou un LCQ commencé avant l'arrivée des équipes amateurs.
+  const { run } = live;
+  const prosOnly = (step.kind === "major" && !run.splits[step.split - 1].major?.openToAmateurs) || (step.kind === "lcq" && !run.worldsPrep?.openToAmateurs);
+  if (previous && (pending.rules !== RULES || prosOnly)) return;
   const cursor = previous?.cursor ?? 0;
   if (previous) rewindStep(live, step);
 
@@ -472,9 +474,6 @@ export function eventData(view = liveView()) {
   if (step.kind === "worlds") return run.worlds;
   return null;
 }
-
-/** Points de la saison en cours (pour le classement régional affiché entre les étapes). */
-export const liveTotals = () => liveRun()?.run.totals ?? {};
 
 /** Clôt la saison : budgets, intersaison, historique. La saison a été vue en direct. */
 export function finishSeason() {

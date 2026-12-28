@@ -1,5 +1,12 @@
 # Journal
 
+## 28/12/2026 — Une équipe amateur peut aller aux Worlds
+
+- Question de Gauthier : pourquoi une équipe amateur qui gagne ses points ne jouerait pas les Worlds ? Le règlement RLCS 2026 ne l'interdit pas : c'était un choix du jeu, retiré.
+- Elle est dans le classement Worlds et s'y qualifie aux points ou en gagnant son LCQ, saison commencée comprise tant que le LCQ n'est pas joué (docs/design.md, section 12).
+- Championne du monde, elle est dans la frise avec ses 3 joueurs. Classement de plus de 25 lignes : lignes plus basses, pour tenir sans défiler.
+- Test : tests/competition/qualifier.test.js.
+
 ## 28/12/2026 — Panthéon des coachs
 
 - Demande de Gauthier : un palmarès des coachs, à côté de celui des joueurs. Nouvel onglet Coachs, une ligne par coach et une colonne par saison, choisi parmi trois maquettes (docs/design.md, section 13).
@@ -17,7 +24,7 @@
 ## 28/12/2026 — Une équipe amateur peut aller au Major
 
 - Panne signalée par Gauthier : « Case », équipe amateur, avait 6 points mais n'était pas dans le classement Major. Les amateurs marquaient aux Opens sans être comptés, ni au classement ni à la qualification.
-- Elles sont maintenant classées et qualifiées comme les autres, y compris dans une saison commencée (docs/design.md, section 12). Les Worlds leur restent fermés.
+- Elles sont maintenant classées et qualifiées comme les autres, y compris dans une saison commencée (docs/design.md, section 12).
 - Corrigé aussi : l'accueil plantait quand une équipe amateur gagnait un Open de la région du club (ui/club/newsView.js).
 - Test : tests/competition/qualifier.test.js.
 

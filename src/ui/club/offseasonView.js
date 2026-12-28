@@ -1,6 +1,7 @@
 // Menu de fin de saison (Gauthier, 26/12/2026) : il s'ouvre après le bilan animé et remplace l'accueil jusqu'au début de la saison.
 // L'effectif de la saison jouée à gauche, puis offres et contrats, messages, news et réseaux. Lecture seule : chaque bouton mène à son action.
 import { state, teamById } from "../../app/state.js";
+import { worldsRace } from "../../domain/competition/season/qualification.js";
 import { liveRun } from "../../app/liveSeason.js";
 import { lastSeason } from "../../app/career.js";
 import { esc, formatMoney, ordinal, sortByPoints, topText } from "../../shared/format.js";
@@ -38,7 +39,8 @@ function feats(result, team) {
 }
 
 function squadHTML(result, team) {
-  const rank = sortByPoints(state.teams.filter((x) => x.region === team.region), result.totals).findIndex((x) => x.id === team.id) + 1;
+  const race = worldsRace(result, state.teams);
+  const rank = sortByPoints(race.teams.filter((x) => x.region === team.region), race.points).findIndex((x) => x.id === team.id) + 1;
   // Ceux qui ont joué le plus de manches pour le club, même partis depuis.
   const played = Object.entries(result.players ?? {}).filter(([, s]) => s.teamIds?.includes(team.id)).sort((a, b) => b[1].games - a[1].games).map(([id]) => id);
   const rows = (played.length ? played : rosterGroups(team).starters).slice(0, ROWS).map((id) => {

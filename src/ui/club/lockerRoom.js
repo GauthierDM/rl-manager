@@ -1,7 +1,8 @@
 // Haut de l'accueil : le vestiaire. Le coach dit ce qu'il reste à faire, le trio est devant ses casiers,
 // puis la saison étape par étape et les news. Lecture seule.
 import { state, teamById } from "../../app/state.js";
-import { liveRun, liveTotals, nextStep } from "../../app/liveSeason.js";
+import { worldsRace } from "../../domain/competition/season/qualification.js";
+import { liveRun, nextStep } from "../../app/liveSeason.js";
 import { windowIsOpen } from "../../app/career.js";
 import { SEASON_STEPS } from "../../domain/competition/season/seasonRunner.js";
 import { seasonYear } from "../../domain/history/honours.js";
@@ -70,9 +71,10 @@ export function seasonRoadHTML(team) {
 
 /** Place dans la région, dès les premiers points : elle mène au classement. */
 function rankHTML(team) {
-  const totals = liveTotals();
-  if (!Object.values(totals).some((x) => x > 0)) return "";
-  const rank = sortByPoints(state.teams.filter((x) => x.region === team.region), Object.fromEntries(state.teams.map((x) => [x.id, totals[x.id] ?? 0]))).findIndex((x) => x.id === team.id) + 1;
+  const run = liveRun()?.run;
+  if (!run || !Object.values(run.totals).some((x) => x > 0)) return "";
+  const { teams, points } = worldsRace(run, state.teams);
+  const rank = sortByPoints(teams.filter((x) => x.region === team.region), points).findIndex((x) => x.id === team.id) + 1;
   return `<button type="button" class="btn btn--quiet" data-goto-tab="qualification">${t("{rank} in {region}", { rank: ordinal(rank), region: team.region })}</button>`;
 }
 

@@ -78,6 +78,10 @@
 .race-bars li > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .race-bars li > div { display: flex; align-items: center; gap: 0.7rem; padding-right: 3rem; }
 .race-bars li i { flex: none; height: 1.25rem; min-width: 0.4rem; border-radius: 0.4rem; background: var(--color-slot); }
+/* Beaucoup d'équipes amateurs dans le classement : lignes plus basses, pour tenir sans défiler. */
+.race-bars:has(> :nth-child(26)) li { font-size: 0.8rem; line-height: 1.15; }
+.race-bars:has(> :nth-child(26)) .logo { width: 1.1rem; height: 1.1rem; }
+.race-bars:has(> :nth-child(26)) li i { height: 0.8rem; }
 .race-bars li em { font-style: normal; font-weight: 700; }
 .race-bars .is-in i { background: var(--color-blue); }
 .race-bars .is-mine i { background: var(--color-accent); }

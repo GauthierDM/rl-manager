@@ -78,6 +78,23 @@ export function majorRace(run, split, teams) {
   return { teams: [...teams, ...amateurs.values()], points };
 }
 
+/**
+ * Course aux Worlds : les pros, et les équipes amateurs qui ont marqué dans la saison (Gauthier, 28/12/2026 ; le règlement RLCS
+ * ne demande pas d'org). LCQ joué avant cette règle : les pros seulement, comme il s'est joué.
+ * @returns {{ teams: any[], points: Record<string, number> }}
+ */
+export function worldsRace(run, teams) {
+  const points = { ...run.totals };
+  const entry = run.worldsPrep ?? run.worlds; // la saison terminée ne garde que run.worlds
+  if (entry && !entry.openToAmateurs) return { teams, points };
+  const amateurs = new Map();
+  for (const split of run.splits) {
+    for (const team of majorRace(run, { ...split, major: null }, teams).teams) if (team.amateur) amateurs.set(team.id, team);
+  }
+  for (const id of amateurs.keys()) points[id] = seasonPoints(run, id);
+  return { teams: [...teams, ...amateurs.values()], points };
+}
+
 /** Ids des équipes qualifiées pour l'instant, dans une liste rangée aux points. first : gagnante du Kick-Off, qui a déjà sa place. */
 export function qualifyingZone(list, n, first = null) {
   const others = list.filter((x) => x.id !== first).slice(0, first ? n - 1 : n);

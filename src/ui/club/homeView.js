@@ -1,6 +1,7 @@
 import { placedNameHTML } from "../season/eventPlace.js";
 import { eventRange, placeRange } from "../../domain/competition/placeRange.js";
 import { state, teamById } from "../../app/state.js";
+import { worldsRace } from "../../domain/competition/season/qualification.js";
 import { playerName } from "../../infra/persistence/careerStore.js";
 import { esc, ordinal, sortByPoints, topText, formatMoney } from "../../shared/format.js";
 import { positionOf } from "../../domain/players/positions.js";
@@ -51,7 +52,8 @@ export function clubFiguresHTML(budget, salaries, ambition = null) {
 // Explique en clair pourquoi l'équipe est ou n'est pas qualifiée pour les Worlds.
 export function whyHTML(result, team) {
   const status = result.worlds.qualifiedVia[team.id];
-  const regionTeams = sortByPoints(state.teams.filter((t) => t.region === team.region), result.totals);
+  const race = worldsRace(result, state.teams);
+  const regionTeams = sortByPoints(race.teams.filter((t) => t.region === team.region), race.points);
   const rank = regionTeams.findIndex((t) => t.id === team.id) + 1;
   const quota = result.worlds.quota[team.region] ?? 0;
   const total = result.totals[team.id] ?? 0;

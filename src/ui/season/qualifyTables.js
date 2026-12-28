@@ -1,7 +1,7 @@
 import { state, teamById } from "../../app/state.js";
 import { esc, sortByPoints } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
-import { majorRace } from "../../domain/competition/season/qualification.js";
+import { majorRace, worldsRace } from "../../domain/competition/season/qualification.js";
 import { REGION_ORDER } from "../../domain/rules/constants.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
@@ -47,12 +47,13 @@ function majorRegionCard(result, split, team, region) {
 // Tableau de qualification Worlds d'une région, avec le total de saison.
 function worldsRegionCard(result, team, region) {
   const q = result.worlds.qualifiedVia;
+  const { teams, points } = worldsRace(result, state.teams);
   const playInLabel = t("Play-in");
-  const list = sortByPoints(state.teams.filter((t) => t.region === region), result.totals);
+  const list = sortByPoints(teams.filter((t) => t.region === region), points);
   const rows = list
     .map((t, i) => {
       const status = q[t.id] === "direct" ? "Worlds" : q[t.id] === "play_in" ? playInLabel : "";
-      return `<tr${rowCls(t, team, !!status)}><td>${i + 1}</td><td><span class="cell-team">${logoHTML(t)} ${teamLinkHTML(t)}</span></td><td class="num">${result.totals[t.id] ?? 0}</td><td class="num">${result.majorPoints[t.id] ?? 0}</td><td>${status}</td></tr>`;
+      return `<tr${rowCls(t, team, !!status)}><td>${i + 1}</td><td><span class="cell-team">${logoHTML(t)} ${teamLinkHTML(t)}</span></td><td class="num">${points[t.id] ?? 0}</td><td class="num">${result.majorPoints[t.id] ?? 0}</td><td>${status}</td></tr>`;
     })
     .join("");
   const quota = result.worlds.quota[region] ?? 0;

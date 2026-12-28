@@ -15,7 +15,7 @@ import { playerNameHTML } from "../components/flag.js";
 import { noteOf } from "../../domain/competition/match/stats.js";
 import { rosterGroups } from "../club/teamSheet.js";
 import { liveRun } from "../../app/liveSeason.js";
-import { worldsBonusRegion, kickoffTeam, majorRace, qualifyingZone, lcqRegions } from "../../domain/competition/season/qualification.js";
+import { worldsBonusRegion, kickoffTeam, majorRace, worldsRace, qualifyingZone, lcqRegions } from "../../domain/competition/season/qualification.js";
 import { WORLDS_BONUS_SLOTS } from "../../domain/competition/season/config.js";
 
 const regionsInPlay = () => REGION_ORDER.filter((r) => state.teams.some((team) => team.region === r));
@@ -44,12 +44,13 @@ function majorRaceCard(run, split, region, uid) {
 
 // Classement Worlds d'une région : total de la saison (Opens + Majors). Quota régional, puis zone LCQ si la région en a un.
 function worldsRaceCard(run, region, uid, bonusRegion, lcq) {
+  const { teams, points } = worldsRace(run, state.teams);
   const quota = (run.worldsQuota?.[region] ?? 0) + (region === bonusRegion ? WORLDS_BONUS_SLOTS : 0);
-  const list = sortByPoints(state.teams.filter((team) => team.region === region), run.totals);
+  const list = sortByPoints(teams.filter((team) => team.region === region), points);
   const rows = list
     .map((team, i) => {
       const zone = i < quota ? "qualified" : lcq.has(region) ? "lcq" : "";
-      return rowHTML(team, i, uid, run.totals[team.id] ?? 0, zone, `<td class="num">${run.majorPoints?.[team.id] ?? 0}</td>`);
+      return rowHTML(team, i, uid, points[team.id] ?? 0, zone, `<td class="num">${run.majorPoints?.[team.id] ?? 0}</td>`);
     })
     .join("");
   const bonus = region === bonusRegion ? ` ${t("(includes the bonus slot)")}` : "";
@@ -104,7 +105,7 @@ function racesOf(run, last) {
   const quota = live ? (r) => (run.worldsQuota?.[r] ?? 0) + (r === bonus ? WORLDS_BONUS_SLOTS : 0) : (r) => last.worlds.quota[r] ?? 0;
   const splits = src.splits.filter((s) => (live ? s.opens?.length : true));
   return [
-    { key: "worlds", label: t("Worlds"), teams: state.teams, points: src.totals, quota, lcq: (r) => lcq.has(r) },
+    { key: "worlds", label: t("Worlds"), ...worldsRace(src, state.teams), quota, lcq: (r) => lcq.has(r) },
     ...splits.map((s) => ({ key: String(s.split), label: t("Major {n}", { n: s.split }), ...majorRace(src, s, state.teams), quota: (r) => src.slots?.[r] ?? 0, first: (r) => kickoffTeam(src, s.split, r), lcq: () => false })),
   ];
 }

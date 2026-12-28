@@ -1,6 +1,6 @@
 // @ts-check
 // Qualifs ouvertes des Opens (Gauthier 04/12/2026) : 16 pros et des amateurs par région, double élimination
-// jusqu'à 32 (ou 24 et 8 exemptées), phase suisse jusqu'à 16, puis l'Open. Une équipe amateur qui marque assez va au Major, jamais aux Worlds.
+// jusqu'à 32 (ou 24 et 8 exemptées), phase suisse jusqu'à 16, puis l'Open. Une équipe amateur qui marque assez va au Major et aux Worlds.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { state, teamById } from "../../src/app/state.js";
@@ -10,7 +10,7 @@ import { seedOrder } from "../../src/domain/competition/tournament/formats/quali
 import { simulateLcq, simulateOpen } from "../../src/domain/competition/season/tournaments.js";
 import { simulateSeason } from "../../src/domain/competition/season/simulateSeason.js";
 import { createSeasonRun, playNextStep, seasonResult, upgradeCalendar } from "../../src/domain/competition/season/seasonRunner.js";
-import { kickoffTeam, lcqRegions, majorRace, qualifyForMajor } from "../../src/domain/competition/season/qualification.js";
+import { kickoffTeam, lcqRegions, majorRace, qualifyForMajor, worldsRace } from "../../src/domain/competition/season/qualification.js";
 import { computeRegionReview } from "../../src/domain/competition/season/regionReview.js";
 import { makeSeriesResolver } from "../../src/domain/competition/season/series.js";
 import { amateurIds, amateurTeam, amateurPlayer, amateursOf, drawAmateurRatings, isAmateurId } from "../../src/domain/competition/season/amateurs.js";
@@ -91,7 +91,7 @@ const light = simulateOpen(field, makeSeriesResolver(byId, 0), "Open 1 (EU)", { 
 assert.equal(light.qualifier?.bracket, undefined, "autre région : pas de détail");
 
 const lcq = simulateLcq("EU", field, makeSeriesResolver(byId, 0), "LCQ EU");
-assert.ok(lcq.qualifier?.size === 64 && lcq.groups.length === 2 && !isAmateurId(lcq.winnerId), "LCQ : format complet, jamais un amateur aux Worlds");
+assert.ok(lcq.qualifier?.size === 64 && lcq.groups.length === 2 && lcq.winnerId === lcq.ranking[0], "LCQ : format complet, le vainqueur va aux Worlds");
 
 // 5. Saison complète : Opens à 64 ou 72 ; les classements enregistrés ne contiennent que les pros.
 const result = simulateSeason(state.teams);
@@ -139,9 +139,13 @@ for (const split of cased.splits) {
 }
 assert.ok(Object.values(cased.totals).every(Number.isFinite), "aucun total cassé");
 assert.equal(cased.majorPoints[CASE], 66);
-assert.ok(!cased.worlds.field.includes(CASE), "jamais aux Worlds");
+assert.equal(worldsRace(cased, state.teams).points[CASE], 45 + 54 + 66, "ses 6 Opens et ses 2 Majors comptent pour les Worlds");
+assert.equal(cased.worlds.qualifiedVia[CASE], "direct", "qualifiée aux points");
+assert.equal(cased.worlds.ranking[0], CASE, "elle joue et gagne les Worlds");
+assert.equal(new Set(cased.worlds.field).size, 20);
+assert.ok(cased.worlds.lcq.every((/** @type {any} */ l) => !l.ranking.includes(CASE) && !l.qualifier.eliminated.includes(CASE)), "déjà qualifiée : pas de LCQ");
 assert.equal(lcqRegions({ [CASE]: 66 }, { NA: [], EU: [] })[0], "EU", "ses points de Major comptent pour sa région");
-const review = computeRegionReview({ history: [cased], current: { major: { EU: 8, NA: 8 }, worlds: { EU: 8, NA: 8 } }, regionOfTeam: {} });
+const review = computeRegionReview({ history: [{ majorPoints: { [CASE]: 66 }, worlds: { ranking: [CASE] } }], current: { major: { EU: 8, NA: 8 }, worlds: { EU: 8, NA: 8 } }, regionOfTeam: {} });
 assert.ok(review.regions.EU.perTeam > 0 && review.regions.NA.perTeam === 0, "et pour le bilan des régions");
 
 // Au bord de la qualification : à égalité avec un pro, elle joue le barrage comme lui.
@@ -154,5 +158,19 @@ qualifyForMajor({ EU: tieRace.teams }, tieRace.points, { EU: 2 }, edge.totals, (
 });
 edge.splits[0].major = { field: ["a", "b"] };
 assert.deepEqual(majorRace(edge, edge.splits[0], duo).teams, duo, "Major joué avant la règle : il reste comme il s'est joué");
+
+// Par le LCQ : faible toute la saison, imbattable ensuite. La région reste celle d'un pro aux Worlds.
+const outsider = createSeasonRun(state.teams);
+while (outsider.stepIndex < 10) playNextStep(outsider, state.teams);
+const host = lcqRegions(outsider.majorPoints, Object.fromEntries(outsider.regions.map((r) => [r, state.teams.filter((t) => t.region === r)])))[0];
+const LATE = `am-${host.toLowerCase()}-20`;
+outsider.amateurs[LATE] = 200;
+playNextStep(outsider, state.teams);
+assert.ok(outsider.worldsPrep.lcqWinners.includes(LATE), "un amateur qui gagne son LCQ va aux Worlds");
+playNextStep(outsider, state.teams);
+assert.equal(outsider.worlds.qualifiedVia[LATE], "play_in");
+
+// LCQ joué avant la règle : le classement et les qualifiés restent ceux des pros.
+assert.deepEqual(worldsRace({ ...cased, worlds: { ...cased.worlds, openToAmateurs: undefined } }, state.teams).teams, state.teams);
 
 console.log("qualifier OK");

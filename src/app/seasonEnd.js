@@ -25,7 +25,7 @@ import { clubLegends } from "../domain/history/clubLegends.js";
 import { clubRevenue, expireClubEffects } from "../domain/clubs/clubs.js";
 import { reinvested, wearChampions } from "../domain/clubs/dynasty.js";
 import { resumePausedClubs, returnWithdrawnOrgs, rollClubEvents, rollNewOrgs, rollOrgSales } from "../domain/economy/clubEvents.js";
-import { computeRegionReview, isReviewSeason } from "../domain/competition/season/regionReview.js";
+import { computeRegionReview, isReviewSeason, regionIn } from "../domain/competition/season/regionReview.js";
 import { ACADEMY } from "../domain/rules/economy.js";
 import { REGION_REVIEW } from "../domain/competition/season/config.js";
 import { championPlace, resolveSlots, resolveWorldsQuota } from "../domain/competition/season/slots.js";
@@ -238,7 +238,7 @@ export function applySeason(result) {
   for (const [oldId, org] of Object.entries(career.newOrgs)) handOverAcademy(oldId, org.id); // académie d'une équipe reprise
   // Titre mondial : la région championne prend une place aux Worlds, et une petite région attire l'argent.
   const championId = result.worlds.ranking[0];
-  const championRegion = teamRegions()[championId];
+  const championRegion = regionIn(teamRegions(), championId);
   const placesBefore = regionSlotsOf(career).worlds[championRegion] ?? 0;
   const placeMove = moveChampionPlace(career, result.worlds.ranking);
   if (placeMove) clubEvents.push({ teamId: championId, kind: "worldsPlace", params: placeMove });
@@ -285,7 +285,7 @@ export function applySeason(result) {
     const team = [...state.teams, ...state.formerTeams].find((t) => t.id === id);
     return team ? teamNationality(team, state.players) : null;
   }));
-  clubEvents.push(...goldenOffseason(world, career, { championIds: championSquad ? [...championSquad.starters, ...championSquad.subbedIn] : championRoster, championRegions: career.history.map((h) => regions[h.champion]) }));
+  clubEvents.push(...goldenOffseason(world, career, { championIds: championSquad ? [...championSquad.starters, ...championSquad.subbedIn] : championRoster, championRegions: career.history.map((h) => regionIn(regions, h.champion)) }));
   career.regionAppeal = computeAppeal(career.history, regions);
   clubEvents.push(...rollGoldenRetirement(world, career));
   keepLists(world);

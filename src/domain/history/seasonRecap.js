@@ -4,6 +4,7 @@
 import { eventRange } from "../competition/placeRange.js";
 import { sortByPoints } from "../../shared/format.js";
 import { MAJOR_POINTS, OPEN_POINTS } from "../competition/season/config.js";
+import { worldsRace } from "../competition/season/qualification.js";
 import { clubStats } from "../clubs/seasonClubs.js";
 
 /** @typedef {import("../competition/placeRange.js").EventKind} EventKind */
@@ -52,8 +53,9 @@ function rebuiltTotals(/** @type {any} */ season) {
 
 /** Place dans la région et points de la saison ; null pour ce que la sauvegarde ne permet pas de savoir. */
 function standing(/** @type {any} */ season, /** @type {{ id: string, region: string }} */ team, /** @type {any[]} */ teams) {
-  const region = teams.filter((t) => t.region === team.region);
-  const found = (season.totals ? [season.totals] : season.archived ? rebuiltTotals(season) : [{}])
+  const race = season.totals && season.splits ? worldsRace(season, teams) : null; // équipes amateurs comprises
+  const region = (race?.teams ?? teams).filter((t) => t.region === team.region);
+  const found = (season.totals ? [race?.points ?? season.totals] : season.archived ? rebuiltTotals(season) : [{}])
     .map((totals) => ({ rank: sortByPoints(region, totals).findIndex((t) => t.id === team.id) + 1, points: totals[team.id] ?? 0 }));
   const sure = (/** @type {"rank" | "points"} */ key) => (found.length && found.every((x) => x[key] === found[0][key]) ? found[0][key] : null);
   return { rank: sure("rank"), points: sure("points") };

@@ -62,12 +62,10 @@ export function simulateOpen(teams, playSeries, name, { detail = true, split = 1
 
 /**
  * LCQ d'une région : le format complet d'un Open (2.2.6), le vainqueur va aux Worlds.
- * Une équipe amateur ne va pas aux Worlds : si elle gagne, la place revient à la mieux classée des autres.
  */
 export function simulateLcq(region, teams, playSeries, name, { detail = true } = {}) {
   const res = simulateRegional(teams, playSeries, name, detail);
-  const amateur = new Set(teams.filter((t) => t.amateur).map((t) => t.id));
-  return { region, ...res, winnerId: [...res.ranking, ...(res.qualifier?.eliminated ?? [])].find((id) => !amateur.has(id)) };
+  return { region, ...res, winnerId: res.ranking[0] };
 }
 
 /** Major. teams dans l'ordre des têtes de série. Au Major 2, 3 équipes par groupe vont en playoffs. */

@@ -48,11 +48,11 @@ import { moraleMalus } from "../../domain/clubs/clubs.js";
 import {
   liveRun,
   ensureSeason, liveView, playedLines, upcomingLines, nextStep, nextSeries, viewDone, seasonFinished, stepNumber, playNext,
-  startSeries, markSeriesSeen, skipStep, resultsSince, eventData, liveTotals, finishSeason,
+  startSeries, markSeriesSeen, skipStep, resultsSince, eventData, finishSeason,
   transferWindowBlocking, transferWindowUnfinished, finishTransferWindow, coachImpact,
 } from "../../app/liveSeason.js";
 import { withFace } from "../components/face.js";
-import { worldsBonusRegion, kickoffTeam, majorRace, qualifyingZone } from "../../domain/competition/season/qualification.js";
+import { worldsBonusRegion, kickoffTeam, majorRace, worldsRace, qualifyingZone } from "../../domain/competition/season/qualification.js";
 
 
 let live = null; // LiveSeriesView en cours
@@ -509,7 +509,7 @@ function standingsHTML(uid) {
   const major = split
     ? raceTableHTML(t("Major {n} ranking", { n: split.split }), majorRace(run, split, state.teams), run.slots?.[team.region] ?? 0, uid, kickoffTeam(run, split.split, team.region))
     : "";
-  const worlds = raceTableHTML(t("Worlds ranking"), { teams: state.teams, points: run.totals }, (run.worldsQuota?.[team.region] ?? 0) + (worldsBonusRegion(run, byRegion) === team.region ? WORLDS_BONUS_SLOTS : 0), uid);
+  const worlds = raceTableHTML(t("Worlds ranking"), worldsRace(run, state.teams), (run.worldsQuota?.[team.region] ?? 0) + (worldsBonusRegion(run, byRegion) === team.region ? WORLDS_BONUS_SLOTS : 0), uid);
   return `<div class="flow-races">${major}${worlds}</div>`;
 }
 

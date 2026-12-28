@@ -2,6 +2,7 @@
 // Lecture seule : titres réels dans domain/history, titres de carrière dans la sauvegarde. Sur ordinateur, chaque vue tient dans l'écran.
 import { placedNameHTML } from "../season/eventPlace.js";
 import { state, teamById } from "../../app/state.js";
+import { amateurPlayer } from "../../domain/competition/season/amateurs.js";
 import { esc, rangeText } from "../../shared/format.js";
 import { eventRange } from "../../domain/competition/placeRange.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
@@ -133,7 +134,7 @@ const placeHTML = (e) => `<i class="place is-${tierOf(e.place)}">${e.place ? ran
 /** Champions, finaliste et effectif d'une saison de la frise. */
 function championOf(s) {
   if (s.real) return { ref: s.real.org, name: s.real.team, runnerUp: s.real.runnerUp, players: s.real.players.map((name) => ({ id: null, name })), coach: s.real.coach ? { id: null, name: s.real.coach } : null, extra: [] };
-  const h = s.run, squad = h.championSquad, ref = (id) => ({ id, name: findPerson(id)?.person.name ?? t("Forgotten player") });
+  const h = s.run, squad = h.championSquad, ref = (id) => ({ id, name: findPerson(id)?.person.name ?? amateurPlayer(id)?.name ?? t("Forgotten player") });
   return { ref: s.worlds, name: squad?.name ?? nameOfTeam(s.worlds), runnerUp: nameOfTeam(h.worlds?.ranking?.[1]) ?? "", players: (squad ? squad.starters : h.championRoster ?? []).map(ref), coach: squad?.coach ? ref(squad.coach) : null, extra: squad ? [...(squad.subbedIn ?? []), ...(squad.bench ?? [])].map(ref) : [] };
 }
 
@@ -144,7 +145,8 @@ function seasonHTML(s, team) {
     const c = championOf(s), kit = teamOf(c.ref) ?? undefined;
     const linked = (ref) => (ref.id && !findPerson(ref.id) ? esc(ref.name) : personRefHTML(ref));
     const faces = c.players.slice(0, 3).map((ref) => {
-      const p = ref.id ? findPerson(ref.id)?.person : findPersonByName(ref.name)?.person ?? { id: `real-${ref.name}`, name: ref.name, age: 21 + state.career.season - year };
+      const amateur = amateurPlayer(ref.id); // sans fiche : un visage tiré de son nom
+      const p = ref.id ? findPerson(ref.id)?.person ?? (amateur && { id: ref.id, name: amateur.name, age: 20 }) : findPersonByName(ref.name)?.person ?? { id: `real-${ref.name}`, name: ref.name, age: 21 + state.career.season - year };
       return `<span>${p ? faceHTML(p, "xl", { team: kit, yearsAgo: Math.max(0, state.career.season - year) }) : ""}</span>`;
     }).join("");
     const staff = [c.coach && `${t("Coach:")} ${linked(c.coach)}`, c.extra.length && `${t("Bench:")} ${c.extra.map(linked).join(", ")}`].filter(Boolean).join(" · ");
