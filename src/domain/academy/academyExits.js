@@ -207,6 +207,49 @@ export function resolveAgedOut() {
   return names;
 }
 
+// ---------- Fermeture par l'utilisateur, pour faire des économies (Gauthier, 28/12/2026) ----------
+
+/** @typedef {"promote" | "sell" | "release"} KidFate */
+
+/** Ce que l'utilisateur peut faire d'un jeune en fermant : le libérer, le promouvoir (13 ans et plus), ou le vendre s'il est assez fort. @returns {KidFate[]} */
+export const closingFates = (/** @type {Player} */ p) => /** @type {KidFate[]} */ ([
+  "release", ...(p.age >= PRO_MIN_AGE ? ["promote"] : []), ...(isGraduate(p) && graduateBuyers(p).length ? ["sell"] : []),
+]);
+
+/** Pourquoi l'académie ne peut pas fermer, ou null : seulement entre deux saisons, pour ne pas casser le circuit. */
+export function closingRefusal() {
+  if (!academyOf()) return "Your team has no academy.";
+  return state.career.currentRun || !["preseason", "postWorlds"].includes(state.career.market?.window) ? "The academy can only close between two seasons." : null;
+}
+
+/** Ferme l'académie : jeunes restants et coach libres. Les anciens sont gardés pour une réouverture (academyPast), le palmarès est à part. */
+export function shutAcademy() {
+  const { career } = state, academy = academyOf();
+  if (!academy) return;
+  for (const p of [...academy.players]) releaseFromAcademy(p.id);
+  const world = liveWorld();
+  freeAcademyCoach(world, academy);
+  keepLists(world);
+  career.academyPast = { left: academy.left ?? [], ...(academy.alumni ? { alumni: academy.alumni } : {}) };
+  career.academy = null;
+}
+
+/**
+ * Ferme l'académie de l'utilisateur. fates : sort choisi pour chaque jeune ; sans choix, ou si le choix échoue, il part libre.
+ * @param {Record<string, KidFate>} [fates]
+ */
+export function closeAcademy(fates = {}, rng = Math.random) {
+  const refusal = closingRefusal();
+  if (refusal) return { error: refusal };
+  for (const p of [...(academyOf()?.players ?? [])]) {
+    if (!closingFates(p).includes(fates[p.id])) continue;
+    if (fates[p.id] === "promote") promoteFromAcademy(p.id, rng);
+    else if (fates[p.id] === "sell") sellGraduate(p.id, "", rng);
+  }
+  shutAcademy();
+  return {};
+}
+
 // ---------- Coach d'académie (2e coach de la structure) ----------
 
 /** Coachs libres proposés pour l'académie (les meilleurs et le moins cher). */

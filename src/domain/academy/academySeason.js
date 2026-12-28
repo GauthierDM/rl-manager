@@ -1,6 +1,5 @@
 // @ts-check
 // Saison de l'académie : promotions d'urgence, alignement, circuit académique et intersaison.
-import { boostedRegions } from "../economy/regionBoost.js";
 import { state } from "../../app/state.js";
 import { ACADEMY } from "../rules/economy.js";
 import { ovrOf } from "../players/players.js";
@@ -246,7 +245,7 @@ export function academyOffseason(world, revenueOf = () => 0, rng = Math.random) 
     trainAcademy(academy, coaching, career.season, rng, { keepAged: true });
     setAgedExitMorale(academy.players.filter((p) => p.age > ACADEMY.maxAge), academy.players);
   }
-  const ai = aiAcademiesOffseason(/** @type {any} */ (world), aiAcademies(), career.budgets, { season: career.season, userTeamId: career.userTeamId, revenueOf, prices: academyPrices(), boosted: boostedRegions(career) }, rng);
+  const ai = aiAcademiesOffseason(/** @type {any} */ (world), aiAcademies(), career.budgets, { season: career.season, userTeamId: career.userTeamId, revenueOf, prices: academyPrices(), closures: (career.academyClosures ??= {}), sportIncome: career.sportIncome ?? {} }, rng);
   // Jeunes promus par les IA : notés au bilan de leur académie (fiche équipe).
   for (const id of ai.promoted) {
     const p = world.players[id];

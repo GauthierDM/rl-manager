@@ -34,6 +34,7 @@ function newCareer() {
   });
   snapshotWorld(state.career);
   startCareer();
+  state.career.aiAcademies = {}; // les clubs riches ouvrent la leur dès le début : ce test part sans aucune
 }
 newCareer();
 const career = state.career;
@@ -80,6 +81,7 @@ assert.ok(aiAcademies()[RADOSIN].players.every((p) => p.contract.salary === 0), 
 career.season = 6;
 career.history.push({ season: 5, champion: USER });
 assert.ok(!isSmallTeam(team(RICH)) && yearlyCostFor(team(RICH)) === 0);
+delete aiAcademies()[RICH]; // riche, elle en avait ouvert une seule à l'intersaison
 assert.deepEqual(fundAcademy(RICH), {});
 assert.equal(aiAcademies()[RICH].sponsor, undefined);
 const rich = career.budgets[RICH];

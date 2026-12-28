@@ -36,8 +36,7 @@ import { teamNationality } from "../domain/players/nationality.js";
 import { computeAppeal } from "../domain/regions/attractiveness.js";
 import { rollGoldenRetirement } from "../domain/regions/goldenRetirement.js";
 import { goldenOffseason } from "../domain/regions/goldenAges.js";
-import { academyCost, academyOffseason, finishAcademySeason, handOverAcademy, paySponsors, sponsoringCost } from "../domain/academy/academy.js";
-import { asFreeProspect, freeAcademyCoach } from "../domain/academy/academyShared.js";
+import { academyCost, academyOffseason, finishAcademySeason, handOverAcademy, paySponsors, shutAcademy, sponsoringCost } from "../domain/academy/academy.js";
 // Primes de performance retirées (Gauthier 08/12/2026) : expireBonuses efface encore celles des anciennes sauvegardes.
 import { expireBonuses } from "../domain/economy/bonuses.js";
 import { advanceAdaptation } from "../domain/players/adaptation.js";
@@ -74,9 +73,9 @@ function runRegionReview(career) {
 /** L'org de l'utilisateur se retire : l'académie ferme, ses jeunes redeviennent des prospects libres, son coach un coach libre. */
 function closeUserAcademy(career, world) {
   if (!career.academy) return;
-  world.prospects.push(...career.academy.players.map(asFreeProspect));
-  freeAcademyCoach(world, career.academy);
-  career.academy = null;
+  keepLists(world);
+  shutAcademy();
+  Object.assign(world, { prospects: career.prospects, coachPool: career.coachPool });
 }
 
 /** Intersaison du bureau : offres de sponsor, licenciement éventuel, offres d'autres clubs au manager. */
@@ -239,6 +238,7 @@ export function applySeason(result) {
   // Académies (utilisateur et IA) : entraînement, départs à 19 ans, fondations et recrutement des orgs IA.
   // Après les événements des clubs : une org qui se retire ou fait faillite ferme son académie dès cette intersaison.
   const { left: academyLeft, ai: aiAcademies } = academyOffseason(world, clubRevenue);
+  for (const [list, kind] of /** @type {const} */ ([[aiAcademies.forced, "academyClosed"], [aiAcademies.reopened, "academyReopened"]])) for (const teamId of list) clubEvents.push({ teamId, kind });
   keepLists(world);
 
   career.history.push({
@@ -305,6 +305,7 @@ export function applySeason(result) {
   // Niveau de chaque joueur à la fin de la saison : courbe d'évolution de sa fiche.
   for (const p of Object.values(state.players)) if (p.role !== "coach") p.track = [...(p.track ?? []), [career.season, Math.round(ovrOf(p))]].slice(-15);
   career.season++;
+  delete career.sportIncome; // gains sportifs de la saison finie, lus par les académies IA
   expireClubEffects(career.season);
   expireBonuses(career.season);
   // Fenêtre d'après-Worlds : offres pour les joueurs de l'utilisateur, recrues s'il manque du monde.

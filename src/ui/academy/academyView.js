@@ -17,7 +17,7 @@ import {
   academyOf, aiAcademies, academyScouting, canFoundAcademy, academyCost, academyRegion, prospectList, rivalFor,
   academyFoundingCost, academyUpkeep, cheapestFoundingCost, fundingState, sponsoredAcademies,
   academyCoachCandidates, callUpNeeds, calledUpPlayers, academyCircuit, academyRoles, userAcademyLineup,
-  academyLeavers, academyMoveCost, moveRefusal, youngProTargets, counterTargets,
+  academyLeavers, academyMoveCost, moveRefusal, closingFates, closingRefusal, graduateBuyers, youngProTargets, counterTargets,
 } from "../../domain/academy/academy.js";
 import { isGraduate } from "../../domain/academy/academyShared.js";
 import { REGIONS } from "../../domain/rules/constants.js";
@@ -378,6 +378,23 @@ function moveHTML(/** @type {any} */ team, /** @type {boolean} */ open) {
   return `<p class="academy-move">${t("Move the academy to another region (once per season, the young players follow):")} <select data-academy-move aria-label="${esc(t("New region of the academy"))}" style="width:auto">${options}</select> ${button("moveAcademy", "academy", t("Move"))}</p>`;
 }
 
+/** Fermer l'académie pour faire des économies : ce qu'on gagne, ce que coûte une réouverture, et le sort de chaque jeune. */
+function closeHTML(/** @type {any} */ academy, /** @type {any} */ team) {
+  const refusal = closingRefusal();
+  const label = {
+    release: () => t("Leaves for free"),
+    promote: (/** @type {Player} */ p) => t("Promoted, {salary} per season", { salary: formatMoney(homegrownDemand(p, team).salary) }),
+    sell: (/** @type {Player} */ p) => {
+      const [buyer] = graduateBuyers(p);
+      return t("Sold to {team} for {fee}", { team: buyer.name, fee: formatMoney(buyer.fee) });
+    },
+  };
+  const rows = academy.players.map((/** @type {Player} */ p) => `<tr><td>${withFace(p, `<b>${playerNameHTML(p)}</b>`)}</td><td class="num">${p.age}</td><td class="num">${ovr(p)}</td><td><select data-academy-fate="${esc(p.id)}" aria-label="${esc(t("Fate of {name}", { name: p.name }))}" style="width:auto">${closingFates(p).map((fate) => `<option value="${fate}">${esc(label[fate](p))}</option>`).join("")}</select></td></tr>`).join("");
+  return `<p>${t("Closing saves {save} per season. Opening it again costs the full price: {cost} today. Its record and former players are kept, and its coach becomes a free coach.", { save: formatMoney(academyCost()), cost: formatMoney(academyFoundingCost(academyRegion() ?? team.region)) })}</p>
+    ${rows ? `<h3>${t("What happens to each young player?")}</h3>${table(`<th>${t("Player")}</th><th class="num">${t("Age")}</th><th class="num">OVR</th><th></th>`, rows)}` : `<p class="hint">${t("No young player in the academy.")}</p>`}
+    ${refusal ? `<p class="hint">${t(refusal)}</p>` : ""}<p class="actions">${button("closeAcademy", "academy", t("Confirm the closing"), "btn--secondary", Boolean(refusal))}</p>`;
+}
+
 /** Aider une autre équipe : quand c'est possible, le bouton, et les académies déjà payées (club champion du monde). */
 function fundHTML() {
   const open = windowIsOpen();
@@ -429,7 +446,8 @@ function academyHTML(/** @type {any} */ team) {
     <h3>${t("Academy coach")}</h3>
     ${coachHTML(academy, open)}
     ${help}
-    ${alumniHTML(academy)}`, team.id);
+    ${alumniHTML(academy)}
+    ${closingRefusal() ? "" : `<details><summary>${t("Close the academy")}</summary>${closeHTML(academy, team)}</details>`}`, team.id);
 }
 
 // ---------- Ordinateur : les jeunes en barres, le reste à droite ----------
@@ -463,10 +481,10 @@ function academyPageHTML(/** @type {any} */ team) {
   const called = calledUpPlayers().map((p) => `<p>${t("{kid} replaces {injured} (injured) in your roster.", { kid: playerNameHTML(p), injured: esc(state.players[p.callUp?.forId ?? ""]?.name ?? "?") })} ${button("sendBack", p.id, t("Send back"), "btn--quiet")}</p>`).join("");
   const coach = academy.coach;
   const coachBox = `<section><h3>${t("Academy coach")}</h3>${coach ? `<ul><li>${faceHTML(coach)}<b>${playerNameHTML(coach)}</b><strong>${Math.round(coachingOf(coach))}</strong></li></ul>` : `<p class="hint">${t("None. He makes them progress faster.")}</p>`}<div class="actions">${foldButton("academy-staff", t(coach || !open ? "Details" : "Hire a coach"))}</div></section>`;
-  const more = `<section><h3>${esc(academyRegion() ?? team.region)}, ${t("{cost} per season", { cost: formatMoney(academyCost()) })}</h3><div class="actions">${open ? foldButton("academy-move", t("Move")) : ""}${academy.alumni?.length ? foldButton("academy-alumni", t("Former players")) : ""}${button("guide", "academy", t("Guide"), "btn--quiet")}</div></section>`;
+  const more = `<section><h3>${esc(academyRegion() ?? team.region)}, ${t("{cost} per season", { cost: formatMoney(academyCost()) })}</h3><div class="actions">${open ? foldButton("academy-move", t("Move")) : ""}${academy.alumni?.length ? foldButton("academy-alumni", t("Former players")) : ""}${button("guide", "academy", t("Guide"), "btn--quiet")}${closingRefusal() ? "" : foldButton("academy-close", t("Close the academy"))}</div></section>`;
   return `<div class="race"><section class="race-main"><header><h2>${t("Who will be ready for the first team?")}</h2>${button("gotoTransfers", "academy", t("Recruit a young player"), "btn--primary")}</header>${called}
       <ol class="kids">${kids}${free ? `<li class="kid kid--free">${t(free > 1 ? "{n} free places in the academy" : "1 free place in the academy", { n: free })}</li>` : ""}</ol></section>${side(`${coachBox}${more}`)}</div>
-    ${foldHTML("academy-staff", `<h2>${t("Academy coach")}</h2>${coachHTML(academy, open)}`)}${open ? foldHTML("academy-move", moveHTML(team, open)) : ""}${academy.alumni?.length ? foldHTML("academy-alumni", alumniHTML(academy)) : ""}`;
+    ${foldHTML("academy-staff", `<h2>${t("Academy coach")}</h2>${coachHTML(academy, open)}`)}${open ? foldHTML("academy-move", moveHTML(team, open)) : ""}${closingRefusal() ? "" : foldHTML("academy-close", `<h2>${t("Close the academy")}</h2>${closeHTML(academy, team)}`)}${academy.alumni?.length ? foldHTML("academy-alumni", alumniHTML(academy)) : ""}`;
 }
 
 /** Remplit l'onglet Académie. */
@@ -585,6 +603,11 @@ export function initAcademy(/** @type {(kind: string, id: string) => Promise<str
         const pick = /** @type {HTMLSelectElement | null} */ (root()?.querySelector("select[data-academy-move]") ?? null);
         if (!pick?.value) return;
         id = pick.value;
+      }
+      if (btn.dataset.club === "closeAcademy") {
+        const box = btn.closest("dialog, details");
+        id = [...(box?.querySelectorAll("select[data-academy-fate]") ?? [])].map((el) => /** @type {HTMLSelectElement} */ (el)).map((el) => `${el.dataset.academyFate}:${el.value}`).join(",");
+        if (box instanceof HTMLDialogElement) box.close();
       }
       btn.disabled = true;
       notice = (await onAction(btn.dataset.club ?? "", id)) ?? "";

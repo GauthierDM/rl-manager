@@ -110,6 +110,13 @@ const noteLedger = (line, amount) => {
   ledger[line] = (ledger[line] ?? 0) + amount;
 };
 
+// Argent gagné par les résultats d'un club cette saison (career.sportIncome) : les académies IA y comptent (domain/academy/aiAcademies.js).
+function addSportMoney(teamId, amount) {
+  state.career.budgets[teamId] = (state.career.budgets[teamId] ?? 0) + amount;
+  const income = (state.career.sportIncome ??= {});
+  income[teamId] = (income[teamId] ?? 0) + amount;
+}
+
 // Verse les cash prizes d'un événement terminé (une fois, marqué prizePaid).
 // Org : elle garde ORG_PRIZE_SHARE, le reste est partagé entre les membres récompensés (3 titulaires, remplaçant, coach ;
 // ni réserve ni joueur prêté). Sans org : tout pour eux.
@@ -122,7 +129,7 @@ function payEvent(event, kind) {
     if (!team || prize <= 0) return;
     // Équipe My Team en ranked : elle garde ses cash prizes pour passer pro (domain/clubs/myTeam.js).
     const orgShare = isRankedTeam(team.id) ? prize * MY_TEAM_PRO.prizeShare : isOrg(team) ? prize * ORG_PRIZE_SHARE : 0;
-    state.career.budgets[team.id] = (state.career.budgets[team.id] ?? 0) + orgShare;
+    addSportMoney(team.id, orgShare);
     if (team.id === state.career.userTeamId) noteLedger("prizes", orgShare);
     const members = rewardedIds(team, state.players);
     for (const id of members) {
@@ -143,7 +150,7 @@ function payCupShare(run) {
   for (const team of state.teams.filter((t) => cup.field.includes(t.id))) {
     const amount = share + (CUP_MONEY.results[cup.ranking.indexOf(team.id)] ?? 0);
     if (isOrg(team) || isRankedTeam(team.id)) {
-      state.career.budgets[team.id] = (state.career.budgets[team.id] ?? 0) + amount;
+      addSportMoney(team.id, amount);
       if (team.id === state.career.userTeamId) noteLedger("prizes", amount);
     } else {
       const members = rewardedIds(team, state.players);
@@ -176,7 +183,7 @@ export function payResultsSponsoring(result) {
   for (const [id, amount] of Object.entries(bonus)) {
     const team = state.teams.find((t) => t.id === id);
     if (!team || !isOrg(team)) continue; // équipe amateur au Major : ni org ni budget
-    state.career.budgets[id] += amount;
+    addSportMoney(id, amount);
     if (id === state.career.userTeamId) noteLedger("results", amount);
   }
 }

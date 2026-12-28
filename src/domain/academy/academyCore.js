@@ -93,7 +93,9 @@ export function foundAcademy(/** @type {string | undefined} */ region = undefine
   if (budgetOf() < cost) return { error: `The academy costs ${cost}K to found.` };
   const career = /** @type {any} */ (state.career);
   career.budgets[career.userTeamId] -= cost;
-  career.academy = { founded: career.season, region: region || home, players: [], coach: null, left: [] };
+  // Rouverte après une fermeture (academyExits.js) : ses anciens reviennent avec elle.
+  career.academy = { founded: career.season, region: region || home, players: [], coach: null, left: [], ...career.academyPast };
+  delete career.academyPast;
   return {};
 }
 

@@ -2,6 +2,7 @@
 import { state } from "./state.js";
 import { isOrg, ovrOf } from "../domain/players/players.js";
 import { amateurDepartures } from "../domain/clubs/myTeam.js";
+import { foundAiAcademies } from "../domain/academy/aiAcademies.js";
 import { contestPepites } from "../domain/academy/pepiteContest.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { runAiLoans } from "../domain/market/loans.js";
@@ -13,7 +14,7 @@ import { listAiPlayers, updateMorale } from "../domain/players/morale.js";
 import { drawSponsorOffers, openOffice } from "../domain/clubs/clubOffice.js";
 import { drawRumours } from "../domain/market/scouting.js";
 import { clubRevenue, initClubs } from "../domain/clubs/clubs.js";
-import { endAcademyCallUps, resolveAgedOut, resolveGraduates } from "../domain/academy/academy.js";
+import { academyPrices, endAcademyCallUps, resolveAgedOut, resolveGraduates } from "../domain/academy/academy.js";
 import { outbidsFromReactions, recordOutbid } from "../domain/market/outbids.js";
 import { drawCupSponsor } from "../domain/competition/season/cupMoney.js";
 import { ensureMajorCities } from "../domain/regions/majorCities.js";
@@ -146,6 +147,7 @@ export function startCareer() {
   initClubs(state.teams); // mentalités de recrutement calculées sur les rosters de départ
   const world = liveWorld();
   hireMissingCoaches(world, state.career.budgets, { season: state.career.season, skipTeamIds: [state.career.userTeamId] });
+  foundAiAcademies(world, (state.career.aiAcademies ??= {}), state.career.budgets, { season: state.career.season, userTeamId: state.career.userTeamId, revenueOf: clubRevenue, prices: academyPrices() });
   keepLists(world);
   const user = state.teams.find((t) => t.id === state.career.userTeamId);
   if (isOrg(user)) {

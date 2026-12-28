@@ -607,17 +607,21 @@ export const ACADEMY = {
   /** Coach d'académie : coachs libres proposés (les meilleurs), plus un coach généré bon marché (coaching tiré dans generated). */
   coach: { choices: 4, generated: [45, 60] },
   /**
-   * Académies des orgs IA : une org dont les revenus et la trésorerie dépassent ces seuils en fonde une (chance par intersaison).
+   * Académies des orgs IA (Gauthier, 28/12/2026) : à l'intersaison, une org qui peut payer la fondation, garder `reserve` ($K, × facteur de
+   * prix de sa région) et tenir sustainSeasons saisons avec ses revenus en ouvre une. Ses revenus : ceux de structure, et sportShare de
+   * ce que ses résultats lui ont rapporté la saison passée. Elle le fait sans tirage au sort. Même règle partout.
+   * Elle ne la ferme qu'en vraie difficulté : la saison suivante, académie comprise, la mettrait dans le rouge. La rouvrir devient
+   * alors son objectif : elle achète moins (saving : part de ses chances d'achat et de sa caisse) et rouvre au plus tôt `wait` saisons
+   * après, avec une réserve × reserveFactor, pour ne pas ouvrir et fermer en boucle.
    * Elle signe au plus signsPerSeason prospects par intersaison (les plus gros potentiels de sa région), garde au plus
    * maxPlayers jeunes et promeut au plus promotionsPerSeason jeunes prêts (13 ans et plus, sim/aiAcademies.js) :
    * quand il manque un joueur, quand le jeune dépasse le moins bon joueur de promoteMargin d'OVR (ce joueur est libéré),
    * ou en réserve s'il est à reserveGap du moins bon joueur ou à 18 ans (dernière chance avant de partir libre).
-   * Un projet jeune (youthProject) fonde avec les seuils de youthProject. Elle ferme si la trésorerie passe sous closeBelow.
    */
   ai: {
-    minRevenue: 600, minTreasury: 1200, foundChance: 0.35, signsPerSeason: 1, maxPlayers: 4,
-    promoteMargin: 2, reserveGap: 12, promotionsPerSeason: 2, closeBelow: 0,
-    youthProject: { minRevenue: 300, minTreasury: 600, foundChance: 0.6 },
+    reserve: 150, sustainSeasons: 3, sportShare: 0.75, signsPerSeason: 1, maxPlayers: 4,
+    promoteMargin: 2, reserveGap: 12, promotionsPerSeason: 2,
+    reopen: { wait: 2, reserveFactor: 2, saving: { buyChance: 0.3, spendShare: 0.3 } },
   },
   /**
    * Prix selon la force de la région de l'académie (02/12/2026, demande de Gauthier : laisser les régions faibles
@@ -628,7 +632,7 @@ export const ACADEMY = {
    * Les `weakRegions` régions les plus faibles paient fondation et entretien × facteur, entre minFactor et 1 :
    * facteur = minFactor + (1 − minFactor) × (force de la région / force de la 1re région qui paie plein tarif).
    * Plus une région faible se rapproche du haut, plus son prix remonte, sans saut quand elle sort du lot.
-   * Les orgs IA de ces régions fondent aussi avec des seuils (revenus, trésorerie) réduits du même facteur.
+   * La réserve des orgs IA de ces régions baisse du même facteur.
    * upkeepPremium : multiplicateur d'entretien par région, en plus (Europe plus chère à faire tourner).
    */
   regionPricing: {
@@ -841,7 +845,6 @@ export const DEBT = {
 /**
  * Élan d'une région (Gauthier, 27/12/2026 ; economy/regionBoost.js) : une région d'au plus maxPlaces places aux Worlds gagne
  * le titre. Ses autres orgs reçoivent cash ($K) et revenueFactor × leurs revenus pendant `seasons` saisons, les `recruiters` plus
- * riches se renforcent, et chacune peut ouvrir une académie (chance foundChance par intersaison) dès qu'elle a de quoi la payer
- * et `spare` saisons d'entretien devant elle, sans condition de revenus.
+ * riches se renforcent. Avec cet argent, elles ouvrent plus vite une académie (ACADEMY.ai).
  */
-export const REGION_BOOST = { maxPlaces: 2, cash: 250, revenueFactor: 1.5, seasons: 3, recruiters: 3, foundChance: 0.6, spare: 1 };
+export const REGION_BOOST = { maxPlaces: 2, cash: 250, revenueFactor: 1.5, seasons: 3, recruiters: 3 };

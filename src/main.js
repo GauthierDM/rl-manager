@@ -668,6 +668,7 @@ const CLUB_ACTIONS = {
   academyRole: clubProjects.setAcademyRoleAction,
   resetAcademyRoles: clubProjects.resetAcademyRolesAction,
   moveAcademy: clubProjects.moveAcademyAction, // région d'arrivée
+  closeAcademy: clubProjects.closeAcademyAction, // sort de chaque jeune
   fundAcademy: clubProjects.fundAcademyAction, // équipe de la région
   sendAmbassador: clubProjects.sendAmbassadorAction, // pays
   stopSponsoring: clubProjects.stopSponsoringAction, // équipe dont on payait l'académie

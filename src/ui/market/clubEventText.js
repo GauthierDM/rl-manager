@@ -34,6 +34,8 @@ export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
   regionBoost: "{team} puts {region} on the map: {n} other orgs of the region receive ${cash}K each, earn more for {seasons} seasons, sign players and open academies.",
   regionBoostUser: "Your title puts {region} on the map: {n} other orgs of the region receive ${cash}K each, earn more for {seasons} seasons, sign players and open academies. You can also pay for one of these academies at half price, in the Academy tab.",
   academyFunding: "World champions! Until {year}, you can pay half the price of an academy for another team of your region, even a team without an org. Go to the Academy tab during a transfer window.",
+  academyClosed: "{team} is short of money and closes its academy. Reopening it is now its main goal: it will buy fewer players until then.",
+  academyReopened: "{team} has saved enough: its academy is open again.",
   // Âges d'or par pays (regions/goldenAges.js) : déclic et sa cause, début, fin.
   golden_title: "{player} is world champion, and {country} dreams of doing the same. A generation is growing up there: it will arrive in 2 or 3 years ({region}).",
   golden_streamer: "The streamer {name} gets the whole of {country} playing. A generation is growing up there: it will arrive in 2 or 3 years ({region}).",

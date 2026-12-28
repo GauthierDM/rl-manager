@@ -1,5 +1,12 @@
 # Journal
 
+## 28/12/2026 — Académies : dès que le club en a les moyens
+
+- Demande de Gauthier : les clubs IA riches n'avaient pas toujours d'académie. Il fallait de gros revenus, une grosse caisse, puis un tirage à 35 %. Pioneers et PWR n'y arrivaient jamais.
+- Une org l'ouvre maintenant dès qu'elle peut la payer et la tenir 3 saisons. Si elle doit la fermer, la rouvrir devient son objectif (docs/design.md, avec les mesures).
+- L'utilisateur peut fermer la sienne entre deux saisons pour économiser.
+- Test : tests/academy/academyMoney.test.js.
+
 ## 28/12/2026 — Coupe Challengers
 
 - Demande de Gauthier : une compétition pour les équipes non qualifiées aux Worlds. 32 équipes, juste avant les Worlds, avec droits télé et parfois un gros sponsor (docs/design.md, section 12).

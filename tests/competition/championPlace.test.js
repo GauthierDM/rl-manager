@@ -9,7 +9,7 @@ import { buildBaseData } from "../../src/infra/persistence/loader.js";
 import { snapshotWorld } from "../../src/infra/persistence/careerStore.js";
 import { computeRegionReview } from "../../src/domain/competition/season/regionReview.js";
 import { REGION_BOOST } from "../../src/domain/rules/economy.js";
-import { boostRegion, boostedRegions } from "../../src/domain/economy/regionBoost.js";
+import { boostRegion } from "../../src/domain/economy/regionBoost.js";
 import { clubRevenue } from "../../src/domain/clubs/clubs.js";
 import { isOrg } from "../../src/domain/players/players.js";
 import { aiAcademiesOffseason } from "../../src/domain/academy/aiAcademies.js";
@@ -58,13 +58,11 @@ assert.equal(event.params?.n, others.length);
 assert.ok(others.every((t) => state.career.budgets[t.id] === 200 + REGION_BOOST.cash), "argent versé aux autres orgs");
 assert.equal(state.career.budgets[champion], 200, "rien pour le champion");
 assert.ok(others.every((t, i) => clubRevenue(t) > revenue[i]), "revenus en hausse");
-assert.deepEqual(boostedRegions(state.career), ["SSA"]);
-assert.deepEqual(boostedRegions({ ...state.career, season: 3 + REGION_BOOST.seasons }), [], "l'élan s'arrête");
 
-// 3. Avec l'élan, ces orgs ouvrent des académies ; sans lui, leurs revenus ne suffisent jamais.
-const found = (/** @type {string[]} */ boosted) => aiAcademiesOffseason({ ...world, prospects: [], coachPool: [] }, {}, { ...state.career.budgets }, { season: 3, userTeamId: champion, revenueOf: clubRevenue, prices: academyPrices(), boosted }, () => 0).founded.filter((id) => others.some((t) => t.id === id));
-assert.equal(found([]).length, 0);
-assert.equal(found(["SSA"]).length, others.length);
+// 3. L'argent de l'élan aide ces orgs à ouvrir une académie : aucune n'en a les moyens sans lui.
+const found = (/** @type {number} */ less, /** @type {(t: any) => number} */ revenueOf) => aiAcademiesOffseason({ ...world, prospects: [], coachPool: [] }, {}, Object.fromEntries(state.teams.map((t) => [t.id, state.career.budgets[t.id] - less])), { season: 3, userTeamId: champion, revenueOf, prices: academyPrices() }, () => 0).founded.filter((id) => others.some((t) => t.id === id)).length;
+assert.equal(found(REGION_BOOST.cash, (t) => clubRevenue(t) / REGION_BOOST.revenueFactor), 0);
+assert.ok(found(0, clubRevenue) > 0);
 
 // 4. Le champion paie l'académie d'une autre org de sa région, une fois par saison.
 assert.deepEqual(fundableClubs(), [], "réservé aux champions du monde");

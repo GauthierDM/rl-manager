@@ -4,7 +4,7 @@ import { turnPro } from "../domain/clubs/myTeam.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { ROSTER } from "../domain/rules/playerRules.js";
 import {
-  bidForYoung, callUpFromAcademy, counterOfferYoung, foundAcademy, fundAcademy, hireAcademyCoach, loanGraduate, moveAcademy, promoteFromAcademy, releaseAcademyCoach, releaseFromAcademy, resetAcademyRoles, sellGraduate, sendBackToAcademy, setAcademyRole, signYoungPro, stopSponsoring,
+  bidForYoung, callUpFromAcademy, closeAcademy, counterOfferYoung, foundAcademy, fundAcademy, hireAcademyCoach, loanGraduate, moveAcademy, promoteFromAcademy, releaseAcademyCoach, releaseFromAcademy, resetAcademyRoles, sellGraduate, sendBackToAcademy, setAcademyRole, signYoungPro, stopSponsoring,
 } from "../domain/academy/academy.js";
 import { sendAmbassador } from "../domain/regions/ambassador.js";
 import { windowIsOpen } from "./marketWindow.js";
@@ -85,6 +85,9 @@ export const stopSponsoringAction = (teamId) => clubAction(() => stopSponsoring(
 
 // Déménager l'académie (une fois par saison, pendant une fenêtre) : région d'arrivée.
 export const moveAcademyAction = (region) => (windowIsOpen() ? clubAction(() => moveAcademy(region)) : "The transfer window is closed.");
+
+// Fermer l'académie, entre deux saisons : value = sort de chaque jeune, « id:promote,id:sell » (les autres partent libres).
+export const closeAcademyAction = (value) => clubAction(() => closeAcademy(Object.fromEntries(value.split(",").filter(Boolean).map((x) => x.split(":")))));
 
 // Jeune à 75 d'OVR : value = "id|sell|club" (vente) ou "id|loan|club" (prêt), pendant une fenêtre.
 export function academyExitAction(value) {

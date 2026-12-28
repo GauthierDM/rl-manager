@@ -12,7 +12,7 @@
 import { ovrOf, newContract, isOrg, salaryFor, regionLevel } from "../players/players.js";
 import { isContestedPepite, waitsForWave } from "../players/regens.js";
 import { rollDonation } from "../economy/donation.js";
-import { AI_MARKET, RECRUIT_TRIGGERS, MERCATO_PHASES, ROSTER_ROTATION, NEW_ORG_TARGET, DEBT } from "../rules/economy.js";
+import { ACADEMY, AI_MARKET, RECRUIT_TRIGGERS, MERCATO_PHASES, ROSTER_ROTATION, NEW_ORG_TARGET, DEBT } from "../rules/economy.js";
 import { PRO_MIN_AGE, PERSONALITY } from "../rules/playerRules.js";
 import { lineupIds, teamRating, recordSigningFee } from "../clubs/lineup.js";
 import { askingPrice, releaseSurplus, pitchChance, paySellOn } from "./transfers.js";
@@ -25,6 +25,7 @@ import { traitOf, acceptsAiMove, loyalStayChance, markFirstClub } from "../playe
 import { isListed, clearMood } from "../players/morale.js";
 import { payrollOf, endLoan } from "./loans.js";
 import { isInDebt } from "../economy/debt.js";
+import { aiAcademyCost, savesForAcademy } from "../academy/aiAcademies.js";
 import { isGolden } from "../regions/goldenAges.js";
 import { acceptsRegion, regionPremium } from "../regions/attractiveness.js";
 import { isFarewell } from "../regions/goldenRetirement.js";
@@ -99,13 +100,16 @@ function targetOptions(world, buyer, budgets, closed, floor, ctx) {
   const budget = org ? budgets[buyer.id] ?? 0 : 0;
   const buyerRevenue = org ? clubRevenue(buyer) : 0;
   // Un petit poucet ne met qu'une partie de son budget dans un transfert.
-  const maxSpend = "maxBudgetShare" in style ? budget * Number(style.maxBudgetShare) : budget;
+  // Une org qui veut rouvrir son académie aussi : le reste est mis de côté.
+  const share = Math.min("maxBudgetShare" in style ? Number(style.maxBudgetShare) : 1, savesForAcademy(state.career, buyer.id) ? ACADEMY.ai.reopen.saving.spendShare : 1);
+  const maxSpend = budget * share;
   const salaryOf = (/** @type {Player} */ p) =>
     org ? Math.round(salaryIn(p, buyer.region) * (traitOf(p) === "money" ? PERSONALITY.ai.moneySalary : 1) * (ctx.salaryFactor ?? 1)) : 0;
   const gap = ctx.gap ?? style.upgradeGap;
+  const academyCost = org ? aiAcademyCost(state.career, buyer) : 0;
   // L'acheteur paie l'indemnité et le salaire restant, puis doit pouvoir tenir la saison suivante.
   const affordable = (/** @type {number} */ total, /** @type {number} */ salary) =>
-    !org || (total <= maxSpend && budget - total + buyerRevenue - payroll(world, buyer) - salary >= 0);
+    !org || (total <= maxSpend && budget - total + buyerRevenue - payroll(world, buyer) - academyCost - salary >= 0);
   /** @type {TargetOption[]} */
   const options = [];
   for (const seller of world.teams) {
@@ -341,7 +345,7 @@ export function runAiMarket(world, budgets, { window, season, skipTeamIds = [], 
     if (!need.count || !style || closed.has(buyer.id)) continue;
     // Roster figé : la chance a déjà été tirée (staleRosters) ; reconstruction et nouvelle org agissent toujours.
     const forced = rebuild || top3 || need.reason === "stale";
-    if (!forced && ((counter[buyer.region] ?? 0) >= max || rng() >= style.buyChance)) continue;
+    if (!forced && ((counter[buyer.region] ?? 0) >= max || rng() >= style.buyChance * (savesForAcademy(state.career, buyer.id) ? ACADEMY.ai.reopen.saving.buyChance : 1))) continue;
     if (club) {
       club.rebuild = null;
       club.targetTop3 = false;
