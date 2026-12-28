@@ -516,21 +516,25 @@
     "org": false,
     "players": [
       {
-        "id": "na-aqua",
-        "name": "Aqua"
-      },
-      {
         "id": "na-hazo",
         "name": "hazo"
       },
       {
         "id": "na-speed",
         "name": "Speed"
+      },
+      {
+        "id": "na-alxx",
+        "name": "Alxx"
+      },
+      {
+        "id": "na-scythe",
+        "name": "scythe"
       }
     ],
     "coach": {
-      "id": "na-coach-ostyn",
-      "name": "ostyn"
+      "id": "na-coach-axfood",
+      "name": "Axfood"
     }
   },
   {
@@ -540,21 +544,21 @@
     "org": false,
     "players": [
       {
-        "id": "na-alxx",
-        "name": "Alxx"
-      },
-      {
-        "id": "na-scythe",
-        "name": "scythe"
+        "id": "na-aqua",
+        "name": "Aqua"
       },
       {
         "id": "na-xpurt",
         "name": "xpurt"
+      },
+      {
+        "id": "na-monk",
+        "name": "monk"
       }
     ],
     "coach": {
-      "id": "na-coach-axfood",
-      "name": "Axfood"
+      "id": "na-coach-ostyn",
+      "name": "ostyn"
     }
   },
   {
@@ -615,8 +619,8 @@
         "name": "Matt"
       },
       {
-        "id": "na-royales",
-        "name": "Royales"
+        "id": "na-tms",
+        "name": "tms"
       }
     ],
     "coach": {
@@ -630,16 +634,16 @@
     "region": "NA",
     "players": [
       {
-        "id": "na-life",
-        "name": "life"
-      },
-      {
         "id": "na-mech",
         "name": "Mech"
       },
       {
         "id": "na-plexi",
         "name": "plexi"
+      },
+      {
+        "id": "na-royales",
+        "name": "Royales"
       }
     ],
     "coach": {
@@ -649,10 +653,14 @@
   },
   {
     "id": "arancini",
-    "name": "arancini",
+    "name": "espada",
     "region": "NA",
     "org": false,
     "players": [
+      {
+        "id": "na-life",
+        "name": "life"
+      },
       {
         "id": "na-dvo",
         "name": "dvo"
@@ -660,10 +668,6 @@
       {
         "id": "na-sosa",
         "name": "sosa"
-      },
-      {
-        "id": "na-tms",
-        "name": "tms"
       }
     ]
   },
@@ -782,7 +786,7 @@
   },
   {
     "id": "not",
-    "name": "NOT",
+    "name": "Team Vision",
     "region": "MENA",
     "org": false,
     "players": [
@@ -1232,7 +1236,7 @@
   },
   {
     "id": "parmiticos",
-    "name": "parmiticos",
+    "name": "Pingo",
     "region": "SAM",
     "org": false,
     "players": [
@@ -1241,12 +1245,12 @@
         "name": "del1very."
       },
       {
-        "id": "sam-caard",
-        "name": "caard"
-      },
-      {
         "id": "sam-snipjz",
         "name": "snipjz."
+      },
+      {
+        "id": "sam-davinsano",
+        "name": "davinsano"
       }
     ]
   },
@@ -1260,8 +1264,8 @@
         "name": "flare"
       },
       {
-        "id": "sam-aguz",
-        "name": "aguz"
+        "id": "sam-nachosky",
+        "name": "nachosky"
       },
       {
         "id": "sam-thunder",
@@ -1279,16 +1283,16 @@
     "region": "SAM",
     "players": [
       {
-        "id": "sam-nachosky",
-        "name": "nachosky"
-      },
-      {
-        "id": "sam-tyzai",
-        "name": "Tyzai"
-      },
-      {
         "id": "sam-edu",
         "name": "edu"
+      },
+      {
+        "id": "sam-aguz",
+        "name": "aguz"
+      },
+      {
+        "id": "sam-caard",
+        "name": "caard"
       }
     ]
   },
@@ -1342,12 +1346,16 @@
         "name": "courtz"
       },
       {
-        "id": "sam-maathzudo",
-        "name": "Maathzudo"
+        "id": "sam-tyzai",
+        "name": "Tyzai"
       },
       {
         "id": "sam-nahuz",
         "name": "nahuz"
+      },
+      {
+        "id": "sam-maathzudo",
+        "name": "Maathzudo"
       }
     ],
     "coach": {
@@ -1485,20 +1493,21 @@
   },
   {
     "id": "nokar-esports",
-    "name": "NOKAR Esports",
+    "name": "For Fun Esports",
+    "logo": "for-fun-esports",
     "region": "OCE",
     "players": [
-      {
-        "id": "oce-elliott",
-        "name": "elliott"
-      },
       {
         "id": "oce-prompt",
         "name": "Prompt"
       },
       {
-        "id": "oce-hawk",
-        "name": "Hawk"
+        "id": "oce-fades",
+        "name": "Fades"
+      },
+      {
+        "id": "oce-baz",
+        "name": "Baz"
       }
     ]
   },
@@ -1536,12 +1545,16 @@
         "name": "Amphis"
       },
       {
-        "id": "oce-fades",
-        "name": "Fades"
-      },
-      {
         "id": "oce-scrub",
         "name": "Scrub"
+      },
+      {
+        "id": "oce-elliott",
+        "name": "elliott"
+      },
+      {
+        "id": "oce-hawk",
+        "name": "Hawk"
       }
     ]
   },
@@ -2265,7 +2278,8 @@
   },
   {
     "id": "marine-region",
-    "name": "Marine Region",
+    "name": "Cristobal Colon",
+    "logo": "cristobal-colon",
     "region": "SSA",
     "org": false,
     "players": [
@@ -2276,6 +2290,10 @@
       {
         "id": "ssa-eliakimza",
         "name": "EliakimZA"
+      },
+      {
+        "id": "ssa-joeldidas",
+        "name": "JOELDIDAS"
       },
       {
         "id": "ssa-ram",
@@ -2433,4 +2451,4 @@
       "name": "Leoxyyyy"
     }
   }
-]
+]

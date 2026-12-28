@@ -112,6 +112,7 @@ export function buildBaseData(rawTeams, overrides, careers = {}) {
       name: t.name,
       region: t.region,
       org: isOrg(t),
+      ...(t.logo ? { logo: t.logo } : {}), // équipe qui a pris la place d'une autre : pas le logo de son id
       budget: startingTreasury(t),
       color: TEAM_COLORS[t.id] ?? null,
       playerIds,

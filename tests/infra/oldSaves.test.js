@@ -42,4 +42,13 @@ assert.equal(saved.dramas, undefined);
 assert.equal(state.teams.find((t) => t.id === gone.id)?.org, false, "l'org retirée l'est toujours, jusqu'à un grand titre");
 const recap = retirementRecap(/** @type {any} */ ({ season: 1, offseason: { retired: ["old"] }, retired: saved.retired, players, coachPool: [], userTeamId: mine.id }));
 assert.equal(recap.players[0].fate, "retired");
+
+// Équipes renommées le 28/12/2026 : l'ancien nom et l'ancien logo dans une carrière d'avant, les nouveaux ensuite.
+const nokar = () => /** @type {any} */ (state.teams.find((t) => t.id === "nokar-esports"));
+assert.deepEqual([nokar().name, nokar().logo], ["NOKAR Esports", undefined], "carrière d'avant : rien ne change");
+const recent = JSON.parse(JSON.stringify({ ...saved, decemberRosters: true }));
+load();
+state.career = recent;
+restoreWorld(recent);
+assert.deepEqual([nokar().name, nokar().logo], ["For Fun Esports", "for-fun-esports"], "nouvelle carrière : l'équipe de décembre");
 console.log("OK : anciennes sauvegardes lisibles.");

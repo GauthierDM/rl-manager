@@ -128,6 +128,7 @@ Code : sim/academy.js (académie de l'utilisateur, branchement sur la carrière)
 - Une maladie est une blessure affichée « Malade » (15 % des blessures, `INJURY.illnessShare`) : même durée, même absence, aucune perte d'OVR (Gauthier, 23/12/2026). Les maladies longues et les décès ont été retirés du jeu ; une ancienne sauvegarde est convertie au chargement.
 
 ### Remplaçants réels
+- **Équipes de départ** (28/12/2026) : `data/teams.json` suit les transferts réels jusqu'au 23/12/2026. Un joueur parti dans une équipe du jeu y commence. Une équipe dissoute dont au moins deux joueurs ont monté une nouvelle équipe prend son nom ; son `id` ne change pas (sauvegardes), et `logo` évite le logo de l'ancienne org. Un joueur sans équipe connue garde la dernière ou prend une place libre. `tools/alignTeamHistory.py` met l'historique d'accord et signale ceux dont la vraie équipe n'est pas dans le jeu. Une carrière commencée avant garde ses rosters.
 - Remplaçants réels (Liquipedia, 28/11/2026) : 12 équipes ont un 4e joueur dans `data/teams.json`, avec des stats 4 points sous le plus faible titulaire. GracesBlaze a un coach qui est aussi remplaçant (Cery) : le moteur le fait déjà jouer s'il manque un titulaire. 40 coachs réels manquants ont aussi été ajoutés (OVR de coach par défaut, sans stats dans stats.json).
 
 ### Personnalité (sim/personality.js, réglages `PERSONALITY` dans data/playerRules.js)

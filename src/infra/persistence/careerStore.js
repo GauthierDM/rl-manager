@@ -25,6 +25,20 @@ import { mixSeed, seededRng } from "../../shared/random.js";
 
 /** @typedef {import("../../domain/economy/clubEvents.js").NewOrgEntry} NewOrgEntry */
 
+/** Équipes de teams.json renommées le 28/12/2026 (rosters réels de décembre) : une carrière commencée avant garde leur ancien nom. */
+const NAMES_BEFORE_DECEMBER = { arancini: "arancini", parmiticos: "parmiticos", "nokar-esports": "NOKAR Esports", "marine-region": "Marine Region" };
+
+/** Rend leur ancien nom et leur ancien logo aux équipes renommées, dans une carrière commencée avant le 28/12/2026. */
+function keepNamesBeforeDecember(/** @type {any} */ career) {
+  if (career.decemberRosters) return;
+  for (const [id, name] of Object.entries(NAMES_BEFORE_DECEMBER)) {
+    const team = state.teams.find((t) => t.id === id);
+    if (!team) continue;
+    team.name = name;
+    delete team.logo;
+  }
+}
+
 const clone = (/** @type {any} */ x) => structuredClone(x);
 
 /**
@@ -67,6 +81,7 @@ export function restoreWorld(/** @type {any} */ career) {
   useInventedNames(Boolean(career.invented));
   if (!career.players) {
     career.starPlayersRemoved = true; // rien à corriger
+    career.decemberRosters = true;
     career.adaptationSince ??= career.season; // nouvelle carrière : chacun est adapté à sa région d'origine
     return snapshotWorld(career);
   }
@@ -96,6 +111,7 @@ export function restoreWorld(/** @type {any} */ career) {
   // Équipe amateur des qualifs reprise par l'utilisateur : absente de teams.json (domain/clubs/amateurClub.js).
   restoreAdoptedAmateur(career);
   upgradeCalendar(career.currentRun);
+  keepNamesBeforeDecember(career);
   state.teams.forEach((base, i) => {
     // Nouvelle structure arrivée en cours de carrière : elle prend la place de l'équipe dont elle a repris le roster.
     const newOrg = career.newOrgs?.[base.id];

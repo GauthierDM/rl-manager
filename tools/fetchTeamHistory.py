@@ -6,6 +6,7 @@
 # avec tous leurs anciens pseudos (redirections de leur page et champ ids : « Monkey Moon » pour M0nkey M00n), puis
 # vérifiés avec la nationalité de src/domain/players/nationalities.js ; un homonyme d'un autre pays est écarté.
 import json, re, time, collections, urllib.request, urllib.parse, urllib.error, gzip, os
+from alignTeamHistory import align, write
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API='https://liquipedia.net/rocketleague/api.php?'
 UA={'User-Agent':'rl-manager-offline-data-script/1.0','Accept-Encoding':'gzip'}
@@ -259,7 +260,7 @@ def ask(names):
         if TCACHE: json.dump(known,open(TCACHE,'w',encoding='utf-8'),ensure_ascii=False,indent=0)
 try: ask([key(s) for sp in result.values() for s in sp]+[t['name'] for t in teams])
 except urllib.error.HTTPError as e: print('noms gardés tels quels, Liquipedia répond',e.code)
-game={known[t['name']]['page']:(known[t['name']]['name'],t['name']) for t in teams if known[t['name']]['page']}
+game={known[t['name']]['page']:(known[t['name']]['name'],t['name']) for t in teams if known.get(t['name'],{}).get('page')}
 for sp in result.values():
     for s in sp:
         k=known.get(key(s)) or {}; now,mine=game.get(k.get('page'),(None,None))
@@ -269,8 +270,8 @@ for sp in result.values():
 result={i:sp2 for i,sp in result.items() if (sp2:=[s for s in sp if s['team']!='TBD'])}
 tag=lambda s: ['coach'] if s.get('coach') else ['sub'] if s.get('sub') else ['loan'] if s.get('loan') else []
 compact={pid:[[s['team'],s['from'],s['to']]+tag(s) for s in sp] for pid,sp in sorted(result.items())}
-lines=[f'  {json.dumps(k)}: {json.dumps(v,ensure_ascii=False,separators=(",",":"))}' for k,v in compact.items()]
-with open(os.path.join(ROOT,'data','teamHistory.json'),'w',encoding='utf-8',newline='\n') as f:
-    f.write('{\n'+',\n'.join(lines)+'\n}\n')
+# Équipes de départ du jeu et historique : mêmes équipes (tools/alignTeamHistory.py).
+for x in align(teams,compact): print('autre équipe en vrai :',x)
+write(compact)
 print(dict(report))
 for m in misses: print(m)

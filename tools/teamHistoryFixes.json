@@ -7,6 +7,7 @@
   "mena-v3ziz": { "spells": [["INVADERS BLUES", "2024-12", "2025-05"]] },
   "mena-doffy": { "spells": [["Silent hell", "2024-01", "2024-02"], ["Exciting", "2024-02", "2025-03"], ["NRD Esports", "2024-03", "2024-08"], ["Exciting", "2025-01", "2025-09"], ["DNS", "2026-01", "2026-01"]] },
   "mena-swizx": { "spells": [["ZeRo", "2024-04", "2024-04"], ["Exciting", "2024-04", "2025-07"], ["DNS", "2026-01", "2026-01"]] },
+  "oce-baz": { "links": ["Baz (Australian Player)", "Baz (Australian_Player)"] },
   "oce-misty": { "links": ["Misty (Australian Player)", "Misty (Australian_Player)"] },
   "ssa-sweaty": { "links": ["Sweaty_Clarence", "Sweaty"], "flags": ["za"], "from": "2023-07" },
   "ssa-coach-inertia": { "links": ["Inertia"], "from": "2026-01" },

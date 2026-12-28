@@ -1,5 +1,13 @@
 # Journal
 
+## 28/12/2026 — Équipes de départ remises d'accord avec l'historique
+
+- Panne : les équipes de départ dataient du 27/11, l'historique des fiches du 27/12. Trook partait donc de NOT avec « Team Vision depuis décembre 2026 ». Équipes de départ mises à jour avec les transferts de décembre, relus dans la copie locale (aucune demande à Liquipedia).
+- NOT devient Team Vision, arancini espada, parmiticos Pingo, NOKAR Esports (OCE) For Fun Esports, Marine Region Cristobal Colon. Quatre joueurs ajoutés : monk, davinsano, Baz, JOELDIDAS, notés 4 points sous leur coéquipier le plus faible.
+- Historique : les anciens passages restés ouverts sont fermés (`tools/alignTeamHistory.py`). Cinq joueurs gardent leur dernière équipe du jeu, la vraie n'y est pas : maathzudo, Rigorous, hxll0., Renshiro, twnzr.
+- Les rosters valent pour une nouvelle carrière ; l'historique et le nom Team Vision, pour toutes.
+- Tests : tests/history/realClubHistory.test.js, tests/infra/oldSaves.test.js.
+
 ## 28/12/2026 — Une équipe amateur peut aller au Major
 
 - Panne signalée par Gauthier : « Case », équipe amateur, avait 6 points mais n'était pas dans le classement Major. Les amateurs marquaient aux Opens sans être comptés, ni au classement ni à la qualification.

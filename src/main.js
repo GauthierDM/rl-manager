@@ -279,6 +279,7 @@ $("new-career").onclick = async () => {
     prospects: [...startingProspects(Math.random, state.teams), ...setupRanked], // régens de 11-12 ans et joueurs de ranked
     retired: {},
     starPlayersRemoved: true, // ses pépites restent (domain/players/starNames.js)
+    decemberRosters: true, // noms d'équipes de décembre 2026 (infra/persistence/careerStore.js)
     ...(setup.manager ? { manager: setup.manager } : {}),
     ...(adopted ? { adoptedAmateur: adoptedRecord(adopted) } : {}),
   };
