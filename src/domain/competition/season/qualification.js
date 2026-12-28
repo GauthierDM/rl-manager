@@ -2,10 +2,17 @@
 
 import { LCQ_COUNT, LCQ_REGIONS } from "./config.js";
 import { splitTie } from "./tiebreak.js";
+import { amateurTeam, isAmateurId } from "./amateurs.js";
 
-/** Points de Major cumulés par région. */
-const majorPointsByRegion = (majorPts, byRegion) =>
-  Object.fromEntries(Object.entries(byRegion).map(([r, teams]) => [r, teams.reduce((s, t) => s + (majorPts[t.id] ?? 0), 0)]));
+/** Points de Major cumulés par région, équipes amateurs comprises. */
+function majorPointsByRegion(majorPts, byRegion) {
+  const sums = Object.fromEntries(Object.entries(byRegion).map(([r, teams]) => [r, teams.reduce((s, t) => s + (majorPts[t.id] ?? 0), 0)]));
+  for (const [id, pts] of Object.entries(majorPts)) {
+    const region = amateurTeam(id)?.region;
+    if (region && region in sums) sums[region] += pts;
+  }
+  return sums;
+}
 
 /**
  * Régions qui organisent un LCQ : les LCQ_COUNT meilleures aux points de Major de la saison
@@ -24,8 +31,7 @@ export function lcqRegions(majorPts, byRegion, eligible = () => true) {
 export function bestRegionAtMajors(majorPts, byRegion) {
   let best = null;
   let bestPts = -1;
-  for (const [region, teams] of Object.entries(byRegion)) {
-    const pts = teams.reduce((s, t) => s + (majorPts[t.id] ?? 0), 0);
+  for (const [region, pts] of Object.entries(majorPointsByRegion(majorPts, byRegion))) {
     if (pts > bestPts) {
       best = region;
       bestPts = pts;
@@ -40,8 +46,37 @@ export function worldsBonusRegion(run, byRegion) {
   return Object.values(run.majorPoints ?? {}).some((p) => p > 0) ? bestRegionAtMajors(run.majorPoints, byRegion) : null;
 }
 
-/** Équipe qualifiée d'office au Major 1 par sa victoire au Kick-Off, dans une région donnée. */
-export const kickoffTeam = (run, split, region) => (split === 1 && run.kickoff?.region === region ? run.kickoff.teamId : null);
+/**
+ * Équipe qualifiée d'office au Major 1 par sa victoire au Kick-Off, dans une région donnée.
+ * Kick-Off gagné par une équipe amateur avant le 28/12/2026 : teamId est vide, le classement la donne.
+ */
+export const kickoffTeam = (run, split, region) => (split === 1 && run.kickoff?.region === region ? run.kickoff.teamId ?? run.kickoff.ranking?.[0] ?? null : null);
+
+/** Points de la saison d'une équipe. run.totals ne compte pas les équipes amateurs : leurs points se lisent dans les tournois. */
+export const seasonPoints = (run, id) =>
+  run.totals[id] ?? run.splits.reduce((sum, s) => sum + s.opens.reduce((n, o) => n + (o.points?.[id] ?? 0), 0) + (s.major?.points?.[id] ?? 0), 0);
+
+/**
+ * Course au Major d'un split : les pros, et les équipes amateurs qui ont marqué à un de ses Opens (Gauthier, 28/12/2026).
+ * Leurs points sont relus dans les Opens joués : une saison commencée avant cette règle les retrouve.
+ * Major joué avant cette règle : les pros seulement, comme il s'est joué.
+ * @returns {{ teams: any[], points: Record<string, number> }}
+ */
+export function majorRace(run, split, teams) {
+  const points = { ...split.splitPoints };
+  if (split.major && !split.major.openToAmateurs) return { teams, points };
+  const adopted = new Set(teams.map((t) => t.fromAmateur).filter(Boolean)); // reprise par l'utilisateur : déjà dans teams
+  const amateurs = new Map();
+  for (const open of split.opens) {
+    for (const [id, pts] of Object.entries(open.points ?? {})) {
+      const team = isAmateurId(id) && !adopted.has(id) ? amateurTeam(id) : null;
+      if (!team) continue;
+      points[id] = (points[id] ?? 0) + pts;
+      amateurs.set(id, { ...team, rating: run.amateurs?.[id] ?? team.rating });
+    }
+  }
+  return { teams: [...teams, ...amateurs.values()], points };
+}
 
 /** Ids des équipes qualifiées pour l'instant, dans une liste rangée aux points. first : gagnante du Kick-Off, qui a déjà sa place. */
 export function qualifyingZone(list, n, first = null) {

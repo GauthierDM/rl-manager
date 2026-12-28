@@ -52,7 +52,7 @@ import {
   transferWindowBlocking, transferWindowUnfinished, finishTransferWindow, coachImpact,
 } from "../../app/liveSeason.js";
 import { withFace } from "../components/face.js";
-import { worldsBonusRegion, kickoffTeam, qualifyingZone } from "../../domain/competition/season/qualification.js";
+import { worldsBonusRegion, kickoffTeam, majorRace, qualifyingZone } from "../../domain/competition/season/qualification.js";
 
 
 let live = null; // LiveSeriesView en cours
@@ -507,9 +507,9 @@ function standingsHTML(uid) {
   const split = run.splits.find((s) => !s.major);
   const byRegion = Object.fromEntries(run.regions.map((r) => [r, state.teams.filter((x) => x.region === r)]));
   const major = split
-    ? raceTableHTML(t("Major {n} ranking", { n: split.split }), split.splitPoints, run.slots?.[team.region] ?? 0, uid, kickoffTeam(run, split.split, team.region))
+    ? raceTableHTML(t("Major {n} ranking", { n: split.split }), majorRace(run, split, state.teams), run.slots?.[team.region] ?? 0, uid, kickoffTeam(run, split.split, team.region))
     : "";
-  const worlds = raceTableHTML(t("Worlds ranking"), run.totals, (run.worldsQuota?.[team.region] ?? 0) + (worldsBonusRegion(run, byRegion) === team.region ? WORLDS_BONUS_SLOTS : 0), uid);
+  const worlds = raceTableHTML(t("Worlds ranking"), { teams: state.teams, points: run.totals }, (run.worldsQuota?.[team.region] ?? 0) + (worldsBonusRegion(run, byRegion) === team.region ? WORLDS_BONUS_SLOTS : 0), uid);
   return `<div class="flow-races">${major}${worlds}</div>`;
 }
 
@@ -524,9 +524,9 @@ function liveStandingsHTML(view, uid) {
     ${standingsHTML(uid)}</section>`;
 }
 
-function raceTableHTML(title, points, slots, uid, first = null) {
+function raceTableHTML(title, { teams, points }, slots, uid, first = null) {
   const team = userTeam();
-  const list = state.teams.filter((t) => t.region === team.region).sort((x, y) => (points[y.id] ?? 0) - (points[x.id] ?? 0) || y.rating - x.rating);
+  const list = teams.filter((t) => t.region === team.region).sort((x, y) => (points[y.id] ?? 0) - (points[x.id] ?? 0) || y.rating - x.rating);
   const zone = qualifyingZone(list, slots, first);
   const rank = list.findIndex((t) => t.id === uid);
   const shown = list.slice(0, 8);

@@ -2,6 +2,7 @@
 // Run with: & "C:\Program Files\nodejs\node.exe" sim/test.js
 // Simule plusieurs saisons complètes et vérifie les règles joueurs (docs/design.md, section 1).
 import assert from "node:assert/strict";
+import { amateurTeam } from "../src/domain/competition/season/amateurs.js";
 import { readFileSync } from "node:fs";
 import { state } from "../src/app/state.js";
 import { buildBaseData } from "../src/infra/persistence/loader.js";
@@ -308,7 +309,8 @@ for (let s = 0; s < SEASONS; s++) {
   // Comme en jeu : progression continue après les 6 Opens et les 2 Majors, le reste à l'intersaison.
   for (let e = 0; e < 8; e++) progressDuringSeason(e % 4 === 3 ? "major" : "open");
   const worldsRosters = new Set(result.worlds.field.flatMap((id) => state.teams.find((t) => t.id === id)?.playerIds ?? []));
-  const regionNow = Object.fromEntries(state.teams.map((t) => [t.id, t.region]));
+  const amateurs = result.splits.flatMap((/** @type {any} */ x) => x.major.field).map(amateurTeam).filter(Boolean); // rare, mais possible au Major
+  const regionNow = Object.fromEntries([...state.teams, ...amateurs].map((t) => [t.id, t.region]));
   for (const split of result.splits) checkGroups(split.major.stage, regionNow, `S${s + 1} ${split.major.name}`);
   checkGroups(result.worlds.stage, regionNow, `S${s + 1} Worlds`);
   applySeason(result);

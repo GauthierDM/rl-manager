@@ -40,7 +40,7 @@ function pastHTML(team) {
   const recap = seasonRecap({ players: {}, totals: {}, ...source }, team, state.teams);
   const events = split ? recap.events.slice(0, -1) : recap.events.filter((e) => e.kind !== "open");
   const title = split ? t("{team} win {event}", { team: teamLinkHTML(winner), event: placedNameHTML(split.major.name) }) : t("{team} are world champions {year}", { team: teamLinkHTML(winner), year: seasonYear(last.season) });
-  return `<article class="gap-panel is-past">${winner ? facesHTML(trioOf(winner)) : ""}<div><h2>${title}</h2>
+  return `<article class="gap-panel is-past">${winner && !winner.amateur ? facesHTML(trioOf(winner)) : ""}<div><h2>${title}</h2>
       <section><h3>${split ? t("Your split {n}", { n: split.split }) : t("Your {year} season", { year: seasonYear(last.season) })}</h3><ul class="gap-events">${events.map((e) => `<li class="${e.range ? "" : "is-out"}"><b>${e.range ? topText(e.range) : t("Absent")}</b>${esc(tr(e.name))}</li>`).join("")}</ul></section></div></article>`;
 }
 

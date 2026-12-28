@@ -1,6 +1,6 @@
 // @ts-check
 // Qualifs ouvertes des Opens (Gauthier 04/12/2026) : 16 pros et des amateurs par région, double élimination
-// jusqu'à 32 (ou 24 et 8 exemptées), phase suisse jusqu'à 16, puis l'Open. Les amateurs ne prennent pas de points de Major.
+// jusqu'à 32 (ou 24 et 8 exemptées), phase suisse jusqu'à 16, puis l'Open. Une équipe amateur qui marque assez va au Major, jamais aux Worlds.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { state, teamById } from "../../src/app/state.js";
@@ -9,7 +9,9 @@ import { OpenQualifier } from "../../src/domain/competition/tournament/engine.js
 import { seedOrder } from "../../src/domain/competition/tournament/formats/qualifier.js";
 import { simulateLcq, simulateOpen } from "../../src/domain/competition/season/tournaments.js";
 import { simulateSeason } from "../../src/domain/competition/season/simulateSeason.js";
-import { createSeasonRun, upgradeCalendar } from "../../src/domain/competition/season/seasonRunner.js";
+import { createSeasonRun, playNextStep, seasonResult, upgradeCalendar } from "../../src/domain/competition/season/seasonRunner.js";
+import { kickoffTeam, lcqRegions, majorRace, qualifyForMajor } from "../../src/domain/competition/season/qualification.js";
+import { computeRegionReview } from "../../src/domain/competition/season/regionReview.js";
 import { makeSeriesResolver } from "../../src/domain/competition/season/series.js";
 import { amateurIds, amateurTeam, amateurPlayer, amateursOf, drawAmateurRatings, isAmateurId } from "../../src/domain/competition/season/amateurs.js";
 import { AMATEURS } from "../../src/domain/competition/season/config.js";
@@ -91,12 +93,12 @@ assert.equal(light.qualifier?.bracket, undefined, "autre région : pas de détai
 const lcq = simulateLcq("EU", field, makeSeriesResolver(byId, 0), "LCQ EU");
 assert.ok(lcq.qualifier?.size === 64 && lcq.groups.length === 2 && !isAmateurId(lcq.winnerId), "LCQ : format complet, jamais un amateur aux Worlds");
 
-// 5. Saison complète : Opens à 64 ou 72, aucun point ni place de Major pour une équipe amateur.
+// 5. Saison complète : Opens à 64 ou 72 ; les classements enregistrés ne contiennent que les pros.
 const result = simulateSeason(state.teams);
 for (const split of result.splits) {
   for (const o of split.opens) assert.equal(o.qualifier?.size, /Open [14] /.test(o.name) ? 64 : 72, `${o.name} : nombre d'équipes`);
-  assert.ok(Object.keys(split.splitPoints).every((id) => !isAmateurId(id)), "pas de points de Major pour les amateurs");
-  assert.ok(split.major.field.every((/** @type {string} */ id) => !isAmateurId(id)), "Major sans amateur");
+  assert.ok(Object.keys(split.splitPoints).every((id) => !isAmateurId(id)), "splitPoints : les pros seulement");
+  assert.equal(new Set(split.major.field).size, 16);
 }
 
 // Kick-Off : EU contre NA, un slot de plus pour la région gagnante, son équipe au Major 1.
@@ -105,7 +107,7 @@ assert.deepEqual(ko.matches.map((/** @type {any} */ m) => m.bestOf), [5, 5, 5, 5
 assert.equal(new Set(ko.ranking).size, 8);
 assert.equal(Object.values(result.slots).reduce((a, b) => a + b, 0), 16, "16 places au Major");
 assert.equal(result.slots[ko.region], 5);
-if (ko.teamId) assert.ok(result.splits[0].major.field.includes(ko.teamId), "le vainqueur va au Major 1");
+assert.ok(result.splits[0].major.field.includes(ko.teamId), "le vainqueur va au Major 1");
 assert.equal(result.worlds.bonusRegion, ko.region, "et sa région a la place bonus aux Worlds");
 const early = { run: { ...createSeasonRun(state.teams), calendar: undefined, slots: { EU: 5, NA: 4 }, stepIndex: 1 } };
 upgradeCalendar(early);
@@ -117,5 +119,40 @@ assert.deepEqual([late.run.stepIndex, late.pending.before.stepIndex, late.run.sl
 assert.equal(result.worlds.lcq.length, 4, "4 LCQ");
 assert.equal(new Set(result.worlds.field).size, 20);
 assert.ok(result.slotSeeds?.EU1, "têtes de série gardées pour la saison suivante");
+
+// 6. Équipe amateur au Major (Gauthier, 28/12/2026 : « Case » a 6 points et n'est pas dans le classement).
+const CASE = "am-eu-02";
+const run = createSeasonRun(state.teams);
+run.amateurs = { [CASE]: 200 }; // imbattable : elle gagne tout, Kick-Off compris
+while (run.stepIndex < 4) playNextStep(run, state.teams);
+const race = majorRace(run, run.splits[0], state.teams);
+assert.equal(race.points[CASE], 45, "ses points des 3 Opens sont dans la course");
+assert.equal(race.teams.find((t) => t.id === CASE)?.rating, 200, "avec sa note de la saison");
+assert.equal(kickoffTeam({ ...run, kickoff: { ...run.kickoff, teamId: null } }, 1, "EU"), CASE, "Kick-Off gagné avant la correction : sa place aussi");
+assert.ok(!majorRace(run, run.splits[0], [...state.teams, { id: "amc-eu-02", fromAmateur: CASE }]).teams.some((t) => t.id === CASE), "reprise par l'utilisateur : pas deux fois");
+while (run.stepIndex < 12) playNextStep(run, state.teams);
+const cased = seasonResult(run);
+for (const split of cased.splits) {
+  assert.equal(split.major.field.length, 16);
+  assert.equal(split.major.ranking[0], CASE, "elle joue et gagne le Major");
+  assert.ok(!(CASE in split.splitPoints));
+}
+assert.ok(Object.values(cased.totals).every(Number.isFinite), "aucun total cassé");
+assert.equal(cased.majorPoints[CASE], 66);
+assert.ok(!cased.worlds.field.includes(CASE), "jamais aux Worlds");
+assert.equal(lcqRegions({ [CASE]: 66 }, { NA: [], EU: [] })[0], "EU", "ses points de Major comptent pour sa région");
+const review = computeRegionReview({ history: [cased], current: { major: { EU: 8, NA: 8 }, worlds: { EU: 8, NA: 8 } }, regionOfTeam: {} });
+assert.ok(review.regions.EU.perTeam > 0 && review.regions.NA.perTeam === 0, "et pour le bilan des régions");
+
+// Au bord de la qualification : à égalité avec un pro, elle joue le barrage comme lui.
+const edge = { totals: { a: 9, b: 5 }, splits: [{ splitPoints: { a: 9, b: 5 }, opens: [{ points: { [CASE]: 5 } }], major: /** @type {any} */ (null) }] };
+const duo = [{ id: "a", region: "EU", rating: 90 }, { id: "b", region: "EU", rating: 80 }];
+const tieRace = majorRace(edge, edge.splits[0], duo);
+qualifyForMajor({ EU: tieRace.teams }, tieRace.points, { EU: 2 }, edge.totals, () => null, (/** @type {string} */ _r, /** @type {any[]} */ tied) => {
+  assert.deepEqual(tied.map((t) => t.id).sort(), [CASE, "b"]);
+  return [CASE];
+});
+edge.splits[0].major = { field: ["a", "b"] };
+assert.deepEqual(majorRace(edge, edge.splits[0], duo).teams, duo, "Major joué avant la règle : il reste comme il s'est joué");
 
 console.log("qualifier OK");

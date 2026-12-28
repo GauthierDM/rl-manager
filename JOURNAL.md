@@ -1,5 +1,12 @@
 # Journal
 
+## 28/12/2026 — Une équipe amateur peut aller au Major
+
+- Panne signalée par Gauthier : « Case », équipe amateur, avait 6 points mais n'était pas dans le classement Major. Les amateurs marquaient aux Opens sans être comptés, ni au classement ni à la qualification.
+- Elles sont maintenant classées et qualifiées comme les autres, y compris dans une saison commencée (docs/design.md, section 12). Les Worlds leur restent fermés.
+- Corrigé aussi : l'accueil plantait quand une équipe amateur gagnait un Open de la région du club (ui/club/newsView.js).
+- Test : tests/competition/qualifier.test.js.
+
 ## 28/12/2026 — Pop-up « dans la zone »
 
 - Demande de Gauthier : voir quand son équipe est dans la zone, avec ce que ça lui apporte (maquette 3). Règle inchangée : 2,5 % de chances par tournoi, jamais pour le top 3 (docs/design.md, section 12).

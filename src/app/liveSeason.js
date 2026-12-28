@@ -131,7 +131,8 @@ function simulateStep() {
   const eventName = userEventName(step, team);
   const previous = live.view;
   // Tournoi commencé avant un changement de format : il se termine comme il a été simulé, sans le rejouer.
-  if (previous && pending.rules !== RULES) return;
+  const oldMajor = step.kind === "major" && !live.run.splits[step.split - 1].major?.openToAmateurs; // d'avant les amateurs au Major
+  if (previous && (pending.rules !== RULES || oldMajor)) return;
   const cursor = previous?.cursor ?? 0;
   if (previous) rewindStep(live, step);
 

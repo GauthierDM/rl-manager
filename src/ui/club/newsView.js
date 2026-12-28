@@ -36,7 +36,7 @@ export function newsList() {
   const recap = lastRetirementRecap();
   return worldNews({
     career, team: teamById(career.userTeamId), live: Boolean(liveRun()), windowOpen: windowIsOpen(), retirees: recap?.players ?? [],
-    personOf: person, starOf: (id) => [...(teamById(id)?.playerIds ?? [])].sort((a, b) => overall(state.players[b]) - overall(state.players[a]))[0], teamName: (id) => clubOf(id)?.name ?? "", ovrOf: (p) => (p?.stats ? overall(p) : 0),
+    personOf: person, starOf: (id) => (teamById(id)?.playerIds ?? []).filter((p) => state.players[p]).sort((a, b) => overall(state.players[b]) - overall(state.players[a]))[0], teamName: (id) => clubOf(id)?.name ?? "", ovrOf: (p) => (p?.stats ? overall(p) : 0),
   });
 }
 

@@ -1,6 +1,7 @@
 import { state, teamById } from "../../app/state.js";
 import { esc, sortByPoints } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
+import { majorRace } from "../../domain/competition/season/qualification.js";
 import { REGION_ORDER } from "../../domain/rules/constants.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
@@ -26,11 +27,12 @@ function regionCard(title, hint, headers, rows) {
 // Tableau de qualification Major d'une région, avec les points du split seulement.
 function majorRegionCard(result, split, team, region) {
   const field = new Set(split.major.field);
-  const list = sortByPoints(state.teams.filter((t) => t.region === region), split.splitPoints);
+  const { teams, points } = majorRace(result, split, state.teams);
+  const list = sortByPoints(teams.filter((t) => t.region === region), points);
   const rows = list
     .map((t, i) => {
       const q = field.has(t.id);
-      return `<tr${rowCls(t, team, q)}><td>${i + 1}</td><td><span class="cell-team">${logoHTML(t)} ${teamLinkHTML(t)}</span></td><td class="num">${split.splitPoints[t.id] ?? 0}</td><td>${q ? "Major" : ""}</td></tr>`;
+      return `<tr${rowCls(t, team, q)}><td>${i + 1}</td><td><span class="cell-team">${logoHTML(t)} ${teamLinkHTML(t)}</span></td><td class="num">${points[t.id] ?? 0}</td><td>${q ? "Major" : ""}</td></tr>`;
     })
     .join("");
   const slots = result.slots[region] ?? 0;

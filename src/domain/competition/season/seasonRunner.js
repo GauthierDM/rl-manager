@@ -3,7 +3,7 @@
 import { KickoffStage, WorldsStage } from "../tournament/engine.js";
 import { PRESSURE, WORLDS_BONUS_SLOTS, WORLDS_DIRECT, PLAY_IN_SIZE, KICKOFF_REGIONS, KICKOFF_TEAMS } from "./config.js";
 import { resolveSlots, resolveWorldsQuota, withoutKickoffSlot } from "./slots.js";
-import { qualifyForMajor, worldsBonusRegion, kickoffTeam, regionalWorldsQualifiers, lcqRegions } from "./qualification.js";
+import { qualifyForMajor, worldsBonusRegion, kickoffTeam, majorRace, seasonPoints, regionalWorldsQualifiers, lcqRegions } from "./qualification.js";
 import { playTiebreak } from "./tiebreak.js";
 import { makeSeriesResolver, drawEventForm } from "./series.js";
 import { simulateOpen, simulateMajor, simulateLcq } from "./tournaments.js";
@@ -111,7 +111,7 @@ export function playNextStep(run, teams, { rate, onGame, onSeries, direct } = {}
     }
     return makeSeriesResolver(teamById, pressure, rateAny, onGame, onSeries && ((s) => onSeries({ ...s, eventName })), form, direct && ((s) => direct({ ...s, eventName, pressure })));
   };
-  const ctx = { run, teams, teamById, byRegion: groupByRegion(teams), amateurs: groupByRegion(amateurs), resolver };
+  const ctx = { run, teams, everyone: Object.values(teamById), teamById, byRegion: groupByRegion(teams), amateurs: groupByRegion(amateurs), resolver };
 
   if (step.kind === "open") playOpen(ctx, step);
   else if (step.kind === "kickoff") playKickoff(ctx);
@@ -132,7 +132,7 @@ const openPointsOf = (split, id) => split.opens.reduce((sum, o) => sum + (o.poin
  */
 function seedOpen(run, teams, { split, open, lcq = false }) {
   const [s1, s2] = run.splits;
-  const season = (t) => run.totals[t.id] ?? openPointsOf(s1, t.id) + openPointsOf(s2, t.id);
+  const season = (t) => seasonPoints(run, t.id);
   const majorOf = (s, t) => s.major?.points?.[t.id] ?? 0;
   const first = (t) => {
     if (lcq) return 0.66 * (openPointsOf(s1, t.id) + majorOf(s1, t)) + openPointsOf(s2, t.id) + majorOf(s2, t);
@@ -148,7 +148,7 @@ function seedOpen(run, teams, { split, open, lcq = false }) {
 // Un Open par région, joués en même temps.
 // Qualifs ouvertes : les 16 pros et les amateurs de la région, 64 équipes aux Opens 1 et 4, 72 aux autres (8 exemptées) ;
 // détail des matchs des qualifs seulement pour la région suivie (run.detailRegion, celle de l'utilisateur), pour garder la sauvegarde légère.
-// Une équipe amateur qualifiée prend des points d'Open mais ne va jamais en Major (seules les pros y vont).
+// Les points d'une équipe amateur restent dans l'Open (majorRace les y lit) : splitPoints et totals n'ont que les pros.
 function playOpen({ run, byRegion, amateurs, resolver }, step) {
   const split = run.splits[step.split - 1];
   const size = QUALIFIER_SIZE + ([1, 4].includes(step.open) ? 0 : PROTECTED_SEEDS);
@@ -166,20 +166,20 @@ function playOpen({ run, byRegion, amateurs, resolver }, step) {
   }
 }
 
-// Kick-Off : EU contre NA. La région gagnante a un slot de plus, son équipe va au Major 1 (jamais une équipe amateur).
+// Kick-Off : EU contre NA. La région gagnante a un slot de plus, son équipe va au Major 1.
 function playKickoff({ run, teamById, resolver }) {
   if (!hasKickoff(run.regions)) return;
   const [eu, na] = KICKOFF_REGIONS.map((region) => run.splits[0].opens.find((o) => o.region === region).ranking.slice(0, KICKOFF_TEAMS));
   const field = [...eu, ...na].map((id) => teamById[id]);
   const stage = new KickoffStage(eu, na).play(resolver(PRESSURE.kickoff, KICKOFF_NAME, field));
   const winner = teamById[stage.ranking[0]];
-  run.kickoff = { region: winner.region, teamId: winner.amateur ? null : winner.id, ranking: stage.ranking, matches: stage.bracket.matches };
+  run.kickoff = { region: winner.region, teamId: winner.id, ranking: stage.ranking, matches: stage.bracket.matches };
   run.slots = { ...run.slots, [winner.region]: run.slots[winner.region] + 1 };
 }
 
 const regionsOf = (teams) => Object.fromEntries(teams.map((t) => [t.id, t.region]));
 
-/** Scores des slots de région après les Majors déjà joués de la saison. */
+/** Scores des slots de région après les Majors déjà joués de la saison. teams : amateurs compris. */
 function currentSlots(run, teams) {
   return run.splits.reduce((slots, s) => (s.major?.ranking ? slotsAfter(slots, s.major.ranking, regionsOf(teams)) : slots), run.slotSeeds ?? firstSlots(run.kickoff?.region));
 }
@@ -196,18 +196,20 @@ const tiebreaker = (run, resolver, eventName, list) => (region, tied, spots) => 
 };
 
 // Major du split : seuls les points de ce split comptent pour la qualification, et pour le rang dans la région (2.3.5.1, 2.3.6.1).
-function playMajor({ run, teams, byRegion, resolver }, step) {
+function playMajor({ run, teams, everyone, resolver }, step) {
   const split = run.splits[step.split - 1];
   const name = majorName(step.split);
   split.tiebreaks = [];
-  const field = qualifyForMajor(byRegion, split.splitPoints, run.slots, run.totals, (region) => kickoffTeam(run, step.split, region), tiebreaker(run, resolver, () => name, split.tiebreaks));
-  const qualified = seedBySlot(field, currentSlots(run, teams));
+  const race = majorRace(run, split, teams);
+  const totals = Object.fromEntries(race.teams.map((t) => [t.id, seasonPoints(run, t.id)]));
+  const field = qualifyForMajor(groupByRegion(race.teams), race.points, run.slots, totals, (region) => kickoffTeam(run, step.split, region), tiebreaker(run, resolver, () => name, split.tiebreaks));
+  const qualified = seedBySlot(field, currentSlots(run, everyone));
   const major = simulateMajor(qualified, resolver(PRESSURE.major, name, qualified), step.split);
   for (const [id, pts] of Object.entries(major.points)) {
-    run.totals[id] += pts;
-    run.majorPoints[id] += pts;
+    if (id in run.totals) run.totals[id] += pts;
+    run.majorPoints[id] = (run.majorPoints[id] ?? 0) + pts;
   }
-  split.major = { name, field: qualified.map((t) => t.id), ...major };
+  split.major = { name, openToAmateurs: true, field: qualified.map((t) => t.id), ...major };
 }
 
 /** Qualifiés aux points (quota + slot bonus) et participants de chaque LCQ, une fois les deux Majors joués. tiebreak : joue les barrages. */
@@ -245,7 +247,7 @@ export function outOfWorlds(run, teams) {
 }
 
 // LCQ régionaux : les équipes pro non qualifiées et les amateurs de la région, 64 au total.
-function playLcq({ run, teams, byRegion, amateurs, resolver }) {
+function playLcq({ run, everyone, byRegion, amateurs, resolver }) {
   const tiebreaks = [];
   const { quota, bonusRegion, qualifiers, qualifiedIds, pools } = worldsEntry(run, byRegion, tiebreaker(run, resolver, lcqName, tiebreaks));
   const lcqEntrants = [];
@@ -262,7 +264,7 @@ function playLcq({ run, teams, byRegion, amateurs, resolver }) {
   }
 
   // Têtes de série 1 à 12 en groupes, 13 à 16 au play-in (2.3.8).
-  const seeds = seedBySlot(qualifiers, currentSlots(run, teams)).map((t) => t.id);
+  const seeds = seedBySlot(qualifiers, currentSlots(run, everyone)).map((t) => t.id);
   run.worldsPrep = {
     tiebreaks,
     quota,
@@ -277,7 +279,7 @@ function playLcq({ run, teams, byRegion, amateurs, resolver }) {
 }
 
 // Worlds : seeds 1 à 12 en groupes directs, play-in de 8 (qualifiés restants, vainqueurs LCQ, repêchés).
-function playWorlds({ run, teams, teamById, resolver }) {
+function playWorlds({ run, teams, everyone, teamById, resolver }) {
   const prep = run.worldsPrep;
   const byTotals = (a, b) => run.totals[b.id] - run.totals[a.id] || b.rating - a.rating;
   const taken = new Set([...prep.qualifiedIds, ...prep.lcqEntrants]);
@@ -306,7 +308,7 @@ function playWorlds({ run, teams, teamById, resolver }) {
     ranking: stage.ranking,
     stage,
   };
-  run.slotsAfter = slotsAfter(currentSlots(run, teams), stage.ranking, regionOf);
+  run.slotsAfter = slotsAfter(currentSlots(run, everyone), stage.ranking, regionOf);
 }
 
 // Résultat de saison complet, au format attendu par applySeason et la visionneuse.

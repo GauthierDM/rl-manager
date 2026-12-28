@@ -1,7 +1,7 @@
 // @ts-check
 // Équipes amateurs des qualifs ouvertes (Gauthier 04/12/2026) : en plus des 16 équipes pro, chaque région a
 // 56 équipes amateurs, 16 de niveau moyen et 40 faibles, qui ne jouent que les qualifs des Opens.
-// Pas de mercato, de budget ni de Major pour elles. Leur nom et leurs 3 joueurs viennent de leur id
+// Pas de mercato, de budget ni de Worlds pour elles ; assez de points aux Opens d'un split les mènent au Major (majorRace). Leur nom et leurs 3 joueurs viennent de leur id
 // (toujours les mêmes d'une partie à l'autre ; noms : vrais noms de la région, amateurNames.js) ; leur note est tirée à chaque saison, sous la plus faible
 // équipe pro de la région, et gardée dans la saison (run.amateurs).
 import { statsForOvr } from "../../players/players.js";

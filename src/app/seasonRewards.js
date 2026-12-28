@@ -1,5 +1,5 @@
 // Pendant et à la fin de la saison : titres, trophées, cash prizes, notes et progression continue.
-import { state } from "./state.js";
+import { state, teamById } from "./state.js";
 import { isOrg } from "../domain/players/players.js";
 import { EVENT_PRIZES, MY_TEAM_PRO, OPEN_PRIZE_FACTOR, ORG_PRIZE_SHARE, RESULTS_SPONSORING } from "../domain/rules/economy.js";
 import { isRankedTeam } from "../domain/clubs/myTeam.js";
@@ -35,7 +35,7 @@ export function creditMajors(splits) {
     creditTitle(major.ranking[0], "majors");
     major.titleCounted = true;
     // Nom du vainqueur au moment du titre, pour le classement des orgs (data/honours.js).
-    major.winnerName = state.teams.find((t) => t.id === major.ranking[0])?.name;
+    major.winnerName = teamById(major.ranking[0])?.name;
   }
 }
 
@@ -148,7 +148,8 @@ export function payResultsSponsoring(result) {
     if (major.ranking?.[0]) add(major.ranking[0], RESULTS_SPONSORING.majorWon);
   }
   for (const [id, amount] of Object.entries(bonus)) {
-    if (!isOrg(state.teams.find((t) => t.id === id))) continue;
+    const team = state.teams.find((t) => t.id === id);
+    if (!team || !isOrg(team)) continue; // équipe amateur au Major : ni org ni budget
     state.career.budgets[id] += amount;
     if (id === state.career.userTeamId) noteLedger("results", amount);
   }
