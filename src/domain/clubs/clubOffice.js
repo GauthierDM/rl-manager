@@ -2,11 +2,12 @@
 // Bureau du club de l'utilisateur (docs/design.md, section 16) : conseil de direction, supporters, sponsors, installations,
 // staff, stages et comptes. Seulement pour une org. État : career.office. Règles : OFFICE (rules/officeRules.js).
 import { OFFICE } from "../rules/officeRules.js";
-import { ovrOf, structureRevenue, isOrg } from "../players/players.js";
+import { ovrOf, isOrg } from "../players/players.js";
+import { clubRevenue } from "./clubs.js";
 
 /** @typedef {import("../market/offseason.js").Team} Team */
 /** @typedef {"house" | "training" | "mental"} Facility */
-/** @typedef {{ id: string, name: string, kind: string, fixed: number, major: number, title: number, seasons: number }} Sponsor montants en K$ */
+/** @typedef {{ id: string, name: string, kind: string, fixed: number, major: number, title: number, seasons: number, prestige?: number }} Sponsor montants en K$ ; prestige : % gagnés grâce aux titres et aux stars */
 /**
  * @typedef {{ season: number, start: number, end: number, lines: Record<string, number> }} Account lines : montants par poste, + ou −
  * @typedef {{
@@ -28,7 +29,7 @@ export const officeOf = (/** @type {any} */ career) =>
   });
 
 /** Staff déjà en place dans un club à l'arrivée du manager : complet dans les plus gros, personne dans les petits. */
-export const startingStaff = (/** @type {Team} */ team) => (isOrg(team) ? OFFICE.startingStaff.find((x) => structureRevenue(team) >= x.revenue)?.roles ?? [] : []);
+export const startingStaff = (/** @type {Team} */ team) => (isOrg(team) ? OFFICE.startingStaff.find((x) => clubRevenue(team) >= x.revenue)?.roles ?? [] : []);
 
 /** Arrivée dans un club (début de carrière ou changement de poste) : son bureau, avec son staff, payé en fin de saison. */
 export function openOffice(/** @type {any} */ career, /** @type {Team} */ team) {
@@ -50,7 +51,7 @@ export function bookMoney(/** @type {any} */ career, /** @type {string} */ line,
 }
 /** Prix à la taille du club : une petite org paie ses installations et son staff bien moins cher qu'une grosse. */
 export const officePrice = (/** @type {Office} */ office, /** @type {number} */ amount) => Math.max(5, Math.round((amount * (office.scale ?? 1)) / 5) * 5);
-const scaleOf = (/** @type {Team} */ team) => Math.max(0.2, Math.min(1.2, structureRevenue(team) / 700));
+const scaleOf = (/** @type {Team} */ team) => Math.max(0.2, Math.min(1.2, clubRevenue(team) / 700));
 
 const canPay = (/** @type {any} */ career, /** @type {number} */ cost) => (career.budgets[career.userTeamId] ?? 0) >= cost;
 
@@ -129,16 +130,27 @@ export function trainingEffects(/** @type {any} */ career, /** @type {string} */
 
 const SPONSOR_NAMES = ["Nitrova", "Voltique", "Karbon Drinks", "Orbital Gear", "Pixelane", "Helix Chairs", "Lumio", "Astrabank", "Kestrel Wear", "Polar Keys", "Zephyr Auto", "Mintwave", "Radiant Audio", "Cobalt PC", "Yuzu Fizz"];
 
+/** Bonus des offres de sponsor pour les titres récents du club et ses stars (0 à OFFICE.sponsorPrestige.max). */
+export function sponsorPrestige(/** @type {any} */ career, /** @type {Team} */ team) {
+  const P = OFFICE.sponsorPrestige;
+  /** @type {any[]} */ const past = career.history ?? [];
+  const worlds = past.slice(-P.worldSeasons).filter((h) => h.champion === team.id).length;
+  const majors = past.slice(-P.majorSeasons).flatMap((h) => h.splits ?? []).filter((s) => s.major?.ranking?.[0] === team.id).length;
+  const stars = team.playerIds.filter((id) => career.titles?.[id]?.worlds || career.awards?.[id]?.seasonMvp).length;
+  return Math.min(P.max, worlds * P.world + majors * P.major + stars * P.star);
+}
+
 /** Trois offres de sponsor, une par profil (noms inventés). */
 export function drawSponsorOffers(/** @type {any} */ career, /** @type {Team} */ team, /** @type {() => number} */ rng = Math.random) {
   const office = officeOf(career);
-  const revenue = structureRevenue(team);
+  const revenue = clubRevenue(team);
   office.scale = scaleOf(team);
   const names = [...SPONSOR_NAMES].sort(() => rng() - 0.5);
-  const appeal = (0.75 + office.fans / 200) * (hasStaff(career, "manager") ? OFFICE.effects.managerIncome : 1);
+  const prestige = sponsorPrestige(career, team);
+  const appeal = (0.75 + office.fans / 200) * (hasStaff(career, "manager") ? OFFICE.effects.managerIncome : 1) * (1 + prestige);
   office.sponsorOffers = Object.entries(OFFICE.sponsors).map(([kind, s], i) => {
     const amount = (/** @type {number} */ share) => Math.round(revenue * share * appeal * (0.9 + rng() * 0.2));
-    return { id: `${career.season}-${kind}`, name: names[i], kind, fixed: amount(s.fixed), major: amount(s.major), title: amount(s.title), seasons: s.seasons };
+    return { id: `${career.season}-${kind}`, name: names[i], kind, fixed: amount(s.fixed), major: amount(s.major), title: amount(s.title), seasons: s.seasons, prestige: Math.round(prestige * 100) };
   });
 }
 
@@ -196,7 +208,7 @@ export function closeOfficeSeason(career, team, players, { goalMet }) {
   const office = officeOf(career);
   if (!isOrg(team)) return;
   const F = OFFICE.fans;
-  const revenue = structureRevenue(team);
+  const revenue = clubRevenue(team);
   const boost = hasStaff(career, "manager") ? OFFICE.effects.managerIncome : 1;
   // Une star attire du monde : chaque point d'OVR au-dessus de 85 des trois meilleurs.
   const stars = team.playerIds.map((id) => ovrOf(players[id])).sort((a, b) => b - a).slice(0, 3).reduce((s, o) => s + Math.max(0, o - 85), 0);

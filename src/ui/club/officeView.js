@@ -69,8 +69,9 @@ function sponsorHTML(office) {
   if (office.sponsor) {
     return `<section class="office-card"><h3>${t("Main sponsor")}</h3><p><b>${esc(office.sponsor.name)}</b> · ${t("{n} season(s) left", { n: office.sponsor.seasons })}</p>${terms(office.sponsor)}</section>`;
   }
+  const prestige = office.sponsorOffers[0]?.prestige;
   const offers = office.sponsorOffers.map((o) => `<article class="office-offer"><p class="flow-kicker">${t(SPONSOR_LABEL[o.kind])}</p><h4>${esc(o.name)}</h4>${terms(o)}<p class="hint">${t("{n} season(s)", { n: o.seasons })}</p>${button("sponsor", o.id, t("Sign"), { cls: "btn--primary" })}</article>`).join("");
-  return `<section class="office-card office-card--wide"><h3>${t("Main sponsor")}</h3>${offers ? `<p class="hint">${t("Choose one: a safe amount, or bonuses if you win.")}</p><div class="office-offers">${offers}</div>` : `<p class="hint">${t("New offers arrive after the Worlds.")}</p>`}</section>`;
+  return `<section class="office-card office-card--wide"><h3>${t("Main sponsor")}</h3>${offers ? `<p class="hint">${t("Choose one: a safe amount, or bonuses if you win.")}${prestige ? ` ${t("Your titles and stars raise these offers by {n} %.", { n: prestige })}` : ""}</p><div class="office-offers">${offers}</div>` : `<p class="hint">${t("New offers arrive after the Worlds.")}</p>`}</section>`;
 }
 
 function facilitiesHTML(office, budget) {

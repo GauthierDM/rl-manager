@@ -1464,6 +1464,7 @@ export const FR = {
   "Below {n} at the end of a season, you lose your job.": "Sous {n} en fin de saison, vous perdez votre poste.",
   "Supporters": "Supporters",
   "Results and stars bring fans. They buy shirts and attract sponsors, but a popular club forgives failure less.": "Les résultats et les stars attirent des supporters. Ils achètent des maillots et attirent les sponsors, mais un club populaire pardonne moins l'échec.",
+  "Your titles and stars raise these offers by {n} %.": "Vos titres et vos stars augmentent ces offres de {n} %.",
   "Fixed, per season": "Fixe, par saison",
   "Per Major or Worlds played": "Par Major ou Worlds joués",
   "Per Major or Worlds won": "Par Major ou Worlds gagnés",

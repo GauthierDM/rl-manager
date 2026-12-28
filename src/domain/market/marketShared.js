@@ -43,6 +43,13 @@ export const teamOf = (/** @type {World} */ world, /** @type {string} */ id) => 
 };
 
 /**
+ * Une recrue proposée n'est plus libre : signée entre-temps par un autre club ou une académie (le vendeur d'un transfert
+ * complète aussitôt son effectif). Une recrue générée n'existe nulle part avant sa signature.
+ */
+export const isTaken = (/** @type {World} */ world, /** @type {Market} */ market, /** @type {string} */ id) =>
+  Boolean(world.players[id]) || (!id.startsWith(`rec-${market.season}-${market.window}-`) && !world.prospects.some((p) => p.id === id));
+
+/**
  * Recrues proposées à l'utilisateur pour compléter son roster (3 titulaires : ni coach ni remplaçant obligatoire,
  * Gauthier 04/12/2026) : les meilleurs prospects prêts de sa région, complétés par des joueurs semi-pros générés.
  * Équipe amateur (pas encore pro) : ils viennent sans contrat (amateurContract).
@@ -56,7 +63,7 @@ export function refreshCandidates(world, market, rng) {
     market.candidates = [];
     return;
   }
-  if (market.candidates.length) return;
+  if (market.candidates.length && !market.candidates.some((c) => isTaken(world, market, c.id))) return;
   const ready = world.prospects
     .filter((p) => p.region === team.region && p.age >= PRO_MIN_AGE && ovrOf(p) >= regionLevel(team.region) - PROSPECT_READY_GAP)
     .filter((p) => !waitsForWave(p)) // génération dorée : à chercher et à convaincre au mercato

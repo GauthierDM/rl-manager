@@ -13,10 +13,15 @@ export const OFFICE = {
    * Sponsors au choix : part fixe des revenus de structure, primes par résultat (part des revenus), durée en saisons.
    */
   sponsors: /** @type {Record<string, { fixed: number, major: number, title: number, seasons: number }>} */ ({
-    safe: { fixed: 0.1, major: 0, title: 0, seasons: 2 },
-    mixed: { fixed: 0.05, major: 0.05, title: 0.12, seasons: 1 },
-    bold: { fixed: 0.01, major: 0.07, title: 0.35, seasons: 1 },
+    safe: { fixed: 0.3, major: 0, title: 0, seasons: 2 },
+    mixed: { fixed: 0.15, major: 0.1, title: 0.24, seasons: 1 },
+    bold: { fixed: 0.03, major: 0.14, title: 0.7, seasons: 1 },
   }),
+  /**
+   * Les offres montent avec les titres récents du club (`world`, `major` : bonus par titre des `…Seasons` dernières saisons)
+   * et avec chaque star de l'effectif, championne du monde ou MVP de saison. `max` : bonus total au plus (1 = contrat doublé).
+   */
+  sponsorPrestige: { world: 0.5, worldSeasons: 4, major: 0.15, majorSeasons: 2, star: 0.1, max: 1 },
   /** Installations : prix de chaque niveau, entretien par saison et par niveau. */
   facilities: {
     costs: [120, 250, 450],

@@ -525,7 +525,9 @@ Onglet Club, puis Bureau, pour une org. Réglages : domain/rules/officeRules.js 
 
 - **Conseil de direction** : confiance de 0 à 100, 60 au départ. Objectif de saison atteint +18, raté −20 ; Major gagné +8, Worlds +20 ; dette −12. Sous 15 en fin de saison, le manager est remercié. Jamais dans un club qu'il a fondé. `career.settings.sacking = false` désactive la règle.
 - **Supporters** : de 0 à 100 selon les résultats et les stars. Ils achètent des maillots (16 % des revenus à 100) et attirent les sponsors. Plus le club est populaire, plus un échec coûte de confiance.
-- **Sponsor principal** : trois offres au choix. Sûr (10 % des revenus, 2 saisons), mixte (5 % plus des primes), aux résultats (1 % et de grosses primes). Noms inventés.
+- **Sponsor principal** : trois offres au choix. Sûr (30 % des revenus, 2 saisons), mixte (15 % plus des primes), aux résultats (3 % et de grosses primes). Noms inventés. Montants calculés sur les revenus du moment, comme les maillots et les prix du bureau (un nouveau sponsor à +25 % les fait monter).
+  - **Titres et stars** (Gauthier, 28/12/2026 ; `OFFICE.sponsorPrestige`) : +50 % par Worlds gagné dans les 4 dernières saisons, +15 % par Major dans les 2 dernières, +10 % par joueur champion du monde ou MVP de saison dans l'effectif ; contrat doublé au maximum. Calculé quand l'offre est faite.
+  - Mesuré sur 8 carrières de Karmine Corp avec un titre récent et trois stars, 5 saisons : saisons en dette 1,9 → 0,1, caisse finale −96 → 534 K$. Club vidé et sans titre récent, 6 saisons : 1,8 → 1,5 et 4 → 23 K$. Pas de cagnotte de secours (refusée par Gauthier).
 - **Installations**, 3 niveaux : gaming house (récupération), salle d'entraînement (progrès), suivi mental (note sous pression, moins de burn-out).
 - **Staff** : analyste (style exact de l'adversaire), préparateur mental (moral), recruteur (potentiels plus précis), responsable commercial (+15 % de sponsors et de maillots).
 - **Stage** avant un Major ou les Worlds : +0,8 de note pendant l'événement, +10 de fatigue, perdu sans qualification.

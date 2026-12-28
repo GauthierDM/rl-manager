@@ -9,7 +9,7 @@ import { restoreWorld, snapshotWorld } from "../../src/infra/persistence/careerS
 import { OFFICE } from "../../src/domain/rules/officeRules.js";
 import { startCareer, finishUserWindow, refuseTransfer, officeAction, acceptJob, declineJobs, mustHandleMarket, letGo, signRecruit } from "../../src/app/career.js";
 import { playNext, skipStep, seasonFinished, finishSeason } from "../../src/app/liveSeason.js";
-import { officeOf, officeAfterEvent, officeBonus, boardFires, startingStaff, trainingEffects, closeAccounts } from "../../src/domain/clubs/clubOffice.js";
+import { drawSponsorOffers, sponsorPrestige, officeOf, officeAfterEvent, officeBonus, boardFires, startingStaff, trainingEffects, closeAccounts } from "../../src/domain/clubs/clubOffice.js";
 import { drawJobOffers } from "../../src/domain/clubs/managerJobs.js";
 import { teamRating } from "../../src/domain/clubs/lineup.js";
 import { isOrg } from "../../src/domain/players/players.js";
@@ -131,6 +131,31 @@ for (const o of saved.market.offers) refuseTransfer(o.id);
 for (const r of [...(saved.market.renewals ?? [])]) if (r.status === "pending") letGo(r.playerId);
 for (let i = 0; i < 4 && saved.market.candidates.length; i++) signRecruit(saved.market.candidates[0].id);
 assert.ok(finishUserWindow());
+
+// Sponsors et maillots suivent les revenus du moment (nouveau sponsor, nouvelle org riche), pas ceux du début de carrière.
+const myClub = /** @type {any} */ (state.teams.find((t) => t.id === state.career.userTeamId));
+const fixedOffer = () => {
+  drawSponsorOffers(state.career, myClub, () => 0.5);
+  return officeOf(state.career).sponsorOffers.find((o) => o.kind === "safe")?.fixed ?? 0;
+};
+state.career.clubs[myClub.id].revenueFactor = 1;
+const base = fixedOffer();
+state.career.clubs[myClub.id].revenueFactor = 2;
+assert.ok(Math.abs(fixedOffer() - 2 * base) <= 1, "revenus doublés, sponsors doublés");
+
+// Les offres suivent les titres récents et les stars, sans jamais plus que doubler.
+const champion = /** @type {any} */ ({ id: "kc", playerIds: ["star", "mvp", "rookie"] });
+const pastSeason = (/** @type {string} */ winner, /** @type {string} */ majorWinner) => ({ champion: winner, splits: [{ major: { ranking: [majorWinner] } }] });
+const prestigeOf = (/** @type {any[]} */ history, extra = {}) => Math.round(sponsorPrestige({ history, ...extra }, champion) * 100);
+assert.equal(prestigeOf([]), 0, "ni titre ni star");
+assert.equal(prestigeOf([pastSeason("kc", "kc")]), 65, "Worlds et Major de la saison dernière");
+assert.equal(prestigeOf([pastSeason("kc", "kc"), ...Array(3).fill(pastSeason("x", "x"))]), 50, "le Major est trop vieux, pas les Worlds");
+assert.equal(prestigeOf([pastSeason("kc", "kc"), ...Array(4).fill(pastSeason("x", "x"))]), 0, "titres trop vieux");
+assert.equal(prestigeOf([], { titles: { star: { worlds: 2, majors: 0 }, rookie: { worlds: 0, majors: 1 } }, awards: { mvp: { seasonMvp: 1 } } }), 20, "deux stars");
+assert.equal(prestigeOf(Array(4).fill(pastSeason("kc", "kc"))), 100, "doublé au maximum");
+const plain = fixedOffer();
+state.career.titles = { ...state.career.titles, [myClub.playerIds[0]]: { worlds: 1, majors: 0 } };
+assert.ok(fixedOffer() > plain, "une star championne du monde fait monter l'offre");
 
 // Comptes d'un club repris sans point de départ.
 const bare = /** @type {any} */ ({ season: 3, userTeamId: "a", budgets: { a: 100 } });

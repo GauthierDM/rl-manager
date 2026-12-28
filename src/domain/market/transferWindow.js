@@ -12,7 +12,7 @@ import { markFirstClub } from "../players/personality.js";
 import { isListed, listedPriceFactor, clearMood } from "../players/morale.js";
 import { state } from "../../app/state.js";
 import { teamDebtLevel, fireSaleFactor, debtRefusalBlocker } from "../economy/debt.js";
-import { closePlayerTalks, refreshCandidates, teamOf, transferFee } from "./marketShared.js";
+import { closePlayerTalks, isTaken, refreshCandidates, teamOf, transferFee } from "./marketShared.js";
 import { paySellOn, clauseAmount } from "./dealTerms.js";
 import { DEALS, SURPRISE } from "../rules/dealRules.js";
 import { salaryIn } from "./aiMarket.js";
@@ -281,6 +281,7 @@ export function signCandidate(world, market, candidateId, rng = Math.random) {
   const team = teamOf(world, market.userTeamId);
   const pick = market.candidates.find((c) => c.id === candidateId);
   if (!pick || team.playerIds.length >= rosterTarget(team)) return;
+  if (isTaken(world, market, pick.id)) return refreshCandidates(world, market, rng);
   world.prospects = world.prospects.filter((p) => p.id !== pick.id);
   world.players[pick.id] = { ...pick, teamId: team.id, teamName: team.name };
   markFirstClub(world.players[pick.id], team.id, rng); // premier contrat pro d'un jeune : club formateur

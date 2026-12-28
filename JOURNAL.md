@@ -1,5 +1,18 @@
 # Journal
 
+## 28/12/2026 — Les sponsors paient plus, surtout après un titre
+
+- Demande de Gauthier : l'argent doit suivre les titres et les stars. Le sponsor principal paie 3 fois plus chaque saison et 2 fois plus en primes. Ses offres montent avec les Worlds des 4 dernières saisons (+50 % chacun), les Majors des 2 dernières (+15 %) et chaque star (+10 %), et doublent au maximum (docs/design.md, section 16, avec les mesures).
+- Un contrat déjà signé ou déjà proposé garde ses montants : le changement arrive avec les prochaines offres, après les Worlds.
+- Refusé par Gauthier : une cagnotte des supporters pour un ancien champion en difficulté.
+- Test : tests/clubs/clubOffice.test.js.
+
+## 28/12/2026 — Recrue en double et sponsors figés
+
+- Trouvés en cherchant d'où vient le déficit de Karmine Corp. Une recrue proposée à l'utilisateur pouvait déjà être signée par un autre club : le joueur se retrouvait dans deux effectifs, puis la partie plantait. Elle est maintenant retirée de la liste.
+- Les sponsors, les maillots et les prix du bureau étaient calculés sur les revenus de départ du club. Ils suivent maintenant ses revenus du moment (docs/design.md, section 16).
+- Tests : tests/market/takenRecruit.test.js, tests/clubs/clubOffice.test.js.
+
 ## 28/12/2026 — Places des régions : même règle pour toutes
 
 - Demande de Gauthier en lisant le bilan : l'Europe n'a plus de minimum de 3 places, et la région championne du monde ne prend plus de place à une autre. Seul le bilan des 5 ans change les places, de 1 à 7 par région (docs/design.md, section 24).
