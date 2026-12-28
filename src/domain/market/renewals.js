@@ -8,6 +8,7 @@ import { HOMEGROWN_PAY } from "../rules/economy.js";
 import { acceptsOffer } from "./lowOffer.js";
 import { cleanTitleBonus, salaryDemandWithBonus, withTitleBonus } from "./contractBonus.js";
 import { teamRating } from "../clubs/lineup.js";
+import { regionPremium } from "../regions/attractiveness.js";
 import { coachCandidates, freeCoach, coachSalary } from "../clubs/coaches.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
 import { positionOf } from "../players/positions.js";
@@ -61,6 +62,7 @@ export function renewalDemand(/** @type {World} */ world, /** @type {Player} */ 
   // Tous ces facteurs se multiplient : plafond par rapport au prix du marché.
   const marketPrice = homegrown ? Math.max(scale, salaryFor(ovrOf(p), HOMEGROWN_PAY.marketRegion)) : scale;
   demand = Math.min(demand, marketPrice * T.maxRenewalFactor);
+  demand *= 1 + regionPremium(p, team.region); // toujours loin de sa région, moins attractive : le surcoût reste
   // Conditions choisies par l'utilisateur.
   if (terms.position && terms.position !== positionOf(p)) demand *= T.wrongPositionFactor;
   if (terms.bench) demand *= T.benchFactor;

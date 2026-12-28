@@ -1141,6 +1141,7 @@ export const FR = {
   "{age} y.o. · Pot. {pot} · {pos}": "{age} ans · Pot. {pot} · {pos}",
   "Current salary {amount}": "Salaire actuel {amount}",
   "Usual salary at his level: {amount}": "Salaire habituel à son niveau : {amount}",
+  "+{pct} %: {region} attracts him less than {home}, his region.": "+{pct} % : la région {region} l'attire moins que {home}, la sienne.",
   "Match his demand": "Aligner sur sa demande",
   "He signs.": "Il signe.",
   "{pct} % of his demand: he may accept, otherwise he makes a counter-offer.": "{pct} % de sa demande : il peut accepter, sinon il fera une contre-proposition.",

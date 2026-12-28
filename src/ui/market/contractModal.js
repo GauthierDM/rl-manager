@@ -10,7 +10,7 @@
 // À gauche la carte du joueur ; à droite votre offre face à sa prétention salariale (recalculée à chaque changement)
 // et une jauge qui dit comment il répondra. Pour la promotion : sa prétention face au prix du marché, sans négociation.
 // Affichage seulement : la négociation reste dans domain/market (offerRenewal, offerContract) et domain/academy.
-import { wantsFarewell } from "../../domain/regions/attractiveness.js";
+import { regionPremium, wantsFarewell } from "../../domain/regions/attractiveness.js";
 import { GOLDEN_RETIREMENT } from "../../domain/rules/regionRules.js";
 import { esc, formatMoney } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
@@ -192,13 +192,16 @@ function termsHTML(/** @type {any} */ p, /** @type {Mode} */ mode) {
 }
 
 /** Ligne de repères au-dessus du duel : salaire actuel ou indemnité, salaire habituel à son niveau. */
-function contextLine(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {{ fee?: number }} */ extra) {
+function contextLine(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {{ fee?: number }} */ deal) {
   const level = isCoachP(p) ? coachSalary(coachingOf(p)) : salaryFor(overall(p), p.region);
   // Retraite dorée (regions/goldenRetirement.js) : une saison, double salaire, un sponsor en paie la moitié.
   if (mode === "recruit" && wantsFarewell(p, userTeam())) return t("Golden retirement: he comes for one last season, for {n} times the market salary, then stops. A sponsor pays {pct} % of it.", { n: GOLDEN_RETIREMENT.salaryFactor, pct: GOLDEN_RETIREMENT.sponsorShare * 100 });
-  const usual = t("Usual salary at his level: {amount}", { amount: formatMoney(level) });
+  const base = t("Usual salary at his level: {amount}", { amount: formatMoney(level) });
+  // Surcoût d'un joueur loin de sa région, dans une région moins attractive (regions/attractiveness.js).
+  const region = userTeam().region, extra = isOrg(userTeam()) ? regionPremium(p, region) : 0;
+  const usual = extra ? `${base} · ${t("+{pct} %: {region} attracts him less than {home}, his region.", { pct: Math.round(100 * extra), region, home: p.region })}` : base;
   if (isRenewal(mode) || mode === "preContract") return `${t("Current salary {amount}", { amount: formatMoney(p.contract.salary) })} · ${usual}`;
-  if (mode === "recruit") return `${t("Transfer fee agreed: {amount}", { amount: formatMoney(extra.fee ?? 0) })} · ${usual}`;
+  if (mode === "recruit") return `${t("Transfer fee agreed: {amount}", { amount: formatMoney(deal.fee ?? 0) })} · ${usual}`;
   if (mode === "amateur") return t("Your team is not pro: no salary. He names the objective your team must reach this season for him to stay in the roster.");
   return t("Waiting contract {amount}", { amount: formatMoney(p.contract?.salary ?? 0) });
 }

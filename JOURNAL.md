@@ -1,5 +1,11 @@
 # Journal
 
+## 28/12/2026 — Venir d'une région plus attractive se paie
+
+- Remarque de Gauthier : Falcons recrutait au même prix que Gentle Mates alors que la MENA n'est pas une grande région. Une star NA ne demandait rien de plus, et les 25 % d'une star EU disparaissaient au premier renouvellement.
+- Un joueur loin de sa région demande maintenant un surcoût qui dépend de l'écart d'attractivité, à la signature et au renouvellement, pour tous les clubs. Une très grande star peut refuser même surpayée (docs/design.md, section 24).
+- L'argent des clubs ne change pas. Test : tests/regions/attractiveness.test.js.
+
 ## 28/12/2026 — Places des régions : chaque place se gagne grâce à une équipe
 
 - Question de Gauthier : pourquoi la MENA a-t-elle autant de places que l'Europe, alors qu'elle n'a que Team Falcons et Twisted Minds ? Le bilan prenait la moyenne par équipe, ce qui favorisait une région avec peu d'équipes très fortes.

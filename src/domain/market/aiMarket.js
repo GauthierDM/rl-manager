@@ -26,9 +26,8 @@ import { isListed, clearMood } from "../players/morale.js";
 import { payrollOf, endLoan } from "./loans.js";
 import { isInDebt } from "../economy/debt.js";
 import { isGolden } from "../regions/goldenAges.js";
-import { acceptsRegion, moveAnswer } from "../regions/attractiveness.js";
+import { acceptsRegion, regionPremium } from "../regions/attractiveness.js";
 import { isFarewell } from "../regions/goldenRetirement.js";
-import { APPEAL } from "../rules/regionRules.js";
 import { state } from "../../app/state.js";
 
 /** @typedef {import("./offseason.js").World} World */
@@ -60,10 +59,10 @@ const payroll = (/** @type {World} */ world, /** @type {Team} */ team) => payrol
 
 /**
  * Salaire d'un joueur qui signe dans une région : jamais moins que chez lui (un joueur d'EU ne baisse pas son salaire
- * pour jouer en APAC), et au moins le barème de sa nouvelle région. Une star demande plus dans une région un peu moins attractive.
+ * pour jouer en APAC), et au moins le barème de sa nouvelle région. Il demande plus dans une région moins attractive que la sienne.
  */
 export const salaryIn = (/** @type {Player} */ p, /** @type {string} */ region) =>
-  Math.round(Math.max(salaryFor(ovrOf(p), p.region), salaryFor(ovrOf(p), region)) * (moveAnswer(p, region) === "money" ? APPEAL.moneyFactor : 1));
+  Math.round(Math.max(salaryFor(ovrOf(p), p.region), salaryFor(ovrOf(p), region)) * (1 + regionPremium(p, region)));
 
 /** Petite équipe : sans org, petit poucet ou projet jeune. Elle vend au plus un joueur par saison. */
 export const isSmallTeam = (/** @type {Team} */ team) => !isOrg(team) || ["underdog", "youthProject"].includes(styleKeyOf(team) ?? "");

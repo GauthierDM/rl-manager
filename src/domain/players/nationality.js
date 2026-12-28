@@ -3,7 +3,7 @@
 import { PLAYER_NATIONALITY, ORG_NATIONALITY, REGION_NATIONALITIES, HISTORIC_ORG_NATIONALITY, HISTORIC_PLAYER_NATIONALITY } from "./nationalities.js";
 
 /** Hash déterministe : même id, même nationalité tirée, sans consommer le générateur aléatoire de la simulation. */
-function hashId(/** @type {string} */ str) {
+export function hashId(/** @type {string} */ str) {
   let h = 0;
   for (const c of str) h = (h * 31 + c.charCodeAt(0)) | 0;
   return Math.abs(h);

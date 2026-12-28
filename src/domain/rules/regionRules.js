@@ -105,17 +105,20 @@ export const NEW_COUNTRIES = { cn: 0.03 };
 
 /**
  * Attractivité des régions (regions/attractiveness.js), de 0 à 100 : recalculée chaque saison sur les résultats des `seasons`
- * dernières. `start` remplace les saisons pas encore jouées. Un joueur d'au moins `minOvr` regarde l'écart avec sa région :
- * jusqu'à `freeGap`, rien ; jusqu'à `moneyGap`, il vient pour `moneyFactor` fois son salaire ; au-delà, il refuse.
+ * dernières. `start` remplace les saisons pas encore jouées. Un joueur qui joue dans une région moins attractive que sa région d'origine
+ * demande un surcoût (premium, Gauthier 28/12/2026), à la signature comme au renouvellement. À partir de `minOvr`, il refuse au-delà de
+ * `moneyGap` points d'écart ; une très grande star peut refuser avant, quel que soit le salaire (star).
  */
 export const APPEAL = {
   /** @type {Record<string, number>} */
   start: { EU: 100, NA: 87, MENA: 78, SAM: 58, OCE: 40, APAC: 35, SSA: 30 },
   seasons: 5,
   minOvr: 82,
-  freeGap: 15,
   moneyGap: 30,
-  moneyFactor: 1.25,
+  /** Surcoût de salaire par point d'écart, et son maximum : +50 % pour une star EU en MENA au départ. */
+  premium: { perPoint: 0.023, max: 1 },
+  /** Très grande star : chance de refuser par point d'écart, tirée une fois par saison et par région. */
+  star: { minOvr: 90, refusePerPoint: 0.02 },
 };
 
 /**

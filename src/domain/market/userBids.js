@@ -23,7 +23,7 @@ import { noteSpending } from "../career/challenges.js";
 import { agentOf, agentDemand, askingWith, offerValue, upfront, recordDues, paySellOn } from "./dealTerms.js";
 import { DEALS, AGENTS } from "../rules/dealRules.js";
 import { renewalDemand } from "./renewals.js";
-import { moveAnswer, regionRefusal, wantsFarewell } from "../regions/attractiveness.js";
+import { regionPremium, regionRefusal, wantsFarewell } from "../regions/attractiveness.js";
 import { farewellSalary, isFarewell, recordFarewell } from "../regions/goldenRetirement.js";
 import { APPEAL, GOLDEN_RETIREMENT } from "../rules/regionRules.js";
 import { closePlayerTalks, isCoach, justLeft, markLeftClub, refreshCandidates, salaryLeft, teamOf, transferFee, wouldStart } from "./marketShared.js";
@@ -178,7 +178,7 @@ export function contractDemand(world, p, team, terms) {
   if (terms.bench) demand *= T.benchFactor;
   if (terms.clause) demand *= DEALS.clause.salaryFactor;
   demand *= agentDemand(p);
-  if (moveAnswer(p, team.region) === "money") demand *= APPEAL.moneyFactor; // région un peu moins attractive que la sienne
+  demand *= 1 + regionPremium(p, team.region); // région moins attractive que la sienne
   if (weaker) demand *= T.weakerTeamFactor;
   // Personnalité (sim/personality.js) : l'argent, la fidélité à son club, l'envie de gagner.
   const ratingGap = current ? teamRating(team, world.players) - teamRating(current, world.players) : 0;

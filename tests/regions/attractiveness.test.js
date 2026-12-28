@@ -7,11 +7,11 @@ import { state } from "../../src/app/state.js";
 import { buildBaseData } from "../../src/infra/persistence/loader.js";
 import { snapshotWorld } from "../../src/infra/persistence/careerStore.js";
 import { isOrg, ovrOf, shiftOvr } from "../../src/domain/players/players.js";
-import { placeBid, offerContract, contractDemand, clubShare, generateOffers } from "../../src/domain/market/transfers.js";
+import { placeBid, offerContract, contractDemand, renewalDemand, clubShare, generateOffers } from "../../src/domain/market/transfers.js";
 import { salaryIn } from "../../src/domain/market/aiMarket.js";
 import { runOffseason } from "../../src/domain/market/offseason.js";
 import { APPEAL, GOLDEN_RETIREMENT, SPARKS } from "../../src/domain/rules/regionRules.js";
-import { computeAppeal, moveAnswer, wantsFarewell } from "../../src/domain/regions/attractiveness.js";
+import { computeAppeal, moveAnswer, regionPremium, wantsFarewell } from "../../src/domain/regions/attractiveness.js";
 import { isFarewell, rollGoldenRetirement } from "../../src/domain/regions/goldenRetirement.js";
 import { activeSparks, countryStrength } from "../../src/domain/regions/countries.js";
 import { contractHTML } from "../../src/ui/market/contractModal.js";
@@ -34,12 +34,32 @@ const zen = /** @type {any} */ (state.players["eu-zen"]);
 
 // 2. Une star refuse une région bien moins attractive, sauf la sienne ; un petit écart se paie ; un joueur moyen s'en moque.
 assert.equal(moveAnswer(zen, "OCE"), "no");
-assert.equal(moveAnswer(zen, "MENA"), "money");
+const good = structuredClone(zen);
+shiftOvr(good, APPEAL.star.minOvr - 2 - ovrOf(good));
+assert.equal(moveAnswer(good, "MENA"), "money");
+const answers = Array.from({ length: 40 }, (_, i) => moveAnswer({ ...zen, id: `star-${i}` }, "MENA"));
+assert.ok(answers.includes("no") && answers.includes("money"), "une très grande star peut refuser, même surpayée");
+assert.equal(moveAnswer(zen, "MENA"), moveAnswer(zen, "MENA"), "sa réponse ne change pas dans la saison");
 assert.equal(moveAnswer({ ...zen, region: "OCE" }, "OCE"), "yes", "retour dans sa région d'origine");
 const average = structuredClone(zen);
 shiftOvr(average, APPEAL.minOvr - 1 - ovrOf(average));
 assert.equal(moveAnswer(average, "OCE"), "yes");
-assert.ok(salaryIn(zen, "MENA") > salaryIn(zen, "NA"), "l'argent compense le petit écart");
+// Surcoût : selon l'écart d'attractivité, même règle partout, rien dans sa région ni dans une région plus attractive, et il reste au renouvellement.
+const dune = { ...good, region: "MENA" };
+assert.ok(Math.abs(regionPremium(good, "MENA") - 0.5) < 0.03 && regionPremium(good, "NA") < regionPremium(good, "MENA") && regionPremium(good, "SSA") === APPEAL.premium.max);
+assert.deepEqual([regionPremium(good, "EU"), regionPremium(dune, "MENA"), regionPremium(dune, "EU"), regionPremium({ ...good, role: "coach" }, "MENA")], [0, 0, 0, 0]);
+assert.equal(salaryIn(good, "MENA"), Math.round(salaryIn(good, "EU") * (1 + regionPremium(good, "MENA"))), "club IA");
+const falcons = /** @type {any} */ (state.teams.find((t) => t.id === "team-falcons")), mates = /** @type {any} */ (state.teams.find((t) => t.id === "gentle-mates"));
+const terms = /** @type {any} */ ({ seasons: 2, salary: 0 });
+const asks = (/** @type {typeof renewalDemand} */ demandOf, /** @type {any} */ p) => demandOf(world, p, falcons, terms) / demandOf(world, p, mates, terms);
+assert.ok(asks(contractDemand, { ...good, teamId: null }) > 1.45 && asks(renewalDemand, good) > 1.45, "utilisateur : à la signature et au renouvellement");
+assert.ok(Math.abs(asks(renewalDemand, dune) - 1) < 0.01, "un joueur de la région n'en demande pas");
+career.regionAppeal = { ...APPEAL.start, MENA: 100 };
+assert.equal(regionPremium(good, "MENA"), 0, "la région devient attractive : plus de surcoût");
+delete career.regionAppeal;
+career.userTeamId = falcons.id;
+assert.match(contractHTML(good, "recruit", { fee: 0, buyout: 0 }), /\+51 %: MENA attracts him less than EU/, "la négociation l'explique");
+career.userTeamId = user.id;
 const market = () => /** @type {any} */ ({ window: "postWorlds", season: career.season, userTeamId: user.id, seq: 0, bids: [], offers: [], candidates: [], worldsField: [] });
 const refused = /** @type {any} */ (placeBid(world, market(), zen.id, 9999, career.budgets));
 assert.match(refused.error, /refuses to leave EU for OCE/, "message clair, avant toute dépense");
@@ -76,8 +96,11 @@ const other = /** @type {any} */ (state.players["eu-vatira"]);
 other.age = 26;
 assert.equal(moveAnswer(other, "OCE"), "no", "une seule par saison dans le monde");
 
-// 5. Sa saison finie, il s'arrête.
+// 5. Sa saison finie, il s'arrête. Un joueur EU d'un club IA de MENA renouvelle avec son surcoût.
+const abroad = /** @type {any} */ (world.players[falcons.playerIds[0]]);
+Object.assign(abroad, { region: "EU", age: 20, contract: { ...abroad.contract, seasonsLeft: 1 } });
 runOffseason(world, { season: 1, seasonStats: {}, worldsRanking: [], protectedTeamIds: [user.id] });
+assert.ok(abroad.contract.salary >= 1.45 * salaryIn(abroad, "EU"), "renouvellement IA");
 assert.ok(world.retired[zen.id] && !world.players[zen.id] && !user.playerIds.includes(zen.id));
 
 // 6. Un club IA riche en tente une : jamais avec un joueur ou le club de l'utilisateur, une au plus par saison.

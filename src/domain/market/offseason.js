@@ -13,6 +13,7 @@ import { RANKED_POOL } from "../rules/playerRules.js";
 import { styleKeyOf, recruitValue } from "./recruiting.js";
 import { markFirstClub } from "../players/personality.js";
 import { isGolden } from "../regions/goldenAges.js";
+import { regionPremium } from "../regions/attractiveness.js";
 import { isFarewell } from "../regions/goldenRetirement.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
@@ -143,7 +144,11 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
     }
     const paid = isOrg(teamById[p.teamId ?? ""]);
     if (p.role === "coach") p.contract = { teamId: p.teamId, salary: paid ? coachSalary(coachingOf(p)) : 0, seasonsLeft: 2 };
-    else p.contract = { ...newContract(rng, p, p.teamId, paid), position: p.contract.position };
+    else {
+      const contract = newContract(rng, p, p.teamId, paid);
+      // Loin de sa région, dans une région moins attractive : il redemande son surcoût.
+      p.contract = { ...contract, salary: Math.round(contract.salary * (1 + regionPremium(p, teamById[p.teamId ?? ""]?.region ?? p.region))), position: p.contract.position };
+    }
   }
 
   // 6. Prospects : ils progressent, les trop âgés non signés abandonnent.

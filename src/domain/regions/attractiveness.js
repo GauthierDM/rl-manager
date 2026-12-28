@@ -1,10 +1,11 @@
 // @ts-check
 // Attractivité des régions (docs/design.md, section 24 ; APPEAL, rules/regionRules.js) : une star ne part pas dans une région
-// nettement moins attractive que la sienne, sauf sa région d'origine. L'argent compense un petit écart, jamais un grand.
+// nettement moins attractive que la sienne, sauf sa région d'origine. L'argent compense un petit écart (regionPremium), jamais un grand.
 // État : career.regionAppeal, recalculé à chaque intersaison.
 import { APPEAL, GOLDEN_RETIREMENT } from "../rules/regionRules.js";
 import { state } from "../../app/state.js";
 import { isOrg, ovrOf } from "../players/players.js";
+import { hashId } from "../players/nationality.js";
 import { regionResults } from "../competition/season/regionReview.js";
 import { refusesAbroad } from "./goldenAges.js";
 
@@ -51,9 +52,19 @@ export function moveAnswer(p, region, from = homeOf(p)) {
   if (refusesAbroad(p, region, career.season)) return "golden";
   if (region === from || region === p.region || ovrOf(p) < APPEAL.minOvr) return "yes";
   const gap = appealOf(from) - appealOf(region);
-  if (gap <= APPEAL.freeGap) return "yes";
-  if (gap <= APPEAL.moneyGap) return "money";
+  if (gap <= 0) return "yes";
+  const refuses = ovrOf(p) >= APPEAL.star.minOvr && (hashId(`${p.id}-${region}-${career.season}`) % 1000) / 1000 < gap * APPEAL.star.refusePerPoint;
+  if (gap <= APPEAL.moneyGap && !refuses) return "money";
   return canFarewell(p, career) ? "farewell" : "no";
+}
+
+/**
+ * Surcoût de salaire d'un joueur qui joue hors de sa région d'origine, dans une région moins attractive : 0,5 pour 50 % de plus. Même
+ * règle pour tous les clubs et toutes les régions, à la signature et au renouvellement. Les coachs n'en demandent pas.
+ */
+export function regionPremium(/** @type {Player} */ p, /** @type {string} */ region) {
+  if (!state.career || p.role === "coach" || p.region === region) return 0;
+  return Math.min(APPEAL.premium.max, Math.max(0, appealOf(p.region) - appealOf(region)) * APPEAL.premium.perPoint);
 }
 
 /** Un club IA peut-il le recruter normalement ? Les retraites dorées sont tirées à part. */
