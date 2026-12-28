@@ -2318,6 +2318,10 @@ export const FR = {
   "Budget needed": "Budget nécessaire",
   "Wait! {club} wants {player}": "Attendez ! {club} veut {player}",
   "One last offer before your transfer window closes: {total} for you ({fee} of fee and {salary} of salary paid back).": "Une dernière offre avant la fin de votre mercato : {total} pour vous ({fee} d'indemnité et {salary} de salaire remboursé).",
+  // Panthéon : coachs (ui/club/coachesView.js, 28/12/2026)
+  "No longer coaching": "Ne coache plus",
+  "Before {year}, some Opens are missing: the game did not note the coach.": "Avant {year}, il manque des Opens : le jeu ne notait pas le coach.",
+
   // Panthéon : joueurs, palmarès et frise (ui/club/historyView.js, 27/12/2026)
   "The club": "Le club",
   "Titles": "Palmarès",

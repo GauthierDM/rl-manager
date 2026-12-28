@@ -1,5 +1,11 @@
 # Journal
 
+## 28/12/2026 — Panthéon des coachs
+
+- Demande de Gauthier : un palmarès des coachs, à côté de celui des joueurs. Nouvel onglet Coachs, une ligne par coach et une colonne par saison, choisi parmi trois maquettes (docs/design.md, section 13).
+- Le jeu note maintenant le coach de chaque Open et Major gagné. Dans une carrière déjà commencée, les Worlds et presque tous les Majors sont retrouvés, mais seulement une partie des Opens ; l'onglet le dit.
+- Tests : tests/history/coachTitles.test.js, et la vue dans `npm run test:browser`.
+
 ## 28/12/2026 — Équipes de départ remises d'accord avec l'historique
 
 - Panne : les équipes de départ dataient du 27/11, l'historique des fiches du 27/12. Trook partait donc de NOT avec « Team Vision depuis décembre 2026 ». Équipes de départ mises à jour avec les transferts de décembre, relus dans la copie locale (aucune demande à Liquipedia).

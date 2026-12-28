@@ -111,6 +111,7 @@ const noteLedger = (line, amount) => {
 // ni réserve ni joueur prêté). Sans org : tout pour eux.
 function payEvent(event, kind) {
   if (!event?.ranking?.length || event.prizePaid) return;
+  event.coach = state.teams.find((t) => t.id === event.ranking[0])?.coachId ?? null; // coach du vainqueur, pour le palmarès des coachs (domain/history/coachTitles.js)
   event.ranking.forEach((teamId, place) => {
     const team = state.teams.find((t) => t.id === teamId);
     const prize = eventPrize(kind, place, event.region ?? team?.region);

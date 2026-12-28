@@ -13,16 +13,16 @@ const SCORE_DECIMALS = 2;
 const round = (x) => Math.round(x * 10 ** SCORE_DECIMALS) / 10 ** SCORE_DECIMALS;
 
 /**
- * Garde d'un tournoi le nom, la région, le classement et le nom du vainqueur (anciennes équipes renommées).
+ * Garde d'un tournoi le nom, la région, le classement, le nom du vainqueur (anciennes équipes renommées) et son coach.
  * Le club de l'utilisateur sorti en qualifications garde sa place (userRange), pour sa carte de saison.
  * @param {any} event
  * @param {string} [userTeamId]
  */
 function slimEvent(event, userTeamId) {
   if (!event) return event;
-  const { name, split, region, ranking, winnerName, hybrid } = event;
+  const { name, split, region, ranking, winnerName, hybrid, coach } = event;
   const out = event.qualifier?.eliminated?.indexOf(userTeamId) ?? -1;
-  return { name, split, region, ranking, ...(out >= 0 ? { userRange: eventRange("open", event, 17 + out) } : {}), ...(winnerName ? { winnerName } : {}), ...(hybrid ? { hybrid } : {}) };
+  return { name, split, region, ranking, ...(out >= 0 ? { userRange: eventRange("open", event, 17 + out) } : {}), ...(winnerName ? { winnerName } : {}), ...(hybrid ? { hybrid } : {}), ...(coach !== undefined ? { coach } : {}) };
 }
 
 /**

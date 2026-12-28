@@ -97,9 +97,9 @@ try {
       const panel = $('[data-tab-panel="' + b.dataset.tab + '"]');
       if (panel.hidden || !panel.textContent.trim()) throw new Error("onglet vide : " + b.dataset.tab);
       if (document.documentElement.scrollWidth > innerWidth + 1) throw new Error("déborde : " + b.dataset.tab); }`);
-  await run("panthéon : joueurs, palmarès et frise", `$('#sub-nav [data-tab="records"]').click(); await wait(100);
-    for (const v of ["players", "honours", "timeline"]) { $('[data-pantheon="' + v + '"]').click(); await wait(60);
-      if (!$("#records").querySelector(".stars, .honours, .line")) throw new Error("vue vide : " + v);
+  await run("panthéon : joueurs, coachs, palmarès et frise", `$('#sub-nav [data-tab="records"]').click(); await wait(100);
+    for (const v of ["players", "coaches", "honours", "timeline"]) { $('[data-pantheon="' + v + '"]').click(); await wait(60);
+      if (!$("#records").querySelector(".stars, .eras, .honours, .line")) throw new Error("vue vide : " + v);
       if (document.documentElement.scrollWidth > innerWidth + 1) throw new Error("déborde : " + v); }
     $('[data-hx^="season:real-"]').click(); await wait(60); if (!$(".line-champion .trio")) throw new Error("saison réelle sans champion");
     $('[data-pantheon="club"]').click();`);

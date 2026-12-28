@@ -18,14 +18,14 @@ import { bracketColors } from "../components/teamColor.js";
 import { optionHTML } from "../components/dropdown.js";
 
 const nameOfTeam = (id) => teamById(id)?.name ?? id;
-const withReal = () => !state.career?.invented;
+export const withReal = () => !state.career?.invented;
 const live = () => state.career?.currentRun;
 
 // ---------- Orgs ----------
 /** Équipe connue par son id ou son nom d'org, y compris une équipe reprise par une nouvelle org. */
-const teamOf = (ref) => teamById(ref) ?? teamByName(ref) ?? state.formerTeams.find((x) => x.name === ref);
+export const teamOf = (ref) => teamById(ref) ?? teamByName(ref) ?? state.formerTeams.find((x) => x.name === ref);
 
-function orgLogo(ref) {
+export function orgLogo(ref) {
   const team = teamOf(ref);
   return team ? logoHTML(team) : oldLogoHTML(String(ref));
 }
@@ -38,14 +38,14 @@ const SHAPE = {
   majors: '<path d="M24 3 39 11v12c0 9-7 14-15 18C16 37 9 32 9 23V11z"/><path class="cut" d="m24 11 3.3 7 7.7.9-5.7 5.200 1.600 7.600L24 27.9l-6.9 3.800 1.600-7.600-5.7-5.200 7.7-.9z"/>',
   opens: '<path class="rib" d="M13 3h8l5 13h-8zM35 3h-8l-5 13h8z"/><circle cx="24" cy="29" r="14"/><circle class="cut" cx="24" cy="29" r="7.5"/>',
 };
-const cup = (kind, step = 1) => `<svg class="cup is-${step}" viewBox="0 0 48 48" aria-hidden="true">${SHAPE[kind]}</svg>`;
-const LABEL = { worlds: "Worlds", majors: "Majors", opens: "Opens" };
+export const cup = (kind, step = 1) => `<svg class="cup is-${step}" viewBox="0 0 48 48" aria-hidden="true">${SHAPE[kind]}</svg>`;
+export const LABEL = { worlds: "Worlds", majors: "Majors", opens: "Opens" };
 /** Trophées de n titres : un simple par titre, un d'une autre couleur pour 10, puis pour 100. */
 const cups = (kind, n) => `<span class="cups" role="img" aria-label="${n} ${t(LABEL[kind])}">${trophies(n).map((x) => cup(kind, x.step).repeat(x.count)).join("")}</span>`;
 const legend = () => `<p class="cup-legend">${[1, 10, 100].map((n) => `<span>${cup("worlds", n)}${t(n === 1 ? "1 title" : "{n} titles", { n })}</span>`).join("")}</p>`;
 
 // ---------- État des vues, gardé tant que le jeu est ouvert ----------
-export const view = { legendPage: 0, org: "all", orgPage: 0, who: "all", playerPage: 0, season: "", from: null };
+export const view = { legendPage: 0, org: "all", orgPage: 0, who: "all", playerPage: 0, season: "", from: null, coachPage: 0 };
 const pills = (attr, list, on) => `<div class="seg-pills">${list.map(([k, label]) => `<button type="button" data-hx="${attr}:${k}" aria-pressed="${k === on}">${label}</button>`).join("")}</div>`;
 const ARROW = { [-1]: "m10 3-5 5 5 5", 1: "m6 3 5 5-5 5" };
 const arrow = (attr, to, dir, off) => `<button type="button" class="hx-arrow" data-hx="${attr}:${to}"${off ? " disabled" : ""} aria-label="${t(dir < 0 ? "Previous" : "Next")}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ARROW[dir]}"/></svg></button>`;
