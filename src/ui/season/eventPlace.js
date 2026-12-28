@@ -1,5 +1,5 @@
 // @ts-check
-// Nom d'un tournoi avec sa ville : « Major 1 · São Paulo » (domain/regions/majorCities.js). La Coupe Challengers
+// Nom d'un tournoi avec sa ville : « Major 1 · São Paulo » (domain/regions/majorCities.js). L'Utopia Cup
 // prend celui de son gros sponsor de l'année. Les autres tournois gardent leur nom.
 import { state } from "../../app/state.js";
 import { esc } from "../../shared/format.js";

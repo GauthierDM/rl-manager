@@ -17,6 +17,8 @@
   --color-error: oklch(68% 0.170 27); --color-error-wash: oklch(25% 0.060 27); --color-success: oklch(76% 0.140 150);
   /* Casier derrière un visage ; or et bleu des notes ; textes sur carte claire. */
   --color-locker: oklch(33% 0.065 258); --color-gold: oklch(82% 0.150 85); --color-blue: oklch(70% 0.120 240);
+  /* Utopia Cup : cuivre, cuivre clair, fond cuivre sombre. */
+  --cup: oklch(74% 0.115 52); --cup-l: oklch(86% 0.075 62); --cup-w: oklch(29% 0.055 45);
   --color-paper-muted: oklch(42% 0.035 258); --color-success-deep: oklch(45% 0.130 145); --color-error-deep: oklch(48% 0.180 27);
   --font-display: "Bricolage Grotesque", sans-serif; --font-body: "Albert Sans", ui-sans-serif, sans-serif;
   --font-outlier: var(--font-body);

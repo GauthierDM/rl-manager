@@ -98,7 +98,7 @@ export function creditAwards(awards) {
 
 // ---------- Cash prizes et sponsoring (docs/design.md, section 4) ----------
 
-/** Cash prize ($K) d'une place (0 = 1re) dans un Open, un Major, la Coupe Challengers ou les Worlds. */
+/** Cash prize ($K) d'une place (0 = 1re) dans un Open, un Major, l'Utopia Cup ou les Worlds. */
 export function eventPrize(kind, place, region) {
   const base = EVENT_PRIZES[kind]?.[place] ?? 0;
   return kind === "open" ? base * (OPEN_PRIZE_FACTOR[region] ?? 0) : base;
@@ -141,7 +141,7 @@ function payEvent(event, kind) {
   event.prizePaid = true;
 }
 
-// Coupe Challengers, une seule fois : droits télé et gros sponsor, le même montant pour chaque équipe (competition/season/cupMoney.js),
+// Utopia Cup, une seule fois : droits télé et gros sponsor, le même montant pour chaque équipe (competition/season/cupMoney.js),
 // puis la prime de résultat des premières. L'argent va au club ; sans org, à ses joueurs. Une équipe amateur des qualifs n'a pas de caisse.
 function payCupShare(run) {
   const cup = run?.challengers;

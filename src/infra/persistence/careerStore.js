@@ -17,6 +17,7 @@ import { applyUserOrgLogo } from "../../domain/clubs/userOrg.js";
 import { applyMyTeamLogo } from "../../domain/clubs/myTeam.js";
 import { applyLogos } from "../../domain/career/customDatabase.js";
 import { useInventedNames } from "../../domain/competition/season/amateurs.js";
+import { CUP_NAME, renameCup } from "../../domain/rules/cupName.js";
 import { upgradeCalendar } from "../../domain/competition/season/seasonRunner.js";
 import { restoreAdoptedAmateur } from "../../domain/clubs/amateurClub.js";
 import { computeAppeal } from "../../domain/regions/attractiveness.js";
@@ -82,6 +83,7 @@ export function restoreWorld(/** @type {any} */ career) {
   if (!career.players) {
     career.starPlayersRemoved = true; // rien à corriger
     career.decemberRosters = true;
+    career.cupName = CUP_NAME.full;
     career.adaptationSince ??= career.season; // nouvelle carrière : chacun est adapté à sa région d'origine
     return snapshotWorld(career);
   }
@@ -110,6 +112,7 @@ export function restoreWorld(/** @type {any} */ career) {
   if (!state.teams.some((t) => t.formerTeamId)) state.formerTeams = [];
   // Équipe amateur des qualifs reprise par l'utilisateur : absente de teams.json (domain/clubs/amateurClub.js).
   restoreAdoptedAmateur(career);
+  renameCup(career); // sauvegarde d'avant le nom « Utopia Cup » (28/12/2026)
   upgradeCalendar(career.currentRun);
   keepNamesBeforeDecember(career);
   state.teams.forEach((base, i) => {

@@ -1,6 +1,6 @@
 // Bilan des régions (Gauthier, 27/12/2026, chaque place méritée par une équipe depuis le 28/12/2026) : toutes les
 // REGION_REVIEW.every saisons, les slots de Major et le quota Worlds repartent de zéro. Une place par région ; les autres vont une par
-// une à la région dont la prochaine équipe a marqué le plus (points des Majors, des Worlds et de la Coupe Challengers) : la 3e place
+// une à la région dont la prochaine équipe a marqué le plus (points des Majors, des Worlds et de l'Utopia Cup) : la 3e place
 // dépend de la 3e équipe. Une seule équipe énorme ne suffit donc pas à remplir une région.
 // Pur : aucun accès à l'état du jeu, tout est passé en paramètre.
 import { CHALLENGERS, REGION_REVIEW } from "./config.js";

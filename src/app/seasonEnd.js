@@ -269,7 +269,7 @@ export function applySeason(result) {
   delete career.seasonRivals;
   // Âges d'or par pays (regions/goldenAges.js) : déclics de la saison, génération qui grandit et signe, nouvelle vague.
   const regions = teamRegions();
-  clubEvents.push(...drawCupSponsor(career, career.season + 1)); // Coupe Challengers de la saison suivante
+  clubEvents.push(...drawCupSponsor(career, career.season + 1)); // Utopia Cup de la saison suivante
   clubEvents.push(...majorCitiesOffseason(career, result.splits, (id) => {
     const team = [...state.teams, ...state.formerTeams].find((t) => t.id === id);
     return team ? teamNationality(team, state.players) : null;

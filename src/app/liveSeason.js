@@ -222,7 +222,7 @@ function completeStep() {
   for (const s of view.series.slice(0, -1)) s.games = s.games.map(({ ball, events, form, ratings, ...rest }) => rest);
   // Kick-Off : un week-end en plus dans la semaine de l'Open 1. Il compte pour la forme et les stats, pas pour l'usure.
   if (step.kind === "kickoff") return completeSideEvent(view, team, before);
-  // Coupe Challengers : ni usure ni blessure. Ses prix sont versés, et les Worlds repartent de stats à part (MVP des Worlds).
+  // Utopia Cup : ni usure ni blessure. Ses prix sont versés, et les Worlds repartent de stats à part (MVP des Worlds).
   if (step.kind === "challengers") {
     completeSideEvent(view, team, before);
     payPrizes(live.run);
@@ -277,7 +277,7 @@ function completeStep() {
   if (step.kind === "worlds") openWorldsWindow(live.run.worlds.field); // équipe non qualifiée : mercato pendant les Worlds
 }
 
-/** Effets du Kick-Off et de la Coupe Challengers : forme, rivalités et réactions, si le club y était. */
+/** Effets du Kick-Off et de l'Utopia Cup : forme, rivalités et réactions, si le club y était. */
 function completeSideEvent(view, team, before) {
   recordForm(state.players, state.seasonStats, before);
   for (const s of view.series) recordSeries(state.career, s.a === team.id ? s.b : s.a, s.winnerId === team.id);

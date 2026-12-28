@@ -4,11 +4,12 @@
 // événements de sa région ; le reste reste dans « Nouvelles des clubs » de l'onglet Transfer window.
 // Montrée une seule fois par intersaison (career.clubEventsSeen = saison de l'historique déjà vue).
 // Pour le club de l'utilisateur : pluie de confettis si c'est une bonne nouvelle, néons rouges si c'est une mauvaise.
-import { esc } from "../../shared/format.js";
+import { esc, formatMoney } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
 import { CLUB_EVENT_TEXT, clubEventKey, clubEventParams } from "../market/clubEventText.js";
 import { teamLinkHTML } from "../components/teamLink.js";
+import { trophySvg } from "../components/cupTrophy.js";
 
 /** Nombre maximal d'événements dans la file (les autres restent dans le mercato). */
 const MAX_QUEUE = 6;
@@ -39,7 +40,7 @@ const LOOK = {
   worldsPlace: { tone: "new", icon: "crown", title: "A Worlds place changes region!" },
   regionBoost: { tone: "good", icon: "coin", title: "The region takes off!" },
   academyFunding: { tone: "good", icon: "star", title: "Help another team!" },
-  cupSponsor: { tone: "good", icon: "coin", title: "Big money for the Cup!" },
+  cupSponsor: { tone: "new", icon: "coin", title: "Big money for the {cup}!" },
   academyClosed: { tone: "bad", icon: "drain", title: "Academy closed" },
   academyReopened: { tone: "good", icon: "return", title: "The academy is back!" },
   goldenSpark: { tone: "new", icon: "bolt", title: "Something is starting" },
@@ -131,6 +132,20 @@ function ensureDialog() {
   return dialog;
 }
 
+/** Gros sponsor de l'Utopia Cup : le trophée, et ce que touche chaque équipe. */
+function cupCardHTML(e, index, count, foot) {
+  const { brands, pool, cup } = clubEventParams(e);
+  const text = eventTextHTML(e).replace(esc(brands), "<b>$&</b>").replace(esc(pool), (x) => `<b>${x}</b>`);
+  return `<form method="dialog" class="event-card is-cup">
+    <p class="event-tag"><span>${t(TONE_LABEL.new)}</span>${count > 1 ? `<span class="event-count">${index + 1} / ${count}</span>` : ""}</p>
+    ${trophySvg(10.5)}
+    <h2 class="event-title">${t(LOOK.cupSponsor.title, { cup })}</h2>
+    <p class="event-text">${text}</p>
+    <dl class="cup-money"><div><dd>${formatMoney(e.params.tv)}</dd><dt>${t("TV rights per team")}</dt></div><div><dd>+${formatMoney(e.params.amount)}</dd><dt>${t("sponsors per team")}</dt></div></dl>
+    ${foot}
+  </form>`;
+}
+
 /** Une carte de la file. */
 function cardHTML(e, index, count, rest) {
   const look = lookOf(e);
@@ -140,6 +155,12 @@ function cardHTML(e, index, count, rest) {
   const kicker = mine ? t("Your club") : e.kind.startsWith("newOrg") ? t("New org on the scene") : team || e.params?.region ? t("News from {region}", { region: esc(team?.region ?? e.params.region) }) : t("Rocket League news");
   const last = index === count - 1;
   const restNote = last && rest > 0 ? `<p class="event-rest">${t("{n} more club news in the transfer window.", { n: rest })}</p>` : "";
+  const foot = `${restNote}
+    <div class="event-actions">
+      ${count > 1 && !last ? `<button value="skip" class="btn btn--secondary">${t("Skip all")}</button>` : ""}
+      <button value="next" class="btn btn--primary" autofocus>${last ? t("Continue") : t("Next")}</button>
+    </div>`;
+  if (e.kind === "cupSponsor") return cupCardHTML(e, index, count, foot);
   const sparks = tone === "good" || tone === "new" ? `<span class="event-sparks" aria-hidden="true">${"<i></i>".repeat(8)}</span>` : "";
   return `<form method="dialog" class="event-card tone-${tone}${mine ? " is-mine" : ""}">
     <div class="event-burst" aria-hidden="true"></div>
@@ -148,11 +169,7 @@ function cardHTML(e, index, count, rest) {
     <p class="event-kicker">${kicker}</p>
     <h2 class="event-title">${t(look.title)}</h2>
     <p class="event-text">${eventTextHTML(e)}</p>
-    ${restNote}
-    <div class="event-actions">
-      ${count > 1 && !last ? `<button value="skip" class="btn btn--secondary">${t("Skip all")}</button>` : ""}
-      <button value="next" class="btn btn--primary" autofocus>${last ? t("Continue") : t("Next")}</button>
-    </div>
+    ${foot}
   </form>`;
 }
 

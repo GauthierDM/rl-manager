@@ -2,7 +2,7 @@
 // Prime par titre dans les contrats de l'utilisateur (Gauthier 08/12/2026 : « ajouter des primes aux joueurs dans leurs
 // contrats [...] pour modifier le curseur de signature », à la place des primes de performance de l'onglet Roster).
 // Fixée à la signature (recrue, prolongation, joueur de ranked), versée automatiquement à chaque titre de l'équipe
-// (Coupe Challengers, Open, Major, Worlds) aux titulaires et au remplaçant qui en ont une. Réglages : CONTRACT_BONUS (rules/economy.js).
+// (Utopia Cup, Open, Major, Worlds) aux titulaires et au remplaçant qui en ont une. Réglages : CONTRACT_BONUS (rules/economy.js).
 import { CONTRACT_BONUS } from "../rules/economy.js";
 
 /** @typedef {import("../players/players.js").Player} Player */

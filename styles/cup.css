@@ -1,0 +1,120 @@
+/* Utopia Cup (ui/season/cupView.js ; maquettes choisies le 28/12/2026) : cuivre, trophée du plateau des régions. */
+.is-cup:is(span) { color: var(--cup-l); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.ts-figures:has(.is-cup) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem 0; }
+.ts-figures:has(.is-cup) div { padding: 0; border: 0; }
+
+/* Annonce du gros sponsor */
+.event-card.is-cup { --tone: var(--cup); background: linear-gradient(180deg, var(--cup-w), var(--color-paper) 55%); }
+.is-cup .event-title { margin: 1.2rem 0 1rem; color: var(--cup); text-wrap: balance; }
+.is-cup .event-text b { color: var(--color-ink); }
+.cup-money { display: flex; justify-content: center; gap: 2.4rem; margin: 1.3rem 0 0.4rem; }
+.cup-money dd { margin: 0; font: 800 2rem/1.1 var(--font-display); }
+.cup-money div + div dd { color: var(--cup-l); }
+.cup-money dt { color: var(--color-muted); font-size: 0.78rem; }
+.cup-money div { display: grid; justify-items: center; }
+
+/* Phase suisse à côté du match : une bande par bilan */
+.cup-panel { gap: 0.55rem; }
+.cup-panel > header { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 0.4rem; }
+.cup-panel > header > div { flex: 1; min-width: 0; }
+.cup-panel > header :is(h3, p) { margin: 0; }
+.cup-panel > header p { color: var(--color-muted); font-size: 0.8rem; }
+.cup-panel > header svg { flex: none; }
+.cup-band { display: grid; grid-template-columns: 4.9rem minmax(0, 1fr); align-items: center; padding: 0.6rem 0.9rem; border-radius: 0.8rem; background: var(--color-paper-3); }
+.cup-band > b { font: 800 1.6rem/1 var(--font-display); }
+.cup-band.is-top { background: var(--cup-w); }
+.cup-band.is-top > b { color: var(--cup-l); }
+.cup-band ul { display: flex; flex-wrap: wrap; gap: 0.42rem; margin: 0; padding: 0; list-style: none; }
+.cup-band li { display: flex; align-items: center; gap: 0.4rem; min-width: 0; min-height: 1.7rem; padding: 0 0.6rem 0 0.35rem; border-radius: 0.5rem; background: var(--color-paper); font-size: 0.75rem; font-weight: 600; }
+.cup-band li .logo { width: 1.3rem; height: 1.3rem; }
+.flow-bracket .cup-band li.is-mine { background: var(--color-accent); color: var(--color-accent-ink); }
+.cup-band li.is-mine .team-link { color: inherit; }
+:is(.cup-band, .cup-swiss, .cup-ranking, .cup-place) .team-region, :is(.cup-band, .cup-ranking, .cup-place) .flag { display: none; }
+
+/* Bandeau (présentation 1) : trop étroit pour 32 noms, les logos suffisent. */
+.mx-1 .cup-band li:not(.is-mine) .team-link { display: none; }
+.mx-1 .cup-band li { padding: 0 0.35rem; }
+
+/* Fenêtre du bracket */
+.bd-bar h2:has(svg) { display: flex; align-items: center; gap: 1rem; }
+.cup-by { margin: 0; color: var(--color-muted); font-size: 0.85rem; }
+.cup-swiss { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(34rem, 100%), 1fr)); gap: 0 2.6rem; }
+.cup-swiss table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.cup-swiss :is(th, td) { padding: 0; border: 0; border-top: var(--rule-hair) solid var(--color-rule); background: none; text-align: left; }
+.cup-swiss th { height: 1.5rem; border: 0; color: var(--color-muted); font-size: 0.75rem; font-weight: 500; vertical-align: top; }
+.cup-swiss td { height: 2.3rem; }
+.cup-swiss :is(th, td):first-child { width: 1.9rem; color: var(--color-muted); }
+.cup-swiss td:nth-child(2) .logo { float: left; width: 1.65rem; height: 1.65rem; margin-right: 0.7rem; }
+.cup-swiss td:nth-child(2) b { display: block; padding-right: 0.5rem; overflow: hidden; line-height: 1.65rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cup-swiss table { table-layout: fixed; }
+.cup-swiss :is(th, td):nth-child(3) { width: 3rem; color: var(--color-muted); font-size: 0.75rem; }
+.cup-swiss :is(th, td):nth-child(n + 4) { width: 3.85rem; text-align: center; }
+.cup-swiss :is(th, td):last-child { width: 2.8rem; text-align: right; }
+.cup-swiss td:last-child { font: 800 1.05rem/1 var(--font-display); }
+.cup-cell { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; width: 3.35rem; height: 1.7rem; border-radius: 0.45rem; background: var(--color-paper-2); color: var(--color-ink-2); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cup-cell.is-won { background: var(--cup-w); color: var(--cup-l); }
+.cup-cell .logo { width: 1.15rem; height: 1.15rem; }
+.cup-swiss .is-last-in td, .cup-ranking .is-last-in { border-bottom: 0.1rem dashed var(--cup); }
+.cup-swiss .is-mine td { background: var(--color-accent-wash); }
+.cup-swiss .is-mine b { color: var(--color-accent); }
+.cup-note { max-width: none; margin: 0.5rem 0 0; color: var(--color-muted); font-size: 0.75rem; }
+
+/* Fin de la Coupe */
+.mx-end.is-cup { grid-template-columns: 19.65rem 36.8rem minmax(0, 1fr); }
+.mx-end.is-cup .mcard .flag { display: none; }
+.mx-end.is-cup .mcard { margin: 0; }
+.mx-end.is-cup h3 { margin: 0 0 0.5rem; }
+.cup-place { display: grid; justify-items: center; align-content: center; gap: 0.6rem; min-height: 9.2rem; margin-bottom: 1.1rem; padding: 1.2rem; border-radius: 1rem; background: var(--color-paper-3); text-align: center; }
+.cup-place > b { font: 800 4.4rem/0.9 var(--font-display); letter-spacing: -0.03em; }
+.cup-place p { margin: 0; color: var(--color-muted); font-size: 0.88rem; }
+.cup-place.is-won { gap: 1rem; background: var(--cup-w); }
+.cup-place.is-won p { color: var(--cup-l); font-weight: 700; }
+.cup-income { margin: 0 0 1.2rem; }
+.cup-income div { display: flex; align-items: center; justify-content: space-between; min-height: 2.9rem; border-top: var(--rule-hair) solid var(--color-rule); }
+.cup-income dt { color: var(--color-ink-2); font-size: 0.88rem; }
+.cup-income dd { margin: 0; font: 800 1.3rem/1 var(--font-display); }
+.cup-income .is-total { min-height: 3.6rem; }
+.cup-income .is-total dt { color: var(--color-ink); font-weight: 700; }
+.cup-income .is-total dd { color: var(--color-accent); font-size: 2.05rem; }
+.cup-ranking { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.cup-ranking ol { display: grid; grid-template-rows: repeat(var(--rows), minmax(0, 2.1rem)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 1.4rem; margin: 0; padding: 0; list-style: none; }
+.cup-ranking li { display: grid; grid-template-columns: 1.6rem 1.4rem minmax(0, 1fr) 2.4rem 2.4rem; align-items: center; gap: 0.45rem; border-top: var(--rule-hair) solid var(--color-rule); font-size: 0.85rem; }
+.cup-ranking li > :is(span:first-child, small) { color: var(--color-muted); font-size: 0.75rem; }
+.cup-ranking li > span:first-child { white-space: nowrap; }
+.cup-ranking .logo { width: 1.4rem; height: 1.4rem; }
+.cup-ranking b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cup-ranking em { font-style: normal; font-weight: 700; text-align: right; }
+.cup-ranking .is-in em { color: var(--cup-l); }
+.cup-ranking .is-mine > :is(b, span:first-child) { color: var(--color-accent); }
+
+/* Victoire */
+dialog.cup-win { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0 !important; background: var(--color-paper); color: var(--color-ink); overflow: hidden; } /* passe devant l'arrondi des fenêtres (vestiaire.css) */
+.cup-win form { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 13fr); grid-template-rows: minmax(0, 1fr) 6.7rem; height: 100%; }
+.cup-win-trophy { grid-row: 1 / -1; display: grid; place-items: center; }
+.cup-win-trophy svg { animation: cup-rise 700ms var(--ease-out) both; }
+.cup-win section { display: flex; flex-direction: column; min-height: 0; padding: 4rem 4.5rem 0; background: var(--cup-w); }
+.cup-win h2 { max-width: 9em; margin: 0 0 1.4rem; color: var(--cup-l); font: 800 5.2rem/0.95 var(--font-display); letter-spacing: -0.04em; text-wrap: balance; }
+.cup-win section > p { max-width: none; margin: 0; color: var(--color-ink-2); font-size: 1.25rem; }
+.cup-win-faces { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 0.8rem; min-height: 0; }
+.cup-win-faces .fx { height: min(13.5rem, 100%); background: none; }
+.cup-win-faces .fx .face img { object-fit: contain; object-position: 50% 100%; }
+.cup-win footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0 4.5rem; }
+.cup-win footer b { font: 800 1.7rem/1.2 var(--font-display); }
+.cup-win footer p { max-width: none; margin: 0.2rem 0 0; color: var(--color-muted); font-size: 0.9rem; }
+@keyframes cup-rise { from { transform: translateY(3rem); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cup-win-trophy svg { animation: none; } }
+
+.phone .mx-end.is-cup { grid-template-columns: minmax(0, 1fr); }
+.phone .cup-ranking ol { grid-template-rows: none; grid-auto-flow: row; grid-auto-rows: 2.3rem; }
+.phone .cup-swiss { overflow-x: auto; }
+.phone .cup-swiss table { min-width: 41rem; }
+.phone .cup-panel > header { flex-wrap: wrap; }
+.phone .cup-win { overflow: auto; }
+.phone .cup-win form { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+.phone .cup-win-trophy { grid-row: auto; padding: 1rem; }
+.phone .cup-win-trophy svg { width: auto !important; height: 13rem !important; }
+.phone .cup-win section { padding: 1.5rem 1rem 0; }
+.phone .cup-win h2 { font-size: 2.8rem; }
+.phone .cup-win footer { flex-wrap: wrap; padding: 1rem; }

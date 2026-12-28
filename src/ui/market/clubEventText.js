@@ -4,6 +4,9 @@ import { state, teamById } from "../../app/state.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { nationName } from "../components/flag.js";
 import { seasonYear } from "../../domain/history/honours.js";
+import { CUP_NAME } from "../../domain/rules/cupName.js";
+import { CHALLENGERS_SIZE } from "../../domain/competition/tournament/formats/challengers.js";
+import { formatMoney } from "../../shared/format.js";
 
 // Textes des événements financiers (sim/clubEvents.js) ; *User : la version pour le club de l'utilisateur.
 export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
@@ -46,7 +49,7 @@ export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
   farewell: "{player} leaves {from} for one last season at {team} ({region}), at twice the market salary. A sponsor pays ${sponsor}K of it.",
   farewellUser: "{player} leaves {from} for one last season with you ({region}). A sponsor pays ${sponsor}K of his salary. He stops at the end of the season.",
   majorCities: "In {year}, the Majors will be played in {city1} and {city2}. For 3 years, more players come from a country that hosts a Major.",
-  cupSponsor: "{brands} will sponsor the {year} Challengers Cup: ${total}K for each of the 32 teams, the same amount for everyone, on top of the prize money.",
+  cupSponsor: "{cup} {year}: the sponsor is {brands}. The 32 teams share {pool} equally, on top of the TV rights.",
   goldenStart: "The generation is ready: it signs at {clubs}. These players do not want to leave {region} for now.",
   goldenEnd: "After five years at the top, the generation is running out of steam. Its players are open to clubs from other regions again.",
   // Équipe amateur (clubs/amateurTalks.js) : objectif promis à un joueur de ranked raté.
@@ -72,6 +75,11 @@ export function clubEventParams(e) {
   for (const key of ["city", "city1", "city2"]) if (params[key]) params[key] = t(String(params[key]));
   if (params.season) params.year = seasonYear(Number(params.season));
   if (params.country) params.country = nationName(String(params.country));
+  if (e.kind === "cupSponsor") {
+    params.cup = t(CUP_NAME.full);
+    params.brands = String(params.brands).split(" & ").join(` ${t("and")} `);
+    params.pool = formatMoney(Number(params.amount) * CHALLENGERS_SIZE);
+  }
   if (e.kind === "promiseBroken" && typeof params.goal === "string") params.goal = t(params.goal);
   if (e.kind === "orgSold") {
     params.org ??= state.career?.withdrawnOrgs?.[e.teamId]?.name ?? team;

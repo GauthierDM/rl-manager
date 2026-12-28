@@ -38,7 +38,7 @@ export const WORLDS_DIRECT = 12; // seeds 1 à 12 : groupes directs
 export const PLAY_IN_SIZE = 8; // seeds 13 à 20 : play-in, 4 qualifiés pour les groupes
 export const LCQ_COUNT = 4; // un LCQ dans chacune des 4 régions les plus performantes de la saison (points aux Majors)
 export const LCQ_REGIONS = ["EU", "NA", "MENA", "SAM"]; // ordre de départage à égalité de points
-/** Coupe Challengers (season/challengers.js, Gauthier 28/12/2026) : 32 équipes non qualifiées aux Worlds. */
+/** Utopia Cup (season/challengers.js, Gauthier 28/12/2026) : 32 équipes non qualifiées aux Worlds. */
 export const CHALLENGERS = {
   /** Places garanties par région au classement Worlds, puis invitations au niveau. */
   perRegion: 2,

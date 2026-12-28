@@ -1,5 +1,6 @@
 // Saison découpée en étapes jouables une par une.
 // L'état (run) ne contient que des données sérialisables : il est sauvegardé entre deux étapes.
+import { CUP_NAME } from "../../rules/cupName.js";
 import { ChallengersStage, KickoffStage, WorldsStage } from "../tournament/engine.js";
 import { challengersField } from "./challengers.js";
 import { CHALLENGERS, PRESSURE, WORLDS_BONUS_SLOTS, WORLDS_DIRECT, PLAY_IN_SIZE, KICKOFF_REGIONS, KICKOFF_TEAMS } from "./config.js";
@@ -25,7 +26,7 @@ export const SEASON_STEPS = [
   { id: "open6", kind: "open", split: 2, open: 6, title: "Open 6" },
   { id: "major2", kind: "major", split: 2, title: "Major 2" },
   { id: "lcq", kind: "lcq", split: 2, title: "Last Chance Qualifier" },
-  { id: "challengers", kind: "challengers", split: 2, title: "Challengers Cup" },
+  { id: "challengers", kind: "challengers", split: 2, title: CUP_NAME.full },
   { id: "worlds", kind: "worlds", split: 2, title: "World Championship" },
 ];
 
@@ -34,7 +35,7 @@ export const majorName = (split) => `Major ${split}`;
 export const KICKOFF_NAME = "Kick-Off";
 export const lcqName = (region) => `LCQ ${region}`;
 export const WORLDS_NAME = "World Championship";
-export const CHALLENGERS_NAME = "Challengers Cup";
+export const CHALLENGERS_NAME = CUP_NAME.full;
 
 const groupByRegion = (teams) => {
   const byRegion = {};
@@ -66,15 +67,15 @@ export function createSeasonRun(teams, season = 1, regionSlots = null, slotSeeds
   };
 }
 
-/** Version du calendrier : 2 depuis que le Kick-Off suit l'Open 1 (26/12/2026), 3 avec la Coupe Challengers avant les Worlds (28/12/2026). */
+/** Version du calendrier : 2 depuis que le Kick-Off suit l'Open 1 (26/12/2026), 3 avec l'Utopia Cup avant les Worlds (28/12/2026). */
 const CALENDAR = 3;
-/** Étape des Worlds avant l'arrivée de la Coupe Challengers. */
+/** Étape des Worlds avant l'arrivée de l'Utopia Cup. */
 const OLD_WORLDS_STEP = 11;
 const hasKickoff = (regions) => KICKOFF_REGIONS.every((r) => regions.includes(r));
 
 /**
  * Saison sauvegardée avant l'arrivée du Kick-Off : il se joue si l'Open 2 n'a pas commencé, sinon il est sauté.
- * Avant la Coupe Challengers : elle se joue si les Worlds n'ont pas commencé, sinon elle attend la saison suivante.
+ * Avant l'Utopia Cup : elle se joue si les Worlds n'ont pas commencé, sinon elle attend la saison suivante.
  */
 export function upgradeCalendar(currentRun) {
   const run = currentRun?.run;
@@ -299,7 +300,7 @@ function playLcq({ run, teams, everyone, amateurs, resolver }) {
   };
 }
 
-// Coupe Challengers : les équipes non qualifiées aux Worlds (challengers.js). Ses points ne comptent que pour le bilan des régions.
+// Utopia Cup : les équipes non qualifiées aux Worlds (challengers.js). Ses points ne comptent que pour le bilan des régions.
 function playChallengers({ run, teams, everyone, teamById, resolver }) {
   const places = challengersField(run, teams);
   if (!places.length) return; // pas assez d'équipes (tests avec quelques régions)

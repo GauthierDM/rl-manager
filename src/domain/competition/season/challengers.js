@@ -1,5 +1,5 @@
 // @ts-check
-// Coupe Challengers (Gauthier, 28/12/2026 ; docs/design.md, section 12 ; réglages CHALLENGERS, config.js) : les Worlds des équipes non
+// Utopia Cup (Gauthier, 28/12/2026 ; docs/design.md, section 12 ; réglages CHALLENGERS, config.js) : les Worlds des équipes non
 // qualifiées, entre le LCQ et les Worlds. 2 équipes garanties par région au classement Worlds, puis des invitations au niveau.
 // Pur : la liste se lit à tout moment de la saison, elle est définitive une fois le LCQ joué.
 import { CHALLENGERS, WORLDS_BONUS_SLOTS } from "./config.js";

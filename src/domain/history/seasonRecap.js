@@ -1,6 +1,7 @@
 // @ts-check
 // Bilan d'une saison du club, pour l'écran de fin de saison (ui/season/wrappedView.js) et la carte de saison (ui/season/seasonCard.js).
 // Relu dans career.history : une ancienne saison donne aussi son bilan, sans ce qui n'était pas encore noté (adversaires, conseil).
+import { CUP_NAME } from "../rules/cupName.js";
 import { eventRange } from "../competition/placeRange.js";
 import { sortByPoints } from "../../shared/format.js";
 import { MAJOR_POINTS, OPEN_POINTS } from "../competition/season/config.js";
@@ -72,7 +73,7 @@ export function seasonRecap(season, team, teams) {
     ...(s.opens ?? []).filter((/** @type {any} */ o) => o.region === team.region).map((/** @type {any} */ o) => ({ name: o.name.replace(/ \(.*/, ""), kind: "open", range: rangeIn(o, "open", team.id) })),
     { name: s.major?.name ?? "", kind: "major", range: rangeIn(s.major, "major", team.id) },
   ]);
-  if (season.challengers?.ranking?.includes(team.id)) events.push({ name: "Challengers Cup", kind: "challengers", range: rangeIn(season.challengers, "challengers", team.id) });
+  if (season.challengers?.ranking?.includes(team.id)) events.push({ name: CUP_NAME.full, kind: "challengers", range: rangeIn(season.challengers, "challengers", team.id) });
   events.push({ name: "Worlds", kind: "worlds", range: rangeIn(season.worlds, "worlds", team.id) });
   // Meilleur tournoi : la meilleure place, le plus prestigieux à égalité, puis le plus récent.
   const best = events.filter((e) => e.range).reduce((/** @type {Played | null} */ top, e) => {

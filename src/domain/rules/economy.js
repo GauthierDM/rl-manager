@@ -97,7 +97,7 @@ export const DEFAULT_TREASURY_SHARE = 1 / 3;
 const places = (/** @type {[number, number][]} */ rows) => rows.flatMap(([n, prize]) => Array(n).fill(prize));
 export const EVENT_PRIZES = {
   worlds: places([[1, 300], [1, 153], [2, 99], [2, 84], [2, 66], [4, 37.5], [4, 17.25], [2, 9], [2, 6]]),
-  /** Coupe Challengers : 5 % des gains des Worlds, avec la même part à chaque tour (les places 17 à 24 se partagent celle des derniers). */
+  /** Utopia Cup : 5 % des gains des Worlds, avec la même part à chaque tour (les places 17 à 24 se partagent celle des derniers). */
   challengers: places([[1, 15], [1, 7.65], [2, 4.95], [4, 3.75], [8, 1.36875], [8, 0.1875]]),
   major: places([[1, 102], [1, 51], [2, 36], [2, 22.5], [2, 15], [4, 9], [4, 4.5]]),
   /** Open EU/NA ; les autres régions appliquent OPEN_PRIZE_FACTOR. */
@@ -124,7 +124,7 @@ export const RESULTS_SPONSORING = {
 };
 
 /**
- * Coupe Challengers, argent partagé à parts égales entre les 32 équipes ($K par équipe, competition/season/cupMoney.js) : droits télé
+ * Utopia Cup, argent partagé à parts égales entre les 32 équipes ($K par équipe, competition/season/cupMoney.js) : droits télé
  * chaque année, et une édition sur deux un ou deux gros sponsors (noms en texte seulement, aucun logo). S'y ajoute une prime de résultat,
  * par place, versée au club. Limite : le dernier de la Coupe, même une année avec sponsor, touche moins que le dernier des Worlds,
  * qui touche moins que le vainqueur de la Coupe (RESULTS_SPONSORING.worlds, EVENT_PRIZES et ORG_PRIZE_SHARE).

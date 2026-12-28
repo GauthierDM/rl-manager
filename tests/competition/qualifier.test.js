@@ -167,7 +167,7 @@ const LATE = `am-${host.toLowerCase()}-20`;
 outsider.amateurs[LATE] = 200;
 playNextStep(outsider, state.teams);
 assert.ok(outsider.worldsPrep.lcqWinners.includes(LATE), "un amateur qui gagne son LCQ va aux Worlds");
-playNextStep(outsider, state.teams); // Coupe Challengers
+playNextStep(outsider, state.teams); // Utopia Cup
 playNextStep(outsider, state.teams);
 assert.equal(outsider.worlds.qualifiedVia[LATE], "play_in");
 

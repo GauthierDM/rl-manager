@@ -3,6 +3,7 @@
 import { state } from "../../app/state.js";
 import { esc, ordinal, sortByPoints } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
+import { CUP_NAME } from "../../domain/rules/cupName.js";
 import { REGION_ORDER } from "../../domain/rules/constants.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { majorTablesHTML, worldsTablesHTML } from "./qualifyTables.js";
@@ -11,6 +12,7 @@ import { teamLinkHTML } from "../components/teamLink.js";
 import { regionReviewHTML } from "./regionReviewView.js";
 import { isTabbed, foldButton } from "../components/fit.js";
 import { faceHTML } from "../components/face.js";
+import { trophySvg } from "../components/cupTrophy.js";
 import { playerNameHTML } from "../components/flag.js";
 import { noteOf } from "../../domain/competition/match/stats.js";
 import { rosterGroups } from "../club/teamSheet.js";
@@ -104,12 +106,12 @@ function racesOf(run, last) {
   const bonus = live ? worldsBonusRegion(run, byRegion) : null;
   const lcq = new Set(live && anyMajor ? lcqRegions(run.majorPoints, byRegion) : []);
   const quota = live ? (r) => (run.worldsQuota?.[r] ?? 0) + (r === bonus ? WORLDS_BONUS_SLOTS : 0) : (r) => last.worlds.quota[r] ?? 0;
-  // Coupe Challengers : si la saison s'arrêtait là, puis la vraie liste une fois le LCQ joué (season/challengers.js).
+  // Utopia Cup : si la saison s'arrêtait là, puis la vraie liste une fois le LCQ joué (season/challengers.js).
   const cup = live ? run.challengers?.field ?? challengersField(run, state.teams).map((x) => x.team.id) : last.challengers?.field ?? [];
   const lcqWinners = src.worldsPrep?.lcqWinners ?? src.worlds?.lcqWinners ?? [];
   const splits = src.splits.filter((s) => (live ? s.opens?.length : true));
   return [
-    { key: "worlds", label: t("Worlds"), ...worldsRace(src, state.teams), quota, lcq: (r) => lcq.has(r) && !run.worldsPrep, cup: new Set(cup), winners: new Set(lcqWinners), early: live && !run.worldsPrep },
+    { key: "worlds", label: t("Worlds"), ...worldsRace(src, state.teams), quota, lcq: (r) => lcq.has(r) && !run.worldsPrep, cup: new Set(cup), winners: new Set(lcqWinners), early: live && !run.worldsPrep, played: Boolean(src.challengers) },
     ...splits.map((s) => ({ key: String(s.split), label: t("Major {n}", { n: s.split }), ...majorRace(src, s, state.teams), quota: (r) => src.slots?.[r] ?? 0, first: (r) => kickoffTeam(src, s.split, r), lcq: () => false })),
   ];
 }
@@ -124,11 +126,21 @@ function raceHTML(team, last) {
   const pts = (x) => race.points[x.id] ?? 0;
   const list = sortByPoints(race.teams.filter((x) => x.region === region), race.points);
   const zone = new Set([...qualifyingZone(list, quota, race.first?.(region)), ...(race.winners ?? [])]);
+  // Worlds : trois blocs, chacun fermé par un trait. Une équipe garde son vrai rang.
+  const going = list.filter((x) => zone.has(x.id)), playing = list.filter((x) => !zone.has(x.id) && race.cup?.has(x.id));
+  const blocks = [...going.filter((x) => !race.winners?.has(x.id)), ...going.filter((x) => race.winners?.has(x.id)), ...playing, ...list.filter((x) => !going.includes(x) && !playing.includes(x))];
+  const shownList = race.cup ? blocks : list;
   const cutAt = list.findLastIndex((x) => zone.has(x.id) && x.id !== race.first?.(region) && !race.winners?.has(x.id));
-  const cupAt = list.findLastIndex((x) => race.cup?.has(x.id));
   const max = Math.max(...list.map(pts), 1);
   const cut = (label, cls = "") => `<li class="race-cut${cls}">${label}</li>`;
-  const rows = list.map((x, i) => `<li class="${[x.id === team.id && "is-mine", zone.has(x.id) ? "is-in" : race.cup?.has(x.id) && "is-cup"].filter(Boolean).join(" ")}"><span>${i + 1}</span>${logoHTML(x)}<b>${teamLinkHTML(x)}</b><div><i style="width:${((100 * pts(x)) / max).toFixed(1)}%"></i><em>${pts(x)}</em></div></li>${quota && i === cutAt ? cut(t("The first {n} qualify", { n: quota })) : ""}${i === cupAt ? cut(t(race.early ? "Challengers Cup (before the LCQ)" : "Challengers Cup"), " race-cut--cup") : ""}${race.lcq(region) && i === list.length - 1 ? cut(t("All the others play the LCQ")) : ""}`).join("");
+  const cup = esc(t(CUP_NAME.full));
+  /** Trait sous la ligne i de la liste affichée. */
+  const cutUnder = (i) => {
+    if (!race.cup) return quota && i === cutAt ? cut(t("The first {n} qualify", { n: quota })) : "";
+    const lcq = race.lcq(region) ? ` ${t("All the others play the LCQ")}.` : "";
+    return `${going.length && i === going.length - 1 ? cut(`${t(race.early ? "Above: qualified for the Worlds for now." : "Above: qualified for the Worlds")}${lcq}`) : ""}${playing.length && i === going.length + playing.length - 1 ? cut(`${trophySvg(1.15)}<span>${t(race.early ? "Above: {cup}, before the LCQ" : "Above: {cup}", { cup })}</span>`, " race-cut--cup") : ""}${i === list.length - 1 && list.length > going.length + playing.length ? cut(t(race.early ? "Mid-table for now" : "Mid-table: the season stops here"), " race-cut--mid") : ""}`;
+  };
+  const rows = shownList.map((x, i) => `<li class="${[x.id === team.id && "is-mine", zone.has(x.id) ? "is-in" : race.cup?.has(x.id) && "is-cup"].filter(Boolean).join(" ")}"><span>${list.indexOf(x) + 1}</span>${logoHTML(x)}<b>${teamLinkHTML(x)}</b><div><i style="width:${((100 * pts(x)) / max).toFixed(1)}%"></i><em>${pts(x)}</em>${race.winners?.has(x.id) ? `<small>${t("through the LCQ")}</small>` : ""}</div></li>${cutUnder(i)}`).join("");
   const pill = (attr, value, label, on) => `<button type="button" data-race-${attr}="${esc(value)}" aria-pressed="${on}">${esc(label)}</button>`;
   // À droite : la place du club dans sa région, même quand une autre est affichée.
   const home = sortByPoints(race.teams.filter((x) => x.region === team.region), race.points);
@@ -136,11 +148,14 @@ function raceHTML(team, last) {
   const inside = at < homeQuota;
   const other = home[inside ? homeQuota : homeQuota - 1];
   const gap = other ? Math.abs(pts(home[at]) - pts(other)) : 0;
+  const result = race.winners?.has(team.id) ? t("You are in the Worlds through the LCQ")
+    : !race.early && race.cup?.has(team.id) ? t(race.played ? "You played the {cup}" : "You are playing the {cup}", { cup })
+    : t(inside ? "{n} points ahead of the first team out" : "{n} points short of a place", { n: gap });
   const stats = liveRun()?.seasonStats ?? last?.players ?? {};
   const trio = rosterGroups(team).starters.map((id) => state.players[id]).filter(Boolean).map((p) => `<li>${faceHTML(p)}<b>${playerNameHTML(p)}</b><strong>${noteOf(stats[p.id])}</strong></li>`).join("");
   const dialog = (id, html) => `<dialog id="${id}" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button>${html}</div></dialog>`;
   return `<div class="race"><section class="race-main"><header><h2>${t(race.key === "worlds" ? "Who goes to the Worlds?" : "Who goes to the Major?")}</h2><div class="seg-pills">${races.map((x) => pill("kind", x.key, x.label, x === race)).join("")}</div><div class="seg-pills">${regionsInPlay().map((r) => pill("region", r, r, r === region)).join("")}</div></header><ol class="race-bars">${rows}</ol></section>
-    <aside class="race-side"><div><b class="race-rank">${ordinal(at + 1)}</b><h3>${t(inside ? "{n} points ahead of the first team out" : "{n} points short of a place", { n: gap })}</h3><p class="hint">${esc(team.region)}, ${race.label}</p></div><ul>${trio}</ul>
+    <aside class="race-side"><div><b class="race-rank">${ordinal(at + 1)}</b><h3>${result}</h3><p class="hint">${esc(team.region)}, ${race.label}</p></div><ul>${trio}</ul>
       <div class="race-links">${foldButton("race-regions", t("Places per region"))}${last ? foldButton("race-past", t("{year} season", { year: seasonYear(last.season) })) : ""}</div></aside></div>
     ${dialog("race-regions", regionReviewHTML())}${last ? dialog("race-past", lastSeasonHTML(last, team)) : ""}`;
 }

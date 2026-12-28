@@ -42,11 +42,12 @@
 .step.is-mine > div { box-shadow: inset 0 0 0 0.15rem var(--color-gold); }
 .step em { display: block; font: 800 3.4rem/1 var(--font-display); }
 .step.is-1 em { font-size: 5rem; }
-.step dl { display: grid; gap: 0.5rem; margin-top: 0.5rem !important; }
+.step dl { display: grid; gap: 0.35rem; margin-top: 0.5rem !important; }
 .step dl div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0.1rem 0.5rem; }
 .step dt { font-size: 0.9rem; font-weight: 600; }
 .step dd { font: 800 1.6rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
-.step .cups { grid-column: 1 / -1; min-height: 1.7rem; }
+.step .cups { grid-column: 1 / -1; min-height: 1.5rem; }
+.step .cups:empty { display: none; }
 .step .cup { width: 1.15rem; height: 1.15rem; }
 .step .cups :is(.is-10, .is-100) { width: 1.65rem; height: 1.65rem; }
 .step .cup .cut { fill: color-mix(in oklab, var(--c-bg, var(--color-paper-3)) 80%, black); }

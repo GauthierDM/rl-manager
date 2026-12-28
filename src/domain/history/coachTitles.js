@@ -46,7 +46,7 @@ function pastCoaches(career) {
   };
 }
 
-/** Opens, Majors et Coupe Challengers joués d'une saison. @returns {{ kind: "opens" | "majors" | "challengers", event: any }[]} */
+/** Opens, Majors et Utopia Cup joués d'une saison. @returns {{ kind: "opens" | "majors" | "challengers", event: any }[]} */
 const eventsOf = (/** @type {any} */ run) => [...(run?.splits ?? []).flatMap((/** @type {any} */ s) => [
   ...(s.opens ?? []).map((/** @type {any} */ event) => ({ kind: "opens", event })), { kind: "majors", event: s.major },
 ]), { kind: "challengers", event: run?.challengers }].filter((/** @type {any} */ e) => e.event?.ranking?.length);

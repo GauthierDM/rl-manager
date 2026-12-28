@@ -13,6 +13,7 @@ import { POSITIONS, ROSTER } from "../../domain/rules/playerRules.js";
 import { noteOf } from "../../domain/competition/match/stats.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { esc, ordinal, rangeText, sortByPoints } from "../../shared/format.js";
+import { CUP_NAME } from "../../domain/rules/cupName.js";
 import { eventRange } from "../../domain/competition/placeRange.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { faceHTML } from "../components/face.js";
@@ -54,7 +55,7 @@ function rangeAt(run, step, team) {
   return i < 0 ? null : eventRange(step.kind, event, i + 1);
 }
 
-const SHORT = { lcq: "LCQ", challengers: "Challengers", worlds: "Worlds" };
+const SHORT = { lcq: "LCQ", challengers: CUP_NAME.short, worlds: "Worlds" };
 /** Étapes de la saison, avec la place du club dans celles déjà jouées. */
 export function seasonRoadHTML(team) {
   const run = liveRun()?.run ?? null;
@@ -63,7 +64,7 @@ export function seasonRoadHTML(team) {
   const steps = SEASON_STEPS.map((step, i) => {
     const range = i < at ? rangeAt(run, step, team) : null;
     const now = i === at;
-    const label = SHORT[step.id] ?? tr(step.title);
+    const label = tr(SHORT[step.id] ?? step.title);
     const mark = range ? rangeText(range) : i < at && step.kind !== "window" ? "–" : "";
     return `<li class="${now ? "is-now" : i < at ? "is-done" : ""}"${now ? ` aria-current="step"` : ""}><i>${mark}</i><span>${label}</span></li>`;
   }).join("");
