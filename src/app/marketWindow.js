@@ -139,6 +139,7 @@ export function openWorldsWindow(field) {
 // (l'utilisateur peut déjà recruter avant le premier match).
 export function startCareer() {
   state.career.adaptationSince ??= state.career.season; // chacun démarre adapté à sa région d'origine (sim/adaptation.js)
+  state.career.equalPlaces = true; // places des régions : pas de bilan en plus pour une nouvelle carrière (app/seasonEnd.js)
   ensureMajorCities(state.career);
   initClubs(state.teams); // mentalités de recrutement calculées sur les rosters de départ
   const world = liveWorld();

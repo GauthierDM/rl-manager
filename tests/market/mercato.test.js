@@ -25,7 +25,7 @@ const newCareer = () => {
   state.formerTeams = [];
   state.career = {
     season: 1, userTeamId: "karmine-corp", budgets: Object.fromEntries(state.teams.map((t) => [t.id, t.budget])),
-    worlds: {}, history: [], seenSeason: true, settings: { sacking: false }, prospects: [], retired: {},
+    worlds: {}, history: [], seenSeason: true, equalPlaces: true, settings: { sacking: false }, prospects: [], retired: {},
   };
   snapshotWorld(state.career);
 };
@@ -151,13 +151,14 @@ for (let season = 1; season <= 10; season++) {
   state.career.season = season;
   applySeason(runSeason(season));
   const m = state.career.market;
+  // Tout de suite : plus tard dans la fenêtre, le club peut le reprendre, libre, s'il perd un autre titulaire.
+  for (const x of m.aiTransfers) if (x.clash) assert.ok(!state.teams.find((y) => y.id === x.toTeamId)?.playerIds.includes(x.clash.outId), "le joueur viré est parti");
   handleWindow();
   reactions += m.aiTransfers.filter((x) => x.phase === 3).length;
   for (const x of m.aiTransfers.filter((y) => y.reason === "stale")) {
     stale++;
     // Embrouille : le viré a quitté le club, les deux autres titulaires sont ceux qui l'ont mis dehors.
     assert.ok(x.clash && x.clash.byIds.length === 2 && !x.clash.byIds.includes(x.clash.outId), "embrouille racontée");
-    assert.ok(!state.teams.find((y) => y.id === x.toTeamId)?.playerIds.includes(x.clash.outId), "le joueur viré est parti");
   }
   top3 += m.aiTransfers.filter((x) => x.reason === "newOrgTop3").length;
   goalChanges += Object.keys(m.goalChanges ?? {}).length;

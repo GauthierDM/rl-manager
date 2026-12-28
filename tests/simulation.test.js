@@ -195,6 +195,7 @@ state.career = {
   worlds: {},
   history: [],
   seenSeason: true,
+  equalPlaces: true, // posé par startCareer en jeu : pas de bilan en plus
   settings: { sacking: false }, // utilisateur joué par le script : il garde son club
   prospects: [],
   retired: {},
@@ -876,22 +877,19 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
   state.career.clubs = saved;
 }
 
-// Bilan des régions (point 16) : toutes les REGION_REVIEW.every saisons, 16 slots de Major et 15 places Worlds conservés, 1 à 7 par région, 3 au moins en EU.
+// Bilan des régions (point 16) : toutes les REGION_REVIEW.every saisons, 16 slots de Major et 15 places Worlds conservés, 1 à 7 par région, Europe comprise.
 {
   const reviews = state.career.history.filter((h) => h.regionReview);
   assert.deepEqual(reviews.map((h) => h.season), state.career.history.map((h) => h.season).filter((n) => n % REGION_REVIEW.every === 0), "un bilan toutes les REGION_REVIEW.every saisons");
-  for (const { placeMove } of state.career.history) if (placeMove) assert.notEqual(placeMove.to, placeMove.from, "la place du champion vient d'une autre région");
+  assert.ok(state.career.history.every((h) => !h.placeMove), "un titre mondial ne prend aucune place");
   for (const { regionReview: r } of reviews) {
     for (const kind of ["major", "worlds"]) {
       const sum = (/** @type {Record<string, number>} */ o) => Object.values(o).reduce((a, b) => a + b, 0);
       assert.equal(sum(r.after[kind]), sum(r.before[kind]), `total de slots ${kind} conservé`);
-      assert.ok(Object.values(r.after[kind]).every((n) => n >= 1 && n <= 7) && r.after[kind].EU >= 3, "1 à 7 places, 3 au moins en EU");
+      assert.ok(Object.values(r.after[kind]).every((n) => n >= 1 && n <= 7), "1 à 7 places");
     }
   }
-  // Places du dernier bilan, plus celles prises depuis par les régions championnes.
-  const expected = structuredClone(reviews.at(-1).regionReview.after);
-  for (const { season, placeMove } of state.career.history) if (placeMove && season > reviews.at(-1).season) { expected.worlds[placeMove.to]++; expected.worlds[placeMove.from]--; }
-  assert.deepEqual(state.career.currentRun ? null : state.career.regionSlots, expected, "la saison suivante lit la dernière répartition");
+  assert.deepEqual(state.career.currentRun ? null : state.career.regionSlots, reviews.at(-1).regionReview.after, "les places ne bougent pas entre deux bilans");
   console.log("Bilans des régions :", reviews.map((h) => `S${h.season} Major ${JSON.stringify(h.regionReview.after.major)}`).join(" | "));
 }
 

@@ -1,5 +1,12 @@
 # Journal
 
+## 28/12/2026 — Places des régions : même règle pour toutes
+
+- Demande de Gauthier en lisant le bilan : l'Europe n'a plus de minimum de 3 places, et la région championne du monde ne prend plus de place à une autre. Seul le bilan des 5 ans change les places, de 1 à 7 par région (docs/design.md, section 24).
+- Carrière en cours : rien ne bouge pendant la saison, puis un seul bilan en plus à la fin de celle-ci. L'onglet Qualification le dit.
+- Gardé : l'argent et les académies d'une petite région championne, l'académie payée pour une autre équipe.
+- Tests : tests/competition/equalPlaces.test.js, tests/competition/championPlace.test.js.
+
 ## 28/12/2026 — Une équipe amateur peut aller aux Worlds
 
 - Question de Gauthier : pourquoi une équipe amateur qui gagne ses points ne jouerait pas les Worlds ? Le règlement RLCS 2026 ne l'interdit pas : c'était un choix du jeu, retiré.

@@ -28,7 +28,7 @@ import { resumePausedClubs, returnWithdrawnOrgs, rollClubEvents, rollNewOrgs, ro
 import { computeRegionReview, isReviewSeason, regionIn } from "../domain/competition/season/regionReview.js";
 import { ACADEMY } from "../domain/rules/economy.js";
 import { REGION_REVIEW } from "../domain/competition/season/config.js";
-import { championPlace, resolveSlots, resolveWorldsQuota } from "../domain/competition/season/slots.js";
+import { resolveSlots, resolveWorldsQuota } from "../domain/competition/season/slots.js";
 import { boostRegion } from "../domain/economy/regionBoost.js";
 import { majorCitiesOffseason } from "../domain/regions/majorCities.js";
 import { teamNationality } from "../domain/players/nationality.js";
@@ -55,16 +55,6 @@ function regionSlotsOf(career) {
 
 /** Région de chaque équipe, y compris celles dont une nouvelle structure a repris le roster. */
 const teamRegions = () => Object.fromEntries([...state.formerTeams, ...state.teams].map((t) => [t.id, t.region]));
-
-/** Place aux Worlds prise par la région championne (season/slots.js), appliquée dès la saison suivante. Renvoie le détail, ou null. */
-function moveChampionPlace(career, ranking) {
-  const slots = regionSlotsOf(career);
-  const move = championPlace(slots.worlds, ranking, teamRegions());
-  if (!move) return null;
-  const { to, from, lastId } = move;
-  career.regionSlots = { ...slots, worlds: { ...slots.worlds, [to]: slots.worlds[to] + 1, [from]: slots.worlds[from] - 1 } };
-  return { to, from, last: state.teams.find((t) => t.id === lastId)?.name ?? lastId };
-}
 
 /**
  * Bilan des régions (season/regionReview.js) sur les dernières saisons jouées : enregistre la nouvelle répartition
@@ -236,13 +226,10 @@ export function applySeason(result) {
   // Arrivée éventuelle d'une nouvelle structure (Solary, BIG, BLG...), qui reprend une équipe sans org.
   clubEvents.push(...rollNewOrgs(world, career.budgets, { season: career.season, userTeamId: career.userTeamId, arrived: (career.newOrgs ??= {}), formerTeams: (state.formerTeams ??= []) }));
   for (const [oldId, org] of Object.entries(career.newOrgs)) handOverAcademy(oldId, org.id); // académie d'une équipe reprise
-  // Titre mondial : la région championne prend une place aux Worlds, et une petite région attire l'argent.
+  // Titre mondial : une petite région attire l'argent.
   const championId = result.worlds.ranking[0];
   const championRegion = regionIn(teamRegions(), championId);
-  const placesBefore = regionSlotsOf(career).worlds[championRegion] ?? 0;
-  const placeMove = moveChampionPlace(career, result.worlds.ranking);
-  if (placeMove) clubEvents.push({ teamId: championId, kind: "worldsPlace", params: placeMove });
-  const boost = boostRegion(world, career, { championId, region: championRegion, places: placesBefore });
+  const boost = boostRegion(world, career, { championId, region: championRegion, places: regionSlotsOf(career).worlds[championRegion] ?? 0 });
   clubEvents.push(...boost);
   // Titre de l'utilisateur : il peut payer l'académie d'une autre équipe. L'annonce de l'élan le dit déjà.
   if (championId === career.userTeamId && isOrg(userTeam) && !boost.length) {
@@ -274,7 +261,6 @@ export function applySeason(result) {
     objectives,
     reinvested: userReinvested,
     legends,
-    ...(placeMove ? { placeMove } : {}),
     ...(career.seasonRivals?.season === career.season ? { rivals: career.seasonRivals.by } : {}),
     ...(trust ? { board: { ...trust, to: officeOf(career).confidence, fired: boardFires(career, userTeam) } } : {}),
   });
@@ -305,7 +291,10 @@ export function applySeason(result) {
   }
   checkSeasonEnd(career, { team: userTeam, legends: clubHall.length });
   // Bilan des régions toutes les REGION_REVIEW.every saisons : slots de Major et quota Worlds redistribués dès la saison suivante.
-  if (isReviewSeason(career.season)) career.history.at(-1).regionReview = runRegionReview(career);
+  // Carrière d'avant les règles égales (28/12/2026, sans equalPlaces) : un bilan de plus, une seule fois, à sa première fin de saison.
+  const onTime = isReviewSeason(career.season);
+  if (onTime || !career.equalPlaces) career.history.at(-1).regionReview = { ...runRegionReview(career), ...(onTime ? {} : { once: true }) };
+  career.equalPlaces = true;
   // Sauvegarde légère : seule la saison qui vient de se jouer garde le détail des matchs (data/historyArchive.js).
   archiveOldSeasons(career.history);
   // Niveau de chaque joueur à la fin de la saison : courbe d'évolution de sa fiche.

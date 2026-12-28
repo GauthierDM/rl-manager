@@ -56,16 +56,10 @@ export const UPSETS = {
   /** Les `protectedTop` meilleures équipes de l'événement n'y ont pas droit. */
   protectedTop: 3,
 };
-/**
- * Place du champion (Gauthier, 27/12/2026 ; slots.js championPlace) : après les Worlds, la région championne prend une place
- * aux Worlds à la région de l'équipe la moins bien classée. Une région qui n'a qu'une place ne perd rien.
- * cap : cette règle ne fait jamais dépasser ce nombre de places, pour toutes les régions. Au-delà, seul le bilan des régions en donne.
- * Elle ne fait jamais descendre une région sous son minimum (REGION_REVIEW.minByRegion).
- */
-export const CHAMPION_PLACE = { cap: 3 };
 // Bilan des régions (season/regionReview.js, Gauthier 27/12/2026) : toutes les `every` saisons, les slots de Major et le quota
 // Worlds repartent de zéro. Une place par région, puis les autres selon les résultats internationaux des dernières saisons,
-// en moyenne par équipe. Ni le niveau des rosters ni l'argent ne comptent plus.
+// en moyenne par équipe. Ni le niveau des rosters ni l'argent ne comptent plus. Même règle pour toutes les régions (Gauthier, 28/12/2026) :
+// plus de minimum à part pour l'Europe, et un titre mondial ne prend plus de place à une autre région.
 export const REGION_REVIEW = {
   every: 5,
   /** La part de chaque région est mise à cette puissance : au carré, l'écart entre une bonne et une petite région se creuse. */
@@ -75,9 +69,7 @@ export const REGION_REVIEW = {
   levelHalving: 3,
   /** Points des Worlds par place (1er, 2e...) ; les Majors comptent leurs points de championnat. */
   worldsPoints: [48, 36, 27, 27, 18, 18, 18, 18, 12, 12, 12, 12, 6, 6, 6, 6, 3, 3, 3, 3],
-  /** Bornes : une place par région, sept au plus ; l'Europe, d'où viennent la plupart des joueurs, en garde au moins trois. */
+  /** Bornes, les mêmes pour toutes les régions. */
   minSlots: 1,
   maxSlots: 7,
-  /** @type {Record<string, number>} */
-  minByRegion: { EU: 3 },
 };

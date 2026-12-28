@@ -4,8 +4,8 @@ import { state } from "../../app/state.js";
 import { esc } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { REGION_ORDER } from "../../domain/rules/constants.js";
-import { CHAMPION_PLACE, REGION_REVIEW } from "../../domain/competition/season/config.js";
-import { minPlaces, resolveSlots, resolveWorldsQuota } from "../../domain/competition/season/slots.js";
+import { REGION_REVIEW } from "../../domain/competition/season/config.js";
+import { resolveSlots, resolveWorldsQuota } from "../../domain/competition/season/slots.js";
 import { computeRegionReview } from "../../domain/competition/season/regionReview.js";
 import { appealOf } from "../../domain/regions/attractiveness.js";
 import { APPEAL } from "../../domain/rules/regionRules.js";
@@ -46,9 +46,10 @@ export function regionReviewHTML() {
   const last = (career.history ?? []).filter((h) => h.regionReview).at(-1);
   const review = last?.regionReview;
   const every = REGION_REVIEW.every;
-  const next = Math.ceil(career.season / every) * every;
+  const pending = !career.equalPlaces; // carrière d'avant les règles égales : bilan en plus à la fin de cette saison (app/seasonEnd.js)
+  const next = pending ? career.season : Math.ceil(career.season / every) * every;
   const fresh = last && last.season === career.season - 1;
-  // Places de la saison d'avant : celles du bilan s'il vient d'avoir lieu, sans la place prise par la région championne.
+  // Places de la saison d'avant : celles du bilan s'il vient d'avoir lieu, sans la place prise par la région championne (sauvegardes d'avant le 28/12/2026).
   const move = career.history?.at(-1)?.placeMove ?? null;
   const before = fresh ? review.before : slots;
   const worldsBefore = (r) => (before.worlds[r] ?? 0) - Number(move?.to === r) + Number(move?.from === r);
@@ -72,14 +73,14 @@ export function regionReviewHTML() {
     review ? `<th class="num">${t("Share")}</th><th class="num">${t("Points per team")}</th>` : ""
   }`;
   const status = fresh
-    ? `<p class="summary-why" role="status">${t("Regional review after the {year} season: the slots below apply from this season.", { year: seasonYear(last.season) })}</p>`
+    ? `<p class="summary-why" role="status">${review.once ? t("New rules, the same for every region: places were shared out again after the {year} season, only this once. The slots below apply from this season.", { year: seasonYear(last.season) }) : t("Regional review after the {year} season: the slots below apply from this season.", { year: seasonYear(last.season) })}</p>`
     : "";
+  const oneOff = pending ? `<p class="summary-why" role="status">${t("The rules have changed: every region now follows the same one. At the end of this season, places will be shared out again once from the last {every} seasons. Then the review goes back to every {every} seasons.", { every })}</p>` : "";
   const moved = move ? `<p class="summary-why" role="status">${t("The world champions gave {to} a Worlds place. {from} loses it: {last} finished last of the regions that had one to lose.", { to: esc(move.to), from: esc(move.from), last: esc(move.last) })}</p>` : "";
   return `<section class="region-review">
     <h3>${t("Regional review")}</h3>
-    ${moved}${status}
-    <p class="hint">${t("After each Worlds, the winning region takes a place from the region of the last-placed team. A region with only one place loses nothing, Europe never goes below {eu}, and a region with {cap} places or more takes nothing. The Majors do not change.", { cap: CHAMPION_PLACE.cap, eu: minPlaces("EU") })}</p>
-    <p class="hint">${t("Every {every} seasons, Major and Worlds places are shared out again from scratch. Each region gets one; the others go to the best results at the Majors and Worlds of those seasons, on average per team that scored. Maximum {max}, and at least {eu} for Europe. Next review: after the {year} season.", { every, max: REGION_REVIEW.maxSlots, eu: minPlaces("EU"), year: seasonYear(next) })}</p>
+    ${moved}${status}${oneOff}
+    <p class="hint">${t("Every {every} seasons, Major and Worlds places are shared out again from scratch, with the same rule for every region. Each region gets one; the others go to the best results at the Majors and Worlds of those seasons, on average per team that scored. Maximum {max}. A world title does not take a place from another region. Next review: after the {year} season.", { every, max: REGION_REVIEW.maxSlots, year: seasonYear(next) })}</p>
     ${review ? `<p class="hint">${t("Last review: after the {year} season.", { year: seasonYear(last.season) })}</p>` : ""}
     <p class="hint">${t("Appeal comes from the results of the last {n} seasons. A player rated {ovr} or more refuses a region far below his own, except the one he comes from. Money only makes up for a small gap.", { n: APPEAL.seasons, ovr: APPEAL.minOvr })}</p>
     <div class="scroll"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>
