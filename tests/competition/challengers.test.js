@@ -80,8 +80,8 @@ assert.deepEqual(drawCupSponsor(sponsored, 5, () => 0.99), []);
 assert.equal(cupShare(sponsored, 5), CUP_MONEY.tv, "une édition sans sponsor : droits télé seulement");
 assert.ok(Math.abs(sum(EVENT_PRIZES.challengers) - 0.05 * sum(EVENT_PRIZES.worlds)) < 1e-6);
 
-// 4. Places des régions : la 3e équipe de SSA, jamais vue ailleurs, est mesurée par la coupe. Le vainqueur ne dépasse pas une sortie précoce aux Worlds.
-assert.ok(CHALLENGERS.points[0] <= REGION_REVIEW.worldsPoints[8] && CHALLENGERS.points.every((x, i, l) => !i || x <= l[i - 1]) && CHALLENGERS.points.length === 32);
+// 4. Places des régions : la 3e équipe de SSA, jamais vue ailleurs, est mesurée par la coupe. Le vainqueur ne dépasse pas un finaliste des Worlds.
+assert.ok(CHALLENGERS.points[0] <= REGION_REVIEW.worldsPoints[1] && CHALLENGERS.points.every((x, i, l) => !i || x <= l[i - 1]) && CHALLENGERS.points.length === 32);
 const season = { majorPoints: { a: 40 }, worlds: { ranking: ["a"] }, challengers: { ranking: ["x", "b", "y", "c"] } };
 const review = computeRegionReview({ history: [season, season], current: { major: { SSA: 3, EU: 1 }, worlds: { SSA: 3, EU: 1 } }, regionOfTeam: { a: "SSA", b: "SSA", c: "SSA", x: "EU", y: "EU" } });
 assert.deepEqual([review.after.major, review.regions.SSA], [{ SSA: 2, EU: 2 }, { last: CHALLENGERS.points[1], next: CHALLENGERS.points[3] }]);

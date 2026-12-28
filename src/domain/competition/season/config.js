@@ -48,8 +48,9 @@ export const CHALLENGERS = {
   pointsWeight: 3,
   /** L'invitation d'un vainqueur de LCQ reste dans sa région si la suivante est au plus à cet écart de la plus faible invitée. */
   levelMargin: 3,
-  /** Points pour le bilan des régions, jamais pour la qualification aux Worlds. Le vainqueur vaut une 9e à 12e place aux Worlds. */
-  points: [12, 9, 7, 7, 5, 5, 5, 5, ...Array(8).fill(3), ...Array(16).fill(1)],
+  /** Points pour le bilan des régions, jamais pour la qualification aux Worlds. Assez hauts pour qu'une équipe forte sans
+   * place aux Worlds compte à son vrai niveau : le vainqueur vaut une finale des Worlds (12 points avant le 28/12/2026). */
+  points: [36, 27, 20, 20, 15, 15, 15, 15, ...Array(8).fill(8), ...Array(16).fill(3)],
 };
 /**
  * Têtes de série du premier Major (règlement 2.3.5.1) : « NA1 » = la 1re équipe NA aux points.

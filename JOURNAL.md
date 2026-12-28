@@ -1,5 +1,11 @@
 # Journal
 
+## 28/12/2026 — Places des régions : la Coupe Challengers compte plus
+
+- Demande de Gauthier : les petites régions qui progressent doivent prendre plus de places aux Worlds, avec un roulement.
+- Les points de la Coupe sont multipliés par 3 environ dans le calcul des places, pour toutes les régions. Ni l'argent ni la qualification aux Worlds ne changent (docs/design.md, section 24, avec les mesures).
+- Test : tests/competition/challengers.test.js.
+
 ## 28/12/2026 — Âges d'or : plus de rivaux pour le club le plus fort
 
 - Demande de Gauthier : calmer Falcons, qui n'a que Twisted Minds comme rival. Les jeunes d'un âge d'or allaient toujours aux trois clubs les plus riches de leur région.
