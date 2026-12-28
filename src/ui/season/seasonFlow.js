@@ -457,7 +457,7 @@ function renderEventEnd(view) {
   const actions = waiting() ? button("replies", t("Reply to your players ({n})", { n: waiting() }))
     : finished
     ? button("finish", t("Finish season"))
-    : `${button("playStep", t("Play {event}", { event: stepLabel(next) }), "btn--primary", blocking)}${button("simRest", t("Simulate rest of season"), "btn--quiet", blocking)}`;
+    : `${button("playStep", next.kind === "worlds" ? t("Play the Worlds") : t("Play {event}", { event: stepLabel(next) }), "btn--primary", blocking)}${button("simRest", t("Simulate rest of season"), "btn--quiet", blocking)}`;
   $("f-title").innerHTML = placedNameHTML(view.eventName ?? view.title);
   // Panneau du bracket aussi en fin d'événement, y compris quand l'équipe n'y joue pas (ex. Worlds sans qualification).
   const top = `<div class="flow-next actions">${actions}</div>`;

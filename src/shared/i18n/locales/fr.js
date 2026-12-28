@@ -426,6 +426,7 @@ export const FR = {
   "Your matches are played live, one by one. Every other match of the event is simulated instantly.": "Vos matchs se jouent en direct, un par un. Tous les autres matchs de l'événement sont simulés instantanément.",
   "Start {event}": "Lancer {event}",
   "Play {event}": "Jouer {event}",
+  "Play the Worlds": "Jouer les Worlds",
   "Simulate whole season": "Simuler toute la saison",
   "Simulate rest of season": "Simuler le reste de la saison",
   "Back to club": "Retour au club",
