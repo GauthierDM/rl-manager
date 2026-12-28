@@ -34,6 +34,7 @@ import { askSurpriseOffer } from "../market/surpriseModal.js";
 import { showMarketRecap } from "../market/transferBoard.js";
 import { preContractAlertCount } from "../market/preContractView.js";
 import { showTitle } from "./titleModal.js";
+import { showZone } from "./zoneModal.js";
 import { placedName, placedNameHTML } from "./eventPlace.js";
 import { lifeReportHTML } from "../club/teamLifeView.js";
 import { selectTab } from "../components/tabs.js";
@@ -253,6 +254,7 @@ export function renderFlow() {
   else renderEventEnd(view);
   if (view && viewDone(view)) showTitle(view, eventData(view)?.ranking?.[0]); // Major ou Worlds gagné : cérémonie, une fois
   showClubEvents(); // maladie longue d'un de ses joueurs : fenêtre d'événement (une fois)
+  if (view && !viewDone(view)) showZone(view); // son équipe est dans la zone : pop-up, une fois par événement
 }
 
 function renderBar() {

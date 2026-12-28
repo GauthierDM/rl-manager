@@ -105,9 +105,9 @@ export function playNext() {
 
 /** Ce qu'une étape change dans la saison, pour la rejouer depuis son début. */
 function snapshotStep({ run, seasonStats }) {
-  const { stepIndex, totals, majorPoints, hot, amateurs, slots, kickoff } = run;
+  const { stepIndex, totals, majorPoints, hot, hotBoost, amateurs, slots, kickoff } = run;
   const split = run.splits[(currentStep(run)?.split ?? 1) - 1];
-  return structuredClone({ slots, kickoff: kickoff ?? null, stepIndex, totals, majorPoints, hot: hot ?? null, amateurs: amateurs ?? null, splitPoints: split.splitPoints, opens: split.opens.length, worldsPrep: run.worldsPrep, seasonStats });
+  return structuredClone({ slots, kickoff: kickoff ?? null, stepIndex, totals, majorPoints, hot: hot ?? null, hotBoost: hotBoost ?? null, amateurs: amateurs ?? null, splitPoints: split.splitPoints, opens: split.opens.length, worldsPrep: run.worldsPrep, seasonStats });
 }
 
 function rewindStep(live, step) {

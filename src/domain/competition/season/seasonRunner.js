@@ -102,10 +102,13 @@ export function playNextStep(run, teams, { rate, onGame, onSeries, direct } = {}
   const teamById = Object.fromEntries([...teams, ...amateurs].map((t) => [t.id, t]));
   const rateAny = rate && ((t, pressure) => (t.amateur ? amateurRate(t) : rate(t, pressure)));
   // field : équipes de l'événement, pour tirer leur forme (exploits rares, drawEventForm). Les équipes
-  // en état de grâce sont notées dans run.hot (nom de l'événement -> ids) pour l'affichage.
+  // en état de grâce sont notées dans run.hot (nom de l'événement -> ids) pour l'affichage, et leur bonus dans run.hotBoost.
   const resolver = (pressure, eventName, field) => {
     const form = drawEventForm(field);
-    if (Object.keys(form).length) (run.hot ??= {})[eventName] = Object.keys(form);
+    if (Object.keys(form).length) {
+      (run.hot ??= {})[eventName] = Object.keys(form);
+      (run.hotBoost ??= {})[eventName] = form;
+    }
     return makeSeriesResolver(teamById, pressure, rateAny, onGame, onSeries && ((s) => onSeries({ ...s, eventName })), form, direct && ((s) => direct({ ...s, eventName, pressure })));
   };
   const ctx = { run, teams, teamById, byRegion: groupByRegion(teams), amateurs: groupByRegion(amateurs), resolver };

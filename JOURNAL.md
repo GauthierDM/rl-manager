@@ -1,5 +1,11 @@
 # Journal
 
+## 28/12/2026 — Pop-up « dans la zone »
+
+- Demande de Gauthier : voir quand son équipe est dans la zone, avec ce que ça lui apporte (maquette 3). Règle inchangée : 2,5 % de chances par tournoi, jamais pour le top 3 (docs/design.md, section 12).
+- Vérifié sur 3 000 Opens : une équipe hors du top 3 l'a bien 2 à 3 % du temps. Pas de panne, de la malchance.
+- Tests : tests/competition/zone.test.js, et le parcours `npm run test:browser`.
+
 ## 27/12/2026 — Attractivité des régions et retraite dorée
 
 - Demande de Gauthier : une star ne part plus dans une région bien moins forte que la sienne, même très bien payée. Seule exception, la retraite dorée : une dernière saison, une seule star par an dans le monde (docs/design.md, section 24, avec les mesures).

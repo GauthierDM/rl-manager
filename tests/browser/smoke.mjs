@@ -128,8 +128,20 @@ try {
     $('#sub-nav [data-tab="market"]')?.click(); $('[data-market="finish"]').click();
     (await until(() => $("dialog.transfer-board[open] .tb-actions button"), "récapitulatif")).click(); await wait(100);
     if ($("dialog.transfer-board[open]")) throw new Error("le récapitulatif s'ouvre deux fois");`);
-  await run("match en direct et banc", `const c = await import("/src/app/career.js"); c.finishUserWindow(); $("#sim").click(); await wait(200);
-    (await until(() => $('[data-act="playStep"]'), "début de saison")).click(); (await until(() => $('[data-act="watch"]'), "match")).click();
+  // Dans la zone : la pop-up tient à l'écran, sur téléphone et sur ordinateur, et ne s'ouvre qu'une fois par événement (28/12/2026).
+  const zone = `const s = (await import("/src/app/state.js")).state, { renderFlow } = await import("/src/ui/season/seasonFlow.js"), { run, view } = s.career.currentRun;
+    const before = run.hotBoost; run.hotBoost = { [view.eventName]: { [s.career.userTeamId]: 9 } }; delete s.career.zoneSeen; await closeAll(); renderFlow();
+    const d = await until(() => $("dialog.zone-dialog[open]"), "pop-up de la zone"); await wait(1000);
+    if (d.scrollHeight > d.clientHeight + 1 || d.scrollWidth > d.clientWidth + 1) throw new Error("la pop-up défile");
+    if (d.querySelectorAll(".zone-trio img").length !== 3 || d.querySelectorAll("li").length !== 3) throw new Error("pop-up incomplète");
+    d.querySelector(".btn--primary").click(); renderFlow(); if ($("dialog.zone-dialog[open]")) throw new Error("la pop-up s'ouvre deux fois"); run.hotBoost = before;`;
+  await run("début de saison", `const c = await import("/src/app/career.js"); c.finishUserWindow(); $("#sim").click(); await wait(200);
+    (await until(() => $('[data-act="playStep"]'), "début de saison")).click(); await until(() => $('[data-act="watch"]'), "match");`);
+  await run("dans la zone sur téléphone", zone);
+  await screen(1870, 925, false);
+  await run("dans la zone sur ordinateur", zone);
+  await screen(390, 844, true);
+  await run("match en direct et banc", `(await until(() => $('[data-act="watch"]'), "match")).click();
     await wait(300); $('[data-act="skipGame"]').click(); await until(() => !$(".live-bench").hidden, "banc");
     const job = () => $('.live-bench [data-coach-job="bench"]'); job().click(); await wait(100);
     if (!$(".live") || !job()?.checked || $('.live-bench [data-bench="calm"]')) throw new Error("coaching confié pendant le match"); job().click(); await wait(100);

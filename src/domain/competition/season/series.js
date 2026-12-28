@@ -24,6 +24,15 @@ export function drawEventForm(field, rng = Math.random, cfg = UPSETS) {
   return form;
 }
 
+/**
+ * Ce que l'état de grâce apporte, en chiffres affichables (ui/season/zoneModal.js).
+ * chance : chances de gagner une manche contre une équipe de même niveau, en %.
+ */
+export function zoneEffect(rating, boost) {
+  const [before, after] = [Math.round(rating), Math.round(rating + boost)];
+  return { before, after, gain: after - before, chance: Math.round(100 * winChance(rating + boost, rating)) };
+}
+
 // onGame(game) peut renvoyer un compte rendu de manche : il est collecté et passé à onSeries.
 // onSeries({ a, b, bestOf, match, scoreA, scoreB, winnerId, games, pressure }) est appelé à la fin de chaque série.
 // direct : série suivie par l'utilisateur (app/liveSeason.js) ; null pour les autres. Il rend les manches déjà vues (stored),

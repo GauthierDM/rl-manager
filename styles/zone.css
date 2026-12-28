@@ -1,0 +1,32 @@
+/* Pop-up « dans la zone » (ui/season/zoneModal.js) : la note qui monte, puis ce que l'état apporte. */
+.zone-dialog { width: min(54rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: var(--rule-hair) solid var(--color-rule-2); background: var(--color-paper); color: var(--color-ink); }
+.zone-dialog::backdrop { background: rgb(5 9 18 / 0.85); }
+.zone-card { display: grid; gap: var(--space-lg); padding: var(--space-lg); }
+.zone-card header { display: flex; align-items: center; gap: var(--space-md); }
+.zone-card header .logo { flex: none; width: 3.5rem; height: 3.5rem; }
+.zone-card h2 { max-width: none; color: var(--color-accent); font-size: var(--text-display); }
+.zone-card header p { margin-top: var(--space-2xs); color: var(--color-ink-2); }
+
+.zone-jump { display: flex; align-items: flex-end; gap: var(--space-lg); padding: var(--space-md) var(--space-lg) 0; border-radius: var(--radius-card); background: var(--color-paper-2); }
+.zone-jump > div:not(.zone-trio) { padding-bottom: var(--space-md); }
+.zone-jump > div > span { color: var(--color-ink-2); font-size: var(--text-sm); }
+.zone-jump b { display: block; color: var(--color-muted); font: 800 5.5rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.zone-jump .is-new b { color: var(--color-accent); transform-origin: 0 100%; animation: zone-up 700ms 200ms var(--ease-out) both; }
+.zone-jump > svg { flex: none; width: 3rem; margin-bottom: 3rem; fill: none; stroke: var(--color-ink-2); stroke-width: 3; }
+.zone-trio { display: grid; grid-template-columns: repeat(3, 6.5rem); margin-left: auto; }
+
+.zone-card ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-lg); margin: 0; padding: 0; list-style: none; }
+.zone-card li b { color: var(--color-accent); font: 800 var(--text-xl)/1.2 var(--font-display); }
+.zone-card li small { display: block; color: var(--color-muted); font-size: var(--text-sm); }
+
+@keyframes zone-up { from { opacity: 0.35; transform: translateY(1.5rem) scale(0.8); } }
+
+@media (max-width: 48rem) {
+  .zone-card { gap: var(--space-md); padding: var(--space-md); }
+  .zone-card h2 { font-size: var(--text-2xl); }
+  .zone-jump { flex-wrap: wrap; justify-content: space-between; gap: var(--space-sm); padding-inline: var(--space-md); }
+  .zone-jump b { font-size: 4rem; }
+  .zone-jump > svg { width: 2rem; margin-bottom: 2.25rem; }
+  .zone-trio { grid-template-columns: repeat(3, 1fr); width: 100%; margin: 0; }
+  .zone-card ul { grid-template-columns: 1fr; gap: var(--space-sm); }
+}
