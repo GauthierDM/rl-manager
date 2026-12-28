@@ -1,5 +1,13 @@
 # Journal
 
+## 28/12/2026 — La Coupe Challengers devient l'Utopia Cup, avec ses écrans
+
+- Nom choisi par Gauthier : Utopia est un stade de Rocket League. Les parties en cours l'affichent aussi, éditions passées comprises.
+- Écrans choisis sur maquettes : trophée aux couleurs des régions, trois blocs dans Qualification, annonce des sponsors, équipes par bilan à côté du match, tableau de la suisse, victoire en plein écran, fin de la Coupe avec l'argent de chaque place (docs/design.md, section 12).
+- La grande finale de tous les tournois est une seule carte : avant, les deux finalistes semblaient avoir chacun gagné quelque chose.
+- Au-delà du top 8, chaque équipe de l'Utopia Cup a sa place exacte au lieu d'une tranche.
+- Test : tests/competition/challengers.test.js.
+
 ## 28/12/2026 — Places des régions : la Coupe Challengers compte plus
 
 - Demande de Gauthier : les petites régions qui progressent doivent prendre plus de places aux Worlds, avec un roulement.

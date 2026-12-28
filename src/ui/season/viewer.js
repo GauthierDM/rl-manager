@@ -7,7 +7,8 @@ import { lastSeason } from "../../app/career.js";
 import { openCard, groupsPlayoffsHTML, playInHTML, lcqSummaryHTML, playoffsHTML } from "./tournamentView.js";
 import { majorTablesHTML, worldsTablesHTML } from "./qualifyTables.js";
 import { placedNameHTML } from "./eventPlace.js";
-import { swissHTML } from "./bracketModal.js";
+import { cupSwissTableHTML } from "./cupView.js";
+import { CUP_NAME } from "../../domain/rules/cupName.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 
 // ---------- Contenu de chaque page ----------
@@ -37,7 +38,7 @@ function challengersPageHTML(cup, uid) {
   return `<p class="hint">${t("The Worlds of the teams that did not qualify: 32 teams in one Swiss stage of 5 rounds, then the first 8 in single elimination.")}</p>
     <p class="hint">${t("Winner: {team}", { team: teamLinkHTML(cup.ranking[0]) })}</p>
     <div class="stage-view"><h3>Playoffs</h3>${playoffsHTML(cup.stage.playoffs.matches, uid, "challengers")}
-    <h3>${t("Swiss stage")}</h3>${swissHTML(cup.stage.swiss.matches.map((m) => ({ ...m, a: m.teamA, b: m.teamB })), uid, true)}</div>`;
+    <h3>${t("Swiss stage")}</h3>${cupSwissTableHTML(cup.stage.swiss.matches.map((m) => ({ ...m, a: m.teamA, b: m.teamB })), uid, cup.field)}</div>`;
 }
 
 function worldsPageHTML(result, team) {
@@ -72,7 +73,7 @@ export function buildPages(result, team) {
   const lcqMine = result.worlds.lcq?.find((l) => (l.bracket ? l.bracket.matches.some((m) => m.teamA === uid || m.teamB === uid) : l.ranking.includes(uid) || l.qualifier?.eliminated.includes(uid)));
   if (lcqMine) pages.push({ title: `LCQ ${lcqMine.region}`, phase: "Worlds", step: `LCQ ${lcqMine.region}`, html: () => lcqPageHTML(lcqMine, team) });
 
-  if (result.challengers?.stage) pages.push({ title: "Challengers Cup", phase: "Worlds", step: "Challengers Cup", html: () => challengersPageHTML(result.challengers, uid) });
+  if (result.challengers?.stage) pages.push({ title: CUP_NAME.full, phase: "Worlds", step: CUP_NAME.full, html: () => challengersPageHTML(result.challengers, uid) });
 
   const status = result.worlds.qualifiedVia[uid];
   if (status) {

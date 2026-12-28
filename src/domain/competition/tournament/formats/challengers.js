@@ -1,10 +1,10 @@
 import { Bracket, BO, byDiff, shuffle } from "../core.js";
 import { SwissStage } from "../swiss.js";
 
-/** Coupe Challengers (Gauthier, 28/12/2026) : une suisse de 32, 5 rondes pour tout le monde, les 8 premières en élimination directe. */
+/** Utopia Cup (Gauthier, 28/12/2026) : une suisse de 32, 5 rondes pour tout le monde, les 8 premières en élimination directe. */
 export const CHALLENGERS_SIZE = 32;
-const ROUNDS = 5;
-const THROUGH = 8;
+export const CHALLENGERS_ROUNDS = 5;
+export const CHALLENGERS_THROUGH = 8;
 /** Tirages essayés pour séparer les régions en ronde 1. */
 const DRAWS = 200;
 
@@ -25,7 +25,7 @@ export class ChallengersStage {
   constructor(name, teamIds, regionOf) {
     if (teamIds.length !== CHALLENGERS_SIZE) throw new Error(`${name} needs ${CHALLENGERS_SIZE} teams, got ${teamIds.length}`);
     this.name = name;
-    this.swiss = new SwissStage(`${name}-swiss`, teamIds, (round) => `Swiss, round ${round}`, { regionOf, rounds: ROUNDS, through: THROUGH, firstRound: () => drawFirstRound(teamIds, regionOf) });
+    this.swiss = new SwissStage(`${name}-swiss`, teamIds, (round) => `Swiss, round ${round}`, { regionOf, rounds: CHALLENGERS_ROUNDS, through: CHALLENGERS_THROUGH, firstRound: () => drawFirstRound(teamIds, regionOf) });
     this.playoffs = new Bracket(`${name}-playoffs`, "elimination");
   }
 

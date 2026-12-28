@@ -26,25 +26,33 @@
 .bk-note { display: flex; align-items: center; margin: var(--space-xs) 0 0; max-width: none; font-size: var(--text-xs); color: var(--color-muted); }
 .bk-note .bk-drop { margin: 0 0.5em 0 0; }
 
-.bk-final { position: absolute; display: grid; grid-template-rows: 1fr 1fr; gap: 0.6em; }
-.bk-half { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) 3.9em; border-radius: 1.1em; overflow: hidden; background: color-mix(in oklab, var(--team, var(--color-paper-3)) 34%, var(--bk-dark)); }
-.bk-half > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); min-height: 0; }
-.bk-half .fx { background: none; }
+/* Grande finale : une carte, à l'or du titre (cuivre pour l'Utopia Cup). */
+.bk-final { --f: var(--color-gold); --f-l: oklch(90% 0.090 88); --f-w: oklch(29% 0.065 80); position: absolute; display: grid; grid-template-rows: 2.6em minmax(0, 1fr) 3.7em; border-radius: 1.1em; overflow: hidden; background: var(--color-paper-2); }
+.bk-final.is-cup { --f: var(--cup); --f-l: var(--cup-l); --f-w: var(--cup-w); }
+.bk-final.is-next { grid-template-rows: 2.6em minmax(0, 1fr); }
+.bk-final::after { content: ""; position: absolute; inset: 0; border: 0.11em solid var(--f); border-radius: inherit; pointer-events: none; }
+.bk-final p { max-width: none; margin: 0; }
+.bk-format { place-self: center; color: var(--f-l); font: 700 0.95em/1 var(--font-display); }
+.bk-sides { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
+.bk-half { display: grid; grid-template-rows: var(--faces) 2.9em; min-width: 0; background: color-mix(in oklab, var(--team, var(--color-paper-3)) 50%, var(--bk-dark)); }
+.bk-half > div { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; min-height: 0; overflow: hidden; }
+.bk-half .fx { height: min(7em, 100%); background: none; }
+.bk-half .fx .face img { object-fit: contain; object-position: 50% 100%; }
 .bk-half > div > .logo { place-self: center; width: 6em; height: 6em; }
-.bk-half footer { display: flex; align-items: center; gap: 0.7em; padding: 0 1.1em; background: color-mix(in oklab, var(--team, var(--color-paper-3)) 22%, var(--bk-dark)); }
-.bk-half footer .logo { flex: none; width: 2.3em; height: 2.3em; }
-.bk-half footer > span { flex: 1; min-width: 0; font: 800 1.3em/1.05 var(--font-display); }
-.bk-half footer > b { font: 800 2.3em/1 var(--font-display); }
-.bk-half.is-tbd { color: var(--color-muted); background: var(--color-paper-2); }
-.bk-half.is-tbd footer { background: var(--color-paper-3); }
+.bk-half footer { display: flex; align-items: center; justify-content: center; gap: 0.6em; min-width: 0; padding: 0 0.7em; background: color-mix(in oklab, var(--team, var(--color-paper-3)) 28%, var(--bk-dark)); }
+.bk-half footer .logo { flex: none; width: 1.5em; height: 1.5em; }
+.bk-half footer > span { min-width: 0; font: 800 1.15em/1.05 var(--font-display); overflow-wrap: anywhere; }
+.bk-final .flag { display: none; }
+.bk-half.is-tbd { color: var(--color-muted); background: var(--color-paper-3); }
 .bk-half.is-beaten > div { filter: brightness(0.42) saturate(0.6); }
 .bk-half.is-beaten { background: color-mix(in oklab, var(--team) 12%, var(--bk-dark)); }
 .bk-half.is-beaten footer { background: var(--color-paper-2); color: var(--color-muted); }
-.bk-half.is-champion { background: color-mix(in oklab, var(--team) 55%, var(--bk-dark)); }
-.bk-half.is-champion footer { background: color-mix(in oklab, var(--team) 38%, var(--bk-dark)); }
-.bk-half.is-champion footer > b { color: var(--color-gold); }
-.bk-half.is-champion::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0.2em var(--color-gold); pointer-events: none; }
-.bk-half.is-mine footer > span { text-decoration: underline; text-decoration-color: var(--color-accent); text-decoration-thickness: 0.1em; text-underline-offset: 0.18em; }
+.bk-score { position: absolute; top: 1.2em; left: 50%; display: flex; align-items: baseline; gap: 0.75em; padding: 0.55em 1.2em 0.65em; transform: translateX(-50%); border-radius: 1em; background: var(--color-paper); }
+.bk-score b { font: 800 2.5em/1 var(--font-display); }
+.bk-score b.is-won { color: var(--color-gold); }
+.bk-score span { color: var(--color-muted); font: 700 1.3em/1 var(--font-display); }
+.bk-won { display: flex; align-items: center; justify-content: center; gap: 0.9em; padding: 0 1em; background: var(--f-w); color: var(--f-l); text-align: center; }
+.bk-won > span { min-width: 0; font: 800 1.2em/1.1 var(--font-display); }
 
 /* Panneau à côté du match : le même bracket, à la largeur du panneau. */
 .is-compact .bk { font-size: clamp(0.7rem, calc(100cqi / 35.2), 1.1rem); }

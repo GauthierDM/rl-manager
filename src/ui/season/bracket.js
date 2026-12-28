@@ -7,12 +7,15 @@ import { t, tr } from "../../shared/i18n/i18n.js";
 import { clubStats } from "../../domain/clubs/seasonClubs.js";
 import { bracketColors } from "../components/teamColor.js";
 import { faceHTML } from "../components/face.js";
+import { trophySvg } from "../components/cupTrophy.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { findPerson } from "../../domain/history/people.js";
 import { rosterGroups } from "../club/teamSheet.js";
+import { CUP_NAME } from "../../domain/rules/cupName.js";
+import { BO } from "../../domain/competition/tournament/core.js";
 
-/** @typedef {{ a: string, b: string, scoreA: number, scoreB: number, winnerId: string | null, pending?: boolean, label?: string }} Line */
+/** @typedef {{ a: string, b: string, scoreA: number, scoreB: number, winnerId: string | null, pending?: boolean, label?: string, bestOf?: number }} Line */
 /** @typedef {"open" | "lcq" | "major" | "worlds" | "kickoff" | "challengers" | "playIn"} BracketKind */
 /**
  * at : colonne et hauteur de chaque match. next : où va le gagnant. drop : où repart un perdant de l'Upper.
@@ -21,7 +24,8 @@ import { rosterGroups } from "../club/teamSheet.js";
  */
 
 const H = 4.6; // hauteur d'une case
-const FINAL = { w: 21.5, top: 2.2 };
+/** Carte de la finale : largeur selon le nombre de colonnes avant elle, puis hauteur de l'en-tête, des visages, des noms et du pied. */
+const FINAL = { w: { 2: 41, 3: 32, 4: 26 }, top: 2.2, head: 2.6, faces: { 2: 12.2, 3: 10.4, 4: 9.4 }, names: 2.9, foot: 3.7 };
 const COMPACT_W = 35; // largeur du panneau à côté du match, en em (styles/bracket.css)
 const LABELS = {
   uq1: "Upper QF 1", uq2: "Upper QF 2", lr1a: "Lower R1 · 1", lr1b: "Lower R1 · 2", lr1c: "Lower R1 · 3", lr1d: "Lower R1 · 4", lr2a: "Lower R2 · 1", lr2b: "Lower R2 · 2",
@@ -46,7 +50,7 @@ const TWELVE = {
   drop: DROP, final: "gf", labels: LABELS,
   heads: [["Upper quarterfinals", 2, 0], ["Semifinals", 3, 0], ["Lower round 1", 0, 14.8], ["Lower round 2", 1, 14.8], ["Lower quarterfinals", 2, 14.8]],
 };
-/** Coupe Challengers, et Opens et LCQ d'avant le 26/12/2026 : élimination directe à 8. @type {Tree} */
+/** Utopia Cup, et Opens et LCQ d'avant le 26/12/2026 : élimination directe à 8. @type {Tree} */
 const DIRECT = {
   at: { qf1: [0, 2.2], qf2: [0, 9], qf3: [0, 17.6], qf4: [0, 24.4], sf1: [1, 5.6], sf2: [1, 21], final: [2, 0] },
   next: { qf1: "sf1", qf2: "sf1", qf3: "sf2", qf4: "sf2", sf1: "final", sf2: "final" },
@@ -84,16 +88,16 @@ const loserOf = (/** @type {Line | undefined} */ m) => (m && !m.pending && m.win
  * @param {BracketKind} kind
  * @param {Record<string, Line>} byId matchs connus ; `pending: true` : affiche à venir, sans score
  * @param {string} uid équipe de l'utilisateur
- * @param {{ size?: "full" | "compact", stats?: Record<string, any> | null }} [options] stats : joueurs d'une saison terminée, pour montrer ceux de l'époque
+ * @param {{ size?: "full" | "compact", stats?: Record<string, any> | null, event?: string }} [options] stats : joueurs d'une saison terminée, pour montrer ceux de l'époque ; event : le tournoi, quand kind n'est que la forme de son tableau
  */
-export function bracketHTML(kind, byId, uid, { size = "full", stats = null } = {}) {
+export function bracketHTML(kind, byId, uid, { size = "full", stats = null, event = kind } = {}) {
   const tree = byId.qf1 ? DIRECT : TREES[kind];
   if (!tree) return "";
   const ids = Object.values(byId).flatMap((m) => [m.a, m.b]).filter(Boolean);
   const colors = bracketColors(ids, uid);
   const last = tree.final ? byId[tree.final] : null;
   const champion = last && !last.pending ? last.winnerId : null;
-  return treeHTML(tree, byId, { uid, colors, champion }, size === "compact", stats);
+  return treeHTML(tree, byId, { uid, colors, champion, event }, size === "compact", stats);
 }
 
 /** Une équipe dans une case. */
@@ -139,29 +143,33 @@ function treeHTML(tree, byId, ctx, compact, stats) {
   const gap = compact ? 0.9 : cols > 3 ? 2 : 3;
   const total = compact ? COMPACT_W : 91;
   const showFinal = tree.final && !compact;
-  const w = Math.min(compact ? 9 : 21, (total - (showFinal ? FINAL.w + gap : 0) - (cols - 1) * gap) / cols);
+  const finalW = FINAL.w[cols];
+  const w = Math.min(compact ? 9 : 21, (total - (showFinal ? finalW + gap : 0) - (cols - 1) * gap) / cols);
   const boxes = Object.keys(tree.at).filter((id) => !showFinal || id !== tree.final);
   const sources = Object.keys(tree.next).filter((id) => tree.next[id] === tree.final);
   const top = (id) => (id === tree.final ? sources.reduce((sum, x) => sum + tree.at[x][1], 0) / sources.length : tree.at[id][1]) * zoom;
   const x = (id) => tree.at[id][0] * (w + gap);
   const cy = (id) => top(id) + h / 2;
-  const height = Math.max(...boxes.map((id) => top(id) + h), compact ? 0 : 30);
-  const finalH = height - FINAL.top;
+  // Les deux demi-finales se rejoignent en un point de la carte, centrée sur lui si la place le permet.
+  const done = Boolean(tree.final && loserOf(byId[tree.final]));
+  const meet = showFinal ? sources.reduce((sum, id) => sum + cy(id), 0) / sources.length : 0;
+  const finalH = FINAL.head + FINAL.faces[cols] + FINAL.names + (done ? FINAL.foot : 0);
+  const finalTop = Math.max(FINAL.top, meet - finalH / 2);
+  const height = Math.max(...boxes.map((id) => top(id) + h), ...(showFinal ? [finalTop + finalH] : []));
   const fx = tree.final ? x(tree.final) : 0;
-  const width = showFinal ? fx + FINAL.w : cols * w + (cols - 1) * gap;
+  const width = showFinal ? fx + finalW : cols * w + (cols - 1) * gap;
 
   const paths = Object.entries(tree.next).map(([from, to]) => {
     const x1 = x(from) + w, cls = wayOf(byId[from], ctx);
-    // Grande finale : chaque demi-finale arrive sur sa moitié.
-    if (showFinal && to === tree.final) return elbow(x1, cy(from), x1 + gap / 2, FINAL.top + finalH * (sources[0] === from ? 0.25 : 0.75), fx, cls);
+    if (showFinal && to === tree.final) return elbow(x1, cy(from), x1 + gap / 2, meet, fx, cls);
     // Du Lower vers une demi-finale d'en haut : une voie par match, et l'arrivée sur l'équipe du bas.
     const up = from.startsWith("lqf");
     return elbow(x1, cy(from), x1 + gap * (up ? (from === "lqf1" ? 0.3 : 0.7) : 0.5), cy(to) + (up ? h * 0.27 : 0), x(to), cls);
   });
-  const finalHead = tree.final ? [["Grand Final", tree.at[tree.final][0], showFinal ? 0 : top(tree.final) / zoom - 2.2]] : [];
+  const finalHead = tree.final ? [["Grand Final", tree.at[tree.final][0], showFinal ? finalTop - 2.2 : top(tree.final) / zoom - 2.2]] : [];
   const heads = [...tree.heads, ...finalHead].map(([title, col, y]) => `<div class="bk-head" style="left:${col * (w + gap)}em;top:${y * zoom}em"><span>${esc(tr(title))}</span></div>`).join("");
   const matches = boxes.map((id) => `<div class="bk-match" style="left:${x(id)}em;top:${top(id)}em;width:${w}em;height:${h}em">${matchHTML(tree, id, byId, ctx)}</div>`).join("");
-  const final = showFinal ? `<div class="bk-final" style="left:${fx}em;top:${FINAL.top}em;width:${FINAL.w}em;height:${finalH}em">${finalHTML(tree, byId, ctx, stats)}</div>` : "";
+  const final = showFinal ? `<div class="bk-final${ctx.event === "challengers" ? " is-cup" : ""}${done ? "" : " is-next"}" style="left:${fx}em;top:${finalTop}em;width:${finalW}em;height:${finalH}em;--faces:${FINAL.faces[cols]}em">${finalHTML(tree, byId, ctx, stats)}</div>` : "";
   const fell = !compact && tree.drop && Object.keys(tree.drop).some((id) => loserOf(byId[id]));
   const note = fell ? `<p class="bk-note">${ARROW}${t("Beaten in the upper bracket, the team starts again in the lower bracket")}</p>` : "";
   return `<div class="bk-wrap${compact ? ` is-compact${cols > 4 ? " is-tight" : ""}` : ""}"><div class="bk" style="width:${width}em;height:${height}em"><svg viewBox="0 0 ${width} ${height}" aria-hidden="true">${drawn(paths)}</svg>${heads}${matches}${final}</div>${note}</div>`;
@@ -174,18 +182,27 @@ function trioOf(team, stats) {
   return (then.length === 3 ? then : rosterGroups(team).starters).map((id) => state.players[id] ?? findPerson(id)?.person).filter(Boolean);
 }
 
-/** La finale en grand : une moitié par finaliste, le battu dans l'ombre. */
+/** Titre du gagnant, sous la finale. @type {Record<string, string>} */
+const WINNER_LABEL = {
+  open: "{team} win the Open", lcq: "{team} win the LCQ", kickoff: "{team} win the Kick-Off", major: "{team} win the Major", worlds: "{team} are world champions", challengers: "{team} win the {cup}",
+};
+
+/** La finale : une seule carte, les deux trios face à face, un score et un gagnant ; le battu dans l'ombre. */
 function finalHTML(tree, byId, ctx, stats) {
   const m = byId[tree.final];
+  const done = Boolean(loserOf(m));
   const sources = Object.keys(tree.next).filter((k) => tree.next[k] === tree.final);
-  return sources.map((from, i) => {
+  const sides = sources.map((from, i) => {
     const known = byId[from] && !byId[from].pending ? byId[from].winnerId : null;
     const id = (i ? m?.b : m?.a) ?? known;
     const team = id ? teamById(id) : null;
     if (!team) return `<div class="bk-half is-tbd"><div></div><footer><span>${t("TBD")}</span></footer></div>`;
-    const done = m && !m.pending && m.winnerId;
     const cls = ["bk-half", done && (m.winnerId === id ? "is-champion" : "is-beaten"), id === ctx.uid && "is-mine"].filter(Boolean).join(" ");
     const people = trioOf(team, stats).map((p) => `<span class="fx">${faceHTML(p, "xl")}</span>`).join("");
-    return `<div class="${cls}" style="--team:${ctx.colors[team.id]}"><div>${people || logoHTML(team)}</div><footer>${logoHTML(team)}<span>${teamLinkHTML(team)}</span><b>${done ? (i ? m.scoreB : m.scoreA) : ""}</b></footer></div>`;
+    return `<div class="${cls}" style="--team:${ctx.colors[team.id]}"><div>${people || logoHTML(team)}</div><footer>${logoHTML(team)}<span>${teamLinkHTML(team)}</span></footer></div>`;
   }).join("");
+  const points = (/** @type {number} */ n, /** @type {string} */ id) => `<b${m.winnerId === id ? ` class="is-won"` : ""}>${n}</b>`;
+  const score = done ? `<p class="bk-score">${points(m.scoreA, m.a)}<span>${t("to")}</span>${points(m.scoreB, m.b)}</p>` : "";
+  const winner = done ? `<p class="bk-won">${ctx.event === "challengers" ? trophySvg(1.8) : ""}<span>${t(WINNER_LABEL[ctx.event] ?? "{team} win the final", { team: teamLinkHTML(m.winnerId), cup: t(CUP_NAME.full) })}</span></p>` : "";
+  return `<p class="bk-format">${t("Best of {n}", { n: m?.bestOf ?? BO.playoffs })}</p><div class="bk-sides">${sides}${score}</div>${winner}`;
 }

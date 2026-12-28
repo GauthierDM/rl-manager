@@ -34,6 +34,7 @@ import { askSurpriseOffer } from "../market/surpriseModal.js";
 import { showMarketRecap } from "../market/transferBoard.js";
 import { preContractAlertCount } from "../market/preContractView.js";
 import { showTitle } from "./titleModal.js";
+import { cupEndHTML } from "./cupView.js";
 import { showZone } from "./zoneModal.js";
 import { placedName, placedNameHTML } from "./eventPlace.js";
 import { lifeReportHTML } from "../club/teamLifeView.js";
@@ -463,6 +464,10 @@ function renderEventEnd(view) {
   if (view.kind === "window" && isTabbed()) return void ($("f-content").innerHTML = betweenHTML({ team: userTeam(), next, title: stepLabel(next), text: t(blocking ? "You have offers or roster decisions waiting. Answer them on the club page before the season resumes." : STEP_TEXT[next.kind]), actions }));
   if (end && isTabbed()) {
     const pressure = PRESSURE[view.kind] ?? 0;
+    if (view.kind === "challengers") {
+      $("f-content").innerHTML = cupEndHTML({ data: eventData(view), lines: view.log, uid, title: esc(tr(view.title)), actions: `<div class="actions">${actions}</div>`, news: end.news, bracket: bracketPanelHTML(view, playedLines(view), [], uid), last: view.series.at(-1) });
+      return;
+    }
     pickTab("eventEnd", lastSeen ? "last" : "news");
     $("f-content").innerHTML = eventEndHTML({
       title: placedNameHTML(view.eventName ?? view.title), actions: `<div class="actions">${actions}</div>`, ranking: end.ranking,

@@ -9,6 +9,7 @@ import { t, tr } from "../../shared/i18n/i18n.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { bracketHTML } from "./bracket.js";
+import { cupPresentedHTML, cupSwissPanelHTML, cupSwissTableHTML, cupTitleHTML } from "./cupView.js";
 import { isQualifierLine, qualifierBracketHTML, miniMatchHTML } from "./qualifierView.js";
 
 /** Étapes affichées selon le type d'événement, dans l'ordre où elles se jouent. */
@@ -73,10 +74,11 @@ export function openBracket(view, lines, uid, onClose, upcoming = []) {
     .map((s) => `<button type="button" role="tab" data-stage="${s}" aria-selected="${s === current}">${t(STAGE_TITLES[s])}<small>${t("{n} played", { n: byStage[s].length })}</small></button>`)
     .join("");
   const panels = stages
-    .map((s) => `<section data-panel="${s}"${s === current ? "" : " hidden"}>${stageHTML(s, byStage[s], formatOf(view), uid, next(s))}</section>`)
+    .map((s) => `<section data-panel="${s}"${s === current ? "" : " hidden"}>${stageHTML(s, byStage[s], view, uid, next(s))}</section>`)
     .join("");
-  d.innerHTML = `<div class="bd-bar"><h2 tabindex="-1" autofocus>${placedNameHTML(view.eventName ?? "")}</h2>
-      <div class="bd-tabs" role="tablist">${tabs}</div>
+  const cup = view.kind === "challengers";
+  d.innerHTML = `<div class="bd-bar"><h2 tabindex="-1" autofocus>${cup ? cupTitleHTML() : placedNameHTML(view.eventName ?? "")}</h2>
+      <div class="bd-tabs" role="tablist">${tabs}</div>${cup ? cupPresentedHTML() : ""}
       <button type="button" class="btn btn--quiet" data-close>${t("Close")}</button></div>
     <div class="bd-body">${panels}</div>`;
   d.classList.toggle("show-regions", ["kickoff", "major", "challengers", "worlds"].includes(view.kind)); // région à côté des noms
@@ -103,10 +105,11 @@ export function bracketPanelHTML(view, lines, upcoming, uid) {
   // Si le prochain match ouvre une nouvelle étape (ex. playoffs après la phase suisse), c'est elle qu'on montre.
   const current = upcoming.length ? stageOf(upcoming[0]) : played;
   const done = byStage[current] ?? [];
+  if (current === "swiss" && view.kind === "challengers") return cupSwissPanelHTML(done, upcoming, uid);
   let body;
   if (current === "tiebreak") body = `${tiebreakHTML(done, uid)}${upcomingHTML(upcoming, uid)}`;
   else if (current === "qualifier") body = `${qualifierBracketHTML(done, uid, { mineOnly: true })}${upcomingHTML(upcoming, uid)}`;
-  else if (current === "swiss") body = swissPanelHTML(done, upcoming, uid, view.kind);
+  else if (current === "swiss") body = swissPanelHTML(done, upcoming, uid);
   else if (current === "groups") body = groupsPanelHTML(done, upcoming, uid, formatOf(view));
   else body = treePanelHTML(current === "playIn" ? "playIn" : formatOf(view), done, upcoming, uid);
   const kicker = upcoming.length ? t("Live bracket") : "Bracket";
@@ -138,18 +141,11 @@ function records(lines, upcoming = []) {
 const upcomingHTML = (upcoming, uid) =>
   upcoming.length ? `<div class="bk-title">${t("Up next")}</div><div class="fb-matches">${upcoming.map((l) => miniMatchHTML(l, uid, false)).join("")}</div>` : "";
 
-/** Équipes montrées à côté du match à la Coupe Challengers. */
-const CUP_ROWS = 15;
-
-function swissPanelHTML(lines, upcoming, uid, kind) {
-  // Coupe Challengers : 32 équipes ne tiennent pas ici, le reste est dans la fenêtre du bracket.
-  const cup = kind === "challengers";
-  const next = cup ? upcoming.filter((l) => l.a === uid || l.b === uid) : upcoming;
+function swissPanelHTML(lines, upcoming, uid) {
   const rows = records(lines, upcoming)
-    .filter((r, i) => !cup || i < CUP_ROWS || r.id === uid)
-    .map((r) => teamRowHTML(r.id, uid, `${r.w}-${r.l}`, cup ? "" : r.w >= SWISS_TARGET ? "is-up" : r.l >= SWISS_TARGET ? "is-out" : ""))
+    .map((r) => teamRowHTML(r.id, uid, `${r.w}-${r.l}`, r.w >= SWISS_TARGET ? "is-up" : r.l >= SWISS_TARGET ? "is-out" : ""))
     .join("");
-  return `<div class="bd-standings"><div class="bk-title">${t("Standings")}</div><ol>${rows}</ol></div>${upcomingHTML(next, uid)}`;
+  return `<div class="bd-standings"><div class="bk-title">${t("Standings")}</div><ol>${rows}</ol></div>${upcomingHTML(upcoming, uid)}`;
 }
 
 /** Format affiché : le Major 2 a le même tableau à 12 que les Worlds, le LCQ celui d'un Open (règlement 2026). */
@@ -193,27 +189,27 @@ function treePanelHTML(kind, lines, upcoming, uid) {
   return bracketHTML(kind, byId, uid, { size: "compact" });
 }
 
-function stageHTML(stage, lines, kind, uid, next = []) {
+function stageHTML(stage, lines, view, uid, next = []) {
+  const kind = formatOf(view);
   if (!lines.length && !next.length) return `<p class="bd-empty">${t("Not started yet.")}</p>`;
   if (stage === "tiebreak") return tiebreakHTML(lines, uid);
   if (stage === "qualifier") return qualifierBracketHTML(lines, uid);
-  if (stage === "swiss") return swissGroupsHTML(lines, uid, kind === "challengers");
+  if (stage === "swiss") return kind === "challengers" ? cupSwissTableHTML(lines, uid) : swissGroupsHTML(lines, uid);
   if (stage === "groups") return groupsHTML(lines, uid, kind);
-  return bracketHTML(stage === "playIn" ? "playIn" : kind, Object.fromEntries([...lines, ...next].map((l) => [l.id, l])), uid);
+  return bracketHTML(stage === "playIn" ? "playIn" : kind, Object.fromEntries([...lines, ...next].map((l) => [l.id, l])), uid, { event: view.kind });
 }
 
 // Qualifs d'un Open : deux groupes suisses de 16 (ids …-A-swiss-r1-1), un bloc par groupe.
-function swissGroupsHTML(lines, uid, cup = false) {
+function swissGroupsHTML(lines, uid) {
   const groups = {};
   for (const l of lines) (groups[l.id?.match(/-([AB])-swiss-r/)?.[1] ?? ""] ??= []).push(l);
   const keys = Object.keys(groups).sort();
-  if (keys.length < 2) return swissHTML(lines, uid, cup);
-  return keys.map((g) => `<div class="bk-title">${t("Swiss group {id}", { id: g })}</div>${swissHTML(groups[g], uid, cup)}`).join("");
+  if (keys.length < 2) return swissHTML(lines, uid);
+  return keys.map((g) => `<div class="bk-title">${t("Swiss group {id}", { id: g })}</div>${swissHTML(groups[g], uid)}`).join("");
 }
 
 // ---------- Phase suisse : une colonne par round, matchs groupés par bilan ----------
-/** cup : Coupe Challengers, cinq rondes pour tout le monde. */
-export function swissHTML(lines, uid, cup = false) {
+export function swissHTML(lines, uid) {
   const rec = {};
   const get = (id) => (rec[id] ??= { id, w: 0, l: 0, gd: 0 });
   const rounds = {};
@@ -246,14 +242,14 @@ export function swissHTML(lines, uid, cup = false) {
   const rows = Object.values(rec)
     .sort((a, b) => b.w - a.w || a.l - b.l || b.gd - a.gd)
     .map((r) => {
-      const status = cup ? "" : r.w >= SWISS_TARGET ? "is-up" : r.l >= SWISS_TARGET ? "is-out" : "";
+      const status = r.w >= SWISS_TARGET ? "is-up" : r.l >= SWISS_TARGET ? "is-out" : "";
       return teamRowHTML(r.id, uid, `${r.w}-${r.l}`, status);
     })
     .join("");
   return `<div class="bd-split">
       <div class="sw-grid">${columns}</div>
       <aside class="bd-standings"><div class="bk-title">${t("Standings")}</div><ol>${rows}</ol>
-        <p class="hint">${cup ? t("5 rounds for everyone, then the first 8 go to the playoffs.") : t("{n} wins: group stage. {n} losses: out.", { n: SWISS_TARGET })}</p></aside>
+        <p class="hint">${t("{n} wins: group stage. {n} losses: out.", { n: SWISS_TARGET })}</p></aside>
     </div>`;
 }
 

@@ -1,8 +1,8 @@
 // @ts-check
-// Argent partagé à parts égales de la Coupe Challengers (Gauthier, 28/12/2026 ; réglages CUP_MONEY, rules/economy.js) : droits télé chaque
+// Argent partagé à parts égales de l'Utopia Cup (Gauthier, 28/12/2026 ; réglages CUP_MONEY, rules/economy.js) : droits télé chaque
 // année, et certaines éditions un ou deux gros sponsors, annoncés à l'intersaison d'avant. Les gains sportifs sont à part (EVENT_PRIZES).
 // État : career.cupSponsor, l'édition sponsorisée. Le hasard est passé en paramètre.
-import { CUP_MONEY } from "../../rules/economy.js";
+import { CUP_MONEY, EVENT_PRIZES } from "../../rules/economy.js";
 import { randInt } from "../../../shared/random.js";
 import { shuffle } from "../tournament/core.js";
 
@@ -26,6 +26,16 @@ export function drawCupSponsor(career, season, rng = Math.random) {
 
 /** Sponsor de l'édition d'une saison, ou null. @returns {CupSponsor | null} */
 export const cupSponsorOf = (/** @type {any} */ career, /** @type {number} */ season) => (career?.cupSponsor?.season === season ? career.cupSponsor : null);
+
+/**
+ * Ce que rapporte une place ($K), poste par poste.
+ * @param {any} career @param {number} season @param {number} place 0 : vainqueur @param {number} prizeShare part des gains sportifs gardée par le club
+ */
+export function cupIncome(career, season, place, prizeShare) {
+  const tv = CUP_MONEY.tv, sponsor = cupShare(career, season) - tv;
+  const prize = (EVENT_PRIZES.challengers[place] ?? 0) * prizeShare, bonus = CUP_MONEY.results[place] ?? 0;
+  return { tv, sponsor, prize, bonus, total: tv + sponsor + prize + bonus };
+}
 
 /** Montant fixe touché par chacune des équipes de l'édition ($K). */
 export const cupShare = (/** @type {any} */ career, /** @type {number} */ season) => CUP_MONEY.tv + (cupSponsorOf(career, season)?.amount ?? 0);

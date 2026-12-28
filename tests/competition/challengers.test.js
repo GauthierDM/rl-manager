@@ -1,5 +1,5 @@
 // @ts-check
-// Coupe Challengers (docs/design.md, section 12) : 32 équipes non qualifiées, juste avant les Worlds.
+// Utopia Cup (docs/design.md, section 12) : 32 équipes non qualifiées, juste avant les Worlds.
 // Lancer : node --import ./tests/seed.js tests/competition/challengers.test.js
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,7 +13,10 @@ import { computeRegionReview } from "../../src/domain/competition/season/regionR
 import { championOrgs } from "../../src/domain/history/honours.js";
 import { isOrg } from "../../src/domain/players/players.js";
 import { managerReputation } from "../../src/domain/clubs/reputation.js";
-import { cupShare, drawCupSponsor } from "../../src/domain/competition/season/cupMoney.js";
+import { CUP_NAME, renameCup } from "../../src/domain/rules/cupName.js";
+import { FR } from "../../src/shared/i18n/locales/fr.js";
+import { placeRange } from "../../src/domain/competition/placeRange.js";
+import { cupIncome, cupShare, drawCupSponsor } from "../../src/domain/competition/season/cupMoney.js";
 import { CUP_MONEY, EVENT_PRIZES, ORG_PRIZE_SHARE, REPUTATION, RESULTS_SPONSORING } from "../../src/domain/rules/economy.js";
 import { archiveSeason } from "../../src/infra/persistence/historyArchive.js";
 import { liveRun, liveView, playNext, skipStep, seasonFinished, finishTransferWindow, finishSeason } from "../../src/app/liveSeason.js";
@@ -147,4 +150,14 @@ for (const id of ["pioneers", "team-x", "team-heretics", "gentle-mates"]) {
   assert.equal(state.career.history[0].challengers.ranking[0], id);
 }
 assert.ok(seen.true && seen.false, "un club dedans, un club dehors");
-console.log("OK : la Coupe Challengers se joue avant les Worlds.");
+
+// 8. Nom : une carrière commencée avant « Utopia Cup » l'affiche partout, éditions passées comprises. Chaque texte du nom est traduit.
+const oldCareer = /** @type {any} */ ({ currentRun: { run: { challengers: { name: "Challengers Cup", ranking: ["a"] } } }, history: [{ challengers: { name: "Challengers Cup" } }], inbox: [{ params: { event: "Challengers Cup" } }] });
+renameCup(oldCareer);
+assert.deepEqual([oldCareer.currentRun.run.challengers, oldCareer.history[0].challengers.name, oldCareer.inbox[0].params.event], [{ name: "Utopia Cup", ranking: ["a"] }, "Utopia Cup", "Utopia Cup"]);
+assert.ok(Object.values(CUP_NAME).every((x) => x in FR));
+
+// 9. Argent d'une place : la fin de la Coupe affiche ce qui est versé. Au-delà du top 8, chaque équipe a sa place.
+assert.deepEqual([cupIncome({}, 1, 0, ORG_PRIZE_SHARE).total, cupIncome({}, 1, 31, ORG_PRIZE_SHARE).total], [cupWinner, CUP_MONEY.tv + ORG_PRIZE_SHARE * (EVENT_PRIZES.challengers[31] ?? 0)]);
+assert.deepEqual([4, 5, 8, 9, 22].map((n) => placeRange("challengers", n)), [[3, 4], [5, 8], [5, 8], [9, 9], [22, 22]]);
+console.log("OK : l'Utopia Cup se joue avant les Worlds.");

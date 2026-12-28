@@ -123,10 +123,10 @@ function groupHTML(g, uid, qualified = 0, through = 3) {
 }
 
 /** Playoffs d'un tournoi de la dernière saison jouée, avec les joueurs de cette saison-là. */
-export const playoffsHTML = (matches, uid, /** @type {import("./bracket.js").BracketKind} */ kind) => bracketHTML(kind, linesById(matches), uid, { stats: lastSeason()?.players });
+export const playoffsHTML = (matches, uid, /** @type {import("./bracket.js").BracketKind} */ kind, event = kind) => bracketHTML(kind, linesById(matches), uid, { stats: lastSeason()?.players, event });
 
 // Groupes puis playoffs (Major, et Worlds sans play-in).
-export function groupsPlayoffsHTML(stage, uid, _title) {
+export function groupsPlayoffsHTML(stage, uid, title) {
   const twelve = stage.playoffs.matches.some((m) => m.id === "lr2a"); // Major 2 et Worlds : 3 équipes par groupe
   const groups = stage.groups.map((g) => groupHTML(g, uid, 0, twelve ? 3 : 2)).join("");
   return `<div class="stage-view">
@@ -134,7 +134,7 @@ export function groupsPlayoffsHTML(stage, uid, _title) {
     <p class="group-key"><span>${t("<b>1st</b> Upper bracket")}</span><span>${t(twelve ? "2nd and 3rd: Lower bracket" : "2nd: Lower bracket")}</span><span>${t(twelve ? "4th: eliminated" : "3rd and 4th: eliminated")}</span></p>
     <div class="groups">${groups}</div>
     <h3>Playoffs</h3>
-    ${playoffsHTML(stage.playoffs.matches, uid, twelve ? "worlds" : "major")}
+    ${playoffsHTML(stage.playoffs.matches, uid, twelve ? "worlds" : "major", title === "World Championship" ? "worlds" : "major")}
   </div>`;
 }
 
