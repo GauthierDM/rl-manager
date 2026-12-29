@@ -302,6 +302,7 @@ Chaque organisation a ses propres finances (`ORG_FINANCES` dans data/economy.js)
 
 - Autres organisations : revenus par région (EU 220, NA 180, MENA 180, SAM 160, OCE 90, APAC 80, SSA 75), trésorerie = 1/3 des revenus.
 - Une équipe sans organisation n'a ni revenus ni budget.
+- **Équipes devenues des orgs dans les données** (29/12/2026 ; `LATE_ORGS`, infra/persistence/careerStore.js) : Team Vision, ROUNDS, Team Abyssal et Midwest Mafia. Une carrière commencée avant leur donne une fois la caisse de départ, et paie joueurs et coach au barème. Celle que l'utilisateur dirigeait sans org le reste : il la fait passer pro lui-même.
 - **L'argent se gagne avec les résultats** :
   - cash prizes de chaque Open, Major et des Worlds, versés à la fin de l'événement (barèmes ci-dessous) ;
   - prime des sponsors en fin de saison (`RESULTS_SPONSORING`) : Worlds gagnés +300, 2e +200, top 4 +150, top 8 +100, qualifié +50 ; Major gagné +100, Major joué +25 ;

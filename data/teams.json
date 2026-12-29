@@ -1731,7 +1731,6 @@
     "id": "team-abyssal",
     "name": "Team Abyssal",
     "region": "OCE",
-    "org": false,
     "players": [
       {
         "id": "oce-lunr",
@@ -2384,7 +2383,6 @@
     "id": "rounds",
     "name": "ROUNDS",
     "region": "SSA",
-    "org": false,
     "players": [
       {
         "id": "ssa-onizumaa",
@@ -2569,7 +2567,6 @@
     "id": "midwest-mafia",
     "name": "Midwest Mafia",
     "region": "SSA",
-    "org": false,
     "players": [
       {
         "id": "ssa-jeromemoment",

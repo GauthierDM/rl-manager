@@ -1,5 +1,15 @@
 # Journal
 
+## 29/12/2026 — ROUNDS, Team Abyssal et Midwest Mafia sont des orgs
+
+- Demande de Gauthier : vérifier que les équipes du jeu sont bien des orgs ou non. Vérifié hors Liquipedia. Les 10 équipes ajoutées le 29/12 ne changent pas.
+- ROUNDS (SSA) : entreprise finlandaise ROUNDSGG Oy, Tampere, sections Counter-Strike 2 et Rocket League ; son site cite onizumaa et marssyy en RLCS SSA (rounds.gg, article du 26/03/2026).
+- Team Abyssal (OCE) : org océanienne fondée en février 2026, CS2, Rocket League et Trackmania (teamabyssal.gg/about). Pays : Australie, déduit de la langue du site (en_AU), pas écrit noir sur blanc.
+- Midwest Mafia (SSA) : « Midwest Mafia Esports, The Heartland Esports Team », Smash et 5 équipes Rocket League (page Bluesky midwestmafia.bsky.social). Pays : États-Unis.
+- Finances : revenu par défaut de leur région (OCE 90 K$, SSA 75 K$), caisse d'un tiers. Leurs joueurs ne partent plus gratuitement.
+- Carrière en cours : même reprise que Team Vision, écrite maintenant pour une liste d'équipes (`LATE_ORGS`). Le coach est payé aussi. Elle ne se fait qu'une fois : une de ces orgs en pause plus tard (salaires à zéro) n'est ni reclassée sans org, ni renflouée.
+- Test : tests/infra/lateOrgs.test.js (remplace teamVision.test.js) ; tests/infra/savesBeforeEwc.test.js accepte les quatre équipes.
+
 ## 29/12/2026 — Team Vision est une org
 
 - Gauthier l'a signalé, vérifié hors Liquipedia : org saoudienne de Riyad (ex-Vision Esports), présente sur plusieurs jeux, qui a signé Trook, Nush et ops avant le Kick-Off. Ses joueurs ne partent plus gratuitement.

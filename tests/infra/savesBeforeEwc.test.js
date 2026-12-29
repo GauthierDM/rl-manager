@@ -14,10 +14,10 @@ import { cupShare } from "../../src/domain/competition/season/cupMoney.js";
 import { SEASON_STEPS } from "../../src/domain/competition/season/seasonRunner.js";
 import { championOrgs } from "../../src/domain/history/honours.js";
 import { renewalDemand } from "../../src/domain/market/transfers.js";
-import { isOrg } from "../../src/domain/players/players.js";
+import { isOrg, startingTreasury } from "../../src/domain/players/players.js";
 import { LEAGUE } from "../../src/domain/rules/leagueRules.js";
 import { CUP_MONEY, EVENT_PRIZES, OPEN_PRIZE_FACTOR, RESULTS_SPONSORING } from "../../src/domain/rules/economy.js";
-import { restoreWorld, snapshotWorld } from "../../src/infra/persistence/careerStore.js";
+import { restoreWorld, LATE_ORGS, snapshotWorld } from "../../src/infra/persistence/careerStore.js";
 import { buildBaseData } from "../../src/infra/persistence/loader.js";
 import { fromSaveFile, toSaveFile } from "../../src/infra/persistence/saveFile.js";
 
@@ -102,11 +102,11 @@ for (const [moment, left] of Object.entries(LEFT)) {
   const text = JSON.stringify(saves[moment]), raw = /** @type {any} */ (await fromSaveFile(text)), old = raw.currentRun;
   const career = await open(text);
   // 1. Au chargement : rien de joué ne bouge, seule l'étape suivante est recalée.
-  // Seule exception : Team Vision, devenue une org le 29/12/2026, reçoit sa caisse et paie ses joueurs (teamVision.test.js).
-  const newOrg = raw.budgets.not === 0;
-  if (newOrg) {
-    raw.budgets.not = career.budgets.not;
-    for (const id of raw.rosters.not) raw.players[id].contract.salary = /** @type {any} */ (state.players)[id].contract.salary;
+  // Seules exceptions : les équipes devenues des orgs le 29/12/2026 reçoivent leur caisse et paient leurs joueurs (lateOrgs.test.js).
+  const newOrgs = LATE_ORGS.filter((id) => raw.rosters[id]?.every((/** @type {string} */ p) => !raw.players[p].contract.salary) && isOrg(state.teams.find((t) => t.id === id)));
+  for (const team of newOrgs) {
+    raw.budgets[team] = Math.max(raw.budgets[team], startingTreasury(/** @type {any} */ (state.teams.find((t) => t.id === team))));
+    for (const id of [...raw.rosters[team], raw.coaches[team]].filter(Boolean)) raw.players[id].contract.salary = /** @type {any} */ (state.players)[id].contract.salary;
   }
   assert.deepEqual(career.budgets, raw.budgets, `${moment} : argent`);
   assert.deepEqual(state.players, raw.players, `${moment} : joueurs`);
@@ -145,7 +145,7 @@ for (const [moment, left] of Object.entries(LEFT)) {
     for (const t of state.teams.filter(isOrg)) {
       const paid = state.career.sportIncome?.[t.id] ?? 0;
       // Sans org au début de cette saison : elle n'a pas touché sa part des tournois déjà joués.
-      if (newOrg && t.id === "not") assert.ok(paid <= clubMoney(done, t.id) + 1e-6);
+      if (newOrgs.includes(t.id)) assert.ok(paid <= clubMoney(done, t.id) + 1e-6);
       else assert.ok(Math.abs(paid - clubMoney(done, t.id)) < 1e-6, `${moment} : ${t.name} a touché ${paid}`);
     }
     // Le même objet reçoit les gains de fin de saison : primes de résultats, puis cachet de la ligue.

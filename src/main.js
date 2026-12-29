@@ -6,7 +6,7 @@ import {
 } from "./infra/supabase/auth.js";
 import { initSaveStatus, showSaveStatus, chooseSave } from "./ui/components/saveStatus.js";
 import { loadData } from "./infra/persistence/loader.js";
-import { snapshotWorld, restoreWorld } from "./infra/persistence/careerStore.js";
+import { snapshotWorld, restoreWorld, LATE_ORGS } from "./infra/persistence/careerStore.js";
 import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
   answerPressQuestion, replyOnSocial, replyToMessage, chooseDilemma, playCup, nationalAction, setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, cancelTalks, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
@@ -292,6 +292,7 @@ $("new-career").onclick = async () => {
     prospects: [...startingProspects(Math.random, state.teams), ...setupRanked], // régens de 11-12 ans et joueurs de ranked
     retired: {},
     starPlayersRemoved: true, // ses pépites restent (domain/players/starNames.js)
+    lateOrgs: [...LATE_ORGS], // déjà des orgs au départ (infra/persistence/careerStore.js)
     decemberRosters: true, // noms d'équipes de décembre 2026 (infra/persistence/careerStore.js)
     briefingPending: true, // briefing d'avant-saison au premier lancement (ui/guide/briefingView.js)
     captainRequired: true, // pas de match sans capitaine (domain/clubs/teamLife.js)

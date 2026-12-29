@@ -10,7 +10,7 @@ import { teamRating } from "../../domain/clubs/lineup.js";
 import { ensureReactivity, isOrg, ovrOf, salaryFor, startingTreasury } from "../../domain/players/players.js";
 import { ensureNationality } from "../../domain/players/nationality.js";
 import { fillTrainees } from "../../domain/academy/coachTraining.js";
-import { dedupeCoaches, isTrainee } from "../../domain/clubs/coaches.js";
+import { coachPay, dedupeCoaches, isTrainee } from "../../domain/clubs/coaches.js";
 import { archiveOldSeasons } from "./historyArchive.js";
 import { backfillSeasonClubs, estimateClubParts } from "../../domain/clubs/seasonClubs.js";
 import { adaptEveryoneInPlace } from "../../domain/players/adaptation.js";
@@ -53,26 +53,38 @@ function dropTeamsAddedSince(/** @type {any} */ career) {
 }
 
 /**
- * Team Vision (id « not ») est une org depuis le 29/12/2026. Dans une carrière commencée avant, ses joueurs n'ont pas de
- * salaire : ils passent au barème et le club reçoit sa caisse de départ. Si l'utilisateur dirige cette équipe, elle reste sans
- * org : son passage pro continue.
+ * Équipes sans org devenues des orgs dans teams.json le 29/12/2026 : Team Vision (id « not »), ROUNDS, Team Abyssal et Midwest
+ * Mafia. Dans une carrière commencée avant, leurs joueurs et leur coach n'ont pas de salaire : ils passent au barème et le club
+ * reçoit sa caisse de départ. Si l'utilisateur dirige une de ces équipes, elle reste sans org : son passage pro continue
+ * (career.keptWithoutOrg). Fait une seule fois par équipe (career.lateOrgs) : plus tard, des salaires à zéro sont ceux d'une org
+ * en pause ou vendue.
  */
-const VISION = "not";
+export const LATE_ORGS = ["not", "rounds", "team-abyssal", "midwest-mafia"];
 const unpaid = (/** @type {any} */ career, /** @type {string[]} */ ids) => ids.length > 0 && ids.every((id) => !career.players[id]?.contract?.salary);
-function keepUserVision(/** @type {any} */ career) {
-  if (career.userTeamId === VISION && unpaid(career, career.rosters[VISION] ?? [])) career.visionWithoutOrg = true;
-  const team = state.teams.find((t) => t.id === VISION);
-  if (team && career.visionWithoutOrg) team.org = false;
+function keepUserWithoutOrg(/** @type {any} */ career) {
+  /** @type {Set<string>} */
+  const kept = new Set(career.keptWithoutOrg ?? []);
+  if (career.visionWithoutOrg) kept.add("not"); // première écriture de cette marque, pour Team Vision seule
+  delete career.visionWithoutOrg;
+  const mine = career.userTeamId;
+  if (LATE_ORGS.includes(mine) && !career.lateOrgs?.includes(mine) && unpaid(career, career.rosters[mine] ?? [])) kept.add(mine);
+  if (!kept.size) return;
+  career.keptWithoutOrg = [...kept];
+  for (const team of state.teams) if (kept.has(team.id)) team.org = false;
 }
-function payVision(/** @type {any} */ career) {
-  const team = state.teams.find((t) => t.id === VISION);
-  if (!team || !isOrg(team) || team.id === career.userTeamId || !unpaid(career, team.playerIds)) return;
-  for (const id of team.playerIds) {
-    const p = state.players[id];
-    if (p?.contract && !(/** @type {any} */ (p).loan)) p.contract.salary = salaryFor(ovrOf(p), p.region);
+function payLateOrgs(/** @type {any} */ career) {
+  for (const team of state.teams) {
+    if (!LATE_ORGS.includes(team.id) || career.lateOrgs?.includes(team.id) || !isOrg(team) || team.id === career.userTeamId || !unpaid(career, team.playerIds)) continue;
+    for (const id of team.playerIds) {
+      const p = state.players[id];
+      if (p?.contract && !(/** @type {any} */ (p).loan)) p.contract.salary = salaryFor(ovrOf(p), p.region);
+    }
+    const coach = team.coachId ? state.players[team.coachId] : null;
+    if (coach?.contract) coach.contract.salary ||= coachPay(coach);
+    career.budgets ??= {};
+    career.budgets[team.id] = Math.max(career.budgets[team.id] ?? 0, startingTreasury(team));
   }
-  career.budgets ??= {};
-  career.budgets[team.id] = Math.max(career.budgets[team.id] ?? 0, startingTreasury(team));
+  career.lateOrgs = [...LATE_ORGS];
 }
 
 const clone = (/** @type {any} */ x) => structuredClone(x);
@@ -135,6 +147,7 @@ export function restoreWorld(/** @type {any} */ career) {
   if (!career.players) {
     career.starPlayersRemoved = true; // rien à corriger
     career.decemberRosters = true;
+    career.lateOrgs = [...LATE_ORGS];
     career.cupName = CUP_NAME.full;
     career.adaptationSince ??= career.season; // nouvelle carrière : chacun est adapté à sa région d'origine
     return snapshotWorld(career);
@@ -170,7 +183,7 @@ export function restoreWorld(/** @type {any} */ career) {
   addPromotionStep(career.currentRun);
   dropTeamsAddedSince(career);
   keepNamesBeforeDecember(career);
-  keepUserVision(career);
+  keepUserWithoutOrg(career);
   state.teams.forEach((base, i) => {
     // Nouvelle structure arrivée en cours de carrière : elle prend la place de l'équipe dont elle a repris le roster.
     // Elle a pu se retirer à son tour et être reprise par une autre : on suit la chaîne jusqu'à la dernière.
@@ -210,7 +223,7 @@ export function restoreWorld(/** @type {any} */ career) {
     if (career.teamNames?.[team.id]) team.name = career.teamNames[team.id];
     team.rating = teamRating(team, state.players);
   });
-  payVision(career);
+  payLateOrgs(career);
   // Sauvegarde d'avant l'attractivité des régions (27/12/2026).
   career.regionAppeal ??= computeAppeal(career.history ?? [], Object.fromEntries([...state.formerTeams, ...state.teams].map((t) => [t.id, t.region])));
   applyLogos(career); // logos choisis dans l'éditeur

@@ -90,6 +90,7 @@ export const PLAYER_NATIONALITY = {
  */
 export const ORG_NATIONALITY = {
   not: "sa", // Team Vision (Riyad)
+  rounds: "fi", "team-abyssal": "au", "midwest-mafia": "us",
   ikkaku: "fr", // sans org, pays donné par Gauthier (26/12/2026)
   "100-thieves": "us", "5head": "sa", "bgns": "au", "god-speed": "my", "gracesblaze": "jp", "synthesis": "za", "take-flyte": "au", "al-qadsiah": "sa", "all-gamers-global": "cn", "astralis": "dk",
   "atypical": "ar", "bearclaw-gaming": "us", "big": "de", "blg": "cn", "bs-competition": "de",
