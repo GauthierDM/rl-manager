@@ -4,6 +4,7 @@
 // le club de ces Majors et les Opens sont retrouvés quand on sait qui coachait l'équipe cette saison-là.
 import { seasonYear } from "./honours.js";
 import { REAL_MAJOR_CHAMPIONS } from "./majorChampions.js";
+import { REAL_EWC_CHAMPIONS } from "./ewcChampions.js";
 import { openNumber, playerTitles } from "./titles.js";
 import { REAL_WORLD_CHAMPIONS } from "./worldChampions.js";
 
@@ -72,7 +73,7 @@ export function coachTitles(career, { withReal = true, idOf = () => null } = {})
     x.wins.push({ kind, team, season, ...detail });
   };
   if (withReal) {
-    for (const [kind, list] of /** @type {const} */ ([["majors", REAL_MAJOR_CHAMPIONS], ["worlds", REAL_WORLD_CHAMPIONS]])) {
+    for (const [kind, list] of /** @type {const} */ ([["majors", REAL_MAJOR_CHAMPIONS], ["worlds", REAL_WORLD_CHAMPIONS], ["ewc", REAL_EWC_CHAMPIONS]])) {
       for (const c of list) if (c.coach) add(of(idOf(c.coach), c.coach), kind, c.org, c.year - seasonYear(0), { city: c.location, ...("arena" in c ? { arena: c.arena } : {}) });
     }
   }

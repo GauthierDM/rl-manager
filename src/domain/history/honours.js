@@ -1,9 +1,10 @@
 // @ts-check
-// Palmarès affiché : titres réels (data/worldChampions.js, data/majorChampions.js et data/regionalChampions.js, lecture seule) + titres gagnés dans la carrière.
+// Palmarès affiché : titres réels (data/worldChampions.js, data/majorChampions.js, data/ewcChampions.js et data/regionalChampions.js, lecture seule) + titres gagnés dans la carrière.
 // Rien ici n'écrit dans les données de référence : les titres de carrière sont lus dans la sauvegarde.
 import { REAL_WORLD_CHAMPIONS } from "./worldChampions.js";
 import { REAL_MAJOR_CHAMPIONS } from "./majorChampions.js";
 import { REAL_REGIONAL_CHAMPIONS } from "./regionalChampions.js";
+import { REAL_EWC_CHAMPIONS } from "./ewcChampions.js";
 
 /** @typedef {import("./worldChampions.js").WorldChampionship} WorldChampionship */
 
@@ -36,7 +37,7 @@ import { REAL_REGIONAL_CHAMPIONS } from "./regionalChampions.js";
  * @property {number} majors  Majors gagnés dans la carrière.
  * @property {number} realRegionals Régionales réelles (data/regionalChampions.js : anciens championnats régionaux, événements régionaux, Opens).
  * @property {number} regionals Opens gagnés dans la carrière.
- * @property {number} ewc Esports World Cups gagnées dans la carrière.
+ * @property {number} ewc Esports World Cups (data/ewcChampions.js + carrière).
  * @property {number} challengers Coupes Challengers gagnées dans la carrière.
  * @property {number} worlds  Worlds, réels + carrière.
  * @property {number} total   Tous les titres : Worlds + Majors + Esports World Cups + Régionales + Coupes Challengers.
@@ -162,13 +163,14 @@ export function championOrgs(history, teamName, careerLabel, currentRun = null, 
     if (run?.ewc?.ranking?.[0]) add(run.ewc.winnerName ?? teamName(run.ewc.ranking[0]), "ewc", label);
     if (run?.challengers?.ranking?.[0]) add(run.challengers.winnerName ?? teamName(run.challengers.ranking[0]), "challengers", label);
   };
-  // Titres réels dans l'ordre chronologique (Régionales, puis Majors, puis Worlds dans une même année),
+  // Titres réels dans l'ordre chronologique (Régionales, puis Majors, EWC et Worlds dans une même année),
   // pour que « dernier titre » soit juste.
   const realEvents = [
     ...(!withReal ? [] : [
       ...REAL_REGIONAL_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("realRegionals"), order: 0 })),
       ...REAL_MAJOR_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("realMajors"), order: 1 })),
-      ...REAL_WORLD_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("real"), order: 2 })),
+      ...REAL_WORLD_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("real"), order: 3 })),
+      ...REAL_EWC_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("ewc"), order: 2 })),
     ]),
   ].sort((a, b) => a.year - b.year || a.order - b.order);
   for (const e of realEvents) add(e.org, e.kind, String(e.year));

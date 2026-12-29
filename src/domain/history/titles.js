@@ -4,6 +4,7 @@
 import { clubsOf } from "../clubs/seasonClubs.js";
 import { seasonYear } from "./honours.js";
 import { REAL_MAJOR_CHAMPIONS } from "./majorChampions.js";
+import { REAL_EWC_CHAMPIONS } from "./ewcChampions.js";
 import { REAL_WORLD_CHAMPIONS } from "./worldChampions.js";
 
 /** Un trophée d'une autre couleur en remplace 10, puis 100 (Gauthier, 27/12/2026). */
@@ -66,7 +67,7 @@ export function playerTitles(history, live, { withReal = true, idOf = () => null
     if (season >= x.last.season) x.last = { team, season };
   };
   if (withReal) {
-    const past = [...REAL_MAJOR_CHAMPIONS.map((c) => ({ c, kind: /** @type {const} */ ("majors") })), ...REAL_WORLD_CHAMPIONS.map((c) => ({ c, kind: /** @type {const} */ ("worlds") }))];
+    const past = [...REAL_MAJOR_CHAMPIONS.map((c) => ({ c, kind: /** @type {const} */ ("majors") })), ...REAL_WORLD_CHAMPIONS.map((c) => ({ c, kind: /** @type {const} */ ("worlds") })), ...REAL_EWC_CHAMPIONS.map((c) => ({ c, kind: /** @type {const} */ ("ewc") }))];
     for (const { c, kind } of past) for (const name of c.players) add(idOf(name), name, kind, c.org, c.year - seasonYear(0), { city: c.location, ...("arena" in c ? { arena: c.arena } : {}) });
   }
   const addSplits = (/** @type {any} */ run, /** @type {Record<string, any>} */ stats) => {

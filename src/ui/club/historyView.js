@@ -11,6 +11,7 @@ import { t, tr } from "../../shared/i18n/i18n.js";
 import { championOrgs, majorsOf, regionalsOf, seasonYear } from "../../domain/history/honours.js";
 import { playerTitles, timeline, trophies } from "../../domain/history/titles.js";
 import { REAL_MAJOR_CHAMPIONS } from "../../domain/history/majorChampions.js";
+import { REAL_EWC_CHAMPIONS } from "../../domain/history/ewcChampions.js";
 import { clubsOf } from "../../domain/clubs/seasonClubs.js";
 import { findPerson, findPersonByName } from "../../domain/history/people.js";
 import { logoHTML, oldLogoHTML } from "../components/logo.js";
@@ -163,7 +164,7 @@ function seasonHTML(s, team) {
   }
   const rows = s.run
     ? eventsOf(s.run, team).map((e) => `<tr class="is-${e.kind}"><td>${placedNameHTML(e.name, s.season)}</td><td>${orgHTML(e.event.ranking[0], e.event.winnerName)}</td><td>${orgHTML(e.event.ranking[1])}</td><td>${placeHTML(e)}</td></tr>`)
-    : [...REAL_MAJOR_CHAMPIONS.filter((m) => m.season === s.real.season).map((m) => [m.event, m.org, m.team, m.runnerUp]), [`Worlds · ${placeText({ city: s.real.location, arena: s.real.arena })}`, s.real.org, s.real.team, s.real.runnerUp]]
+    : [...REAL_MAJOR_CHAMPIONS.filter((m) => m.season === s.real.season).map((m) => [m.event, m.org, m.team, m.runnerUp]), ...REAL_EWC_CHAMPIONS.filter((e) => e.year === s.real.year).map((e) => [EWC_NAME, e.org, e.org, e.runnerUp]), [`Worlds · ${placeText({ city: s.real.location, arena: s.real.arena })}`, s.real.org, s.real.team, s.real.runnerUp]]
       .map(([event, org, name, second]) => `<tr><td>${esc(event)}</td><td>${orgHTML(org, name)}</td><td>${orgHTML(second)}</td><td></td></tr>`);
   return `<section class="tile line-champion">${left}</section><section class="tile"><h3>${t("Tournaments of {season}", { season: esc(s.name) })}</h3>${rows.length ? `<table><thead><tr><th>${t("Event")}</th><th>${t("Winner")}</th><th>${t("Runner-up")}</th><th>${s.run ? t("You") : ""}</th></tr></thead><tbody>${rows.join("")}</tbody></table>` : `<p class="hint">${t("No tournament played yet. Start the season to fill this list.")}</p>`}</section>`;
 }

@@ -6,6 +6,7 @@ import { championOrgs, worldsOf, majorsOf, regionalsOf } from "../../src/domain/
 import { REAL_REGIONAL_CHAMPIONS } from "../../src/domain/history/regionalChampions.js";
 import { REAL_WORLD_CHAMPIONS } from "../../src/domain/history/worldChampions.js";
 import { REAL_MAJOR_CHAMPIONS } from "../../src/domain/history/majorChampions.js";
+import { REAL_EWC_CHAMPIONS } from "../../src/domain/history/ewcChampions.js";
 
 const REGIONS = new Set(["EU", "NA", "OCE", "SAM", "MENA", "APAC", "SSA"]);
 const label = (/** @type {number} */ n) => String(2026 + n);
@@ -20,7 +21,8 @@ assert.ok(REAL_REGIONAL_CHAMPIONS.every((c, i, a) => i === 0 || a[i - 1].year <=
 const real = championOrgs([], (id) => id, label);
 const byName = (/** @type {string} */ org) => real.find((o) => o.org.toLowerCase() === org.toLowerCase());
 const sum = real.reduce((n, o) => n + o.total, 0);
-assert.equal(sum, REAL_WORLD_CHAMPIONS.length + REAL_MAJOR_CHAMPIONS.length + REAL_REGIONAL_CHAMPIONS.length, "chaque titre réel compté une fois");
+assert.equal(sum, REAL_WORLD_CHAMPIONS.length + REAL_MAJOR_CHAMPIONS.length + REAL_REGIONAL_CHAMPIONS.length + REAL_EWC_CHAMPIONS.length, "chaque titre réel compté une fois");
+for (const c of REAL_EWC_CHAMPIONS) assert.ok((byName(c.org)?.ewc ?? 0) >= 1, `EWC ${c.year} comptée pour ${c.org}`);
 const nrg = /** @type {any} */ (byName("NRG"));
 assert.equal(worldsOf(nrg), 2, "NRG : 2 Worlds");
 assert.ok(nrg.realRegionals >= 10, "NRG : Régionales de la ligue fermée (NRG eSports, The General NRG) + Opens");
