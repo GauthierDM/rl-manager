@@ -143,7 +143,7 @@ const placeHTML = (e) => `<i class="place is-${tierOf(e.place)}">${e.place ? ran
 function championOf(s) {
   if (s.real) return { ref: s.real.org, name: s.real.team, runnerUp: s.real.runnerUp, players: s.real.players.map((name) => ({ id: null, name })), coach: s.real.coach ? { id: null, name: s.real.coach } : null, extra: [] };
   const h = s.run, squad = h.championSquad, ref = (id) => ({ id, name: findPerson(id)?.person.name ?? amateurPlayer(id)?.name ?? t("Forgotten player") });
-  return { ref: s.worlds, name: squad?.name ?? nameOfTeam(s.worlds), runnerUp: nameOfTeam(h.worlds?.ranking?.[1]) ?? "", players: (squad ? squad.starters : h.championRoster ?? []).map(ref), coach: squad?.coach ? ref(squad.coach) : null, extra: squad ? [...(squad.subbedIn ?? []), ...(squad.bench ?? [])].map(ref) : [] };
+  return { ref: s.worlds, name: squad?.name ?? nameOfTeam(s.worlds), runnerUp: nameOfTeam(h.worlds?.ranking?.[1]) ?? "", players: (squad ? squad.starters : h.championRoster ?? teamOf(s.worlds)?.playerIds ?? []).map(ref), coach: squad?.coach ? ref(squad.coach) : null, extra: squad ? [...(squad.subbedIn ?? []), ...(squad.bench ?? [])].map(ref) : [] };
 }
 
 function seasonHTML(s, team) {

@@ -20,7 +20,7 @@
 /* Fiche d'un club */
 .ts-figures:has(.is-ewc) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem 0; }
 .ts-figures:has(.is-ewc) div { padding: 0; border: 0; }
-.is-ewc { display: inline-flex; align-items: center; gap: 0.5rem; }
+.is-ewc:not(tr) { display: inline-flex; align-items: center; gap: 0.5rem; }
 
 /* Bilan de saison : le trophée au-dessus de la place */
 .wr-road li b .cup { display: block; width: auto; height: 1.9rem !important; margin: 0 auto 0.4rem; }

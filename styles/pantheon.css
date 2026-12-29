@@ -168,7 +168,8 @@
 .line-go { white-space: nowrap; display: flex; align-items: center; gap: 0.6rem; color: var(--color-muted); }
 #records .line { --rows: 2.4rem repeat(var(--lines), 1.9rem) 6.3rem 1.5rem; display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); padding: 1.6rem 1.1rem 0.7rem; }
 .line-names { display: grid; grid-template-rows: var(--rows); align-items: center; font-size: 0.85rem; font-weight: 600; line-height: 1.25; }
-.line-grid { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 3.6rem)); }
+/* La grille a la largeur de ses colonnes : la courbe et "Votre carrière commence" sont placées en % de cette largeur. */
+.line-grid { position: relative; justify-self: start; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 6rem)); }
 .line-col { display: grid; grid-template-rows: var(--rows); place-items: center; min-width: 0; padding: 0; border: 0; border-radius: 0.5rem; background: none; color: var(--color-ink-2); font: 600 0.8rem/1 var(--font-body); cursor: pointer; }
 .line-col:hover { background: var(--color-paper-3); }
 .line-col.is-on { background: var(--color-slot); color: var(--color-ink); }
