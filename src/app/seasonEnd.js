@@ -34,6 +34,7 @@ import { resolveSlots, resolveWorldsQuota } from "../domain/competition/season/s
 import { drawCupSponsor } from "../domain/competition/season/cupMoney.js";
 import { boostRegion } from "../domain/economy/regionBoost.js";
 import { majorCitiesOffseason } from "../domain/regions/majorCities.js";
+import { ewcVenueOffseason } from "../domain/regions/ewcCities.js";
 import { worldsVenueOffseason } from "../domain/regions/worldsCities.js";
 import { teamNationality } from "../domain/players/nationality.js";
 import { computeAppeal } from "../domain/regions/attractiveness.js";
@@ -287,7 +288,7 @@ export function applySeason(result) {
   clubEvents.push(...majorCitiesOffseason(career, result.splits, (id) => {
     const team = [...state.teams, ...state.formerTeams].find((t) => t.id === id);
     return team ? teamNationality(team, state.players) : null;
-  }), ...worldsVenueOffseason(career));
+  }), ...worldsVenueOffseason(career), ...ewcVenueOffseason(career));
   clubEvents.push(...goldenOffseason(world, career, { championIds: championSquad ? [...championSquad.starters, ...championSquad.subbedIn] : championRoster, championRegions: career.history.map((h) => regionIn(regions, h.champion)) }));
   career.regionAppeal = computeAppeal(career.history, regions);
   clubEvents.push(...rollGoldenRetirement(world, career));

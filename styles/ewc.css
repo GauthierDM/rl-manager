@@ -1,0 +1,56 @@
+/* Esports World Cup (ui/season/ewcView.js ; maquettes choisies le 29/12/2026) : l'or du titre. */
+.ewc-panel, .ewc-win { --ewc: oklch(81% 0.125 78); --ewc-w: oklch(28% 0.055 75); }
+
+/* À côté du match */
+.ewc-panel { gap: 0.6rem; }
+.ewc-panel .is-compact .bk { font-size: clamp(0.7rem, calc(100cqi / 35.2), 1rem); }
+.ewc-panel > header { display: flex; align-items: center; gap: 1.3rem; }
+.ewc-panel > header > div { flex: 1; min-width: 0; }
+.ewc-panel > header svg { flex: none; }
+.ewc-panel > header h3 { margin: 0; font: 800 2rem/1.1 var(--font-display); }
+.ewc-panel > header p { max-width: none; margin: 0.2rem 0 0; color: var(--color-muted); font-size: 0.9rem; }
+.ewc-stakes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+.ewc-stakes > div { display: grid; align-content: start; gap: 0.2rem; padding: 0.75rem 1.1rem; border-radius: 0.9rem; background: var(--color-paper-3); }
+.ewc-stakes > .is-win { background: var(--ewc-w); }
+.ewc-stakes small { font-size: 0.82rem; font-weight: 700; }
+.ewc-stakes .is-win small { color: var(--ewc); }
+.ewc-stakes b { font: 800 1.2rem/1.2 var(--font-display); }
+.ewc-stakes span { color: var(--color-ink-2); font-size: 0.82rem; }
+
+/* Fiche d'un club */
+.ts-figures:has(.is-ewc) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem 0; }
+.ts-figures:has(.is-ewc) div { padding: 0; border: 0; }
+.is-ewc { display: inline-flex; align-items: center; gap: 0.5rem; }
+
+/* Bilan de saison : le trophée au-dessus de la place */
+.wr-road li b .cup { display: block; width: auto; height: 1.9rem !important; margin: 0 auto 0.4rem; }
+.phone .wr-road li b .cup { height: 1.1rem !important; }
+
+/* Victoire : le chèque */
+.ewc-win form { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) 7.6rem; }
+.ewc-win header { display: flex; align-items: center; justify-content: center; gap: 5.5rem; padding: 2rem 5.6rem 1.4rem; }
+.ewc-win header svg { flex: none; animation: cup-rise 700ms var(--ease-out) both; }
+.ewc-win h2 { max-width: none; margin: 0; color: var(--ewc); font-size: clamp(3.2rem, 13.2vw, 13.5rem); line-height: 0.95; white-space: nowrap; }
+.ewc-win header p { max-width: none; margin: 0.6rem 0 0; color: var(--color-ink-2); font-size: 1.9rem; }
+.ewc-split { display: flex; gap: 0.5rem; margin: 0 5.6rem; }
+.ewc-split > div { display: flex; flex-basis: 0; align-items: baseline; gap: 1rem; min-width: max-content; padding: 1.1rem 1.8rem; border-radius: 1rem; background: var(--color-paper-3); }
+.ewc-split > .is-club { background: var(--color-accent); color: var(--color-accent-ink); }
+.ewc-split b { color: inherit; font: 800 2.7rem/1 var(--font-display); }
+.ewc-split span { font-size: 1.1rem; }
+.ewc-faces { display: grid; grid-template-columns: repeat(3, 17.5rem); justify-content: center; align-items: end; gap: 0.8rem; min-height: 0; padding-top: 1.5rem; }
+.ewc-faces .fx { height: 100%; min-height: 0; background: none; }
+.ewc-faces .fx .face img { object-fit: contain; object-position: 50% 100%; }
+.ewc-win footer { padding: 0 5.6rem; background: var(--ewc-w); }
+@media (prefers-reduced-motion: reduce) { .ewc-win header svg { animation: none; } }
+
+.phone .ewc-panel > header { flex-wrap: wrap; }
+.phone .ewc-win form { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(12rem, 1fr) auto; }
+.phone .ewc-win header { flex-direction: column; gap: 0.8rem; padding: 1.2rem 1rem 1rem; text-align: center; }
+.phone .ewc-win header svg { width: auto !important; height: min(15rem, 30dvh) !important; }
+.phone .ewc-win h2 { font-size: 17vw; }
+.phone .ewc-win header p { font-size: 1rem; }
+.phone .ewc-split { flex-wrap: wrap; margin: 0 1rem; }
+.phone .ewc-split > div { flex-basis: 100%; min-width: 0; padding: 0.8rem 1rem; }
+.phone .ewc-split b { font-size: 1.8rem; }
+.phone .ewc-split span { font-size: 0.9rem; }
+.phone .ewc-faces { grid-template-columns: repeat(3, minmax(0, 1fr)); }

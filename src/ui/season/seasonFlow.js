@@ -18,7 +18,7 @@ import { coachChargeHTML } from "../club/coachCharge.js";
 import { isTabbed, markScreen } from "../components/fit.js";
 import { pickTab } from "../components/miniTabs.js";
 import { setPref } from "../../shared/prefs.js";
-import { openBracket, bracketPanelHTML } from "./bracketModal.js";
+import { openBracket, bracketPanelHTML, pastGroupsHTML } from "./bracketModal.js";
 import { SEASON_STEPS } from "../../domain/competition/season/seasonRunner.js";
 import { PRESSURE, WORLDS_BONUS_SLOTS } from "../../domain/competition/season/config.js";
 import { lineupIds, teamRating, squadOf } from "../../domain/clubs/lineup.js";
@@ -327,13 +327,14 @@ function renderPreview(view) {
   $("f-title").innerHTML = placedNameHTML(view.eventName ?? view.title);
   if (isTabbed()) {
     if (lastSeen && lastSeen !== shownLast) pickTab("match", "last"); // résultat montré une fois, puis l'onglet choisi reste
-    else if (!lastSeen) pickTab("match", "plan");
+    else if (!lastSeen) pickTab("match", view.kind === "ewc" ? "bracket" : "plan"); // soir de match : le bracket et l'enjeu d'abord
     shownLast = lastSeen;
     $("f-content").innerHTML = matchupHTML({
       mine: team, theirs: opponent, pressure, actions, hot: isHot,
       label: `${esc(title)}, ${esc(tr(s.label))}, ${t("Best of {n}", { n: s.bestOf })}`,
       plan: gamePlanHTML(team), report: scoutReportHTML(opponent, team, s.theirStyle), coach: coachChargeHTML(), roster: rosterPanelHTML(pressure),
       bracket: bracketPanelHTML(view, playedLines(view), upcomingLines(view), team.id), standings: liveStandingsHTML(view, team.id), last: lastSeenHTML(),
+      groups: view.kind === "ewc" ? pastGroupsHTML(view, playedLines(view), upcomingLines(view), team.id) : "",
     });
     return;
   }

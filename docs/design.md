@@ -519,6 +519,16 @@ La logique reste séparée de l'affichage : les règles vivent dans `data/` et `
   - L'équipe de l'utilisateur suit la même règle (Gauthier, 28/12/2026) : même chance hors du top 3, jamais dans le top 3. Le top 3 se mesure à la note d'équipe parmi les équipes de l'événement, pas au classement.
   - Quand elle l'a, une pop-up s'ouvre avant son premier match (ui/season/zoneModal.js) : note habituelle et note de l'événement, chances de gagner une manche contre une équipe de même niveau, durée. Une fois par événement (`career.zoneSeen`). Le bonus de chaque équipe est gardé dans `run.hotBoost`.
 
+- **Esports World Cup** (Gauthier, 29/12/2026 ; season/ewc.js, tournament/formats/ewc.js) : un tournoi à part, entre le Major 2 et le LCQ. Ni points pour les Worlds, ni fatigue, ni blessure.
+  - 16 équipes : 14 par région aux points de la saison (`EWC.perRegion` : EU 3, NA 3, MENA 3, SAM 2, OCE, APAC et SSA 1), le tenant du titre (Team Falcons la première saison, vrai vainqueur de 2026), et le vainqueur d'un LCQ entre les 8 équipes suivantes. Sans tenant, la meilleure équipe restante prend sa place.
+  - Format : LCQ à 8 en BO5, deux groupes GSL de 8 en BO5 (4 qualifiés chacun), puis quarts, demies, petite finale et finale en BO7.
+  - Gains : les vrais montants de 2026, 400, 180, 100 et 60 K$, puis 35 (5-8), 20 (9-12) et 10 (13-16), soit 1 000 K$. Même partage que les autres : 20 % au club. Au total moins que les Worlds (1 200), mais plus pour le vainqueur (300 aux Worlds). Pour le club, un titre mondial rapporte toujours plus : 360 K$ avec les sponsors, contre 80. Pas de prime de sponsors.
+  - Mesure de l'argent seul, avant de coder (48 carrières de 20 saisons par version, 10 dernières saisons), sans puis avec l'EWC : argent total 23 286 et 24 555 K$, club le plus riche 1 650 et 1 769 K$, titres mondiaux du premier club 23,3 et 24,7 %. Écarts dans le hasard des tirages.
+  - Prime par titre du contrat : la même qu'un Major. Réputation du manager : 8 points (Major 10). Au palmarès, elle passe après un Major et avant un Open.
+  - Ville (`EWC_HOSTS`, regions/ewcCities.js) : tirée parmi les mêmes salles que les Worlds et annoncée une saison à l'avance. Jamais une ville des 8 dernières éditions (vraies éditions comprises : Riyad 2024 et 2025, Paris 2026), ni celle des Worlds ou d'un Major de la saison. Aucun effet sur le jeu.
+  - Partie en cours : elle se joue si le LCQ n'a pas commencé, sinon elle attend la saison suivante (`upgradeCalendar`, version 4).
+  - Écrans (ui/season/ewcView.js) : à côté du match, le tableau et ce que rapportent une victoire et une défaite ; victoire en « chèque » ; coupe au globe (ui/components/ewcTrophy.js, un grand dessin et un petit sous 4 rem).
+
 ## 13. Palmarès des orgs : Worlds, Majors et Régionales (cahier des charges, section 2, 30/11/2026)
 
 - **Où** (Gauthier, 27/12/2026, parmi huit maquettes) : le Panthéon a six onglets, Le club, Joueurs, Vos joueurs, Coachs, Palmarès et Frise (ui/club/historyView.js, calculs dans domain/history/titles.js). Rien ne défile sur ordinateur.

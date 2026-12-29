@@ -6,13 +6,18 @@ import { esc } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { majorCity } from "../../domain/regions/majorCities.js";
 import { worldsVenue } from "../../domain/regions/worldsCities.js";
-import { CHALLENGERS_NAME, WORLDS_NAME } from "../../domain/competition/season/seasonRunner.js";
+import { ewcVenue } from "../../domain/regions/ewcCities.js";
+import { CHALLENGERS_NAME, EWC_NAME, WORLDS_NAME } from "../../domain/competition/season/seasonRunner.js";
 import { cupSponsorOf } from "../../domain/competition/season/cupMoney.js";
 import { flagHTML } from "../components/flag.js";
 
 /** @returns {{ city: string, country: string, arena?: string } | null} */
 const cityOf = (/** @type {string} */ name, /** @type {number} */ season) => {
   if (/^World/.test(name)) return worldsVenue(state.career, season);
+  if (name === EWC_NAME) {
+    const venue = ewcVenue(state.career, season);
+    return venue && { city: venue.city, country: venue.country }; // la ville seule : le nom est déjà long
+  }
   const split = /^Major (\d)$/.exec(name)?.[1];
   return split ? majorCity(state.career, season, Number(split)) : null;
 };

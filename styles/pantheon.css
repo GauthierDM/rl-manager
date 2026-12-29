@@ -55,13 +55,13 @@
 #records .honours-list { padding: 0.5rem 1.1rem; }
 .honours-list ol { display: grid; }
 .pc .honours-list ol { height: 100%; grid-template-rows: 1.8rem repeat(10, minmax(0, 1fr)); }
-.honours-list li { display: grid; grid-template-columns: 1.8rem minmax(0, 1.25fr) minmax(0, 0.55fr) minmax(0, 0.75fr) minmax(0, 0.6fr) minmax(0, 1fr) minmax(0, 0.6fr) 4.4rem; align-items: center; gap: 0.7rem; min-height: 2.6rem; border-top: var(--rule-hair) solid var(--color-rule); }
+.honours-list li { display: grid; grid-template-columns: 1.7rem minmax(0, 1.5fr) minmax(0, 0.55fr) minmax(0, 0.8fr) 3.7rem minmax(0, 1.05fr) 3.7rem 4.9rem; align-items: center; gap: 0.5rem; min-height: 2.6rem; border-top: var(--rule-hair) solid var(--color-rule); }
 .honours-list .th { min-height: 0; border: 0; color: var(--color-muted); font-size: 0.78rem; }
 .honours-list em { color: var(--color-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .honours-list .org .logo { width: 2.1rem; height: 2.1rem; }
-.honours-list small { color: var(--color-muted); font-size: 0.8rem; text-align: right; }
+.honours-list small { color: var(--color-muted); font-size: 0.8rem; text-align: right; white-space: nowrap; }
 .honours-list .is-mine { margin-inline: -0.6rem; padding-inline: 0.6rem; border-radius: var(--radius-s); background: color-mix(in oklab, var(--color-gold) 16%, transparent); }
-.won { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr); align-items: center; gap: 0.5rem; }
+.won { display: grid; grid-template-columns: 1.7rem minmax(0, 1fr); align-items: center; gap: 0.35rem; }
 .won > b { font: 800 1.25rem/1 var(--font-display); text-align: right; font-variant-numeric: tabular-nums; }
 .won.is-none > b { color: var(--color-muted); font-weight: 600; }
 .won .cup { width: 1.05rem; height: 1.05rem; }

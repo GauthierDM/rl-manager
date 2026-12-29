@@ -21,7 +21,7 @@ import { BO } from "../../domain/competition/tournament/core.js";
  * at : colonne et hauteur de chaque match. next : où va le gagnant. drop : où repart un perdant de l'Upper.
  * dropNote : ce que veut dire la flèche d'un perdant.
  * heads : titre au-dessus d'une colonne [titre, colonne, hauteur]. final : le match qui montre les joueurs, à droite.
- * @typedef {{ at: Record<string, [number, number]>, next: Record<string, string>, drop?: Record<string, string>, dropNote?: string, heads: [string, number, number][], final?: string, labels: Record<string, string> }} Tree
+ * @typedef {{ at: Record<string, [number, number]>, next: Record<string, string>, drop?: Record<string, string>, dropNote?: string, compact?: Partial<Tree>, heads: [string, number, number][], final?: string, labels: Record<string, string> }} Tree
  */
 
 const H = 4.6; // hauteur d'une case
@@ -63,6 +63,8 @@ const DIRECT = {
 const WITH_THIRD = {
   ...DIRECT, at: { ...DIRECT.at, third: [1, 33.2] }, drop: { sf1: "third", sf2: "third" }, dropNote: "Beaten in the semifinals, the team plays for third place",
   labels: { ...DIRECT.labels, third: "Third place" }, heads: [...DIRECT.heads, ["Third place", 1, 31]],
+  // À côté du match : sous la finale, pour laisser la place à l'enjeu du match.
+  compact: { at: { ...DIRECT.at, third: [2, 24.4] }, heads: [...DIRECT.heads, ["Third place", 2, 22.2]] },
 };
 /** Son LCQ : 8 équipes, une place. @type {Tree} */
 const EWC_LCQ = {
@@ -105,8 +107,9 @@ const loserOf = (/** @type {Line | undefined} */ m) => (m && !m.pending && m.win
  * @param {{ size?: "full" | "compact", stats?: Record<string, any> | null, event?: string }} [options] stats : joueurs d'une saison terminée, pour montrer ceux de l'époque ; event : le tournoi, quand kind n'est que la forme de son tableau
  */
 export function bracketHTML(kind, byId, uid, { size = "full", stats = null, event = kind } = {}) {
-  const tree = byId.qf1 && kind !== "ewc" ? DIRECT : TREES[kind];
-  if (!tree) return "";
+  const full = byId.qf1 && kind !== "ewc" ? DIRECT : TREES[kind];
+  if (!full) return "";
+  const tree = size === "compact" ? { ...full, ...full.compact } : full;
   const ids = Object.values(byId).flatMap((m) => [m.a, m.b]).filter(Boolean);
   const colors = bracketColors(ids, uid);
   const last = tree.final ? byId[tree.final] : null;

@@ -78,7 +78,7 @@ export function buildPages(result, team) {
     }
   }
 
-  if (result.ewc?.stage) pages.push({ title: EWC_NAME, phase: "Split 2", step: EWC_NAME, html: () => ewcPageHTML(result.ewc, uid) });
+  if (result.ewc?.stage) pages.push({ title: EWC_NAME, season: result.season, phase: "Split 2", step: EWC_NAME, html: () => ewcPageHTML(result.ewc, uid) });
 
   const lcqMine = result.worlds.lcq?.find((l) => (l.bracket ? l.bracket.matches.some((m) => m.teamA === uid || m.teamB === uid) : l.ranking.includes(uid) || l.qualifier?.eliminated.includes(uid)));
   if (lcqMine) pages.push({ title: `LCQ ${lcqMine.region}`, phase: "Worlds", step: `LCQ ${lcqMine.region}`, html: () => lcqPageHTML(lcqMine, team) });

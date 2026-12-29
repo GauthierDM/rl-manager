@@ -14,6 +14,7 @@ import { managerReputation } from "../../src/domain/clubs/reputation.js";
 import { isOrg } from "../../src/domain/players/players.js";
 import { EVENT_PRIZES } from "../../src/domain/rules/economy.js";
 import { liveRun, liveView, playNext, skipStep, seasonFinished, finishTransferWindow, finishSeason, ensureSeason } from "../../src/app/liveSeason.js";
+import { stakesOf } from "../../src/ui/season/ewcView.js";
 import * as game from "../../src/app/career.js";
 import { createSeasonRun, playNextStep, SEASON_STEPS, upgradeCalendar } from "../../src/domain/competition/season/seasonRunner.js";
 import { ewcEntry } from "../../src/domain/competition/season/ewc.js";
@@ -139,4 +140,16 @@ assert.deepEqual([...seen].sort(), ["in", "lcq", "out"], "les trois cas ont ét�
 const won = (/** @type {string} */ id) => ({ ranking: [id, "z"] });
 const orgs = championOrgs([{ season: 1, splits: [{ opens: [won("o"), won("o")], major: won("m") }], ewc: won("e") }], (id) => id, String, null, false);
 assert.deepEqual(orgs.map((o) => [o.org, o.total, o.ewc]), [["m", 1, 0], ["e", 1, 1], ["o", 2, 0]]);
+
+// 7. Enjeu d'un match : la part du club au pire, 20 % du prix de la place assurée. Chaque match du tournoi en a un.
+const club = state.teams.find((t) => t.id === "gentle-mates");
+const worth = (/** @type {string} */ id) => stakesOf(id, club).map((x) => [Math.round(x.amount * 10) / 10, x.settled]);
+assert.deepEqual(worth("sf1"), [[36, false], [12, false]], "finale assurée, ou match pour la 3e place");
+assert.deepEqual(worth("final"), [[80, true], [36, true]]);
+assert.deepEqual(worth("third"), [[20, true], [12, true]]);
+assert.deepEqual(worth("qf2"), [[12, false], [7, true]]);
+assert.deepEqual(worth("A-u1"), [[4, false], [2, false]]);
+assert.deepEqual(worth("ef"), [[2, false], [0, false]]);
+const all = [ewc.stage.lcq, ...ewc.stage.groups, ewc.stage.playoffs].flatMap((/** @type {any} */ x) => x.matches);
+assert.ok(all.length === 35 && all.every((m) => stakesOf(m.id, club).length === 2));
 console.log("OK : l'Esports World Cup se joue entre le Major 2 et le LCQ.");

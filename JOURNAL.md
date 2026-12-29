@@ -1,5 +1,14 @@
 # Journal
 
+## 29/12/2026 — Esports World Cup
+
+- Demande de Gauthier : l'Esports World Cup à l'échelle réelle. 16 équipes entre le Major 2 et le LCQ, 1 000 K$ de dotation dont 400 au vainqueur, et une ville qui change à chaque édition (docs/design.md, section 12).
+- Écrans choisis sur maquettes : « soir de match » avec l'enjeu du match en argent, victoire en « chèque », coupe au globe. La coupe est dans le Panthéon, la fiche d'un club et le bilan de saison, avec les autres trophées.
+- L'économie a été mesurée avec et sans elle avant de coder : aucun écart au-delà du hasard.
+- Calendrier en version 4 : une partie en cours reprend à la bonne étape. Le décalage de l'Utopia Cup ne vaut plus que pour les sauvegardes d'avant elle.
+- Les vraies éditions (2024 à 2026) ne sont pas comptées dans le palmarès.
+- Tests : tests/competition/ewc.test.js et tests/regions/ewcCities.test.js.
+
 ## 29/12/2026 — Antenne obligatoire des clubs trop riches
 
 - Demande de Gauthier : un club comme Gentle Mates, trop riche, doit ouvrir une antenne un an ou deux pour que les autres rattrapent.

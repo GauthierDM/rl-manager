@@ -9,6 +9,8 @@ import { t, tr } from "../../shared/i18n/i18n.js";
 import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { bracketHTML } from "./bracket.js";
+import { ewcTrophySvg } from "../components/ewcTrophy.js";
+import { ewcPanelHTML } from "./ewcView.js";
 import { cupPresentedHTML, cupSwissPanelHTML, cupSwissTableHTML, cupTitleHTML } from "./cupView.js";
 import { isQualifierLine, qualifierBracketHTML, miniMatchHTML } from "./qualifierView.js";
 
@@ -79,7 +81,7 @@ export function openBracket(view, lines, uid, onClose, upcoming = []) {
     .map((s) => `<section data-panel="${s}"${s === current ? "" : " hidden"}>${stageHTML(s, byStage[s], view, uid, next(s))}</section>`)
     .join("");
   const cup = view.kind === "challengers";
-  d.innerHTML = `<div class="bd-bar"><h2 tabindex="-1" autofocus>${cup ? cupTitleHTML() : placedNameHTML(view.eventName ?? "")}</h2>
+  d.innerHTML = `<div class="bd-bar"><h2 tabindex="-1" autofocus>${cup ? cupTitleHTML() : view.kind === "ewc" ? `${ewcTrophySvg(2.9)}<span>${placedNameHTML(view.eventName)}</span>` : placedNameHTML(view.eventName ?? "")}</h2>
       <div class="bd-tabs" role="tablist">${tabs}</div>${cup ? cupPresentedHTML() : ""}
       <button type="button" class="btn btn--quiet" data-close>${t("Close")}</button></div>
     <div class="bd-body">${panels}</div>`;
@@ -112,14 +114,21 @@ export function bracketPanelHTML(view, lines, upcoming, uid) {
   if (current === "tiebreak") body = `${tiebreakHTML(done, uid)}${upcomingHTML(upcoming, uid)}`;
   else if (current === "qualifier") body = `${qualifierBracketHTML(done, uid, { mineOnly: true })}${upcomingHTML(upcoming, uid)}`;
   else if (current === "swiss") body = swissPanelHTML(done, upcoming, uid);
-  else if (current === "groups") body = groupsPanelHTML(done, upcoming, uid, formatOf(view));
+  else if (current === "groups") body = groupsPanelHTML(done, upcoming, uid, formatOf(view), view.kind !== "ewc"); // Esports World Cup : l'enjeu du match prend la place
   else body = treePanelHTML(["playIn", "ewcLcq"].includes(current) ? current : formatOf(view), done, upcoming, uid);
+  if (view.kind === "ewc") return ewcPanelHTML({ stage: current, title: t(STAGE_TITLES[current]), body, next: upcoming[0]?.id ?? null, uid });
   const kicker = upcoming.length ? t("Live bracket") : "Bracket";
   return `<aside class="flow-bracket">
       <div class="fb-head"><div><p class="flow-kicker">${kicker}</p><h3>${t(STAGE_TITLES[current])}</h3></div>
         <button class="btn btn--quiet" data-act="bracket">${t("Full bracket")}</button></div>
       ${body}
     </aside>`;
+}
+
+/** Groupes d'un tournoi arrivé aux playoffs, pour l'onglet à côté du bracket ; vide avant. */
+export function pastGroupsHTML(view, lines, upcoming, uid) {
+  const { byStage } = splitStages(view.kind, lines);
+  return upcoming.length && stageOf(upcoming[0]) === "playoffs" && byStage.groups?.length ? `<aside class="flow-bracket">${groupsPanelHTML(byStage.groups, [], uid, formatOf(view))}</aside>` : "";
 }
 
 /** Barrage : les matchs dans l'ordre, sans arbre (il change avec le nombre d'équipes et de places). */
@@ -167,7 +176,7 @@ function groupRecords(format, lines, upcoming = []) {
   return order.map((o) => rec.find((r) => r.id === o.id));
 }
 
-function groupsPanelHTML(lines, upcoming, uid, kind) {
+function groupsPanelHTML(lines, upcoming, uid, kind, showNext = true) {
   const letter = (l) => (l.id?.match(/^([A-D])-/) ?? l.label.match(/^Group ([A-D])/))?.[1] ?? "?";
   const groups = {};
   for (const l of [...lines, ...upcoming]) groups[letter(l)] ??= { done: [], next: [] };
@@ -182,7 +191,7 @@ function groupsPanelHTML(lines, upcoming, uid, kind) {
       return `<div class="bd-group"><div class="bk-title">${t("Group {id}", { id: g })}</div><ol>${rows}</ol></div>`;
     })
     .join("");
-  return `<div class="fb-groups">${tables}</div>${upcomingHTML(upcoming, uid)}`;
+  return `<div class="fb-groups">${tables}</div>${showNext ? upcomingHTML(upcoming, uid) : ""}`;
 }
 
 /** Playoffs et play-in : arbre compact ; les affiches du tour à venir y figurent sans score. */

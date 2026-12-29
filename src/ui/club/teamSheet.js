@@ -3,6 +3,7 @@
 // où qu'il soit affiché (classements, brackets, historiques, mercato, onglet Rosters...).
 // Un seul écouteur sur le document : les vues n'ont qu'à produire le lien.
 import { state, teamById } from "../../app/state.js";
+import { ewcTrophySvg } from "../components/ewcTrophy.js";
 import { CUP_NAME } from "../../domain/rules/cupName.js";
 import { esc, formatMoney } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
@@ -108,7 +109,7 @@ export function teamSheetHTML(/** @type {any} */ team) {
       ${fig(t("Worlds won"), String(titles.worlds))}
       ${fig(t("Majors won"), String(titles.majors))}
       ${fig(t("Regionals won"), String(titles.regionals))}
-      ${titles.ewc ? fig(t("Esports World Cups won"), String(titles.ewc)) : ""}
+      ${titles.ewc ? fig(t("Esports World Cups won"), `<span class="is-ewc">${ewcTrophySvg(1.9)}${titles.ewc}</span>`) : ""}
       ${titles.challengers ? fig(t(CUP_NAME.won), `<span class="is-cup">${titles.challengers}</span>`) : ""}
       ${points != null ? fig(t("Season points"), String(points)) : ""}
       ${budget != null ? fig(t("Budget"), formatMoney(budget)) : ""}
