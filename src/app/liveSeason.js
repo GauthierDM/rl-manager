@@ -48,6 +48,8 @@ import {
 } from "../domain/competition/season/seasonRunner.js";
 
 const userTeam = () => teamById(state.career.userTeamId);
+import { liveWorld } from "./world.js";
+import { closeQualification } from "../domain/competition/national.js";
 export const liveRun = () => state.career?.currentRun ?? null;
 export const liveView = () => liveRun()?.view ?? null;
 
@@ -107,6 +109,7 @@ export function playNext() {
   const step = currentStep(live.run);
   if (!step) return null;
   if (step.kind === "window") openMidSeasonWindow();
+  else if (state.career.nations && !state.career.nations.field) closeQualification(state.career, liveWorld()); // qualifications de la Coupe des nations : finies avant l'Open 4
   live.view = null;
   live.pending = { stepId: step.id, seed: Math.floor(Math.random() * 2 ** 32), before: snapshotStep(live), seen: 0, plans: {}, rules: RULES };
   simulateStep();

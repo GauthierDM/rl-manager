@@ -6,7 +6,7 @@ import { ovrOf, isOrg } from "../players/players.js";
 import { nationalityOf } from "../players/nationality.js";
 import { teamRating, lineupIds } from "../clubs/lineup.js";
 import { isInjured } from "../players/injuries.js";
-import { winChance } from "./season/series.js";
+import { nationTeams, openQualification, playKnockout, playMatchday, playQualification, playSeries, startFinals } from "./nationsCup.js";
 
 /** @typedef {"solo" | "duo" | "summer" | "nations"} EventId */
 /** @typedef {{ key: string, name: string, playerIds: string[], teamId: string | null, rating: number, mine: boolean, coached?: boolean }} Entry */
@@ -18,7 +18,7 @@ export const OFF_CIRCUIT = /** @type {Record<EventId, { size: number, bestOf: nu
   solo: { size: 16, bestOf: 5, spread: 14, prizes: [20, 10, 5, 5], fans: 2, fatigue: 6, picks: 1 },
   duo: { size: 16, bestOf: 5, spread: 9, prizes: [40, 20, 10, 10], fans: 2, fatigue: 6, picks: 2 },
   summer: { size: 8, bestOf: 7, spread: 5, prizes: [150, 80, 40, 40], fans: 4, fatigue: 10, picks: 0 },
-  nations: { size: 16, bestOf: 5, spread: 6, prizes: [], fans: 0, fatigue: 5, picks: 0 },
+  nations: { size: 48, bestOf: 5, spread: 6, prizes: [], fans: 0, fatigue: 5, picks: 0 },
 });
 const mean = (/** @type {number[]} */ l) => l.reduce((s, x) => s + x, 0) / Math.max(1, l.length);
 /** Niveau en 1v1 et 2v2 : la technique d'abord, puis l'attaque et les arrêts. */
@@ -51,7 +51,6 @@ function entriesOf(/** @type {EventId} */ id, /** @type {{ teams: any[], players
   const user = teams.find((t) => t.id === career.userTeamId);
   const free = Object.values(players).filter((p) => p.role !== "coach" && p.teamId && p.teamId !== user.id && !isInjured(p));
   const top = (/** @type {Entry[]} */ list, /** @type {Entry | null} */ mine) => [...(mine ? [mine] : []), ...list.sort((a, b) => b.rating - a.rating)].slice(0, size);
-  if (id === "nations") return nationEntries({ players }).map((e) => ({ ...e, mine: e.playerIds.some((x) => user.playerIds.includes(x)) })).slice(0, size);
   if (id === "summer") {
     const make = (/** @type {any} */ t) => ({ key: t.id, name: t.name, playerIds: lineupIds(t, players), teamId: t.id, rating: teamRating(t, players), mine: t.id === user.id });
     return top(teams.filter((t) => t.id !== user.id && isOrg(t)).map(make), picks.length ? make(user) : null);
@@ -81,6 +80,7 @@ export function playOffCircuit(career, world, id, picks = [], rng = Math.random)
     if (picks.length !== rule.picks || new Set(picks).size !== picks.length || picks.some((x) => !user.playerIds.includes(x) || isInjured(world.players[x]))) return { error: "Choose available players of your team." };
   }
   if (id === "summer" && picks.length && !isInvited(career, user)) return { error: "Your team is not invited." };
+  if (id === "nations") return playNations(career, world, event, user, rng);
   const entries = entriesOf(id, world, career, picks);
   /** @type {CupMatch[]} */
   const matches = [];
@@ -101,35 +101,38 @@ export function playOffCircuit(career, world, id, picks = [], rng = Math.random)
   return event;
 }
 
-/**
- * Un tour du tableau, les perdants rendus le mieux noté devant. Par défaut 1 contre dernier, retiré au sort à chaque tour ;
- * fixed : tableau fixe (Coupe des nations jouée), les voisins se rencontrent et les vainqueurs gardent leur place.
- */
-export function playRound(/** @type {number[]} */ seeded, /** @type {{ rating?: number }[]} */ entries, /** @type {{ bestOf: number, spread: number }} */ rule, /** @type {number} */ round, /** @type {() => number} */ rng, fixed = false) {
+/** Coupe des nations jouée sans le manager : les 48 qualifiés, groupes puis tableau. */
+function playNations(/** @type {any} */ career, /** @type {{ teams: any[], players: Record<string, any> }} */ world, /** @type {any} */ event, /** @type {any} */ user, /** @type {() => number} */ rng) {
+  const season = career.offCircuit.season;
+  if (career.nations?.season !== season) career.nations = openQualification(world, season);
+  while (!career.nations.field) playQualification(career.nations, rng);
+  const field = nationTeams(world).filter((t) => career.nations.field.includes(t.key)).map((t) => ({ ...t, mine: t.playerIds.some((x) => user.playerIds.includes(x)) }));
+  startFinals(event, field);
+  while (event.day < 5) playMatchday(event, rng);
+  while (event.alive) playKnockout(event, rng);
+  finishCup(career, world, event);
+  return /** @type {CupEvent} */ (event);
+}
+
+/** Un tour du tableau : 1 contre dernier, retiré au sort à chaque tour, les perdants rendus le mieux noté devant. */
+function playRound(/** @type {number[]} */ seeded, /** @type {{ rating?: number }[]} */ entries, /** @type {{ bestOf: number, spread: number }} */ rule, /** @type {number} */ round, /** @type {() => number} */ rng) {
   const rating = (/** @type {number} */ i) => entries[i].rating ?? 0;
   const alive = [...seeded];
-  const need = Math.ceil(rule.bestOf / 2);
   /** @type {CupMatch[]} */
   const matches = [];
   /** @type {number[]} */
   const winners = [];
   /** @type {number[]} */
   const losers = [];
-  const byes = !fixed && alive.length % 2 ? [/** @type {number} */ (alive.shift())] : [];
-  const last = fixed && alive.length % 2 ? [/** @type {number} */ (alive.pop())] : [];
-  for (let i = 0; i < Math.floor(alive.length / 2); i++) {
-    const [a, b] = fixed ? [alive[2 * i], alive[2 * i + 1]] : [alive[i], alive[alive.length - 1 - i]];
-    let [sa, sb] = [0, 0];
-    while (sa < need && sb < need) {
-      const noise = (rng() - rng()) * rule.spread;
-      if (rng() < winChance(rating(a) + noise, rating(b))) sa++;
-      else sb++;
-    }
+  const byes = alive.length % 2 ? [/** @type {number} */ (alive.shift())] : [];
+  for (let i = 0; i < alive.length / 2; i++) {
+    const [a, b] = [alive[i], alive[alive.length - 1 - i]];
+    const [sa, sb] = playSeries(rating(a), rating(b), rule.bestOf, rule.spread, rng);
     matches.push({ round, a, b, sa, sb });
     winners.push(sa > sb ? a : b);
     losers.push(sa > sb ? b : a);
   }
-  return { matches, losers: losers.sort((x, y) => rating(y) - rating(x)), alive: fixed ? [...winners, ...last] : [...byes, ...winners].sort((x, y) => rating(y) - rating(x)) };
+  return { matches, losers: losers.sort((x, y) => rating(y) - rating(x)), alive: [...byes, ...winners].sort((x, y) => rating(y) - rating(x)) };
 }
 
 /** Tournoi terminé : récompenses et fatigue des joueurs de l'utilisateur. */

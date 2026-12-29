@@ -3,7 +3,7 @@
 /** Sélectionneur national (domain/competition/national.js). upTo : rang de force du pays ; reputation : minimum pour l'offre ;
  *  objective : place à atteindre pour être reconduit. */
 export const NATIONAL = {
-  tiers: [{ upTo: 2, reputation: 40, objective: 2 }, { upTo: 4, reputation: 30, objective: 4 }, { upTo: 8, reputation: 20, objective: 4 }, { upTo: Infinity, reputation: 10, objective: 8 }],
+  tiers: [{ upTo: 2, reputation: 40, objective: 2 }, { upTo: 4, reputation: 30, objective: 4 }, { upTo: 8, reputation: 20, objective: 8 }, { upTo: 24, reputation: 10, objective: 16 }, { upTo: Infinity, reputation: 10, objective: 48 }],
   /** Points de réputation gagnés selon la place (1er, finaliste, demi-finaliste). */
   reputation: [8, 5, 3, 3],
 };

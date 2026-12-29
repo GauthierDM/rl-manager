@@ -15,7 +15,7 @@ const EVENT_HELP = {
   solo: "Sixteen players, one on one. Pure technique.",
   duo: "Sixteen duos. Technique and trust.",
   summer: "Eight invited clubs, best of 7, the biggest prize of the summer.",
-  nations: "The three best players of each country, every two seasons. Your players may be called up.",
+  nations: "48 countries every two seasons: winter qualifiers, then groups and a knockout. Your players may be called up.",
 };
 let notice = "";
 
@@ -67,7 +67,7 @@ export function renderOffCircuit() {
     <div class="office-grid">${cups.events.map((e) => `<section class="office-card"><h3>${t(EVENT_LABEL[e.id])}</h3><p class="hint">${t(EVENT_HELP[e.id])}</p>${e.done ? resultHTML(e) : liveRun() ? "" : entryForm(e, team)}</section>`).join("")}</div>`;
 }
 
-const CUP_SHORT = { solo: "Sixteen players, one on one.", duo: "Sixteen duos, two on two.", summer: "Eight invited clubs, best of 7.", nations: "The best trio of each country." };
+const CUP_SHORT = { solo: "Sixteen players, one on one.", duo: "Sixteen duos, two on two.", summer: "Eight invited clubs, best of 7.", nations: "48 countries, groups then knockout." };
 /** Tournois du menu de fin de saison : un tournoi par carte, avec sa dotation puis son résultat. */
 export function summerCupsHTML() {
   const events = state.career.offCircuit?.events ?? [];

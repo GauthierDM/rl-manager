@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { state } from "../../src/app/state.js";
 import { buildBaseData } from "../../src/infra/persistence/loader.js";
+import { inQualifiers } from "../../src/domain/competition/nationsCup.js";
 import { openOffCircuit, playOffCircuit, closeOffCircuit, isInvited, OFF_CIRCUIT } from "../../src/domain/competition/offCircuit.js";
-import { answerOffer, closeNational, nationPool, nationalOffer, playNationalRound, squadSize, startNationalCup, substitute } from "../../src/domain/competition/national.js";
+import { answerOffer, closeNational, closeQualification, nationPool, nationalOffer, nationsAvailable, playNationalRound, qualificationOf, squadSize, startNationalCup, substitute } from "../../src/domain/competition/national.js";
 
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
 buildBaseData(readJson("teams.json"), readJson("stats.json"), readJson("careers.json"));
@@ -24,6 +25,7 @@ for (const [id, picks] of /** @type {[any, string[]][]} */ ([["solo", [a]], ["du
   const e = /** @type {any} */ (playOffCircuit(career, world, id, picks));
   const { size, bestOf } = OFF_CIRCUIT[/** @type {"solo"} */ (id)];
   assert.equal(e.entries.length, size, id);
+  if (id === "nations") { assert.equal(new Set(e.ranking).size, 48); assert.equal(e.matches.length, 8 * 15 + 15); continue; }
   assert.equal(new Set(e.ranking).size, size);
   assert.equal(e.matches.length, size - 1);
   assert.equal(new Set(e.entries.map((/** @type {any} */ x) => x.key)).size, size);
@@ -42,45 +44,64 @@ closeOffCircuit(career, world);
 assert.ok(career.offCircuit.events.every((/** @type {any} */ e) => e.done && !e.entries.some((/** @type {any} */ x) => x.mine)));
 console.log("OK : hors circuit.");
 
-// Sélectionneur national (domain/competition/national.js) : offre, liste, Coupe tour par tour, reconduction.
-career.season = 4;
+// Sélectionneur national (domain/competition/national.js) : appel au mercato d'hiver, qualifications, phase finale.
+const winter = () => { career.currentRun = { view: { kind: "window" } }; };
+const summer = () => { delete career.currentRun; openOffCircuit(career, []); };
+const cupOf = () => career.offCircuit.events.find((/** @type {any} */ e) => e.id === "nations");
+career.season = 3;
 career.nation = "fr";
-openOffCircuit(career, []);
+winter();
 assert.equal(nationalOffer(career, world, 0), null, "réputation trop faible");
 assert.ok(nationalOffer(career, world, 100));
 assert.equal(answerOffer(career, world, 100, true), null);
 assert.equal(nationalOffer(career, world, 100), null, "déjà répondu");
+assert.ok(career.nations.direct.includes("fr"), "la France est invitée");
+assert.ok("error" in /** @type {any} */ (playNationalRound(career, world)), "rien à jouer pour un invité");
+assert.equal(closeQualification(career, world).length, 48);
+assert.equal(new Set(career.nations.field).size, 48);
+career.season = 4;
+summer();
 const pool = nationPool(world, "fr").map((/** @type {any} */ p) => p.id);
 assert.ok("error" in /** @type {any} */ (startNationalCup(career, world, pool.slice(0, 2))));
 const picks = pool.slice(0, squadSize(world, "fr"));
 assert.equal(startNationalCup(career, world, picks), null);
 assert.ok("error" in playOffCircuit(career, world, "nations", []), "en cours");
+assert.equal(cupOf().groups.flat().length, 48);
 if (picks.length === 4) {
   assert.equal(substitute(career, world, picks[0]), null);
   assert.equal(career.national.picks[0], picks[3]);
 }
+for (let day = 0; day < 5; day++) assert.equal(playNationalRound(career, world), null);
+assert.equal(cupOf().alive.length, 16);
+assert.equal(cupOf().matches.length, 120);
 assert.equal(playNationalRound(career, world), null);
+assert.equal(playNationalRound(career, world), null);
+// Tableau fixe : au tour suivant, les vainqueurs des matchs voisins se rencontrent.
+const [first, second] = [1, 2].map((r) => cupOf().matches.filter((/** @type {any} */ m) => m.round === r));
+const through = (/** @type {any} */ m) => (m.sa > m.sb ? m.a : m.b);
+second.forEach((/** @type {any} */ m, /** @type {number} */ k) => assert.deepEqual([m.a, m.b], [through(first[2 * k]), through(first[2 * k + 1])]));
 closeNational(career, world);
-const cup = career.offCircuit.events.find((/** @type {any} */ e) => e.id === "nations");
+const cup = cupOf();
 assert.ok(cup.done && !cup.alive);
-assert.equal(cup.matches.length, 15);
-assert.equal(new Set(cup.ranking).size, 16);
+assert.equal(cup.matches.filter((/** @type {any} */ m) => m.round === 4).length, 1);
+assert.equal(new Set(cup.ranking).size, 48);
 assert.equal(career.nationalRecord.at(-1).place, cup.ranking.findIndex((/** @type {number} */ i) => cup.entries[i].coached) + 1);
 career.nationalRecord.at(-1).place = 1;
-career.season = 6;
-openOffCircuit(career, []);
+career.season = 5;
+winter();
 assert.equal(nationalOffer(career, world, 0)?.renewed, true);
 console.log("OK : sélectionneur national.");
 
-// Tableau fixe : au tour suivant, les vainqueurs des matchs voisins se rencontrent.
-career.season = 8;
-openOffCircuit(career, []);
-answerOffer(career, world, 100, true);
-startNationalCup(career, world, picks);
-playNationalRound(career, world);
-playNationalRound(career, world);
-const tree = career.offCircuit.events.find((/** @type {any} */ e) => e.id === "nations");
-const [first, second] = [1, 2].map((r) => tree.matches.filter((/** @type {any} */ m) => m.round === r));
-const through = (/** @type {any} */ m) => (m.sa > m.sb ? m.a : m.b);
-second.forEach((/** @type {any} */ m, /** @type {number} */ k) => assert.deepEqual([m.a, m.b], [through(first[2 * k]), through(first[2 * k + 1])]));
-console.log("OK : tableau fixe.");
+// Qualifications : un pays non invité joue quatre tours ; trois par région passent.
+career.season = 7;
+winter();
+const q = /** @type {any} */ (qualificationOf(career, world));
+const outsider = nationsAvailable(world).find((/** @type {string} */ c) => inQualifiers(q, c));
+assert.ok(outsider, "un pays du jeu passe par les qualifications");
+career.nation = outsider;
+assert.equal(answerOffer(career, world, 100, true), null);
+assert.equal(startNationalCup(career, world, nationPool(world, outsider).slice(0, squadSize(world, outsider)).map((/** @type {any} */ p) => p.id)), null);
+for (let step = 0; step < 4; step++) assert.equal(playNationalRound(career, world), null);
+assert.equal(q.field.length, 48);
+assert.equal(career.national.place === 49, !q.field.includes(outsider));
+console.log("OK : qualifications.");

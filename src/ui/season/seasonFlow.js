@@ -1,5 +1,6 @@
 // Écran de la saison en cours : étape suivante, prochain match, direct, résultats de l'événement.
 // Toute la logique de saison est dans season/liveSeason.js ; ce module ne fait qu'afficher et router.
+import { nationalLabel } from "./nationalView.js";
 import { $ } from "../../shared/dom.js";
 import { state, teamById } from "../../app/state.js";
 import { esc, formatMoney, ordinal, rangeText, topText } from "../../shared/format.js";
@@ -490,10 +491,13 @@ function renderEventEnd(view) {
     : finished
     ? button("finish", t("Finish season"))
     : `${button("playStep", next.kind === "worlds" ? t("Play the Worlds") : next.kind === "promotion" ? t("Play the play-offs") : t("Play {event}", { event: stepLabel(next) }), "btn--primary", blocking)}${button("simRest", t("Simulate rest of season"), "btn--quiet", blocking)}`;
+  // Mercato d'hiver : la sélection nationale (qualifications de la Coupe des nations) se rouvre d'ici.
+  const called = view.kind === "window" ? nationalLabel() : "";
+  const national = called ? `<button type="button" class="btn btn--secondary" data-national>${esc(called)}</button>` : "";
   $("f-title").innerHTML = placedNameHTML(view.eventName ?? view.title);
   // Panneau du bracket aussi en fin d'événement, y compris quand l'équipe n'y joue pas (ex. Worlds sans qualification).
-  const top = `<div class="flow-next actions">${actions}</div>`;
-  if (view.kind === "window" && isTabbed()) return void ($("f-content").innerHTML = betweenHTML({ team: userTeam(), next, title: stepLabel(next), text: t(blocking ? "You have offers or roster decisions waiting. Answer them on the club page before the season resumes." : STEP_TEXT[next.kind]), actions }));
+  const top = `<div class="flow-next actions">${national}${actions}</div>`;
+  if (view.kind === "window" && isTabbed()) return void ($("f-content").innerHTML = betweenHTML({ team: userTeam(), next, title: stepLabel(next), text: t(blocking ? "You have offers or roster decisions waiting. Answer them on the club page before the season resumes." : STEP_TEXT[next.kind]), actions: national + actions }));
   if (end && isTabbed()) {
     const pressure = PRESSURE[view.kind] ?? 0;
     if (view.kind === "challengers") {
