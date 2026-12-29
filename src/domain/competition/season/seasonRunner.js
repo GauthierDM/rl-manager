@@ -1,8 +1,9 @@
 // Saison découpée en étapes jouables une par une.
 // L'état (run) ne contient que des données sérialisables : il est sauvegardé entre deux étapes.
 import { CUP_NAME } from "../../rules/cupName.js";
-import { ChallengersStage, KickoffStage, WorldsStage } from "../tournament/engine.js";
+import { ChallengersStage, EwcStage, KickoffStage, WorldsStage } from "../tournament/engine.js";
 import { challengersField } from "./challengers.js";
+import { ewcEntry } from "./ewc.js";
 import { CHALLENGERS, PRESSURE, WORLDS_BONUS_SLOTS, WORLDS_DIRECT, PLAY_IN_SIZE, KICKOFF_REGIONS, KICKOFF_TEAMS } from "./config.js";
 import { resolveSlots, resolveWorldsQuota, withoutKickoffSlot } from "./slots.js";
 import { qualifyForMajor, worldsBonusRegion, kickoffTeam, majorRace, worldsRace, seasonPoints, regionalWorldsQualifiers, lcqRegions } from "./qualification.js";
@@ -25,6 +26,7 @@ export const SEASON_STEPS = [
   { id: "open5", kind: "open", split: 2, open: 5, title: "Open 5" },
   { id: "open6", kind: "open", split: 2, open: 6, title: "Open 6" },
   { id: "major2", kind: "major", split: 2, title: "Major 2" },
+  { id: "ewc", kind: "ewc", split: 2, title: "Esports World Cup" },
   { id: "lcq", kind: "lcq", split: 2, title: "Last Chance Qualifier" },
   { id: "challengers", kind: "challengers", split: 2, title: CUP_NAME.full },
   { id: "worlds", kind: "worlds", split: 2, title: "World Championship" },
@@ -35,6 +37,7 @@ export const majorName = (split) => `Major ${split}`;
 export const KICKOFF_NAME = "Kick-Off";
 export const lcqName = (region) => `LCQ ${region}`;
 export const WORLDS_NAME = "World Championship";
+export const EWC_NAME = "Esports World Cup";
 export const CHALLENGERS_NAME = CUP_NAME.full;
 
 const groupByRegion = (teams) => {
@@ -46,7 +49,8 @@ const zeros = (teams) => Object.fromEntries(teams.map((t) => [t.id, 0]));
 
 // regionSlots : répartition issue du dernier bilan des régions ({ major, worlds }), sinon celle de config.js.
 // slotSeeds : scores des slots de région après les derniers Worlds (regionSlots.js), sinon l'ordre du règlement.
-export function createSeasonRun(teams, season = 1, regionSlots = null, slotSeeds = null) {
+// ewcHolder : vainqueur de l'Esports World Cup précédente, invité d'office.
+export function createSeasonRun(teams, season = 1, regionSlots = null, slotSeeds = null, ewcHolder = null) {
   const regions = Object.keys(groupByRegion(teams));
   const slots = resolveSlots(regions, regionSlots?.major);
   return {
@@ -58,24 +62,29 @@ export function createSeasonRun(teams, season = 1, regionSlots = null, slotSeeds
     slots: hasKickoff(regions) ? withoutKickoffSlot(slots) : slots,
     worldsQuota: resolveWorldsQuota(regions, regionSlots?.worlds),
     slotSeeds,
+    ewcHolder,
     totals: zeros(teams),
     majorPoints: zeros(teams),
     splits: [1, 2].map((split) => ({ split, splitPoints: zeros(teams), opens: [], major: null })),
+    ewc: null,
     worldsPrep: null,
     challengers: null,
     worlds: null,
   };
 }
 
-/** Version du calendrier : 2 depuis que le Kick-Off suit l'Open 1 (26/12/2026), 3 avec l'Utopia Cup avant les Worlds (28/12/2026). */
-const CALENDAR = 3;
+/** Version du calendrier : 2 depuis que le Kick-Off suit l'Open 1 (26/12/2026), 3 avec l'Utopia Cup avant les Worlds (28/12/2026), 4 avec l'Esports World Cup avant le LCQ (29/12/2026). */
+const CALENDAR = 4;
 /** Étape des Worlds avant l'arrivée de l'Utopia Cup. */
 const OLD_WORLDS_STEP = 11;
+/** Étape du LCQ avant l'arrivée de l'Esports World Cup. */
+const OLD_LCQ_STEP = 10;
 const hasKickoff = (regions) => KICKOFF_REGIONS.every((r) => regions.includes(r));
 
 /**
  * Saison sauvegardée avant l'arrivée du Kick-Off : il se joue si l'Open 2 n'a pas commencé, sinon il est sauté.
  * Avant l'Utopia Cup : elle se joue si les Worlds n'ont pas commencé, sinon elle attend la saison suivante.
+ * De même pour l'Esports World Cup avec le LCQ. Chaque décalage ne vaut que pour les versions d'avant : les étapes se lisent dans l'ordre.
  */
 export function upgradeCalendar(currentRun) {
   const run = currentRun?.run;
@@ -92,7 +101,9 @@ export function upgradeCalendar(currentRun) {
     else if (hasKickoff(run.regions)) run.slots = withoutKickoffSlot(run.slots);
   }
   run.challengers ??= null;
-  if (run.stepIndex > OLD_WORLDS_STEP) later();
+  if (old < 3 && run.stepIndex > OLD_WORLDS_STEP) later();
+  run.ewc ??= null;
+  if (run.stepIndex > OLD_LCQ_STEP) later();
 }
 
 export const currentStep = (run) => SEASON_STEPS[run.stepIndex] ?? null;
@@ -131,6 +142,7 @@ export function playNextStep(run, teams, { rate, onGame, onSeries, direct } = {}
   if (step.kind === "open") playOpen(ctx, step);
   else if (step.kind === "kickoff") playKickoff(ctx);
   else if (step.kind === "major") playMajor(ctx, step);
+  else if (step.kind === "ewc") playEwc(ctx);
   else if (step.kind === "lcq") playLcq(ctx);
   else if (step.kind === "challengers") playChallengers(ctx);
   else if (step.kind === "worlds") playWorlds(ctx);
@@ -300,6 +312,15 @@ function playLcq({ run, teams, everyone, amateurs, resolver }) {
   };
 }
 
+// Esports World Cup : tournoi à part, sans points pour les Worlds ni pour le bilan des régions.
+function playEwc({ run, teams, teamById, resolver }) {
+  const entry = ewcEntry(run, teams);
+  if (!entry) return; // pas assez d'équipes (tests avec quelques régions)
+  const [invited, lcq] = [entry.invited, entry.lcq].map((list) => list.map((t) => t.id));
+  const stage = new EwcStage(EWC_NAME, invited, lcq).play(resolver(PRESSURE.ewc, EWC_NAME, [...invited, ...lcq].map((id) => teamById[id])));
+  run.ewc = { name: EWC_NAME, field: stage.field, lcq, holder: entry.holder, ranking: stage.ranking, stage: stage.toData() };
+}
+
 // Utopia Cup : les équipes non qualifiées aux Worlds (challengers.js). Ses points ne comptent que pour le bilan des régions.
 function playChallengers({ run, teams, everyone, teamById, resolver }) {
   const places = challengersField(run, teams);
@@ -360,6 +381,7 @@ export function seasonResult(run) {
     totals: run.totals,
     majorPoints: run.majorPoints,
     worlds: run.worlds,
+    ewc: run.ewc ?? null,
     challengers: run.challengers ?? null,
     kickoff: run.kickoff ?? null,
     slotSeeds: run.slotsAfter ?? null,

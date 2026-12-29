@@ -16,6 +16,7 @@ import { AWARD_LABELS } from "../club/homeView.js";
 import { everyLeaver } from "../../domain/academy/academy.js";
 import { academyYear } from "../../domain/academy/academyHonours.js";
 import { academyRecordsOf } from "../../domain/academy/academyRecords.js";
+import { cup } from "../club/historyView.js";
 import { academyCupSvg } from "../components/academyCup.js";
 import { downloadSeasonCard, drawSeasonCard } from "./seasonCard.js";
 
@@ -44,10 +45,14 @@ function trioHTML(season, r) {
   return { tone: "blue", cls: "wr-mates", html: `<h2>${t("Your trio, player by player")}</h2><div class="wr-cards">${cards}</div>` };
 }
 
+/** Trophée posé sur chaque tournoi gagné, le même qu'au Panthéon. */
+const CUP_OF = { open: "opens", major: "majors", ewc: "ewc", challengers: "challengers", worlds: "worlds" };
+
 function roadHTML(r) {
   if (!r.best) return null;
   const won = r.best.range[1] === 1;
-  const bars = r.events.map((e) => `<li class="${e === r.best ? "is-best" : e.range ? "" : "is-out"}"><b>${e.range ? topText(e.range) : t("Absent")}</b><i style="height:${heightOf(e.range).toFixed(1)}%"></i><span>${esc(tr(e.name))}</span></li>`).join("");
+  const trophy = (/** @type {any} */ e) => (e.range?.[1] === 1 && CUP_OF[e.kind] ? cup(CUP_OF[e.kind]) : "");
+  const bars = r.events.map((e) => `<li class="${e === r.best ? "is-best" : e.range ? "" : "is-out"}"><b>${trophy(e)}${e.range ? topText(e.range) : t("Absent")}</b><i style="height:${heightOf(e.range).toFixed(1)}%"></i><span>${esc(tr(e.name))}</span></li>`).join("");
   return { tone: "dark", cls: "wr-road", html: `<h2>${t(won ? "Your peak: {event}, won" : "Your peak: {place}, {event}", { event: esc(tr(r.best.name)), place: topText(r.best.range) })}</h2><ol>${bars}</ol>` };
 }
 

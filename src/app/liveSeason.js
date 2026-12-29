@@ -6,6 +6,7 @@
 //   injuries = joueurs de l'utilisateur blessés à la fin de l'étape (sim/injuries.js)
 //   series = matchs de l'équipe de l'utilisateur dans l'événement (avec le compte rendu de chaque manche)
 //   log = tous les matchs de cet événement, dans l'ordre où ils se jouent
+import { ewcHolderOf } from "../domain/competition/season/ewc.js";
 import { state, teamById } from "./state.js";
 import { isOrg, ovrOf } from "../domain/players/players.js";
 import { rateTeam } from "../domain/clubs/rating.js";
@@ -41,7 +42,7 @@ import { seriesTimeouts } from "../domain/competition/match/matchEngine.js";
 import { RULES } from "../domain/competition/season/tournaments.js";
 import {
   SEASON_STEPS, createSeasonRun, currentStep, isRunFinished, playNextStep, seasonResult,
-  outOfWorlds, openName, majorName, KICKOFF_NAME, lcqName, CHALLENGERS_NAME, WORLDS_NAME,
+  outOfWorlds, openName, majorName, KICKOFF_NAME, EWC_NAME, lcqName, CHALLENGERS_NAME, WORLDS_NAME,
 } from "../domain/competition/season/seasonRunner.js";
 
 const userTeam = () => teamById(state.career.userTeamId);
@@ -56,7 +57,7 @@ export function ensureSeason() {
     state.seasonStats = {};
     seasonGoals(career, state.teams, state.players); // objectifs de la saison, sur les rosters du premier match
     rememberStarters(state.teams, state.players); // titulaires du premier match : ils gardent leur place (sim/lineup.js)
-    career.currentRun = { run: createSeasonRun(state.teams, career.season, career.regionSlots ?? null, career.slotSeeds ?? null), seasonStats: state.seasonStats, view: null };
+    career.currentRun = { run: createSeasonRun(state.teams, career.season, career.regionSlots ?? null, career.slotSeeds ?? null, ewcHolderOf(career)), seasonStats: state.seasonStats, view: null };
   }
   state.seasonStats = career.currentRun.seasonStats;
   // Détail des qualifs ouvertes gardé pour la région de l'utilisateur seulement (saison/seasonRunner.js).
@@ -74,6 +75,7 @@ function userEventName(step, team) {
   if (step.kind === "open") return openName(step.open, team.region);
   if (step.kind === "kickoff") return KICKOFF_NAME;
   if (step.kind === "major") return majorName(step.split);
+  if (step.kind === "ewc") return EWC_NAME;
   if (step.kind === "lcq") return lcqName(team.region);
   if (step.kind === "challengers") return CHALLENGERS_NAME;
   if (step.kind === "worlds") return WORLDS_NAME;
@@ -118,7 +120,7 @@ function snapshotStep({ run, seasonStats }) {
 function rewindStep(live, step) {
   const { splitPoints, opens, seasonStats, ...rest } = structuredClone(live.pending.before);
   const split = live.run.splits[step.split - 1];
-  Object.assign(live.run, rest, { worlds: null, ...(step.kind === "challengers" ? { challengers: null } : {}) });
+  Object.assign(live.run, rest, { worlds: null, ...(["ewc", "challengers"].includes(step.kind) ? { [step.kind]: null } : {}) });
   split.splitPoints = splitPoints;
   split.opens.length = opens;
   if (step.kind === "major") split.major = null;
@@ -190,7 +192,7 @@ function simulateStep() {
         if (boss) {
           const before = lineupAt(plan.lineup, plan, games.length);
           coachBeforeGame(boss, plan, {
-            games, side, bestOf: s.bestOf, big: ["kickoff", "major", "worlds"].includes(step.kind), trio: before.map(personOf), bench: benchOf(before).filter((id) => id !== boss.id).map(personOf),
+            games, side, bestOf: s.bestOf, big: ["kickoff", "major", "ewc", "worlds"].includes(step.kind), trio: before.map(personOf), bench: benchOf(before).filter((id) => id !== boss.id).map(personOf),
             level: (p) => ovrOf(p) - fatigueMalus(p), theirStyle, gap: () => rateTeam(team, s.pressure, before).avg - s.rate(opponent, s.pressure).avg, rng: coachRng(games.length), jobs,
           });
         }
@@ -225,6 +227,12 @@ function completeStep() {
   for (const s of view.series.slice(0, -1)) s.games = s.games.map(({ ball, events, form, ratings, ...rest }) => rest);
   // Kick-Off : un week-end en plus dans la semaine de l'Open 1. Il compte pour la forme et les stats, pas pour l'usure.
   if (step.kind === "kickoff") return completeSideEvent(view, team, before);
+  // Esports World Cup : un tournoi à part, sans usure ni blessure. Ses prix sont versés tout de suite.
+  if (step.kind === "ewc") {
+    completeSideEvent(view, team, before);
+    payPrizes(live.run);
+    return snapshotWorld(state.career);
+  }
   // Utopia Cup : ni usure ni blessure. Ses prix sont versés, et les Worlds repartent de stats à part (MVP des Worlds).
   if (step.kind === "challengers") {
     completeSideEvent(view, team, before);
@@ -291,7 +299,7 @@ export function tellAcademy(stepId = "") {
   for (const m of messages) sendMessage(career, { ...m, from: "academy", step: event?.title ?? "End of season", tab: "academy" });
 }
 
-/** Effets du Kick-Off et de l'Utopia Cup : forme, rivalités et réactions, si le club y était. */
+/** Effets du Kick-Off, de l'Esports World Cup et de l'Utopia Cup : forme, rivalités et réactions, si le club y était. */
 function completeSideEvent(view, team, before) {
   recordForm(state.players, state.seasonStats, before);
   for (const s of view.series) recordSeries(state.career, s.a === team.id ? s.b : s.a, s.winnerId === team.id);
@@ -437,7 +445,7 @@ function benchOf(on) {
 }
 
 /** Tout tenter : seulement avant la manche décisive d'une série de Major ou de Worlds. */
-export const canGoAllIn = (series, seen) => ["major", "worlds"].includes(liveView().kind) && seen === series.bestOf - 1;
+export const canGoAllIn = (series, seen) => ["major", "ewc", "worlds"].includes(liveView().kind) && seen === series.bestOf - 1;
 
 /** Marque la série en cours comme vue (regardée en direct ou résultat affiché directement). */
 export function markSeriesSeen() {
@@ -493,6 +501,7 @@ export function eventData(view = liveView()) {
   if (step.kind === "open") return run.splits[step.split - 1].opens.find((o) => o.name === view.eventName) ?? null;
   if (step.kind === "kickoff") return run.kickoff ?? null;
   if (step.kind === "major") return run.splits[step.split - 1].major;
+  if (step.kind === "ewc") return run.ewc;
   if (step.kind === "lcq") return run.worldsPrep?.lcq.find((l) => lcqName(l.region) === view.eventName) ?? null;
   if (step.kind === "challengers") return run.challengers;
   if (step.kind === "worlds") return run.worlds;

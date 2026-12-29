@@ -168,6 +168,7 @@ export function payPrizes(run) {
     (split.opens ?? []).forEach((open) => payEvent(open, "open"));
     payEvent(split.major, "major");
   }
+  payEvent(run?.ewc, "ewc");
   payCupShare(run);
   payEvent(run?.challengers, "challengers");
   payEvent(run?.worlds, "worlds");

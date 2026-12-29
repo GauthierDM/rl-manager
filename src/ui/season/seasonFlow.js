@@ -2,7 +2,8 @@
 // Toute la logique de saison est dans season/liveSeason.js ; ce module ne fait qu'afficher et router.
 import { $ } from "../../shared/dom.js";
 import { state, teamById } from "../../app/state.js";
-import { esc, ordinal, rangeText, topText } from "../../shared/format.js";
+import { esc, formatMoney, ordinal, rangeText, topText } from "../../shared/format.js";
+import { EVENT_PRIZES } from "../../domain/rules/economy.js";
 import { eventRange } from "../../domain/competition/placeRange.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { saveCareer } from "../../infra/supabase/auth.js";
@@ -17,7 +18,7 @@ import { coachChargeHTML } from "../club/coachCharge.js";
 import { isTabbed, markScreen } from "../components/fit.js";
 import { pickTab } from "../components/miniTabs.js";
 import { setPref } from "../../shared/prefs.js";
-import { openBracket, bracketPanelHTML } from "./bracketModal.js";
+import { openBracket, bracketPanelHTML, pastGroupsHTML } from "./bracketModal.js";
 import { SEASON_STEPS } from "../../domain/competition/season/seasonRunner.js";
 import { PRESSURE, WORLDS_BONUS_SLOTS } from "../../domain/competition/season/config.js";
 import { lineupIds, teamRating, squadOf } from "../../domain/clubs/lineup.js";
@@ -72,6 +73,7 @@ const STEP_TEXT = {
   kickoff: "The 4 best teams of Open 1 in Europe and North America. The winning region gets one more place at both Majors and the Worlds.",
   major: "International LAN: 16 teams, groups then double-elimination playoffs.",
   window: "Transfer window between the two splits. Offers for your players arrive here.",
+  ewc: "16 teams: the best of each region, the title holder and the winner of an 8-team LCQ. Two groups of 8, then single elimination. The biggest first prize of the season.",
   lcq: "Last Chance Qualifier: same format as an Open, and only the winner goes to the Worlds play-in.",
   challengers: "The Worlds of the teams that did not qualify: 32 teams in one Swiss stage of 5 rounds, then the first 8 in single elimination.",
   worlds: "World Championship: play-in, groups and playoffs.",
@@ -267,7 +269,7 @@ export function renderFlow() {
   // Sans défilement (fit.css) sur ordinateur, y compris l'ouverture de saison et le mercato (betweenView.js).
   markScreen(isTabbed() || (view && view.kind !== "window") ? "event" : "flow");
   // Majors et Worlds : plusieurs régions, la région de chaque structure s'affiche à côté de son nom (teamLink.js).
-  $("season-flow").classList.toggle("show-regions", ["kickoff", "major", "challengers", "worlds"].includes(view?.kind));
+  $("season-flow").classList.toggle("show-regions", ["kickoff", "major", "ewc", "challengers", "worlds"].includes(view?.kind));
   renderBar();
   if (!view) renderIntro();
   else if (!viewDone(view)) renderPreview(view);
@@ -325,13 +327,14 @@ function renderPreview(view) {
   $("f-title").innerHTML = placedNameHTML(view.eventName ?? view.title);
   if (isTabbed()) {
     if (lastSeen && lastSeen !== shownLast) pickTab("match", "last"); // résultat montré une fois, puis l'onglet choisi reste
-    else if (!lastSeen) pickTab("match", "plan");
+    else if (!lastSeen) pickTab("match", view.kind === "ewc" ? "bracket" : "plan"); // soir de match : le bracket et l'enjeu d'abord
     shownLast = lastSeen;
     $("f-content").innerHTML = matchupHTML({
       mine: team, theirs: opponent, pressure, actions, hot: isHot,
       label: `${esc(title)}, ${esc(tr(s.label))}, ${t("Best of {n}", { n: s.bestOf })}`,
       plan: gamePlanHTML(team), report: scoutReportHTML(opponent, team, s.theirStyle), coach: coachChargeHTML(), roster: rosterPanelHTML(pressure),
       bracket: bracketPanelHTML(view, playedLines(view), upcomingLines(view), team.id), standings: liveStandingsHTML(view, team.id), last: lastSeenHTML(),
+      groups: view.kind === "ewc" ? pastGroupsHTML(view, playedLines(view), upcomingLines(view), team.id) : "",
     });
     return;
   }
@@ -520,7 +523,7 @@ function rankingHTML(view, data, uid) {
   const items = (data.ranking ?? [])
     .map((id, i) => {
       const t = teamById(id);
-      const pts = data.points && view.kind !== "challengers" ? `${data.points[id] ?? 0} pts` : view.kind === "lcq" ? (id === data.winnerId ? tr("Worlds play-in") : "") : i || view.kind === "kickoff" ? "" : topText([1, 1]);
+      const pts = data.points && view.kind !== "challengers" ? `${data.points[id] ?? 0} pts` : view.kind === "lcq" ? (id === data.winnerId ? tr("Worlds play-in") : "") : view.kind === "ewc" ? formatMoney(EVENT_PRIZES.ewc[i] ?? 0) : i || view.kind === "kickoff" ? "" : topText([1, 1]);
       return `<li class="${id === uid ? "mine" : ""}"><span>${rangeText(eventRange(view.kind === "lcq" ? "open" : view.kind, data, i + 1))}</span>${logoHTML(t)}<span>${teamLinkHTML(t)}</span><span class="pts">${pts}</span></li>`;
     })
     .join("");

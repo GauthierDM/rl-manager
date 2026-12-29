@@ -129,6 +129,8 @@ export const MAJOR_CITIES = {
  * @type {{ rest: number, countryWeight: Record<string, number>, otherWeight: number }}
  */
 export const WORLDS_HOSTS = { rest: 4, countryWeight: { us: 60, fr: 3.5, br: 1.7, "gb-eng": 1.7, sa: 1 }, otherWeight: 0.08 };
+/** Pays de l'Esports World Cup (regions/ewcCities.js) : l'Arabie saoudite et la France, qui l'ont vraiment accueillie, un peu plus souvent. */
+export const EWC_HOSTS = { rest: 8, countryWeight: /** @type {Record<string, number>} */ ({ sa: 4, fr: 2 }), otherWeight: 1 };
 
 /**
  * Effet d'un Major à domicile, en plus du déclic (SPARKS.points.major) et pendant la même durée : part des nouveaux joueurs de la

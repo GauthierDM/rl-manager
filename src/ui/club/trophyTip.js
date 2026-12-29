@@ -6,8 +6,9 @@ import { worldsVenue } from "../../domain/regions/worldsCities.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { esc } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
+import { EWC_NAME } from "../../domain/competition/season/seasonRunner.js";
 import { tipHTML } from "../components/tip.js";
-import { placeText } from "../season/eventPlace.js";
+import { placedName, placeText } from "../season/eventPlace.js";
 import { orgLogo } from "./historyView.js";
 
 /** Au-delà de ROWS titres, la bulle passe sur plusieurs colonnes. */
@@ -16,6 +17,7 @@ const ROWS = 10, MAX_LINES = 40;
 /** « Major Shanghai » ; sans ville connue (ancienne sauvegarde), « Major 1 ». */
 function titleName({ kind, season, split, city, arena, opens }) {
   if (kind === "opens") return opens.length ? t("Open {list}", { list: opens.join(", ") }) : t("Opens");
+  if (kind === "ewc") return `${placedName(EWC_NAME, season)}, ${t("August")}`; // jouée en août, comme la vraie ; l'année suit
   if (kind === "challengers") return CUP_NAME.short;
   if (kind === "worlds") {
     const venue = city ? { city, arena } : worldsVenue(state.career, season);

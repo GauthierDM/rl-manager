@@ -51,6 +51,7 @@ export const CLUB_EVENT_TEXT = { // aussi utilisé par ui/clubEventModal.js
   farewellUser: "{player} leaves {from} for one last season with you ({region}). A sponsor pays ${sponsor}K of his salary. He stops at the end of the season.",
   majorCities: "In {year}, the Majors will be played in {city1} and {city2}. For 3 years, more players come from a country that hosts a Major.",
   worldsCity: "In {year}, the Worlds will be played in {city}, at the {arena}.",
+  ewcCity: "In {year}, the Esports World Cup will be played in {city}, at the {arena}.",
   cupSponsor: "{cup} {year}: the sponsor is {brands}. The 32 teams share {pool} equally, on top of the TV rights.",
   goldenStart: "The generation is ready: it signs at {clubs}. These players do not want to leave {region} for now.",
   goldenEnd: "After five years at the top, the generation is running out of steam. Its players are open to clubs from other regions again.",

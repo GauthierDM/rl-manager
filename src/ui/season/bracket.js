@@ -16,11 +16,12 @@ import { CUP_NAME } from "../../domain/rules/cupName.js";
 import { BO } from "../../domain/competition/tournament/core.js";
 
 /** @typedef {{ a: string, b: string, scoreA: number, scoreB: number, winnerId: string | null, pending?: boolean, label?: string, bestOf?: number }} Line */
-/** @typedef {"open" | "lcq" | "major" | "worlds" | "kickoff" | "challengers" | "playIn"} BracketKind */
+/** @typedef {"open" | "lcq" | "major" | "worlds" | "kickoff" | "ewc" | "ewcLcq" | "challengers" | "playIn"} BracketKind */
 /**
  * at : colonne et hauteur de chaque match. next : où va le gagnant. drop : où repart un perdant de l'Upper.
+ * dropNote : ce que veut dire la flèche d'un perdant.
  * heads : titre au-dessus d'une colonne [titre, colonne, hauteur]. final : le match qui montre les joueurs, à droite.
- * @typedef {{ at: Record<string, [number, number]>, next: Record<string, string>, drop?: Record<string, string>, heads: [string, number, number][], final?: string, labels: Record<string, string> }} Tree
+ * @typedef {{ at: Record<string, [number, number]>, next: Record<string, string>, drop?: Record<string, string>, dropNote?: string, compact?: Partial<Tree>, heads: [string, number, number][], final?: string, labels: Record<string, string> }} Tree
  */
 
 const H = 4.6; // hauteur d'une case
@@ -58,8 +59,23 @@ const DIRECT = {
   labels: { final: "Final", sf1: "Semi-final 1", sf2: "Semi-final 2", qf1: "Quarter-final 1", qf2: "Quarter-final 2", qf3: "Quarter-final 3", qf4: "Quarter-final 4" },
   heads: [["Quarterfinals", 0, 0], ["Semifinals", 1, 0]],
 };
+/** Esports World Cup : la même élimination directe, plus une petite finale. @type {Tree} */
+const WITH_THIRD = {
+  ...DIRECT, at: { ...DIRECT.at, third: [1, 33.2] }, drop: { sf1: "third", sf2: "third" }, dropNote: "Beaten in the semifinals, the team plays for third place",
+  labels: { ...DIRECT.labels, third: "Third place" }, heads: [...DIRECT.heads, ["Third place", 1, 31]],
+  // À côté du match : sous la finale, pour laisser la place à l'enjeu du match.
+  compact: { at: { ...DIRECT.at, third: [2, 24.4] }, heads: [...DIRECT.heads, ["Third place", 2, 22.2]] },
+};
+/** Son LCQ : 8 équipes, une place. @type {Tree} */
+const EWC_LCQ = {
+  at: { eq1: [0, 2.2], eq2: [0, 9], eq3: [0, 17.6], eq4: [0, 24.4], es1: [1, 5.6], es2: [1, 21], ef: [2, 13.3] },
+  next: { eq1: "es1", eq2: "es1", eq3: "es2", eq4: "es2", es1: "ef", es2: "ef" },
+  labels: { ef: "Final", es1: "Semi-final 1", es2: "Semi-final 2", eq1: "Quarter-final 1", eq2: "Quarter-final 2", eq3: "Quarter-final 3", eq4: "Quarter-final 4" },
+  heads: [...DIRECT.heads, ["Final", 2, 11.1]],
+};
 /** @type {Record<BracketKind, Tree>} */
 const TREES = {
+  ewc: WITH_THIRD, ewcLcq: EWC_LCQ,
   open: EIGHT, lcq: EIGHT, major: EIGHT, worlds: TWELVE, challengers: DIRECT,
   kickoff: {
     at: { ko1: [0, 5.6], ko2: [0, 21], kq1: [1, 5.6], kq2: [1, 21], ks1: [2, 5.6], ks2: [2, 21], kf: [3, 0] },
@@ -91,8 +107,9 @@ const loserOf = (/** @type {Line | undefined} */ m) => (m && !m.pending && m.win
  * @param {{ size?: "full" | "compact", stats?: Record<string, any> | null, event?: string }} [options] stats : joueurs d'une saison terminée, pour montrer ceux de l'époque ; event : le tournoi, quand kind n'est que la forme de son tableau
  */
 export function bracketHTML(kind, byId, uid, { size = "full", stats = null, event = kind } = {}) {
-  const tree = byId.qf1 ? DIRECT : TREES[kind];
-  if (!tree) return "";
+  const full = byId.qf1 && kind !== "ewc" ? DIRECT : TREES[kind];
+  if (!full) return "";
+  const tree = size === "compact" ? { ...full, ...full.compact } : full;
   const ids = Object.values(byId).flatMap((m) => [m.a, m.b]).filter(Boolean);
   const colors = bracketColors(ids, uid);
   const last = tree.final ? byId[tree.final] : null;
@@ -171,7 +188,7 @@ function treeHTML(tree, byId, ctx, compact, stats) {
   const matches = boxes.map((id) => `<div class="bk-match" style="left:${x(id)}em;top:${top(id)}em;width:${w}em;height:${h}em">${matchHTML(tree, id, byId, ctx)}</div>`).join("");
   const final = showFinal ? `<div class="bk-final${ctx.event === "challengers" ? " is-cup" : ""}${done ? "" : " is-next"}" style="left:${fx}em;top:${finalTop}em;width:${finalW}em;height:${finalH}em;--faces:${FINAL.faces[cols]}em">${finalHTML(tree, byId, ctx, stats)}</div>` : "";
   const fell = !compact && tree.drop && Object.keys(tree.drop).some((id) => loserOf(byId[id]));
-  const note = fell ? `<p class="bk-note">${ARROW}${t("Beaten in the upper bracket, the team starts again in the lower bracket")}</p>` : "";
+  const note = fell ? `<p class="bk-note">${ARROW}${t(tree.dropNote ?? "Beaten in the upper bracket, the team starts again in the lower bracket")}</p>` : "";
   return `<div class="bk-wrap${compact ? ` is-compact${cols > 4 ? " is-tight" : ""}` : ""}"><div class="bk" style="width:${width}em;height:${height}em"><svg viewBox="0 0 ${width} ${height}" aria-hidden="true">${drawn(paths)}</svg>${heads}${matches}${final}</div>${note}</div>`;
 }
 
@@ -184,7 +201,7 @@ function trioOf(team, stats) {
 
 /** Titre du gagnant, sous la finale. @type {Record<string, string>} */
 const WINNER_LABEL = {
-  open: "{team} win the Open", lcq: "{team} win the LCQ", kickoff: "{team} win the Kick-Off", major: "{team} win the Major", worlds: "{team} are world champions", challengers: "{team} win the {cup}",
+  open: "{team} win the Open", lcq: "{team} win the LCQ", kickoff: "{team} win the Kick-Off", major: "{team} win the Major", ewc: "{team} win the Esports World Cup", worlds: "{team} are world champions", challengers: "{team} win the {cup}",
 };
 
 /** La finale : une seule carte, les deux trios face à face, un score et un gagnant ; le battu dans l'ombre. */

@@ -1,5 +1,5 @@
 // Règles de la saison RLCS. Modifier les valeurs ici uniquement.
-export const PRESSURE = { open: 0, tiebreak: 1, kickoff: 2, major: 2, lcq: 1, challengers: 1, worlds: 3 };
+export const PRESSURE = { open: 0, tiebreak: 1, kickoff: 2, major: 2, ewc: 2, lcq: 1, challengers: 1, worlds: 3 };
 /** Points par place, règlement RLCS 2026, annexe A. Clé : split (Opens 1 à 3 et Major 1, puis Opens 4 à 6 et Major 2). */
 export const OPEN_POINTS = {
   1: [15, 10, 7, 7, 5, 5, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1],
@@ -38,6 +38,8 @@ export const WORLDS_DIRECT = 12; // seeds 1 à 12 : groupes directs
 export const PLAY_IN_SIZE = 8; // seeds 13 à 20 : play-in, 4 qualifiés pour les groupes
 export const LCQ_COUNT = 4; // un LCQ dans chacune des 4 régions les plus performantes de la saison (points aux Majors)
 export const LCQ_REGIONS = ["EU", "NA", "MENA", "SAM"]; // ordre de départage à égalité de points
+/** Esports World Cup (season/ewc.js) : invitées par région, comme en 2026. S'y ajoutent le tenant du titre et un vainqueur de LCQ. */
+export const EWC = { perRegion: /** @type {Record<string, number>} */ ({ EU: 3, NA: 3, MENA: 3, SAM: 2, OCE: 1, APAC: 1, SSA: 1 }) };
 /** Utopia Cup (season/challengers.js, Gauthier 28/12/2026) : 32 équipes non qualifiées aux Worlds. */
 export const CHALLENGERS = {
   /** Places garanties par région au classement Worlds, puis invitations au niveau. */

@@ -14,27 +14,33 @@ export const worldsVenue = (/** @type {any} */ career, /** @type {number} */ sea
   /** @type {Venue | null} */ (career?.worldsVenues?.[season] ?? null);
 
 /**
- * Tire le lieu d'une saison. Hasard à part, tiré des villes des Majors : changer cette règle ne change aucun match.
- * @param {any} career
+ * Tire un lieu d'après les précédents. Hasard à part, tiré des villes déjà prises : changer cette règle ne change aucun match.
  * @param {number} season
+ * @param {{ season: number, city: string, country: string }[]} editions les autres éditions, avant et pendant la carrière
+ * @param {string[]} taken villes déjà prises la même saison
+ * @param {{ rest: number, countryWeight: Record<string, number>, otherWeight: number }} hosts
  * @returns {Venue}
  */
-function drawVenue(career, season) {
-  const plans = /** @type {Record<number, Venue>} */ (career.worldsVenues);
-  /** @type {{ season: number, city: string, country: string }[]} */
-  const past = [
-    ...REAL_WORLD_CHAMPIONS.map((c) => ({ season: c.year - seasonYear(0), city: c.location, country: c.country })),
-    ...Object.keys(plans).map((s) => ({ season: Number(s), city: plans[Number(s)].city, country: plans[Number(s)].country })),
-  ].filter((p) => p.season < season);
-  const majors = /** @type {{ city: string }[]} */ (career.majorCities?.[season] ?? []).map((c) => c.city);
-  const taken = [...majors, ...past.filter((p) => season - p.season < WORLDS_HOSTS.rest).map((p) => p.city)];
-  const free = ARENAS.filter((v) => !taken.includes(v.city));
+export function pickVenue(season, editions, taken, hosts) {
+  const past = editions.filter((p) => p.season < season);
+  const closed = [...taken, ...past.filter((p) => season - p.season < hosts.rest).map((p) => p.city)];
+  const free = ARENAS.filter((v) => !closed.includes(v.city));
   const lastCountry = past.reduce((a, b) => (b.season >= a.season ? b : a)).country;
   const countries = [...new Set(free.map((v) => v.country))].filter((c) => c !== lastCountry);
-  const rng = seededRng(mixSeed(season, ...majors.join("").split("").map((c) => c.charCodeAt(0))));
-  const host = pickByWeight(rng, countries, (c) => WORLDS_HOSTS.countryWeight[c] ?? WORLDS_HOSTS.otherWeight);
+  const rng = seededRng(mixSeed(season, ...taken.join("").split("").map((c) => c.charCodeAt(0))));
+  const host = pickByWeight(rng, countries, (c) => hosts.countryWeight[c] ?? hosts.otherWeight);
   const { city, arena, country } = pickByWeight(rng, free.filter((v) => v.country === host), () => 1);
   return { city, arena, country };
+}
+
+/** Lieu des Worlds d'une saison. @returns {Venue} */
+function drawVenue(/** @type {any} */ career, /** @type {number} */ season) {
+  const plans = /** @type {Record<number, Venue>} */ (career.worldsVenues);
+  const editions = [
+    ...REAL_WORLD_CHAMPIONS.map((c) => ({ season: c.year - seasonYear(0), city: c.location, country: c.country })),
+    ...Object.keys(plans).map((s) => ({ season: Number(s), city: plans[Number(s)].city, country: plans[Number(s)].country })),
+  ];
+  return pickVenue(season, editions, (career.majorCities?.[season] ?? []).map((/** @type {{ city: string }} */ c) => c.city), WORLDS_HOSTS);
 }
 
 /** Lieux jusqu'à la saison `last` : début de carrière, fin de saison, ou sauvegarde d'avant cette règle (saisons jouées comprises). */

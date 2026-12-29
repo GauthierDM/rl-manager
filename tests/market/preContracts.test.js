@@ -57,6 +57,8 @@ assert.match(String(proposePreContract(signed.id, { seasons: 3, salary: 900 })),
 const formerTeam = signed.teamId;
 assert.ok("error" in placeBid(world(), /** @type {any} */ ({ userTeamId: user.id, window: "worlds", worldsField: [], bids: [] }), signed.id, 0, state.career.budgets), "plus à vendre");
 
+step(); // Esports World Cup
+assert.ok(!Object.values(players).some((p) => preContractOf(p) && ![own.id, signed.id].includes(p.id)), "les orgs IA attendent le LCQ");
 step(); // LCQ
 assert.equal(state.teams.length - (outOfWorlds(liveRun().run, state.teams)?.length ?? 0), 20, "20 équipes aux Worlds");
 const byAi = Object.values(players).filter((p) => preContractOf(p) && ![own.id, signed.id].includes(p.id));

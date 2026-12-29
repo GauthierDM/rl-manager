@@ -99,6 +99,8 @@ export const EVENT_PRIZES = {
   worlds: places([[1, 300], [1, 153], [2, 99], [2, 84], [2, 66], [4, 37.5], [4, 17.25], [2, 9], [2, 6]]),
   /** Utopia Cup : 5 % des gains des Worlds, avec la même part à chaque tour (les places 17 à 24 se partagent celle des derniers). */
   challengers: places([[1, 15], [1, 7.65], [2, 4.95], [4, 3.75], [8, 1.36875], [8, 0.1875]]),
+  /** Esports World Cup : les vrais montants de 2026. Au total moins que les Worlds, mais plus pour le vainqueur (Gauthier, 29/12/2026). */
+  ewc: places([[1, 400], [1, 180], [1, 100], [1, 60], [4, 35], [4, 20], [4, 10]]),
   major: places([[1, 102], [1, 51], [2, 36], [2, 22.5], [2, 15], [4, 9], [4, 4.5]]),
   /** Open EU/NA ; les autres régions appliquent OPEN_PRIZE_FACTOR. */
   open: places([[1, 21], [1, 12], [2, 8.1], [2, 4.8], [2, 3.6], [4, 2.4], [4, 1.8]]),
@@ -213,7 +215,7 @@ export const AMATEUR_TALKS = {
  * de prime compte pour salaryWeight $K de salaire face à sa prétention (le curseur de signature bouge), jusqu'à maxShare
  * de sa prétention au plus.
  */
-export const CONTRACT_BONUS = { challengers: 0.5, open: 1, major: 2, worlds: 4, salaryWeight: 0.5, maxShare: 0.3 };
+export const CONTRACT_BONUS = { challengers: 0.5, open: 1, major: 2, ewc: 2, worlds: 4, salaryWeight: 0.5, maxShare: 0.3 };
 
 export const AMATEUR_TEAM = { stayBase: 0.35, stayFromReputation: 0.6, starPenalty: 40, minStay: 0.1, maxStay: 0.95, attractiveGap: 3, upgradeGap: 2, contractSeasons: 2 };
 
@@ -230,7 +232,7 @@ export const AMATEUR_DONATION = { minChance: 0.05, maxChance: 0.5, fromOvr: 60, 
  * - joueurs : pour chaque joueur qui a joué au moins une saison chez lui, points selon son meilleur OVR connu, au plus playersMax.
  */
 export const REPUTATION = {
-  titles: { worlds: 25, major: 10, open: 3, challengers: 2, bigTop4: 2 },
+  titles: { worlds: 25, major: 10, ewc: 8, open: 3, challengers: 2, bigTop4: 2 },
   titlesMax: 60,
   players: [{ minOvr: 88, points: 6 }, { minOvr: 84, points: 3 }, { minOvr: 80, points: 1 }],
   playersMax: 40,
@@ -295,7 +297,7 @@ export const COACH_HIRING = {
    */
   titles: {
     seasons: 3,
-    first: /** @type {Record<string, number>} */ ({ open: 0.1, major: 0.25, worlds: 0.5 }),
+    first: /** @type {Record<string, number>} */ ({ open: 0.1, major: 0.25, ewc: 0.25, worlds: 0.5 }),
     academy: /** @type {Record<string, number>} */ ({ open: 0.05, major: 0.1, worlds: 0.2 }),
     max: 250, traineeMax: 60,
   },

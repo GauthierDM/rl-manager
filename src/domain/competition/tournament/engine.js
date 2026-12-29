@@ -7,4 +7,5 @@ export { OpenQualifier } from "./formats/qualifier.js";
 export { MajorStage } from "./formats/major.js";
 export { KickoffStage } from "./formats/kickoff.js";
 export { WorldsStage } from "./formats/worlds.js";
+export { EwcStage } from "./formats/ewc.js";
 export { ChallengersStage } from "./formats/challengers.js";

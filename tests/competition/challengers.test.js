@@ -99,7 +99,7 @@ assert.ok(archived.challengers.ranking.length === 32 && !archived.challengers.st
 
 // 6. Vieille sauvegarde : la coupe se joue si les Worlds n'ont pas commencé ; sinon elle attend la saison suivante.
 const oldRun = (/** @type {number} */ stepIndex) => ({ run: { ...createSeasonRun(state.teams), calendar: 2, stepIndex, challengers: undefined }, pending: { before: { stepIndex: stepIndex - 1 } } });
-for (const [at, then] of [[10, 10], [11, 11], [12, 13]]) {
+for (const [at, then] of [[10, 10], [11, 12], [12, 14]]) {
   const saved = /** @type {any} */ (oldRun(at));
   upgradeCalendar(saved);
   assert.deepEqual([saved.run.stepIndex, saved.pending.before.stepIndex], [then, then - 1], `étape ${at}`);

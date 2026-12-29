@@ -19,7 +19,7 @@ export function trophies(/** @type {number} */ n) {
   }).filter((x) => x.count);
 }
 
-/** @typedef {"worlds" | "majors" | "opens" | "challengers"} TitleKind */
+/** @typedef {"worlds" | "majors" | "opens" | "ewc" | "challengers"} TitleKind */
 /**
  * Un titre gagné. team : id, ou nom d'org avant la carrière ; season : 0 ou moins avant la carrière ; split : Major d'une saison
  * de carrière ; open : numéro de l'Open ; city et arena : lieu d'un titre réel.
@@ -35,16 +35,17 @@ export const openNumber = (/** @type {any} */ event) => Number(/^Open (\d)/.exec
  * @property {number} worlds
  * @property {number} majors
  * @property {number} opens       Opens gagnés en carrière (les joueurs des Régionales réelles ne sont pas connus).
+ * @property {number} ewc    Esports World Cups
  * @property {number} challengers Coupes Challengers
  * @property {Record<string, number>} clubs  Clubs de ses titres (id, ou nom d'org pour un titre réel) et leur poids.
  * @property {Win[]} wins        Chaque titre, pour en donner le nom.
  * @property {{ team: string, season: number }} last  Dernier titre : saison de carrière, 0 ou moins avant la carrière.
  */
 
-const WEIGHT = { worlds: 100, majors: 10, opens: 1, challengers: 0.5 };
+const WEIGHT = { worlds: 100, majors: 10, ewc: 8, opens: 1, challengers: 0.5 };
 
 /**
- * Joueurs les plus titrés : Worlds (tout l'effectif sacré), puis Majors, puis Opens, puis Coupes Challengers (le club du joueur à ce moment de la saison).
+ * Joueurs les plus titrés : Worlds (tout l'effectif sacré), puis Majors, puis Esports World Cups, puis Opens, puis Coupes Challengers (le club du joueur à ce moment de la saison).
  * @param {any[]} history
  * @param {any} live  career.currentRun, facultatif : ses Opens et Majors comptent dès qu'ils sont joués.
  * @param {{ withReal?: boolean, idOf?: (name: string) => string | null, clubOf?: (run: any) => string }} [opts]
@@ -57,7 +58,7 @@ export function playerTitles(history, live, { withReal = true, idOf = () => null
   const all = new Map();
   const add = (/** @type {string | null} */ id, /** @type {string} */ name, /** @type {TitleKind} */ kind, /** @type {string} */ team, /** @type {number} */ season, /** @type {Partial<Win>} */ detail = {}) => {
     const key = id ?? `name:${name.toLowerCase()}`;
-    const x = all.get(key) ?? { id, name, worlds: 0, majors: 0, opens: 0, challengers: 0, clubs: {}, wins: [], last: { team, season } };
+    const x = all.get(key) ?? { id, name, worlds: 0, majors: 0, opens: 0, ewc: 0, challengers: 0, clubs: {}, wins: [], last: { team, season } };
     all.set(key, x);
     x[kind]++;
     x.wins.push({ kind, team, season, ...detail });
@@ -85,7 +86,9 @@ export function playerTitles(history, live, { withReal = true, idOf = () => null
         if (w.major === club) add(id, "", "majors", club, run.season, { split: i + 1 });
         for (const open of w.opens[club] ?? []) add(id, "", "opens", club, run.season, { open });
       });
-      if (run.challengers?.ranking?.[0] === clubs.at(-1) && counts(run, clubs.at(-1))) add(id, "", "challengers", /** @type {string} */ (clubs.at(-1)), run.season);
+      for (const kind of /** @type {const} */ (["ewc", "challengers"])) {
+        if (run[kind]?.ranking?.[0] === clubs.at(-1) && counts(run, clubs.at(-1))) add(id, "", kind, /** @type {string} */ (clubs.at(-1)), run.season);
+      }
     }
   };
   for (const h of history ?? []) {
@@ -95,7 +98,7 @@ export function playerTitles(history, live, { withReal = true, idOf = () => null
     for (const id of new Set(squad ? [...squad.starters, ...(squad.subbedIn ?? []), ...(squad.bench ?? [])] : h.championRoster ?? [])) add(id, "", "worlds", h.champion, h.season);
   }
   if (live?.run) addSplits(live.run, live.pending?.before?.seasonStats ?? live.seasonStats ?? {});
-  return [...all.values()].sort((a, b) => b.worlds - a.worlds || b.majors - a.majors || b.opens - a.opens || b.challengers - a.challengers);
+  return [...all.values()].sort((a, b) => b.worlds - a.worlds || b.majors - a.majors || b.ewc - a.ewc || b.opens - a.opens || b.challengers - a.challengers);
 }
 
 /**

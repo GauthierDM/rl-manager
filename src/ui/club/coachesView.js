@@ -35,19 +35,19 @@ function rowHeadHTML(x, rank) {
 
 /** Trophées de chaque saison, posés sur la barre du club ; la barre va de son premier à son dernier titre d'affilée dans ce club. */
 function eraHTML(x, first) {
-  /** @type {Map<number, { worlds: number, majors: number }>} */
+  /** @type {Map<number, { worlds: number, majors: number, ewc: number }>} */
   const won = new Map();
   const bars = [];
   for (const w of x.wins.filter((win) => win.season >= first)) {
-    const ref = refOf(w.team), year = won.get(w.season) ?? { worlds: 0, majors: 0 };
-    if (w.kind === "worlds" || w.kind === "majors") year[w.kind]++;
+    const ref = refOf(w.team), year = won.get(w.season) ?? { worlds: 0, majors: 0, ewc: 0 };
+    if (w.kind === "worlds" || w.kind === "majors" || w.kind === "ewc") year[w.kind]++;
     won.set(w.season, year);
     if (bars.at(-1)?.ref === ref) bars.at(-1).to = w.season;
     else bars.push({ ref, from: w.season, to: w.season });
   }
   const column = (season) => season - first + 1;
   const clubs = bars.map((b) => `<span class="era-bar" style="--c:${bracketColors([b.ref], state.career.userTeamId)[b.ref]};grid-column:${column(b.from)} / ${column(b.to) + 1}" title="${clubName(b.ref)}">${orgLogo(b.ref)}${b.to - b.from + 1 >= NAMED_BAR ? `<b>${clubName(b.ref)}</b>` : ""}</span>`).join("");
-  const trophies = [...won].map(([season, n]) => `<span class="era-won" style="grid-column:${column(season)}">${cup("worlds").repeat(n.worlds)}${cup("majors").repeat(n.majors)}</span>`).join("");
+  const trophies = [...won].map(([season, n]) => `<span class="era-won" style="grid-column:${column(season)}">${cup("worlds").repeat(n.worlds)}${cup("majors").repeat(n.majors)}${cup("ewc").repeat(n.ewc)}</span>`).join("");
   return `<div class="era">${clubs}${trophies}</div>`;
 }
 

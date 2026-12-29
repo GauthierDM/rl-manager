@@ -30,5 +30,6 @@ export function openingLine(series, view) {
   if (/final/i.test(series.label)) return t("A final. Nights like this are why they play.");
   if (view?.kind === "worlds") return t("The Worlds: every mistake will be remembered.");
   if (view?.kind === "major") return t("A Major crowd, and no room for nerves.");
+  if (view?.kind === "ewc") return t("The Esports World Cup: the biggest first prize of the season.");
   return t("The players are in their cars. Here we go.");
 }

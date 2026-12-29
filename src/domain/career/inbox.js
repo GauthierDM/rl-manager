@@ -91,7 +91,7 @@ export function eventNews(career, ctx, rng = Math.random) {
   dropOldPress(career);
   awardNews(career, step);
   for (const p of /** @type {Post[]} */ (career.feed ?? [])) delete p.open; // on ne répond qu'au dernier événement
-  if ((kind === "lcq" || kind === "kickoff" || kind === "challengers") && !played) return; // déjà qualifiée, éliminée ou pas invitée : rien à raconter
+  if ((kind === "lcq" || kind === "kickoff" || kind === "ewc" || kind === "challengers") && !played) return; // déjà qualifiée, éliminée ou pas invitée : rien à raconter
   post(career, won ? "win" : place && place <= 4 ? "deep" : played ? "out" : "absent", params, rng);
   if (!won && winner) post(career, "other", params, rng);
 

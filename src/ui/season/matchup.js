@@ -44,7 +44,7 @@ const fold = (id, title, html) => (html ? `<dialog class="fold" id="${id}"><div 
 
 /**
  * @param {{ mine: any, theirs: any, label: string, pressure: number, actions: string, plan: string, report: string, coach: string,
- *   roster: string, bracket: string, standings: string, last: string, hot: (id: string) => boolean }} x
+ *   roster: string, bracket: string, groups?: string, standings: string, last: string, hot: (id: string) => boolean }} x
  */
 export function matchupHTML(x) {
   const [mine, theirs] = [trioOf(x.mine), trioOf(x.theirs)];
@@ -52,6 +52,7 @@ export function matchupHTML(x) {
   const info = [
     { key: "last", label: t("Last match"), html: x.last },
     { key: "bracket", label: "Bracket", html: x.bracket },
+    { key: "groups", label: t("Groups"), html: x.groups ?? "" },
     { key: "standings", label: t("Standings"), html: x.standings },
   ];
   const layout = isPhone() ? "2" : String(getPrefs().matchLayout);
@@ -76,7 +77,7 @@ export function matchupHTML(x) {
   }).join("");
   const plan = `<div class="mx-plan"><div class="mx-box">${x.plan}</div><div class="mx-box">${x.report}</div><div class="mx-box">${x.coach}</div></div>`;
   return `<div class="mx mx-2"><section class="mx-faces"><header><div>${logoHTML(x.mine)}<div><h2>${esc(x.mine.name)}</h2><small>${teamLine(x.mine, x.pressure)}${hot(x.mine)}</small></div></div><p>${x.label}</p><div class="is-right">${logoHTML(x.theirs)}<div><h2>${esc(x.theirs.name)}</h2><small>${teamLine(x.theirs, x.pressure)}${hot(x.theirs)}</small></div></div></header>${rows}</section>
-    <section class="mx-side">${miniTabsHTML("match", [...(x.last ? [info[0]] : []), { key: "plan", label: t("Game plan"), html: plan }, info[1], info[2], { key: "roster", label: t("Roster"), html: `<div class="mx-box">${x.roster}</div>` }])}
+    <section class="mx-side">${miniTabsHTML("match", [...(x.last ? [info[0]] : []), { key: "plan", label: t("Game plan"), html: plan }, ...info.slice(1), { key: "roster", label: t("Roster"), html: `<div class="mx-box">${x.roster}</div>` }])}
     <footer class="mx-box">${x.actions}${switchHTML()}</footer></section></div>`;
 }
 

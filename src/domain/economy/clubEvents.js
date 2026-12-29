@@ -23,7 +23,7 @@ import { isInDebt } from "./debt.js";
 /** @typedef {import("../clubs/clubs.js").RecruitingStyle} RecruitingStyle */
 /**
  * @typedef {"sponsor" | "megaSponsor" | "investor" | "leagueSlot" | "otherGameTransfer" | "bootcampCancelled" | "salaryDelays" | "bankruptcy" | "pause" | "withdrawal" | "comeback" | "comebackRoster"
- *   | "newOrgYouth" | "newOrgOpportunist" | "newOrgGiant" | "orgSold" | "ceoReturn" | "worldsPlace" | "regionBoost" | "academyFunding" | "academyClosed" | "academyReopened" | "richOutpost" | "majorCities" | "worldsCity" | "cupSponsor" | "farewell" | "goldenStart" | "goldenEnd" | `golden_${keyof typeof import("../rules/regionRules.js").SPARKS.points}`} ClubEventKind
+ *   | "newOrgYouth" | "newOrgOpportunist" | "newOrgGiant" | "orgSold" | "ceoReturn" | "worldsPlace" | "regionBoost" | "academyFunding" | "academyClosed" | "academyReopened" | "richOutpost" | "majorCities" | "worldsCity" | "ewcCity" | "cupSponsor" | "farewell" | "goldenStart" | "goldenEnd" | `golden_${keyof typeof import("../rules/regionRules.js").SPARKS.points}`} ClubEventKind
  *   newOrg* : arrivée d'une nouvelle structure (rollNewOrgs) ; orgSold : org vendue qui quitte l'esport ; ceoReturn : son retour ;
  *   worldsPlace : place aux Worlds prise par la région championne (règle retirée le 28/12/2026, encore lue dans les sauvegardes d'avant) ; regionBoost : élan de la région (regionBoost.js) ;
  *   academyFunding : l'utilisateur champion du monde peut payer une académie (academy/fundedAcademies.js)
