@@ -4,7 +4,7 @@
 import { packCareer, unpackCareer } from "./historyPack.js";
 
 /** Format des carrières. À augmenter seulement quand une ancienne version du jeu ne saurait plus lire la sauvegarde. */
-export const SAVE_FORMAT = 1;
+export const SAVE_FORMAT = 2; // 2 : calendrier avec l'Esports World Cup (29/12/2026). L'ancien jeu y sauterait les Worlds.
 const FILE_KIND = "rl-manager-save";
 
 /** Sauvegarde écrite par une version plus récente du jeu. */

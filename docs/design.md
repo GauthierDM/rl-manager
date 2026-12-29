@@ -527,6 +527,7 @@ La logique reste séparée de l'affichage : les règles vivent dans `data/` et `
   - Prime par titre du contrat : la même qu'un Major. Réputation du manager : 8 points (Major 10). Au palmarès, elle passe après un Major et avant un Open.
   - Ville (`EWC_HOSTS`, regions/ewcCities.js) : tirée parmi les mêmes salles que les Worlds et annoncée une saison à l'avance. Jamais une ville des 8 dernières éditions (vraies éditions comprises : Riyad 2024 et 2025, Paris 2026), ni celle des Worlds ou d'un Major de la saison. Aucun effet sur le jeu.
   - Partie en cours : elle se joue si le LCQ n'a pas commencé, sinon elle attend la saison suivante (`upgradeCalendar`, version 4).
+  - Sauvegardes : format 2 (`SAVE_FORMAT`). L'ancienne version du jeu refuse une partie passée au nouveau calendrier, car elle finirait la saison sans jouer les Worlds. Dix vraies sauvegardes d'avant, du Major 2 à l'intersaison, sont gardées dans tests/fixtures et rejouées par tests/infra/savesBeforeEwc.test.js.
   - Écrans (ui/season/ewcView.js) : à côté du match, le tableau et ce que rapportent une victoire et une défaite ; victoire en « chèque » ; coupe au globe (ui/components/ewcTrophy.js, un grand dessin et un petit sous 4 rem).
 
 ## 13. Palmarès des orgs : Worlds, Majors et Régionales (cahier des charges, section 2, 30/11/2026)

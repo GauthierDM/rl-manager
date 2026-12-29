@@ -1,5 +1,11 @@
 # Journal
 
+## 29/12/2026 — Sauvegardes d'avant l'Esports World Cup
+
+- Vérifié avec 173 vraies sauvegardes écrites par l'ancienne version, dans 10 carrières, à chaque moment de la saison : toutes reprennent au bon endroit, argent, palmarès et match en direct compris. Rien à corriger dans ce sens.
+- Corrigé dans l'autre sens : l'ancienne version, encore en ligne, rouvrait une partie passée au nouveau calendrier et finissait la saison sans les Worlds. Le format de sauvegarde passe à 2, et elle la refuse maintenant sans rien écraser.
+- Test : tests/infra/savesBeforeEwc.test.js, avec dix de ces sauvegardes.
+
 ## 29/12/2026 — Esports World Cup
 
 - Demande de Gauthier : l'Esports World Cup à l'échelle réelle. 16 équipes entre le Major 2 et le LCQ, 1 000 K$ de dotation dont 400 au vainqueur, et une ville qui change à chaque édition (docs/design.md, section 12).
