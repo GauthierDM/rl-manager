@@ -6,6 +6,7 @@ import { backfillExits } from "../../domain/academy/academyRecords.js";
 import { orgTeamFrom } from "../../domain/economy/clubEvents.js";
 import { state } from "../../app/state.js";
 import { INJURY } from "../../domain/rules/playerRules.js";
+import { WITHDRAWAL } from "../../domain/rules/economy.js";
 import { teamRating } from "../../domain/clubs/lineup.js";
 import { ensureReactivity, isOrg, ovrOf, salaryFor, startingTreasury } from "../../domain/players/players.js";
 import { ensureNationality } from "../../domain/players/nationality.js";
@@ -68,6 +69,9 @@ function keepUserWithoutOrg(/** @type {any} */ career) {
   delete career.visionWithoutOrg;
   const mine = career.userTeamId;
   if (LATE_ORGS.includes(mine) && !career.lateOrgs?.includes(mine) && unpaid(career, career.rosters[mine] ?? [])) kept.add(mine);
+  // Équipe amateur qu'il a quittée : le jeu la garde sans org tant qu'il n'en dirige pas une autre (career.myTeam).
+  const amateur = career.myTeam?.status === "ranked" ? career.myTeam.teamId : null;
+  if (LATE_ORGS.includes(amateur) && !career.lateOrgs?.includes(amateur)) kept.add(amateur);
   if (!kept.size) return;
   career.keptWithoutOrg = [...kept];
   for (const team of state.teams) if (kept.has(team.id)) team.org = false;
@@ -85,6 +89,26 @@ function payLateOrgs(/** @type {any} */ career) {
     career.budgets[team.id] = Math.max(career.budgets[team.id] ?? 0, startingTreasury(team));
   }
   career.lateOrgs = [...LATE_ORGS];
+}
+
+/**
+ * Une org qui revient peut racheter le roster d'un trio sans org : le trio joue alors sous un nom provisoire, tiré du pseudo d'un
+ * joueur (« Lefty Esport », clubEvents.js). Devenue une org, l'équipe reprend son vrai nom. Un nom choisi par l'utilisateur reste.
+ * @param {any} career
+ * @param {Map<string, string>} realNames noms de teams.json, par id
+ */
+function nameLateOrgs(career, realNames) {
+  if (career.invented) return;
+  const founded = [...(career.pastOrgs ?? []), career.userOrg].map((org) => org?.teamId);
+  const pseudos = new Set([...Object.values(state.players), ...(career.prospects ?? []), ...(career.coachPool ?? []), ...Object.values(career.retired ?? {})].map((p) => p?.name));
+  for (const team of state.teams) {
+    const real = realNames.get(team.id), end = team.name.lastIndexOf(` ${WITHDRAWAL.suffix}`);
+    if (!LATE_ORGS.includes(team.id) || !isOrg(team) || founded.includes(team.id) || !real || end < 0 || !pseudos.has(team.name.slice(0, end))) continue;
+    if (state.teams.some((t) => t !== team && t.name === real)) continue;
+    team.name = real;
+    delete career.teamNames?.[team.id];
+    for (const id of [...team.playerIds, team.coachId]) if (id && state.players[id]) state.players[id].teamName = real;
+  }
 }
 
 const clone = (/** @type {any} */ x) => structuredClone(x);
@@ -184,6 +208,7 @@ export function restoreWorld(/** @type {any} */ career) {
   dropTeamsAddedSince(career);
   keepNamesBeforeDecember(career);
   keepUserWithoutOrg(career);
+  const realNames = new Map(state.teams.map((t) => [t.id, t.name]));
   state.teams.forEach((base, i) => {
     // Nouvelle structure arrivée en cours de carrière : elle prend la place de l'équipe dont elle a repris le roster.
     // Elle a pu se retirer à son tour et être reprise par une autre : on suit la chaîne jusqu'à la dernière.
@@ -224,6 +249,7 @@ export function restoreWorld(/** @type {any} */ career) {
     team.rating = teamRating(team, state.players);
   });
   payLateOrgs(career);
+  nameLateOrgs(career, realNames);
   // Sauvegarde d'avant l'attractivité des régions (27/12/2026).
   career.regionAppeal ??= computeAppeal(career.history ?? [], Object.fromEntries([...state.formerTeams, ...state.teams].map((t) => [t.id, t.region])));
   applyLogos(career); // logos choisis dans l'éditeur

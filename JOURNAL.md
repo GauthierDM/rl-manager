@@ -1,5 +1,12 @@
 # Journal
 
+## 29/12/2026 — Orgs tardives : cas rares des carrières en cours
+
+- Corrigé : Team Vision, ROUNDS, Team Abyssal ou Midwest Mafia pouvait devenir une org sous un nom provisoire (« Suspect Esport »), quand une org de retour avait racheté son roster. Elle reprend son vrai nom au chargement. Vu dans 2 carrières simulées sur 4. Un nom choisi par l'utilisateur reste.
+- Corrigé : une de ces équipes, reprise en amateur puis quittée par le manager, serait devenue une org sans argent ni salaires dès qu'il dirigeait une autre équipe amateur. Elle reste sans org.
+- Corrigé pour toutes les équipes : une nouvelle structure qui reprenait l'équipe d'une org vendue s'affichait sans logo ni drapeau jusqu'au rechargement.
+- Test : tests/infra/lateOrgs.test.js couvre, pour les quatre équipes, vente, retrait, retour, rachat simple et double, nouveaux noms et ancienne marque, sur deux chargements.
+
 ## 29/12/2026 — Bilan de saison : tous ceux qui ont joué
 
 - Gauthier : un joueur parti après le Major 1 manquait au bilan de fin de saison. Seuls les trois plus alignés étaient gardés.

@@ -53,6 +53,7 @@ export const orgTeamFrom = (old, entry) => ({
   color: null,
   logo: entry.logo ?? entry.key,
   formerTeamId: old.id,
+  withdrawn: undefined, // équipe d'une org vendue : son drapeau neutre et son absence de logo ne passent pas à la nouvelle
 });
 
 /** Mentalité un cran en dessous (super team → contender → petit poucet). */
