@@ -128,7 +128,7 @@ export function drawGroups(/** @type {{ rating: number }[]} */ entries) {
   return groups;
 }
 
-const DAYS = [[[0, 5], [1, 4], [2, 3]], [[0, 4], [5, 3], [1, 2]], [[0, 3], [4, 2], [5, 1]], [[0, 2], [3, 1], [4, 5]], [[0, 1], [2, 5], [3, 4]]];
+export const GROUP_SCHEDULE = [[[0, 5], [1, 4], [2, 3]], [[0, 4], [5, 3], [1, 2]], [[0, 3], [4, 2], [5, 1]], [[0, 2], [3, 1], [4, 5]], [[0, 1], [2, 5], [3, 4]]];
 
 /** Classement d'un groupe : victoires, écart de manches, puis note. */
 export function groupTable(/** @type {any} */ event, /** @type {number} */ g) {
@@ -157,7 +157,7 @@ export function startFinals(/** @type {any} */ event, /** @type {any[]} */ entri
 /** Une journée des groupes. Après la cinquième, les deux premiers vont en huitièmes : 1er A contre 2e B, etc. */
 export function playMatchday(/** @type {any} */ event, /** @type {() => number} */ rng) {
   event.groups.forEach((/** @type {number[]} */ ids, /** @type {number} */ g) => {
-    for (const [x, y] of DAYS[event.day]) {
+    for (const [x, y] of GROUP_SCHEDULE[event.day]) {
       const a = ids[x], b = ids[y];
       const [sa, sb] = playSeries(event.entries[a].rating, event.entries[b].rating, 5, SPREAD, rng);
       event.matches.push({ round: 0, group: g, day: event.day, a, b, sa, sb });

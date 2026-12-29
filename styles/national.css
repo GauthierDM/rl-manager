@@ -7,8 +7,34 @@
 .nat-calendar li { display: flex; align-items: baseline; gap: var(--space-xs); padding: var(--space-2xs) var(--space-md); border-radius: var(--radius-pill); background: var(--color-paper-2); color: var(--color-muted); }
 .nat-calendar li[aria-current], .nat-calendar li[aria-current] b { background: var(--color-accent); color: var(--color-accent-ink); }
 .nat-dialog:has(.nat-calendar) .nat-offer { height: calc(100% - 3rem); }
-.nat-dialog:has(.nat-calendar) .nat-card .face { height: 26vh; }
-.nat-dialog:has(.nat-calendar) .nat-tree .bk { font-size: min(1.3rem, calc(100cqi / 91), calc(55vh / var(--rows, 34))); }
+.nat-dialog:has(.nat-calendar) .nat-card .face { height: 24vh; }
+.nat-dialog:has(.nat-calendar) .nat-tree .bk { font-size: min(1.3rem, calc(100cqi / 91), calc(48vh / var(--rows, 34))); }
+/* Affiche d'avant-match (ui/season/nationalPoster.js). */
+.nat-poster { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; height: 100%; gap: var(--space-sm); }
+.nat-poster .nat-calendar { margin: 0; justify-content: center; }
+.nat-poster header { display: flex; align-items: center; justify-content: center; gap: var(--space-2xl); text-align: center; }
+.nat-poster h1 { max-width: none; color: var(--color-gold); font-size: min(12vh, 7rem); line-height: 1.05; }
+.nat-poster header p { max-width: none; margin: 0; color: var(--color-ink-2); font-size: var(--text-lg); }
+.nat-cup { flex: none; width: auto; height: 12vh; fill: var(--color-gold); }
+.nat-handles { fill: none; stroke: var(--color-gold); stroke-width: 7; }
+.nat-versus { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-xs); min-height: 0; }
+.nat-versus section { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); min-width: 0; overflow: hidden; min-height: 0; padding-top: var(--space-sm); border-radius: var(--radius-l); background: linear-gradient(color-mix(in oklab, var(--team) 28%, var(--color-paper)), color-mix(in oklab, var(--team) 70%, var(--color-paper))); }
+.nat-versus h2 { display: flex; justify-content: center; align-items: center; gap: var(--space-md); font-size: min(8vh, 5rem); }
+.nat-versus h2 .flag { width: 1.2em; height: 0.8em; }
+.nat-versus section > div { display: flex; min-width: 0; justify-content: center; align-items: stretch; min-height: 0; }
+.nat-versus figure { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; min-width: 0; width: 33.3%; min-height: 0; margin: 0; text-align: center; }
+.nat-versus .face { display: block; width: 100%; height: 100%; min-height: 0; background: none; }
+.nat-versus .face img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.nat-versus figcaption { padding: var(--space-2xs) 0; font: 800 var(--text-xl) var(--font-display); }
+.nat-versus figcaption b { color: var(--color-gold); }
+.nat-versus .nat-emptyflag { align-self: center; width: 16rem; height: auto; }
+.nat-poster footer { display: flex; align-items: center; gap: var(--space-md); min-height: 5rem; }
+.nat-poster footer ol { display: flex; gap: var(--space-xl); margin: 0 auto 0 0; padding: 0; list-style: none; }
+.nat-poster footer span { display: block; color: var(--color-muted); font-size: var(--text-sm); }
+.nat-poster footer b { display: flex; align-items: center; gap: var(--space-xs); font: 800 var(--text-lg) var(--font-display); }
+@media (max-width: 70rem) { .nat-poster { height: auto; grid-template-rows: none; } .nat-versus { grid-template-columns: minmax(0, 1fr); } .nat-versus .face { height: 9rem; } .nat-cup { display: none; } .nat-poster footer, .nat-poster footer ol { flex-wrap: wrap; } }
+.nat-back { position: fixed; top: var(--space-2xs); left: 50%; translate: -50% 0; z-index: 2; }
+.nat-back .btn { padding-block: 0.25rem; }
 .nat-notice { color: var(--color-error); }
 .nat-offer { display: grid; grid-template-columns: minmax(0, 45rem) 1fr; gap: var(--space-xl); height: 100%; }
 .nat-text { align-self: center; }

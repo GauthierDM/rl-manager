@@ -15,6 +15,7 @@ import { ratingPill } from "../components/teamLink.js";
 import { faceHTML } from "../components/face.js";
 import { nationName } from "../components/flag.js";
 import { elbow } from "./bracket.js";
+import { cupFixture, posterHTML, qualifierFixture } from "./nationalPoster.js";
 
 const PER_PAGE = 12;
 // Maillots de sélection (maillot, bandes) ; les autres pays jouent en bleu.
@@ -28,13 +29,13 @@ const ROUNDS = { 8: "Round of 16", 4: "Quarter-finals", 2: "Semi-finals", 1: "Fi
 const FRENCH = { fr: "La France", be: "La Belgique", ch: "La Suisse", ca: "Le Canada", br: "Le Brésil", us: "Les États-Unis", de: "L'Allemagne", es: "L'Espagne", it: "L'Italie", nl: "Les Pays-Bas", au: "L'Australie", za: "L'Afrique du Sud", sa: "L'Arabie saoudite", jp: "Le Japon", ar: "L'Argentine", cl: "Le Chili", "gb-eng": "L'Angleterre", ma: "Le Maroc", pt: "Le Portugal", dk: "Le Danemark", se: "La Suède", fi: "La Finlande" };
 const callTitle = (code) => (getLang() === "fr" && FRENCH[code] ? `${FRENCH[code]} ${code === "us" || code === "nl" ? "t'appellent" : "t'appelle"}` : t("{country} is calling you", { country: nationName(code) }));
 
-let dialog = null, act = null, picks = [], page = 0, notice = "";
+let dialog = null, act = null, picks = [], page = 0, notice = "", full = false; // full : le tableau complet au lieu de l'affiche
 
 // Titre de la liste : « Ta liste pour la France ».
 const squadTitle = (code) => (getLang() === "fr" && FRENCH[code] ? `Ta liste pour ${FRENCH[code].replace(/^(La|Le|Les) /, (a) => a.toLowerCase()).replace(/^L'/, "l'")}` : t("Your squad for {country}", { country: nationName(code) }));
 
 const flag = (code, cls = "flag") => `<img class="${cls}" src="assets/flags/${esc(code)}.svg" alt="" onerror="this.remove()">`;
-const face = (p, nation) => faceHTML(p, "xl", { kit: KITS[nation] ?? KITS.fr });
+const face = (p, nation, away) => faceHTML(p, "xl", { kit: KITS[nation] ?? (away ? "#f2f2f2 #33415c" : KITS.fr) });
 const ovr = (p) => Math.round(ovrOf(p));
 const event = () => state.career?.offCircuit?.events.find((e) => e.id === "nations");
 
@@ -319,12 +320,38 @@ function directHTML() {
   return `${headHTML(run, true)}${calendarHTML("july")}<p class="nat-verdict" role="status">${esc(t("{country} is invited by ranking: no qualifiers to play. You will pick your squad before the finals, after the Worlds.", { country: nationName(run.nation) }))}</p><ol class="nat-direct">${list}</ol>`;
 }
 
+/** L'affiche du prochain match, ou le tableau complet s'il n'y en a pas (ou à la demande). */
+function withPoster(tableHTML, { run, fixture, competition, goals, action, view, calendar, busy = [] }) {
+  if (!fixture || !run.ready && !run.picks.length) return tableHTML();
+  if (full) return `<div class="nat-back"><button type="button" class="btn btn--quiet" data-nat="view">${t("Back to the match")}</button></div>${tableHTML()}`;
+  const card = (id, nation) => { const p = state.players[id]; return { face: face(p, nation, nation !== run.nation), name: p.name, ovr: ovr(p) }; };
+  const theirs = fixture.ids ?? nationPool(world(), fixture.opp, busy).slice(0, 3).map((p) => p.id);
+  const mine = run.picks.length ? run.picks.slice(0, 3) : nationPool(world(), run.nation, busy).slice(0, 3).map((p) => p.id);
+  return posterHTML({ fixture, nation: run.nation, competition, goal: goals[run.objective], reached: fixture.size != null && fixture.size <= run.objective,
+    mine: mine.map((id) => card(id, run.nation)), theirs: theirs.map((id) => card(id, fixture.opp)), colors: [colorOf(run.nation), colorOf(fixture.opp)], flag, action, view, calendar });
+}
+
+const fifaePoster = (qualif) => {
+  const run = fifaeOf(state.career);
+  const base = { run, goals: FIFAE_GOALS, action: "f-round", view: "See the bracket" };
+  return qualif
+    ? withPoster(continentalHTML, { ...base, fixture: run.place ? null : qualifierFixture(run.q, run.nation), competition: `${t("Continental Championship")} ${year()}`, calendar: calendarHTML("continental"), busy: continentalBusy(state.career) })
+    : withPoster(() => worldCupHTML(false), { ...base, fixture: cupFixture(run.cup), competition: `${t("FIFAe World Cup")} ${year()}`, calendar: calendarHTML("world") });
+};
+
+function encPoster(step) {
+  const run = campaignOf(state.career), competition = t("Nations Cup {year}", { year: year() });
+  const base = { run, goals: OBJECTIVES, action: "round", competition, calendar: calendarHTML(step === "qualify" ? "july" : "enc") };
+  if (step === "qualify") return withPoster(qualifyHTML, { ...base, view: "See the bracket", fixture: run.place ? null : qualifierFixture(state.career.nations, run.nation), busy: busyTeams(state.career) });
+  return withPoster(step === "groups" ? groupsHTML : () => cupHTML(false), { ...base, view: step === "groups" ? "See the groups" : "See the bracket", fixture: cupFixture(event()) });
+}
+
 function draw() {
   // Redessiner efface le bouton qui avait le focus : on le retrouve ensuite (clavier).
   const had = dialog.contains(document.activeElement) && document.activeElement.dataset.nat ? { ...document.activeElement.dataset } : null;
   const step = nationalStep();
   if (!step) return dialog.close();
-  const screens = { nation: nationHTML, offer: offerHTML, squad: () => squadHTML(), "f-offer": fifaeOfferHTML, "f-squad": () => squadHTML(true), "f-qualify": continentalHTML, "f-cup": () => worldCupHTML(false), "f-done": () => worldCupHTML(true), direct: directHTML, qualify: qualifyHTML, groups: groupsHTML, cup: () => cupHTML(false), done: () => cupHTML(true) };
+  const screens = { nation: nationHTML, offer: offerHTML, squad: () => squadHTML(), "f-offer": fifaeOfferHTML, "f-squad": () => squadHTML(true), "f-qualify": () => fifaePoster(true), "f-cup": () => fifaePoster(false), "f-done": () => worldCupHTML(true), direct: directHTML, qualify: () => encPoster("qualify"), groups: () => encPoster("groups"), cup: () => encPoster("cup"), done: () => cupHTML(true) };
   const body = screens[step]();
   dialog.innerHTML = `${notice ? `<p class="nat-notice" role="alert">${esc(tr(notice))}</p>` : ""}${body}`;
   if (had) dialog.querySelector(`[data-nat="${had.nat}"]${had.id ? `[data-id="${CSS.escape(had.id)}"]` : ""}:not(:disabled)`)?.focus();
@@ -332,6 +359,7 @@ function draw() {
 
 export function openNational() {
   if (!nationalStep()) return;
+  full = false;
   dialog.open || dialog.showModal();
   draw();
 }
@@ -356,6 +384,7 @@ export function initNational(onAction) {
     if (!btn) return;
     const { nat, id } = btn.dataset;
     if (nat === "close") return dialog.close();
+    if (nat === "view") { full = !full; return draw(); }
     notice = "";
     if (nat === "pick") {
       const fifae = nationalStep()[0] === "f";
