@@ -109,7 +109,7 @@ export function playNext() {
   const step = currentStep(live.run);
   if (!step) return null;
   if (step.kind === "window") openMidSeasonWindow();
-  else if (state.career.nations && !state.career.nations.field) closeQualification(state.career, liveWorld()); // qualifications de la Coupe des nations : finies avant l'Open 4
+  if (step.kind === "lcq") closeQualification(state.career, liveWorld()); // Coupe des nations : qualifications finies avant le LCQ
   live.view = null;
   live.pending = { stepId: step.id, seed: Math.floor(Math.random() * 2 ** 32), before: snapshotStep(live), seen: 0, plans: {}, rules: RULES };
   simulateStep();

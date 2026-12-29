@@ -26,16 +26,21 @@ export const regionOf = (/** @type {string} */ code) => Object.keys(NATION_REGIO
 export const mean = (/** @type {number[]} */ l) => l.reduce((s, x) => s + x, 0) / Math.max(1, l.length);
 
 /** Tous les pays, les plus forts d'abord ; playerIds : leurs 3 meilleurs joueurs du jeu (moins s'il n'y en a pas assez). */
-export function nationTeams(/** @type {{ players: Record<string, any> }} */ { players }) {
+export function nationTeams(/** @type {{ players: Record<string, any> }} */ { players }, /** @type {string[]} */ busy = []) {
   /** @type {Record<string, any[]>} */
   const by = {};
-  for (const p of Object.values(players)) if (p.role !== "coach" && p.teamId && !isInjured(p)) (by[nationalityOf(p) ?? ""] ??= []).push(p);
+  for (const p of Object.values(players)) if (p.role !== "coach" && p.teamId && !busy.includes(p.teamId) && !isInjured(p)) (by[nationalityOf(p) ?? ""] ??= []).push(p);
   const codes = new Set([...Object.values(NATION_REGIONS).flat(), ...Object.keys(by).filter(Boolean)]);
   return [...codes].map((code) => {
     const trio = (by[code] ?? []).sort((a, b) => ovrOf(b) - ovrOf(a)).slice(0, 3);
-    const filler = Array.from({ length: 3 - trio.length }, (_, i) => FILLER[regionOf(code)] + (hash(code + i) % 7) - 3);
-    return { key: code, name: code, playerIds: trio.map((p) => p.id), teamId: null, rating: mean([...trio.map(ovrOf), ...filler]), mine: false };
+    return { key: code, name: code, playerIds: trio.map((p) => p.id), teamId: null, rating: trioRating(code, trio), mine: false };
   }).sort((a, b) => b.rating - a.rating || (a.key < b.key ? -1 : 1));
+}
+
+/** Note d'un pays avec ce trio : les places vides sont tenues par des joueurs anonymes. */
+export function trioRating(/** @type {string} */ code, /** @type {any[]} */ trio) {
+  const filler = Array.from({ length: Math.max(0, 3 - trio.length) }, (_, i) => FILLER[regionOf(code)] + (hash(code + i) % 7) - 3);
+  return mean([...trio.slice(0, 3).map(ovrOf), ...filler]);
 }
 
 /** Une série : score des deux équipes. */
@@ -51,7 +56,7 @@ export function playSeries(/** @type {number} */ a, /** @type {number} */ b, /**
 }
 
 /** @typedef {{ id: string, a: string, b: string, sa: number, sb: number }} QualifierMatch */
-/** @typedef {{ season: number, ratings: Record<string, number>, direct: string[], regions: Record<string, { seeds: string[], matches: QualifierMatch[] }>, step: number, field: string[] | null }} Qualification */
+/** @typedef {{ season: number, ratings: Record<string, number>, busy?: string[], direct: string[], regions: Record<string, { seeds: string[], matches: QualifierMatch[] }>, step: number, field: string[] | null }} Qualification */
 
 // Double élimination à 8 : les deux finales du haut (u5, u6), puis la finale du bas (l5) pour trois places,
 // ou les deux matchs du tour 2 du bas (l3, l4) pour quatre.
@@ -74,11 +79,13 @@ export function qualifierSides(/** @type {{ seeds: string[], matches: QualifierM
   return (m.sa > m.sb) === (from[0] === "W") ? m.a : m.b;
 }
 
-export function openQualification(/** @type {{ players: Record<string, any> }} */ world, /** @type {number} */ season) {
+export function openQualification(/** @type {{ players: Record<string, any> }} */ world, /** @type {number} */ season, /** @type {string[]} */ busy = []) {
+  // Invitations au classement complet ; les notes des matchs sans les joueurs pris par le LCQ.
   const teams = nationTeams(world);
+  const ratings = Object.fromEntries(nationTeams(world, busy).map((t) => [t.key, t.rating]));
   const direct = teams.slice(0, 24).map((t) => t.key);
   const regions = Object.fromEntries(Object.keys(NATION_REGIONS).map((r) => [r, { seeds: teams.filter((t) => !direct.includes(t.key) && regionOf(t.key) === r).slice(0, 8).map((t) => t.key), matches: [] }]));
-  return /** @type {Qualification} */ ({ season, ratings: Object.fromEntries(teams.map((t) => [t.key, t.rating])), direct, regions, step: 0, field: null });
+  return /** @type {Qualification} */ ({ season, ratings, busy, direct, regions, step: 0, field: null });
 }
 
 /** Le pays joue-t-il les qualifications ? Sinon, avec 24 pays invités, les suivants de sa région regardent. */

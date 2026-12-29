@@ -3,7 +3,7 @@ import { state } from "./state.js";
 import { isOrg } from "../domain/players/players.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { closeOffCircuit, playOffCircuit } from "../domain/competition/offCircuit.js";
-import { answerOffer, closeNational, isWinter, playNationalRound, startNationalCup, substitute } from "../domain/competition/national.js";
+import { answerOffer, closeNational, isQualifying, playNationalRound, startNationalCup, substitute } from "../domain/competition/national.js";
 import { managerReputation } from "../domain/clubs/reputation.js";
 import { answerDilemma } from "../domain/career/dilemmas.js";
 import { bookMoney, officeOf } from "../domain/clubs/clubOffice.js";
@@ -38,7 +38,7 @@ export function closeCups() {
 /** Sélectionneur national (domain/competition/national.js) : réponse à l'offre, liste, remplacement, tour suivant. */
 export function nationalAction(kind, value) {
   const { career } = state;
-  if (career.currentRun && !isWinter(career)) return "The season has started: this tournament is over.";
+  if (career.currentRun && !isQualifying(career)) return "The season has started: this tournament is over.";
   if (kind === "nation") career.nation = value;
   const world = liveWorld();
   const res = kind === "accept" || kind === "refuse" ? answerOffer(career, world, managerReputation().total, kind === "accept")

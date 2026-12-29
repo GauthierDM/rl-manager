@@ -15,7 +15,7 @@ const EVENT_HELP = {
   solo: "Sixteen players, one on one. Pure technique.",
   duo: "Sixteen duos. Technique and trust.",
   summer: "Eight invited clubs, best of 7, the biggest prize of the summer.",
-  nations: "48 countries every two seasons: winter qualifiers, then groups and a knockout. Your players may be called up.",
+  nations: "48 countries every two seasons: qualifiers before the Last Chance Qualifier, then groups and a knockout. Your players may be called up.",
 };
 let notice = "";
 

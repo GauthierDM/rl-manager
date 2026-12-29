@@ -1,9 +1,9 @@
-// Sélectionneur national : l'affiche de l'offre, la liste, les qualifications d'hiver, les groupes puis le tableau
+// Sélectionneur national : l'affiche de l'offre, la liste, les qualifications, les groupes puis le tableau
 // (domain/competition/national.js). Une seule fenêtre plein écran, qui montre l'étape où en est la campagne.
 import { esc, rangeText, topText } from "../../shared/format.js";
 import { getLang, t, tr } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
-import { campaignOf, closeQualification, cupSeasonOf, isWinter, nationPool, nationalOffer, nationsAvailable, qualificationOf, squadSize } from "../../domain/competition/national.js";
+import { campaignOf, closeQualification, cupSeasonOf, isQualifying, busyTeams, nationPool, nationalOffer, nationsAvailable, qualificationOf, squadSize } from "../../domain/competition/national.js";
 import { placeRange } from "../../domain/competition/placeRange.js";
 import { managerReputation } from "../../domain/clubs/reputation.js";
 import { ovrOf } from "../../domain/players/players.js";
@@ -42,22 +42,22 @@ const world = () => ({ teams: state.teams, players: state.players });
 export function nationalStep() {
   const { career } = state;
   if (!career) return null;
-  const winter = isWinter(career), cup = event();
-  if (winter ? !qualificationOf(career, world()) : !cup || liveRun()) return null;
-  if (!winter && !cup.done && !cup.alive) closeQualification(career, world()); // la phase finale a besoin des 48 pays
+  const qualifying = isQualifying(career), cup = event();
+  if (qualifying ? !qualificationOf(career, world()) : !cup || liveRun()) return null;
+  if (!qualifying && !cup.done && !cup.alive) closeQualification(career, world()); // la phase finale a besoin des 48 pays
   const run = campaignOf(career);
   if (run?.status === "accepted") {
-    if (winter) {
+    if (qualifying) {
       const q = career.nations;
       if (run.place) return "qualify";
       if (q.direct.includes(run.nation)) return "direct";
-      return run.picks.length ? "qualify" : "squad";
+      return run.picks.length || !squadSize(world(), run.nation, busyTeams(career)) ? "qualify" : "squad";
     }
     if (cup.done) return run.place && run.place < 49 ? "done" : null;
     if (cup.alive) return cup.groups && cup.day < GROUP_DAYS ? "groups" : "cup";
     return career.nations.field.includes(run.nation) ? "squad" : null;
   }
-  if (run || (!winter && (cup.done || cup.alive))) return null;
+  if (run || (!qualifying && (cup.done || cup.alive))) return null;
   if (!career.nation) return managerReputation().total >= 10 ? "nation" : null;
   return nationalOffer(career, world(), managerReputation().total) ? "offer" : null;
 }
@@ -81,7 +81,7 @@ const nationHTML = () => `<div class="nat-ask"><h1>${t("Which country are you fr
 function offerHTML() {
   const offer = nationalOffer(state.career, world(), managerReputation().total);
   const invited = qualificationOf(state.career, world()).direct.includes(offer.nation);
-  const best = nationPool({ players: state.players }, offer.nation).slice(0, 3);
+  const best = nationPool(world(), offer.nation, busyTeams(state.career)).slice(0, 3);
   const trio = [best[1], best[0], best[2]].filter(Boolean);
   const fact = (label, value) => `<li><span>${label}</span><b>${value}</b></li>`;
   return `<div class="nat-offer"><div class="nat-text">${flag(offer.nation, "nat-bigflag")}<h1>${esc(callTitle(offer.nation))}</h1>
@@ -96,7 +96,8 @@ function offerHTML() {
 
 function squadHTML() {
   const run = campaignOf(state.career);
-  const pool = nationPool(world(), run.nation), size = squadSize(world(), run.nation);
+  const busy = busyTeams(state.career);
+  const pool = nationPool(world(), run.nation, busy), size = squadSize(world(), run.nation, busy);
   if (!picks.length) picks = [...run.picks];
   picks = picks.filter((id) => pool.some((p) => p.id === id));
   const pages = Math.ceil(pool.length / PER_PAGE);
@@ -107,7 +108,7 @@ function squadHTML() {
   }).join("");
   const pager = pages > 1 ? `<button type="button" class="btn btn--quiet" data-nat="page" data-id="-1"${page ? "" : " disabled"}>${t("Previous")}</button><span>${page + 1} / ${pages}</span><button type="button" class="btn btn--quiet" data-nat="page" data-id="1"${page < pages - 1 ? "" : " disabled"}>${t("Next")}</button>` : "";
   return `<header class="nat-head">${flag(run.nation)}<h1>${esc(squadTitle(run.nation))}</h1>
-    <p>${t("{n} of {size} chosen", { n: picks.length, size })}</p>${pager}<button type="button" class="btn btn--quiet" data-nat="close">${t("Later")}</button><button type="button" class="btn btn--primary" data-nat="start"${picks.length === size ? "" : " disabled"}>${t("Confirm the squad")}</button></header>
+    <p>${t("{n} of {size} chosen", { n: picks.length, size })}${busy.length ? `. ${t("Players at the Last Chance Qualifier are not available.")}` : ""}</p>${pager}<button type="button" class="btn btn--quiet" data-nat="close">${t("Later")}</button><button type="button" class="btn btn--primary" data-nat="start"${picks.length === size ? "" : " disabled"}>${t("Confirm the squad")}</button></header>
     <div class="nat-grid">${cards}</div>`;
 }
 

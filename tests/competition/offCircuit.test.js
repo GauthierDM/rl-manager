@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { state } from "../../src/app/state.js";
 import { buildBaseData } from "../../src/infra/persistence/loader.js";
+import { SEASON_STEPS } from "../../src/domain/competition/season/seasonRunner.js";
 import { inQualifiers } from "../../src/domain/competition/nationsCup.js";
 import { openOffCircuit, playOffCircuit, closeOffCircuit, isInvited, OFF_CIRCUIT } from "../../src/domain/competition/offCircuit.js";
 import { answerOffer, closeNational, closeQualification, nationPool, nationalOffer, nationsAvailable, playNationalRound, qualificationOf, squadSize, startNationalCup, substitute } from "../../src/domain/competition/national.js";
@@ -44,8 +45,8 @@ closeOffCircuit(career, world);
 assert.ok(career.offCircuit.events.every((/** @type {any} */ e) => e.done && !e.entries.some((/** @type {any} */ x) => x.mine)));
 console.log("OK : hors circuit.");
 
-// Sélectionneur national (domain/competition/national.js) : appel au mercato d'hiver, qualifications, phase finale.
-const winter = () => { career.currentRun = { view: { kind: "window" } }; };
+// Sélectionneur national (domain/competition/national.js) : appel avant le LCQ, qualifications, phase finale.
+const winter = () => { career.currentRun = { run: { stepIndex: SEASON_STEPS.findIndex((s) => s.kind === "lcq") } }; };
 const summer = () => { delete career.currentRun; openOffCircuit(career, []); };
 const cupOf = () => career.offCircuit.events.find((/** @type {any} */ e) => e.id === "nations");
 career.season = 3;
@@ -104,4 +105,7 @@ assert.equal(startNationalCup(career, world, nationPool(world, outsider).slice(0
 for (let step = 0; step < 4 && !q.field; step++) assert.equal(playNationalRound(career, world), null);
 assert.equal(q.field.length, 48);
 assert.equal(career.national.place === 49, !q.field.includes(outsider));
+// Un joueur dont l'équipe joue le LCQ n'est pas sélectionnable.
+const frTeam = state.players[picks[0]].teamId;
+assert.ok(!nationPool(world, "fr", [frTeam]).some((/** @type {any} */ p) => p.teamId === frTeam));
 console.log("OK : qualifications.");

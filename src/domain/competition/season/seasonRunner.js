@@ -302,6 +302,12 @@ export function outOfWorlds(run, teams) {
   return teams.filter((t) => !still.has(t.id)).map((t) => t.id);
 }
 
+/** Équipes pro qui vont jouer le LCQ (à lire avant qu'il soit joué). */
+export function lcqTeamIds(run, teams) {
+  if (!run?.splits?.every((s) => s.major)) return [];
+  return worldsEntry(run, teams, (_region, tied) => tied.map((t) => t.id)).pools.flatMap((x) => x.pool.map((t) => t.id));
+}
+
 // LCQ régionaux : les équipes pro et amateurs de la région pas encore qualifiées, 64 au total.
 function playLcq({ run, teams, everyone, amateurs, resolver }) {
   const tiebreaks = [];
