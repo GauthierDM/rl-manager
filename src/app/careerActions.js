@@ -3,7 +3,8 @@ import { state } from "./state.js";
 import { isOrg } from "../domain/players/players.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { closeOffCircuit, playOffCircuit } from "../domain/competition/offCircuit.js";
-import { answerOffer, closeNational, isQualifying, playNationalRound, startNationalCup, substitute } from "../domain/competition/national.js";
+import { answerFifae, closeFifae, playFifaeRound, startFifae } from "../domain/competition/fifae.js";
+import { answerOffer, closeNational, isContinental, isQualifying, playNationalRound, startNationalCup, substitute } from "../domain/competition/national.js";
 import { managerReputation } from "../domain/clubs/reputation.js";
 import { answerDilemma } from "../domain/career/dilemmas.js";
 import { bookMoney, officeOf } from "../domain/clubs/clubOffice.js";
@@ -31,6 +32,7 @@ export function playCup(id, picks) {
 }
 
 export function closeCups() {
+  closeFifae(state.career, liveWorld());
   closeNational(state.career, liveWorld());
   closeOffCircuit(state.career, liveWorld());
 }
@@ -38,10 +40,13 @@ export function closeCups() {
 /** Sélectionneur national (domain/competition/national.js) : réponse à l'offre, liste, remplacement, tour suivant. */
 export function nationalAction(kind, value) {
   const { career } = state;
-  if (career.currentRun && !isQualifying(career)) return "The season has started: this tournament is over.";
+  if (career.currentRun && !isQualifying(career) && !isContinental(career)) return "The season has started: this tournament is over.";
   if (kind === "nation") career.nation = value;
   const world = liveWorld();
-  const res = kind === "accept" || kind === "refuse" ? answerOffer(career, world, managerReputation().total, kind === "accept")
+  const res = kind === "f-accept" || kind === "f-refuse" ? answerFifae(career, world, managerReputation().total, kind === "f-accept")
+    : kind === "f-start" ? startFifae(career, world, value)
+    : kind === "f-round" ? playFifaeRound(career, world)
+    : kind === "accept" || kind === "refuse" ? answerOffer(career, world, managerReputation().total, kind === "accept")
     : kind === "start" ? startNationalCup(career, world, value)
       : kind === "swap" ? substitute(career, world, value)
         : kind === "round" ? playNationalRound(career, world) : null;

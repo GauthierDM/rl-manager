@@ -56,7 +56,7 @@ export function playSeries(/** @type {number} */ a, /** @type {number} */ b, /**
 }
 
 /** @typedef {{ id: string, a: string, b: string, sa: number, sb: number }} QualifierMatch */
-/** @typedef {{ season: number, ratings: Record<string, number>, busy?: string[], direct: string[], regions: Record<string, { seeds: string[], matches: QualifierMatch[] }>, step: number, field: string[] | null }} Qualification */
+/** @typedef {{ season: number, ratings: Record<string, number>, busy?: string[], places?: Record<string, number>, direct: string[], regions: Record<string, { seeds: string[], matches: QualifierMatch[] }>, step: number, field: string[] | null }} Qualification */
 
 // Double élimination à 8 : les deux finales du haut (u5, u6), puis la finale du bas (l5) pour trois places,
 // ou les deux matchs du tour 2 du bas (l3, l4) pour quatre.
@@ -69,7 +69,7 @@ export const QUALIFIER_STEPS = /** @type {[string, string | number, string | num
 ]);
 const FOUR_PLACES = ["EU", "MENA", "AF"];
 /** Matchs d'une région dont le vainqueur se qualifie. */
-export const decidersOf = (/** @type {string} */ region) => (FOUR_PLACES.includes(region) ? ["u5", "u6", "l3", "l4"] : ["u5", "u6", "l5"]);
+export const decidersOf = (/** @type {string} */ region, /** @type {number} */ places = FOUR_PLACES.includes(region) ? 4 : 3) => ["u5", "u6", ...(places === 4 ? ["l3", "l4"] : places === 3 ? ["l5"] : [])];
 
 /** Affiches d'une région : connues dès que les matchs d'avant sont joués, null sinon. */
 export function qualifierSides(/** @type {{ seeds: string[], matches: QualifierMatch[] }} */ region, /** @type {string | number} */ from) {
@@ -95,9 +95,9 @@ export const inQualifiers = (/** @type {Qualification} */ q, /** @type {string} 
 export function playQualification(/** @type {Qualification} */ q, rng = Math.random) {
   if (q.field) return;
   for (const [name, region] of Object.entries(q.regions)) {
-    const deciders = decidersOf(name);
+    const places = q.places?.[name], deciders = decidersOf(name, places);
     for (const [id, x, y] of QUALIFIER_STEPS[q.step]) {
-      if (id === "l5" && !deciders.includes(id)) continue;
+      if ((id === "l5" && !deciders.includes(id)) || (places === 2 && id[0] === "l")) continue;
       const a = /** @type {string} */ (qualifierSides(region, x)), b = /** @type {string} */ (qualifierSides(region, y));
       const [sa, sb] = playSeries(q.ratings[a], q.ratings[b], deciders.includes(id) ? 7 : 5, SPREAD, rng);
       region.matches.push({ id, a, b, sa, sb });
@@ -105,6 +105,10 @@ export function playQualification(/** @type {Qualification} */ q, rng = Math.ran
   }
   // Les régions à quatre places ont fini au troisième tour.
   if (++q.step < QUALIFIER_STEPS.length) return;
+  if (q.places) { // Continental FIFAe : ni invités ni wildcards
+    q.field = Object.entries(q.regions).flatMap(([name, r]) => decidersOf(name, q.places?.[name]).map((id) => /** @type {string} */ (qualifierSides(r, `W${id}`))));
+    return;
+  }
   const field = [...q.direct, ...Object.entries(q.regions).flatMap(([name, r]) => decidersOf(name).map((id) => /** @type {string} */ (qualifierSides(r, `W${id}`))))];
   // Trois invitations : le pays du Golfe le mieux placé (pays hôte), puis un d'Afrique et un d'Asie-Pacifique.
   const rest = Object.keys(q.ratings).filter((c) => !field.includes(c)).sort((a, b) => q.ratings[b] - q.ratings[a]);

@@ -3,6 +3,12 @@
 .nat-dialog:has(.nat-offer) { background: linear-gradient(100deg, oklch(24% 0.09 262), var(--color-paper) 60%); }
 .nat-dialog .flag { width: 1.875rem; height: 1.25rem; flex: none; border-radius: 0.1875rem; object-fit: cover; }
 .nat-bigflag { width: 15rem; height: 10rem; border-radius: var(--radius-l); object-fit: cover; }
+.nat-calendar { display: flex; gap: var(--space-sm); margin: 0 0 var(--space-md); padding: 0; list-style: none; }
+.nat-calendar li { display: flex; align-items: baseline; gap: var(--space-xs); padding: var(--space-2xs) var(--space-md); border-radius: var(--radius-pill); background: var(--color-paper-2); color: var(--color-muted); }
+.nat-calendar li[aria-current], .nat-calendar li[aria-current] b { background: var(--color-accent); color: var(--color-accent-ink); }
+.nat-dialog:has(.nat-calendar) .nat-offer { height: calc(100% - 3rem); }
+.nat-dialog:has(.nat-calendar) .nat-card .face { height: 26vh; }
+.nat-dialog:has(.nat-calendar) .nat-tree .bk { font-size: min(1.3rem, calc(100cqi / 91), calc(55vh / var(--rows, 34))); }
 .nat-notice { color: var(--color-error); }
 .nat-offer { display: grid; grid-template-columns: minmax(0, 45rem) 1fr; gap: var(--space-xl); height: 100%; }
 .nat-text { align-self: center; }
@@ -45,7 +51,7 @@
 .nat-squad .face { display: block; width: 8rem; height: 8rem; }
 .nat-squad .face img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
 .nat-squad li > div { display: grid; justify-items: start; align-content: center; align-self: center; gap: var(--space-2xs); min-width: 0; }
-.nat-squad li > div > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 var(--text-xl)/1.2 var(--font-display); }
+.nat-squad li > div > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 var(--text-lg)/1.2 var(--font-display); }
 .nat-squad small { padding: 0.125rem var(--space-sm); border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font-weight: 700; font-size: var(--text-xs); }
 .nat-squad .is-sub small { background: var(--color-paper-3); color: var(--color-ink-2); }
 .nat-squad .btn { padding-block: 0.125rem; font-size: var(--text-xs); }

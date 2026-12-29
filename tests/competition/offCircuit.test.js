@@ -5,10 +5,12 @@ import { readFileSync } from "node:fs";
 import { state } from "../../src/app/state.js";
 import { buildBaseData } from "../../src/infra/persistence/loader.js";
 import { SEASON_STEPS } from "../../src/domain/competition/season/seasonRunner.js";
+import { answerFifae, continentalBusy, fifaeOffer, playFifaeRound, startFifae } from "../../src/domain/competition/fifae.js";
 import { inQualifiers } from "../../src/domain/competition/nationsCup.js";
 import { openOffCircuit, playOffCircuit, closeOffCircuit, isInvited, OFF_CIRCUIT } from "../../src/domain/competition/offCircuit.js";
 import { answerOffer, closeNational, closeQualification, nationPool, nationalOffer, nationsAvailable, playNationalRound, qualificationOf, squadSize, startNationalCup, substitute } from "../../src/domain/competition/national.js";
 
+const continentalPool = () => nationPool(world, "fr", continentalBusy(career)).map((/** @type {any} */ p) => p.id);
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
 buildBaseData(readJson("teams.json"), readJson("stats.json"), readJson("careers.json"));
 const team = /** @type {any} */ (state.teams.find((t) => t.id === "karmine-corp"));
@@ -109,3 +111,22 @@ assert.equal(career.national.place === 49, !q.field.includes(outsider));
 const frTeam = state.players[picks[0]].teamId;
 assert.ok(!nationPool(world, "fr", [frTeam]).some((/** @type {any} */ p) => p.teamId === frTeam));
 console.log("OK : qualifications.");
+
+// Circuit FIFAe : Continental avant les Worlds, puis World Cup à 16 à l'intersaison.
+career.season = 8;
+career.nation = "fr";
+career.currentRun = { run: { stepIndex: SEASON_STEPS.findIndex((s) => s.kind === "worlds"), worldsPrep: { qualifiedIds: [frTeam], lcqWinners: [] } } };
+assert.equal(fifaeOffer(career, world, 0), null);
+assert.equal(answerFifae(career, world, 100, true), null);
+assert.ok(!continentalPool().includes(picks[0]), "un joueur parti aux Worlds reste au club");
+assert.equal(startFifae(career, world, continentalPool().slice(0, squadSize(world, "fr", [frTeam]))), null);
+for (let step = 0; step < 4 && !career.fifae.q.field; step++) assert.equal(playFifaeRound(career, world), null);
+assert.equal(new Set(career.fifae.q.field).size, 16);
+if (!career.fifae.q.field.includes("fr")) { career.fifae.q.field[0] = "fr"; career.fifae.place = 0; }
+career.season = 9;
+delete career.currentRun;
+assert.equal(startFifae(career, world, nationPool(world, "fr").slice(0, 4).map((/** @type {any} */ p) => p.id)), null);
+for (let round = 0; round < 4; round++) assert.equal(playFifaeRound(career, world), null);
+assert.equal(new Set(career.fifae.cup.ranking).size, 16);
+assert.equal(career.fifaeRecord.at(-1).place, career.fifae.place);
+console.log("OK : FIFAe.");

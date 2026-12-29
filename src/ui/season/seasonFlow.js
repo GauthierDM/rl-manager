@@ -1,6 +1,6 @@
 // Écran de la saison en cours : étape suivante, prochain match, direct, résultats de l'événement.
 // Toute la logique de saison est dans season/liveSeason.js ; ce module ne fait qu'afficher et router.
-import { isQualifying } from "../../domain/competition/national.js";
+import { isContinental, isQualifying } from "../../domain/competition/national.js";
 import { nationalLabel } from "./nationalView.js";
 import { $ } from "../../shared/dom.js";
 import { state, teamById } from "../../app/state.js";
@@ -489,7 +489,7 @@ function renderEventEnd(view) {
   }
 
   // Avant le LCQ : la sélection nationale (qualifications de la Coupe des nations) se rouvre d'ici.
-  const called = isQualifying(state.career) ? nationalLabel() : "";
+  const called = isQualifying(state.career) || isContinental(state.career) ? nationalLabel() : "";
   const national = called ? `<button type="button" class="btn btn--secondary" data-national>${esc(called)}</button>` : "";
   const actions = national + (waiting() ? button("replies", t("Reply to your players ({n})", { n: waiting() }))
     : finished

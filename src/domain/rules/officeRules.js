@@ -8,6 +8,13 @@ export const NATIONAL = {
   reputation: [8, 5, 3, 3],
 };
 
+/** Circuit FIFAe (domain/competition/fifae.js). places : qualifiés par région pour la World Cup à 16. */
+export const FIFAE = {
+  reputation: 10, fatigue: 5,
+  places: /** @type {Record<string, number>} */ ({ EU: 4, NA: 3, SAM: 2, MENA: 3, AF: 2, APAC: 2 }),
+  tiers: [{ upTo: 4, objective: 4 }, { upTo: 10, objective: 8 }, { upTo: Infinity, objective: 16 }],
+};
+
 export const OFFICE = {
   /** Confiance du conseil (0 à 100). En fin de saison, sous fire, il remercie le manager. */
   board: {

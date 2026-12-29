@@ -49,6 +49,7 @@ import {
 
 const userTeam = () => teamById(state.career.userTeamId);
 import { liveWorld } from "./world.js";
+import { closeContinental } from "../domain/competition/fifae.js";
 import { closeQualification } from "../domain/competition/national.js";
 export const liveRun = () => state.career?.currentRun ?? null;
 export const liveView = () => liveRun()?.view ?? null;
@@ -109,6 +110,7 @@ export function playNext() {
   const step = currentStep(live.run);
   if (!step) return null;
   if (step.kind === "window") openMidSeasonWindow();
+  if (step.kind === "worlds") closeContinental(state.career); // FIFAe : Continental fini avant les Worlds
   if (step.kind === "lcq") closeQualification(state.career, liveWorld()); // Coupe des nations : qualifications finies avant le LCQ
   live.view = null;
   live.pending = { stepId: step.id, seed: Math.floor(Math.random() * 2 ** 32), before: snapshotStep(live), seen: 0, plans: {}, rules: RULES };

@@ -79,7 +79,9 @@ export function summerCupsHTML() {
     const status = first ? (at ? t("Your result: {place}.", { place: topText(placeRange("cup", at)) }) : t("Winner: {name}", { name: e.id === "nations" ? nation(first.key) : first.name })) : closed ? t("Not invited") : prize ? t("{amount} for the winner", { amount: formatMoney(prize) }) : t("For the honour");
     return `<button type="button" class="cup-card${e.done ? " is-done" : ""}${called ? " is-called" : ""}" ${called ? "data-national" : `data-cups="${e.id}"`}><b>${t(EVENT_LABEL[e.id])}</b><span>${t(CUP_SHORT[e.id])}</span><strong>${esc(called || status)}</strong></button>`;
   }).join("");
-  return `<section class="off-cups"><header><h2>${t("Summer tournaments")}</h2><p>${t(open ? "{n} to play before the season" : "All played", { n: open })}</p></header>${cards}</section>`;
+  const other = !events.some((e) => e.id === "nations" && !e.done) && nationalLabel();
+  const fifae = other ? `<button type="button" class="cup-card is-called" data-national><b>${t("FIFAe World Cup")}</b><span>${t("National teams, in December.")}</span><strong>${esc(other)}</strong></button>` : "";
+  return `<section class="off-cups"><header><h2>${t("Summer tournaments")}</h2><p>${t(open ? "{n} to play before the season" : "All played", { n: open })}</p></header>${cards}${fifae}</section>`;
 }
 
 /** Tournois où l'utilisateur peut encore s'inscrire (pastille). */

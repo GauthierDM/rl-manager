@@ -18,6 +18,8 @@ import { GROUP_DAYS, decidersOf, inQualifiers, nationTeams, openQualification, p
 export const cupSeasonOf = (/** @type {any} */ career) => (career.currentRun ? career.season + 1 : career.season);
 /** Moment des qualifications : juste avant le LCQ, comme en juillet 2026 (Gauthier, 29/12/2026). */
 export const isQualifying = (/** @type {any} */ career) => Boolean(career.currentRun?.run) && currentStep(career.currentRun.run)?.kind === "lcq";
+/** Continental FIFAe : début septembre, juste avant les Worlds. */
+export const isContinental = (/** @type {any} */ career) => Boolean(career.currentRun?.run?.worldsPrep) && currentStep(career.currentRun.run)?.kind === "worlds";
 /** Équipes qualifiées aux Worlds : pendant les qualifications, leurs joueurs restent au club (en vrai, la France
  *  aligne des jeunes en FIFAe quand Vatira, zen et juicy sont pris par le calendrier RLCS). */
 export const busyTeams = (/** @type {any} */ career) => (isQualifying(career) ? career.nations?.busy ?? [] : []);
@@ -51,9 +53,9 @@ export function closeQualification(/** @type {any} */ career, /** @type {{ playe
   return q.field;
 }
 
-function settled(/** @type {import("./nationsCup.js").Qualification} */ q, /** @type {string} */ nation) {
+export function settled(/** @type {import("./nationsCup.js").Qualification} */ q, /** @type {string} */ nation) {
   const [name, region] = /** @type {[string, any]} */ (Object.entries(q.regions).find(([, r]) => r.seeds.includes(nation)));
-  const deciders = decidersOf(name);
+  const deciders = decidersOf(name, q.places?.[name]);
   const mine = region.matches.filter((/** @type {any} */ m) => m.a === nation || m.b === nation);
   const won = (/** @type {any} */ m) => (m.sa > m.sb) === (m.a === nation);
   return mine.some((/** @type {any} */ m) => won(m) && deciders.includes(m.id)) || mine.filter((/** @type {any} */ m) => !won(m)).length >= 2;

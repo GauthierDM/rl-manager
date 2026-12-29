@@ -4,6 +4,7 @@ import { esc, rangeText, topText } from "../../shared/format.js";
 import { getLang, t, tr } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
 import { campaignOf, closeQualification, cupSeasonOf, isQualifying, busyTeams, nationPool, nationalOffer, nationsAvailable, qualificationOf, squadSize } from "../../domain/competition/national.js";
+import { continentalBusy, fifaeOf, fifaeOffer, isContinental } from "../../domain/competition/fifae.js";
 import { placeRange } from "../../domain/competition/placeRange.js";
 import { managerReputation } from "../../domain/clubs/reputation.js";
 import { ovrOf } from "../../domain/players/players.js";
@@ -19,6 +20,7 @@ const PER_PAGE = 12;
 // Maillots de sélection (maillot, bandes) ; les autres pays jouent en bleu.
 const KITS = { fr: "#1f4fd6 #ffffff", "gb-eng": "#f2f2f2 #c8102e", us: "#14295c #c8102e", br: "#f4d13d #12803a", de: "#f2f2f2 #111111", es: "#c8102e #f4d13d", au: "#f4c12d #12603a", ca: "#c8102e #ffffff", sa: "#12803a #ffffff", za: "#12603a #f4c12d", be: "#c8102e #111111", nl: "#f2720c #ffffff", jp: "#1d2f6f #ffffff", ar: "#7cc4ee #ffffff" };
 const OBJECTIVES = { 2: "Reach the final", 4: "Reach the semi-finals", 8: "Reach the quarter-finals", 16: "Get out of the group", 48: "Qualify for the Cup" };
+const FIFAE_GOALS = { 4: "Reach the semi-finals", 8: "Reach the quarter-finals", 16: "Qualify for the World Cup" };
 const REGION_NAMES = { EU: "Europe", NA: "North America", SAM: "South America", MENA: "Middle East and North Africa", AF: "Africa", APAC: "Asia-Pacific" };
 const ROUNDS = { 8: "Round of 16", 4: "Quarter-finals", 2: "Semi-finals", 1: "Final" };
 
@@ -39,7 +41,26 @@ const event = () => state.career?.offCircuit?.events.find((e) => e.id === "natio
 const world = () => ({ teams: state.teams, players: state.players });
 
 /** Étape à montrer, ou null : "nation", "offer", "squad", "direct", "qualify", "groups", "cup", "done". */
+function fifaeStep() {
+  const { career } = state;
+  const continental = isContinental(career), run = fifaeOf(career);
+  if (!continental && liveRun()) return null;
+  if (!run) return fifaeOffer(career, world(), managerReputation().total) ? "f-offer" : null;
+  if (run.status !== "accepted") return null;
+  if (continental) return run.ready || run.place ? "f-qualify" : "f-squad";
+  if (run.cup) return run.cup.alive ? "f-cup" : "f-done";
+  return run.q.field?.includes(run.nation) ? "f-squad" : null;
+}
+
+/** Une Coupe des nations à montrer passe avant la FIFAe, sauf son résultat une fois lu. */
 export function nationalStep() {
+  if (!state.career) return null;
+  const enc = encStep();
+  if (enc && enc !== "done") return enc;
+  return fifaeStep() ?? enc;
+}
+
+function encStep() {
   const { career } = state;
   if (!career) return null;
   const qualifying = isQualifying(career), cup = event();
@@ -67,12 +88,21 @@ export function nationalLabel() {
   const step = nationalStep();
   if (!step) return "";
   const nation = campaignOf(state.career)?.nation ?? state.career.nation;
+  if (step === "f-offer") return t("{country} wants you for the FIFAe Continental", { country: nationName(nation) });
+  if (step[0] === "f") return t({ "f-squad": "Pick your FIFAe squad", "f-qualify": "Continental Championship", "f-cup": "Continue the FIFAe World Cup", "f-done": "Your FIFAe World Cup" }[step]);
   if (step === "nation") return t("A national team job?");
   if (step === "offer") return t("{country} wants you as coach", { country: nationName(nation) });
   return t({ squad: "Pick your squad", direct: "Your national team", qualify: "Nations Cup qualifiers", groups: "Continue the Nations Cup", cup: "Continue the Nations Cup", done: "Your Nations Cup" }[step]);
 }
 
 const year = () => seasonYear(cupSeasonOf(state.career));
+
+/** Le calendrier réel des sélections, avec la compétition en cours. */
+function calendarHTML(now) {
+  const enc = cupSeasonOf(state.career) % 2 === 0;
+  const items = [...(enc ? [["july", "Jul", "Nations Cup qualifiers"]] : []), ["continental", "Sep", "Continental Championship"], ...(enc ? [["enc", "Nov", "Nations Cup"]] : []), ["world", "Dec", "FIFAe World Cup"]];
+  return `<ol class="nat-calendar">${items.map(([key, month, label]) => `<li${key === now ? ' aria-current="step"' : ""}><b>${t(month)}</b><span>${t(label)}</span></li>`).join("")}</ol>`;
+}
 
 const nationHTML = () => `<div class="nat-ask"><h1>${t("Which country are you from?")}</h1><p>${t("A national federation may offer you its team for the Nations Cup.")}</p>
   <select data-nat-code aria-label="${t("Your nationality")}">${nationsAvailable(world()).map((c) => [c, nationName(c)]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => `<option value="${esc(c)}"${c === "fr" ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
@@ -94,11 +124,12 @@ function offerHTML() {
     <div class="nat-trio">${trio.map((p) => `<figure>${face(p, offer.nation)}<figcaption>${esc(p.name)} <b>${ovr(p)}</b></figcaption></figure>`).join("")}</div></div>`;
 }
 
-function squadHTML() {
-  const run = campaignOf(state.career);
-  const busy = busyTeams(state.career);
+function squadHTML(fifae = false) {
+  const run = fifae ? fifaeOf(state.career) : campaignOf(state.career);
+  const busy = fifae ? continentalBusy(state.career) : busyTeams(state.career);
+  const now = fifae ? (isContinental(state.career) ? "continental" : "world") : isQualifying(state.career) ? "july" : "enc";
   const pool = nationPool(world(), run.nation, busy), size = squadSize(world(), run.nation, busy);
-  if (!picks.length) picks = [...run.picks];
+  if (!picks.length && (!fifae || isContinental(state.career))) picks = [...run.picks]; // World Cup : liste vierge, les stars sont revenues
   picks = picks.filter((id) => pool.some((p) => p.id === id));
   const pages = Math.ceil(pool.length / PER_PAGE);
   page = Math.min(page, pages - 1);
@@ -107,8 +138,8 @@ function squadHTML() {
     return `<button type="button" class="nat-card${at >= 0 ? " is-on" : picks.length === size ? " is-full" : ""}" data-nat="pick" data-id="${esc(p.id)}" aria-pressed="${at >= 0}">${at >= 0 ? `<em>${t(at < 3 ? "Starter" : "Substitute")}</em>` : ""}${face(p, run.nation)}<span><b>${esc(p.name)}</b><strong>${ovr(p)}</strong></span><small>${t("{age} y.o.", { age: p.age })}${p.teamId === state.career.userTeamId ? ` · ${t("your club")}` : ""}</small></button>`;
   }).join("");
   const pager = pages > 1 ? `<button type="button" class="btn btn--quiet" data-nat="page" data-id="-1"${page ? "" : " disabled"}>${t("Previous")}</button><span>${page + 1} / ${pages}</span><button type="button" class="btn btn--quiet" data-nat="page" data-id="1"${page < pages - 1 ? "" : " disabled"}>${t("Next")}</button>` : "";
-  return `<header class="nat-head">${flag(run.nation)}<h1>${esc(squadTitle(run.nation))}</h1>
-    <p>${t("{n} of {size} chosen", { n: picks.length, size })}${busy.length ? `. ${t("Players whose team is going to the Worlds are not available.")}` : ""}</p>${pager}<button type="button" class="btn btn--quiet" data-nat="close">${t("Later")}</button><button type="button" class="btn btn--primary" data-nat="start"${picks.length === size ? "" : " disabled"}>${t("Confirm the squad")}</button></header>
+  return `${calendarHTML(now)}<header class="nat-head">${flag(run.nation)}<h1>${esc(squadTitle(run.nation))}</h1>
+    <p>${t("{n} of {size} chosen", { n: picks.length, size })}${busy.length ? `. ${t("Players whose team is going to the Worlds are not available.")}` : ""}</p>${pager}<button type="button" class="btn btn--quiet" data-nat="close">${t("Later")}</button><button type="button" class="btn btn--primary" data-nat="${fifae ? "f-start" : "start"}"${picks.length === size ? "" : " disabled"}>${t("Confirm the squad")}</button></header>
     <div class="nat-grid">${cards}</div>`;
 }
 
@@ -169,6 +200,41 @@ function treeHTML(cup) {
 }
 
 /** En-tête commun : titre, objectif, bouton pour jouer la suite. */
+function fifaeHead(run, done, title, next) {
+  return `<header class="nat-head">${flag(run.nation)}<h1>${title} ${year()}</h1><p>${t("Federation goal")} : <b>${t(FIFAE_GOALS[run.objective])}</b></p>
+    <button type="button" class="btn ${done ? "btn--primary" : "btn--quiet"}" data-nat="close">${t(done ? "Close" : "Later")}</button>${done || !next ? "" : `<button type="button" class="btn btn--primary" data-nat="f-round" autofocus>${next}</button>`}</header>`;
+}
+
+function fifaeOfferHTML() {
+  const offer = fifaeOffer(state.career, world(), managerReputation().total);
+  const best = nationPool(world(), offer.nation, continentalBusy(state.career)).slice(0, 3);
+  const trio = [best[1], best[0], best[2]].filter(Boolean);
+  const fact = (label, value) => `<li><span>${label}</span><b>${value}</b></li>`;
+  return `${calendarHTML("continental")}<div class="nat-offer"><div class="nat-text">${flag(offer.nation, "nat-bigflag")}<h1>${esc(callTitle(offer.nation))}</h1>
+    <ul class="nat-facts">${fact(t("Competition"), `${t("Continental Championship")} ${year()}`)}
+      ${fact(t("Road to the finals"), t("Win a place for the FIFAe World Cup"))}
+      ${fact(t("Federation goal"), t(FIFAE_GOALS[offer.objective]))}
+      ${fact(t("Your job at {team}", { team: esc(teamById(state.career.userTeamId).name) }), t("Kept"))}</ul>
+    <div class="actions"><button type="button" class="btn btn--primary" data-nat="f-accept" autofocus>${t("Accept the job")}</button><button type="button" class="btn btn--quiet" data-nat="f-refuse">${t("Refuse")}</button><button type="button" class="btn btn--quiet" data-nat="close">${t("Later")}</button></div></div>
+    <div class="nat-trio">${trio.map((p) => `<figure>${face(p, offer.nation)}<figcaption>${esc(p.name)} <b>${ovr(p)}</b></figcaption></figure>`).join("")}</div></div>`;
+}
+
+function continentalHTML() {
+  const run = fifaeOf(state.career), q = run.q;
+  const out = run.place === 17, done = Boolean(q.field) || out;
+  const places = q.places[regionOf(run.nation)];
+  const verdict = out ? t("{country} did not qualify. Goal missed.", { country: nationName(run.nation) }) : q.field ? t("{country} is going to the FIFAe World Cup, in December.", { country: nationName(run.nation) })
+    : t("Qualifiers in {region}: {n} places for eight countries.", { region: t(REGION_NAMES[regionOf(run.nation)]), n: places });
+  return `${fifaeHead(run, done, t("Continental Championship"), t("Play the next round"))}${calendarHTML("continental")}<p class="nat-verdict" role="status">${esc(verdict)}</p>${qualifierTree(q, run.nation)}${squadCards(run, false)}`;
+}
+
+function worldCupHTML(done) {
+  const run = fifaeOf(state.career), cup = run.cup;
+  const next = done ? "" : t("Play: {round}", { round: t(ROUNDS[Math.floor(cup.alive.length / 2)]) });
+  const verdict = done ? `${t("You finished {place}.", { place: topText(placeRange("cup", run.place)) })} ${t(run.place <= run.objective ? "Goal reached: the federation keeps you." : "Goal missed.")}` : "";
+  return `${fifaeHead(run, done, t("FIFAe World Cup"), next)}${calendarHTML("world")}<p class="nat-verdict" role="status">${verdict}</p>${treeHTML(cup)}${squadCards(run, false)}`;
+}
+
 function headHTML(run, done, next) {
   return `<header class="nat-head">${flag(run.nation)}<h1>${t("Nations Cup {year}", { year: year() })}</h1><p>${t("Federation goal")} : <b>${t(OBJECTIVES[run.objective])}</b></p>
     <button type="button" class="btn ${done ? "btn--primary" : "btn--quiet"}" data-nat="close">${t(done ? "Close" : "Later")}</button>${done || !next ? "" : `<button type="button" class="btn btn--primary" data-nat="round" autofocus>${next}</button>`}</header>`;
@@ -189,7 +255,7 @@ function cupHTML(done) {
   const still = !done && cup.alive.includes(cup.entries.findIndex((e) => e.coached));
   const next = done ? "" : t("Play: {round}", { round: t(ROUNDS[Math.floor(cup.alive.length / 2)]) });
   const verdict = done ? `${t("You finished {place}.", { place: topText(placeRange("cup", run.place)) })} ${t(run.place <= run.objective ? "Goal reached: the federation keeps you." : "Goal missed.")}` : still ? "" : t("Your team is out. Watch the rest of the Cup.");
-  return `${headHTML(run, done, next)}<p class="nat-verdict" role="status">${verdict}</p>${treeHTML(cup)}${squadCards(run, still)}`;
+  return `${headHTML(run, done, next)}${calendarHTML("enc")}<p class="nat-verdict" role="status">${verdict}</p>${treeHTML(cup)}${squadCards(run, still)}`;
 }
 
 function groupsHTML() {
@@ -206,7 +272,7 @@ function groupsHTML() {
     }).join("");
     return `<table class="nat-group${g === own ? " is-own" : ""}"><caption>${t("Group {letter}", { letter: "ABCDEFGH"[g] })}</caption><tbody>${rows}</tbody></table>`;
   }).join("");
-  return `${headHTML(run, false, t("Play matchday {n}", { n: cup.day + 1 }))}<p class="nat-verdict" role="status">${esc(verdict)}</p><div class="nat-groups">${tables}</div>${squadCards(run, true)}`;
+  return `${headHTML(run, false, t("Play matchday {n}", { n: cup.day + 1 }))}${calendarHTML("enc")}<p class="nat-verdict" role="status">${esc(verdict)}</p><div class="nat-groups">${tables}</div>${squadCards(run, true)}`;
 }
 
 // Qualifications à 8 : colonne et hauteur de chaque match, et vers quel match va son gagnant.
@@ -216,12 +282,13 @@ const Q_W = 17, Q_STEP = 24.6;
 
 function qualifierTree(q, nation) {
   const region = q.regions[regionOf(nation)];
-  const deciders = decidersOf(regionOf(nation)), four = deciders.length === 4;
+  const places = q.places?.[regionOf(nation)];
+  const deciders = decidersOf(regionOf(nation), places), four = deciders.length === 4, two = places === 2;
   const x = (col) => col * Q_STEP, cy = (top) => top + H / 2;
   let boxes = "";
   const paths = [];
   const line = (col, top, toCol, toTop, key) => paths.push(`<g transform="translate(${x(col) + Q_W} 0)">${elbow(0, cy(top), (Q_STEP - Q_W) / 2, cy(toTop), x(toCol) - x(col) - Q_W, key ? "is-run" : "", key ? `stroke:${colorOf(key)}` : "")}</g>`);
-  for (const [id, a, b] of QUALIFIER_STEPS.flat().filter(([id]) => !four || id !== "l5")) {
+  for (const [id, a, b] of QUALIFIER_STEPS.flat().filter(([id]) => (two ? id[0] === "u" : !four || id !== "l5"))) {
     const [col, top] = Q_AT[id], m = region.matches.find((y) => y.id === id);
     const sides = m ? [[m.a, m.sa, m.sa > m.sb], [m.b, m.sb, m.sb > m.sa]] : [a, b].map((from) => [qualifierSides(region, from), "", false]);
     boxes += `<div class="bk-match" style="left:${x(col)}em;top:${top}em;width:${Q_W}em;height:${H}em">${sides.map(([key, score, won]) => rowHTML(key, score, won, key === nation)).join("")}</div>`;
@@ -232,7 +299,7 @@ function qualifierTree(q, nation) {
       boxes += `<div class="bk-match nat-slot" style="left:${x(3)}em;top:${top + H / 4}em;width:${Q_W}em;height:${H / 2}em">${rowHTML(winner, "", Boolean(winner), winner === nation)}</div>`;
     }
   }
-  const heads = [["Upper quarterfinals", 0, 0], ["Qualification matches", 1, 3], ["Lower round 1", 0, 25.6], ["Lower round 2", 1, 25.6], ...(four ? [] : [["Lower final", 2, 28.8]]), ["Qualified", 3, 4.2]]
+  const heads = [["Upper quarterfinals", 0, 0], ["Qualification matches", 1, 3], ...(two ? [] : [["Lower round 1", 0, 25.6], ["Lower round 2", 1, 25.6]]), ...(four || two ? [] : [["Lower final", 2, 28.8]]), ["Qualified", 3, 4.2]]
     .map(([title, col, top]) => `<div class="bk-head" style="left:${x(col)}em;top:${top}em;width:${Q_W}em">${t(title)}</div>`).join("");
   return `<div class="nat-tree"><div class="bk" style="width:91em;height:39em;--rows:39"><svg viewBox="0 0 91 39" aria-hidden="true">${paths.join("")}</svg>${heads}${boxes}</div></div>`;
 }
@@ -242,14 +309,14 @@ function qualifyHTML() {
   const out = run.place === 49, done = Boolean(q.field) || out;
   const verdict = out ? t("{country} did not qualify. Goal missed.", { country: nationName(run.nation) }) : q.field ? t("{country} is going to the finals, after the Worlds.", { country: nationName(run.nation) })
     : t("Qualifiers in {region}: {n} places for eight countries.", { region: t(REGION_NAMES[regionOf(run.nation)]), n: decidersOf(regionOf(run.nation)).length });
-  return `${headHTML(run, done, t("Play the next round"))}<p class="nat-verdict" role="status">${esc(verdict)}</p>${qualifierTree(q, run.nation)}${squadCards(run, !done)}`;
+  return `${headHTML(run, done, t("Play the next round"))}${calendarHTML("july")}<p class="nat-verdict" role="status">${esc(verdict)}</p>${qualifierTree(q, run.nation)}${squadCards(run, !done)}`;
 }
 
 /** Pays invité : rien à jouer avant la phase finale. */
 function directHTML() {
   const run = campaignOf(state.career), q = state.career.nations;
   const list = q.direct.map((key) => `<li class="${key === run.nation ? "is-mine" : ""}">${flag(key)}<span>${esc(nationName(key))}</span></li>`).join("");
-  return `${headHTML(run, true)}<p class="nat-verdict" role="status">${esc(t("{country} is invited by ranking: no qualifiers to play. You will pick your squad before the finals, after the Worlds.", { country: nationName(run.nation) }))}</p><ol class="nat-direct">${list}</ol>`;
+  return `${headHTML(run, true)}${calendarHTML("july")}<p class="nat-verdict" role="status">${esc(t("{country} is invited by ranking: no qualifiers to play. You will pick your squad before the finals, after the Worlds.", { country: nationName(run.nation) }))}</p><ol class="nat-direct">${list}</ol>`;
 }
 
 function draw() {
@@ -257,7 +324,7 @@ function draw() {
   const had = dialog.contains(document.activeElement) && document.activeElement.dataset.nat ? { ...document.activeElement.dataset } : null;
   const step = nationalStep();
   if (!step) return dialog.close();
-  const screens = { nation: nationHTML, offer: offerHTML, squad: squadHTML, direct: directHTML, qualify: qualifyHTML, groups: groupsHTML, cup: () => cupHTML(false), done: () => cupHTML(true) };
+  const screens = { nation: nationHTML, offer: offerHTML, squad: () => squadHTML(), "f-offer": fifaeOfferHTML, "f-squad": () => squadHTML(true), "f-qualify": continentalHTML, "f-cup": () => worldCupHTML(false), "f-done": () => worldCupHTML(true), direct: directHTML, qualify: qualifyHTML, groups: groupsHTML, cup: () => cupHTML(false), done: () => cupHTML(true) };
   const body = screens[step]();
   dialog.innerHTML = `${notice ? `<p class="nat-notice" role="alert">${esc(tr(notice))}</p>` : ""}${body}`;
   if (had) dialog.querySelector(`[data-nat="${had.nat}"]${had.id ? `[data-id="${CSS.escape(had.id)}"]` : ""}:not(:disabled)`)?.focus();
@@ -272,8 +339,9 @@ export function openNational() {
 /** S'ouvre toute seule une fois par intersaison, quand la fédération appelle. */
 export function showNational() {
   const step = nationalStep();
-  if ((step !== "offer" && step !== "nation") || state.career.nationalSeen === cupSeasonOf(state.career) || document.querySelector("dialog[open]")) return;
-  state.career.nationalSeen = cupSeasonOf(state.career);
+  const seen = `${cupSeasonOf(state.career)}${step}`;
+  if (!["offer", "nation", "f-offer"].includes(step) || state.career.nationalSeen === seen || document.querySelector("dialog[open]")) return;
+  state.career.nationalSeen = seen;
   openNational();
 }
 
@@ -290,13 +358,15 @@ export function initNational(onAction) {
     if (nat === "close") return dialog.close();
     notice = "";
     if (nat === "pick") {
-      const size = squadSize(world(), campaignOf(state.career).nation);
+      const fifae = nationalStep()[0] === "f";
+      const size = fifae ? squadSize(world(), fifaeOf(state.career).nation, continentalBusy(state.career)) : squadSize(world(), campaignOf(state.career).nation, busyTeams(state.career));
       picks = picks.includes(id) ? picks.filter((x) => x !== id) : picks.length < size ? [...picks, id] : picks;
     } else if (nat === "page") page += Number(id);
     else {
-      const value = nat === "nation" ? dialog.querySelector("[data-nat-code]").value : nat === "start" ? picks : id;
+      const value = nat === "nation" ? dialog.querySelector("[data-nat-code]").value : nat === "start" || nat === "f-start" ? picks : id;
       notice = act(nat, value) ?? "";
-      if (nat === "refuse") return dialog.close();
+      if (nat === "refuse" || nat === "f-refuse") return dialog.close();
+      if (nat.endsWith("start") && !notice) picks = [];
     }
     draw();
   });
