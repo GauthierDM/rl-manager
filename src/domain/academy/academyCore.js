@@ -5,7 +5,7 @@ import { ACADEMY } from "../rules/economy.js";
 import { REGIONS } from "../rules/constants.js";
 import { isOrg } from "../players/players.js";
 import { teamRating } from "../clubs/lineup.js";
-import { academyCostOf } from "./academyShared.js";
+import { academyClubId, academyCostOf } from "./academyShared.js";
 import { academyPriceFactors, foundingCostIn, regionStrength, upkeepIn } from "./academyPricing.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
@@ -46,14 +46,16 @@ export const academyOf = () => /** @type {Academy | null} */ ((inOutpost() ? sta
 const OUTPOST_SUFFIX = "+outpost";
 export const outpostIdOf = (/** @type {string} */ teamId) => `${teamId}${OUTPOST_SUFFIX}`;
 export const academyTeamId = () => (inOutpost() ? outpostIdOf(state.career.userTeamId) : state.career.userTeamId);
-/** Club d'une académie du circuit (l'antenne d'un club est à lui). */
-export const academyClubId = (/** @type {string} */ id) => id.replace(OUTPOST_SUFFIX, "");
+export { academyClubId };
 
 /** Places de l'académie du contexte. */
 export const academySize = () => (inOutpost() ? ACADEMY.outpost.maxPlayers : ACADEMY.maxPlayers);
 
 /** Académies des orgs IA, par id d'équipe. */
 export const aiAcademies = () => /** @type {Record<string, Academy>} */ ((state.career.aiAcademies ??= {}));
+
+/** Antennes des clubs IA trop riches, par id de club (richOutposts.js). */
+export const richOutposts = () => /** @type {Record<string, import("./richOutposts.js").RichOutpost>} */ ((state.career.richOutposts ??= {}));
 
 export const userTeam = () => state.teams.find((t) => t.id === state.career?.userTeamId);
 
@@ -76,7 +78,8 @@ export const academyOfTeam = (/** @type {string} */ teamId) => (teamId === state
 /** Nom d'un club ; une antenne porte celui de son club et sa région. */
 export function teamName(/** @type {string} */ teamId) {
   const club = academyClubId(teamId), name = state.teams.find((t) => t.id === club)?.name ?? club;
-  return club === teamId ? name : `${name} ${state.career.outpost?.region ?? state.career.outpostRegion ?? "2"}`;
+  if (club === teamId) return name;
+  return `${name} ${teamId === outpostIdOf(club) ? state.career.outpost?.region ?? state.career.outpostRegion ?? "2" : teamId.slice(club.length + 1)}`;
 }
 
 /** Région où l'académie recrute : celle choisie à la fondation, sinon celle de l'équipe. */

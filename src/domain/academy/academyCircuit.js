@@ -11,6 +11,7 @@ import { raisePotential } from "../players/progression.js";
 import { drawYouthTeams } from "./academyAmateurs.js";
 import { TWO_GROUPS_MAX, WORLDS_SIZE, playAcademyMajor, playAcademyOpen, playAcademyWorlds } from "./academyFormats.js";
 import { eventPlayer, lineNote } from "./academyMatches.js";
+import { academyClubId } from "./academyShared.js";
 import { notebookYear, noteMatches, noteResult } from "./academyNotebook.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
@@ -94,7 +95,7 @@ function mvpOf(/** @type {Record<string, import("./academyMatches.js").EventLine
  * @param {{ id: string, kind: string, split: number, title: string }} step étape RLCS correspondante
  * @param {AcademySquad[]} squads
  * @param {Rng} [rng]
- * @param {{ mine?: string[] }} [options] mine : académies de l'utilisateur ; on garde les manches de leur dernière finale, et une seule par zone va au Major
+ * @param {{ mine?: string[] }} [options] mine : académies de l'utilisateur ; on garde les manches de leur dernière finale
  * @returns {CircuitEvent[]} événements joués
  */
 export function playCircuitStep(circuit, step, squads, rng = Math.random, { mine = [] } = {}) {
@@ -125,7 +126,7 @@ export function playCircuitStep(circuit, step, squads, rng = Math.random, { mine
   const points = kind === "major" ? split : circuit.points;
   const zoneById = Object.fromEntries(fields.flat().map((x) => [x.id, x.zone]));
   // Une académie et son antenne dans la même zone : au Major, la moins bien classée laisse sa place à la suivante.
-  const oneEach = (/** @type {Entrant[]} */ list) => list.filter((x) => !mine.includes(x.id) || x.id === list.find((y) => mine.includes(y.id))?.id);
+  const oneEach = (/** @type {Entrant[]} */ list) => list.filter((x) => x === list.find((y) => academyClubId(y.id) === academyClubId(x.id)));
   const ranked = fields.map((field) => byPoints(field, points)).map((list) => (kind === "major" ? oneEach(list) : list));
   const direct = ranked.flatMap((list) => list.slice(0, perZone));
   if (kind === "major") {

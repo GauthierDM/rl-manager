@@ -122,7 +122,7 @@ export function restoreWorld(/** @type {any} */ career) {
     ...Object.values(state.players), ...(career.prospects ?? []), ...(career.coachPool ?? []),
     ...[career.academy, career.outpost].flatMap((a) => [...(a?.players ?? []), ...(a?.trialists?.players ?? []), ...(a?.coach ? [a.coach] : [])]),
     // Académies IA et coachs d'académie (section 5 du cahier, 29/11/2026).
-    ...Object.values(career.aiAcademies ?? {}).flatMap((a) => [...a.players, ...(a.coach ? [a.coach] : [])]),
+    ...[...Object.values(career.aiAcademies ?? {}), ...Object.values(career.richOutposts ?? {})].flatMap((a) => [...(a.players ?? []), ...(a.coach ? [a.coach] : [])]),
   ];
   ensureReactivity(everyone);
   upgradeAcademyMemory(career);

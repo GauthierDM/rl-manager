@@ -16,7 +16,7 @@ import { academyOf, academyPrices, academyRegion, academySize, inOutpost, liveWo
 export const loanedKids = () => (state.career ? loanedOut(state.players, state.career.userTeamId).filter((p) => p.loan?.academy && Boolean(p.loan.academy.outpost) === inOutpost()) : []);
 
 /** Places libres à l'académie : un jeune prêté garde la sienne. */
-export const academyRoom = () => Math.max(0, academySize() - (academyOf()?.players.length ?? 0) - loanedKids().length);
+export const academyRoom = () => Math.max(0, academySize() - (academyOf()?.players.length ?? 0) - (inOutpost() ? 0 : loanedKids().length));
 
 /** Salaire que paie le club d'accueil : celui de l'académie, ou celui qu'il faudrait payer pour le garder. */
 export const youthLoanSalary = (/** @type {Player} */ p) => Math.max(p.contract?.salary ?? 0, keepSalaryOf(p));

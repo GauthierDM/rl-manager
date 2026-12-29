@@ -39,8 +39,8 @@ export function takenCoachKeys(world) {
     names.add(c.name);
   }
   // Coachs des académies : hors de world.players, mais leur nom et leur id sont pris aussi.
-  const { academy, outpost, aiAcademies } = state.career ?? {};
-  for (const a of [academy, outpost, ...Object.values(aiAcademies ?? {})]) {
+  const { academy, outpost, aiAcademies, richOutposts } = state.career ?? {};
+  for (const a of [academy, outpost, ...Object.values(aiAcademies ?? {}), ...Object.values(richOutposts ?? {})]) {
     if (!a?.coach) continue;
     ids.add(a.coach.id);
     names.add(a.coach.name);

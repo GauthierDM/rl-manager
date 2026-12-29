@@ -6,6 +6,7 @@ import { isOrg, newContract } from "../players/players.js";
 import { coachPay } from "./coaches.js";
 import { coachingOf } from "./coachInfluence.js";
 import { dissolveAcademy } from "../academy/academyShared.js";
+import { closeRichOutpost } from "../academy/richOutposts.js";
 import { teamRating } from "./lineup.js";
 import { fillRoster } from "../market/offseason.js";
 import { releaseSurplus } from "../market/transferWindow.js";
@@ -124,6 +125,7 @@ export function takeJob(career, world, teamId, rng = Math.random) {
   career.academy = taken;
   dissolveAcademy(world, career.outpost); // l'antenne tenait au manager : elle ferme avec son départ
   career.outpost = null;
+  closeRichOutpost(world, career.richOutposts ?? {}, team.id); // celle du club repris aussi : elle n'était pas à lui
 
   (career.jobs ??= []).push({ teamId: former.id, until: career.season - 1, fired: Boolean(career.fired) });
   career.userTeamId = team.id;

@@ -11,8 +11,8 @@ import { state } from "../../app/state.js";
 /** Personnes en activité hors effectifs : coachs libres, régens libres, jeunes et coachs de toutes les académies. */
 function livePools() {
   const career = /** @type {any} */ (state.career);
-  const academies = [career?.academy, career?.outpost, ...Object.values(career?.aiAcademies ?? {})].filter(Boolean);
-  return [...(career?.coachPool ?? []), ...(career?.prospects ?? []), ...academies.flatMap((a) => [...a.players, ...(a.coach ? [a.coach] : [])])];
+  const academies = [career?.academy, career?.outpost, ...Object.values(career?.aiAcademies ?? {}), ...Object.values(career?.richOutposts ?? {})].filter(Boolean);
+  return [...(career?.coachPool ?? []), ...(career?.prospects ?? []), ...academies.flatMap((a) => [...(a.players ?? []), ...(a.coach ? [a.coach] : [])])];
 }
 
 /**
@@ -32,9 +32,9 @@ export function findPerson(id) {
 /** Club dont l'académie forme cette personne, ou qui l'emploie comme coach d'académie ; null si aucune. */
 export function academyTeamIdOf(/** @type {string} */ id) {
   const career = /** @type {any} */ (state.career);
-  const has = (/** @type {any} */ a) => a?.coach?.id === id || a?.players.some((/** @type {any} */ p) => p.id === id);
+  const has = (/** @type {any} */ a) => a?.coach?.id === id || a?.players?.some((/** @type {any} */ p) => p.id === id);
   if (has(career?.academy) || has(career?.outpost)) return /** @type {string} */ (career.userTeamId);
-  return Object.entries(career?.aiAcademies ?? {}).find(([, a]) => has(a))?.[0] ?? null;
+  return [...Object.entries(career?.aiAcademies ?? {}), ...Object.entries(career?.richOutposts ?? {})].find(([, a]) => has(a))?.[0] ?? null;
 }
 
 /**

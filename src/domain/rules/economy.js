@@ -633,9 +633,10 @@ export const ACADEMY = {
   youngPros: { choices: 8, feeFactor: 1.2, salaryShare: 0.5, baseChance: 0.55, bigPotential: 88, potentialPenalty: 0.15, abroadPenalty: 0.15, minChance: 0.15 },
   /**
    * Antenne (Gauthier, 28/12/2026 ; academy/outpost.js) : une seule deuxième académie, dans une des régions les plus faibles, hors de la
-   * sienne, à plein tarif (foundingCost et upkeep, $K, sans réduction). Il faut une académie ouverte depuis `after` saisons.
+   * sienne, à plein tarif (foundingCost et upkeep, $K, sans réduction). maxPlayers : 3 jeunes, juste de quoi jouer le circuit (29/12/2026), comme les
+   * antennes des clubs IA (RICH_OUTPOST). Il faut une académie ouverte depuis `after` saisons.
    */
-  outpost: { foundingCost: 1000, upkeep: 200, maxPlayers: 4, after: 3 },
+  outpost: { foundingCost: 1000, upkeep: 200, maxPlayers: 3, after: 3 },
   /**
    * Gros chèques pour un crack d'académie (Gauthier, 28/12/2026 ; academy/youthOffers.js) : à chaque mercato, avec la chance `chance`, un
    * club qui a minTreasury ($K) et une place dans son académie offre factor × son prix pour un jeune d'au moins minPotential.

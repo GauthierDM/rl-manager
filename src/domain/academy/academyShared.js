@@ -36,6 +36,9 @@ import { trainCoach } from "./coachTraining.js";
  *   theirOffer : contrat d'attente signé chez le rival ($K par saison) ; key : saison-fenêtre ; tried : contre-proposition déjà faite.
  */
 
+/** Club d'une académie du circuit : une antenne a pour id celui de son club, puis « + » et sa région (« outpost » pour celle de l'utilisateur). */
+export const academyClubId = (/** @type {string} */ id) => id.split("+")[0];
+
 /** Entretien et coach d'une académie pour une saison : la part que paie le parrain d'une petite équipe. */
 export const academyRunningCost = (/** @type {Academy} */ academy, upkeep = ACADEMY.upkeep) => upkeep + (academy.coach?.contract.salary ?? 0);
 

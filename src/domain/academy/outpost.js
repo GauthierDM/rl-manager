@@ -1,6 +1,6 @@
 // @ts-check
 // Antenne (Gauthier, 28/12/2026) : la seule deuxième académie possible, dans une région à développer, bien plus chère que la première.
-// Elle est rangée dans career.outpost et suit les règles de l'académie (inAcademy, academyCore.js), avec ses limites : 4 jeunes de sa
+// Elle est rangée dans career.outpost et suit les règles de l'académie (inAcademy, academyCore.js), avec ses limites : 3 jeunes de sa
 // région, qui signent au club ou sont prêtés à un club de leur région ; pas de vente, pas de déménagement, pas d'appel sur blessure.
 import { state } from "../../app/state.js";
 import { ACADEMY } from "../rules/economy.js";

@@ -9,7 +9,7 @@ import { windowIsOpen } from "../../app/career.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { positionOf } from "../../domain/players/positions.js";
-import { academyOf, aiAcademies, youthBidRefusal, youthBidsFor } from "../../domain/academy/academy.js";
+import { academyClubId, academyOf, aiAcademies, richOutpostId, richOutposts, teamName, youthBidRefusal, youthBidsFor } from "../../domain/academy/academy.js";
 import { playerNameHTML } from "../components/flag.js";
 import { potPill, potSort } from "../components/potential.js";
 import { teamLinkHTML, ratingPill } from "../components/teamLink.js";
@@ -38,15 +38,16 @@ export function allAcademyPlayers(/** @type {SortKey} */ key = "potential") {
   const list = [];
   for (const p of academyOf()?.players ?? []) list.push({ p, teamId: userId, mine: true });
   for (const [teamId, academy] of Object.entries(aiAcademies())) for (const p of academy.players) list.push({ p, teamId, mine: false });
+  for (const [club, outpost] of Object.entries(state.career ? richOutposts() : {})) for (const p of outpost.players ?? []) list.push({ p, teamId: richOutpostId(club, outpost.region), mine: false });
   const value = (/** @type {Player} */ p) => (key === "potential" ? potSort(p) : key === "ovr" ? overall(p) : -p.age);
   return list.sort((a, b) => value(b.p) - value(a.p) || potSort(b.p) - potSort(a.p));
 }
 
-/** Dernière colonne : offre possible pour un crack d'une académie IA, puis les montants avec la chance d'un oui. */
+/** Dernière colonne : offre possible pour un crack d'une académie IA (une antenne ne vend pas), puis les montants avec la chance d'un oui. */
 function bidCell(/** @type {Player} */ p, /** @type {string} */ teamId) {
   const bid = state.career?.market?.youthBid;
   if (bid?.playerId === p.id) return bid.signed ? "" : `<span class="dim">${t("Offer turned down")}</span>`;
-  const bids = windowIsOpen() && !youthBidRefusal() ? youthBidsFor(p, teamId) : [];
+  const bids = windowIsOpen() && academyClubId(teamId) === teamId && !youthBidRefusal() ? youthBidsFor(p, teamId) : [];
   if (!bids.length) return "";
   if (askingId !== p.id) return `<button type="button" class="btn btn--secondary" data-academy-ask="${esc(p.id)}">${t("Make an offer")}</button>`;
   const budget = state.career.budgets[state.career.userTeamId] ?? 0;
@@ -59,7 +60,7 @@ export function allAcademiesHTML(/** @type {SortKey} */ key = sortKey) {
   const rows = list
     .map(({ p, teamId, mine }, i) => {
       const team = teamById(teamId);
-      const club = team ? teamLinkHTML(team, { region: true }) : esc(teamId);
+      const club = team ? teamLinkHTML(team, { region: true }) : esc(teamName(teamId)); // antenne : son club et sa région
       return `<tr${mine ? ' class="is-user"' : ""}><td class="num">${i + 1}</td><td><b>${playerNameHTML(p)}</b></td><td>${club}</td><td class="num">${p.age}</td><td>${t(POSITIONS.short[positionOf(p)])}</td><td class="num">${ratingPill(overall(p))}</td><td class="num">${potPill(p)}</td><td>${mine ? "" : bidCell(p, teamId)}</td></tr>`;
     })
     .join("");

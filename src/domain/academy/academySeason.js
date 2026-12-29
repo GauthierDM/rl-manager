@@ -11,7 +11,8 @@ import { callUp, endCallUps, injuredStartersWithoutCover, releaseGraduate, sendB
 import { aiAcademiesOffseason, aiCallUps } from "./aiAcademies.js";
 import { ACADEMY_STARTERS, academyLineup, newCircuit, playCircuitStep, zoneOf } from "./academyCircuit.js";
 import { academyRecordsOf, recordAcademySeason, recordCircuitTitles, recordExit, recordFormerCoach, recordPromotion } from "./academyRecords.js";
-import { academyClubId, academyOf, academyOfTeam, academyPrices, academyRegion, academyTeamId, aiAcademies, eachAcademy, inOutpost, keepLists, liveWorld, teamName, userTeam } from "./academyCore.js";
+import { academyClubId, academyOf, academyOfTeam, academyPrices, academyRegion, academyTeamId, aiAcademies, eachAcademy, inOutpost, keepLists, liveWorld, richOutposts, teamName, userTeam } from "./academyCore.js";
+import { richOutpostId, trainRichOutposts } from "./richOutposts.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
 /** @typedef {import("./academyShared.js").Academy} Academy */
@@ -126,6 +127,7 @@ function circuitSquads() {
   const teamRegion = (/** @type {string} */ id) => state.teams.find((t) => t.id === id)?.region ?? "";
   /** @type {(import("./academyCircuit.js").AcademySquad & { region: string })[]} */
   const squads = Object.entries(aiAcademies()).map(([id, a]) => ({ id, name: teamName(id), region: a.region ?? teamRegion(id), players: a.players, coach: a.coach }));
+  for (const [club, o] of Object.entries(richOutposts())) squads.push({ id: richOutpostId(club, o.region), name: teamName(richOutpostId(club, o.region)), region: o.region, players: o.players ?? [], coach: o.coach });
   eachAcademy(() => {
     const mine = /** @type {Academy} */ (academyOf()), id = academyTeamId();
     squads.push({ id, name: teamName(id), region: academyRegion() ?? teamRegion(state.career.userTeamId), players: mine.players, coach: mine.coach, roles: pruneRoles(mine) });
@@ -245,6 +247,8 @@ export function academyOffseason(world, revenueOf = () => 0, rng = Math.random) 
     graduate ??= coach;
   });
   const ai = aiAcademiesOffseason(/** @type {any} */ (world), aiAcademies(), career.budgets, { season: career.season, userTeamId: career.userTeamId, revenueOf, prices: academyPrices(), closures: (career.academyClosures ??= {}), sportIncome: career.sportIncome ?? {} }, rng);
+  // Antennes des clubs riches, après les académies de la région : elles choisissent parmi les jeunes encore libres.
+  for (const { id, p, kind } of trainRichOutposts(/** @type {any} */ (world), richOutposts(), career.season, rng)) recordExit(academyRecordsOf(career), id, p, { season: career.season, kind, ovr: ovrOf(p) });
   // Jeunes promus par les IA : notés au bilan de leur académie (fiche équipe).
   for (const id of ai.promoted) {
     const p = world.players[id];

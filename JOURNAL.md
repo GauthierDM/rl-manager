@@ -1,5 +1,13 @@
 # Journal
 
+## 29/12/2026 — Antennes : 3 jeunes, et le circuit des académies
+
+- Demande de Gauthier : une antenne a moins de places qu'une académie, 3 pile, pour participer aux compétitions.
+- L'antenne de l'utilisateur passe de 4 à 3 places. Un jeune prêté libère la sienne, sinon elle ne pourrait plus jouer. Une antenne qui a déjà 4 jeunes les garde.
+- Celles des clubs IA trop riches ont maintenant un coach et 3 jeunes de la région, et jouent le circuit avec leurs propres points. Un jeune prêt pour les pros, trop âgé, ou dont l'antenne ferme devient libre.
+- Une académie et son antenne dans la même zone : une seule va au Major, pour les clubs IA aussi.
+- Tests : tests/academy/richOutposts.test.js et outpost.test.js.
+
 ## 29/12/2026 — Briefing d'avant-saison et capitaine obligatoire
 
 - Demande de Gauthier : un grand tutoriel au premier lancement, passable, qui explique tout et reste disponible ; un capitaine obligatoire, montré au projecteur.

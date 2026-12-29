@@ -9,8 +9,9 @@
 export {
   academyOf, aiAcademies, academyRegion, academyPrices, academyFoundingCost, academyUpkeep, cheapestFoundingCost, canFoundAcademy, academyCost, foundAcademy, academyMoveCost, moveRefusal, moveAcademy,
 } from "./academyCore.js";
-export { academyClubId, academyKindOf, academySize, academyTeamId, allAcademiesCost, eachAcademy, inAcademy, inOutpost, teamName } from "./academyCore.js";
+export { academyClubId, academyKindOf, academySize, academyTeamId, allAcademiesCost, eachAcademy, inAcademy, inOutpost, richOutposts, teamName } from "./academyCore.js";
 export { openOutpost, outpostRefusal, outpostRegions } from "./outpost.js";
+export { richOutpostId } from "./richOutposts.js";
 export {
   fundableClubs, fundingCost, fundingState, fundAcademy, handOverAcademy, isSmallTeam, paySponsors, sponsoredAcademies, sponsoringCost, stopSponsoring, yearlyCostFor,
 } from "./fundedAcademies.js";

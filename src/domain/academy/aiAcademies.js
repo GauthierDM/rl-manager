@@ -66,7 +66,7 @@ export const aiCoachPick = (/** @type {{ coachPool?: Player[] }} */ world, /** @
   academyCoachChoices((world.coachPool ?? []).filter((c) => c.region === region))[0];
 
 /** Donne un coach d'académie (coach libre) à une académie qui n'en a pas. */
-function staffAcademy(/** @type {World} */ world, /** @type {Academy} */ academy) {
+export function staffAcademy(/** @type {World} */ world, /** @type {Academy} */ academy) {
   if (academy.coach) return;
   hireAcademyCoachFrom(world, academy, aiCoachPick(world, academy.region) ?? createTrainee(world, /** @type {string} */ (academy.region), Math.random));
 }
