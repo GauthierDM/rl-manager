@@ -7,6 +7,7 @@
 import { esc } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { isOrg, ovrOf } from "../../domain/players/players.js";
+import { orgNameNoteHTML } from "./orgNameNote.js";
 import { NAME_MAX, cleanName, orgNameRefusal } from "../../domain/clubs/userOrg.js";
 import { MY_TEAM_SIZE } from "../../domain/clubs/myTeam.js";
 import { positionOf } from "../../domain/players/positions.js";
@@ -63,7 +64,7 @@ export function renderManagerSetup(root, team, error = "", { ranked = [], onMode
         <label><input type="radio" name="ms-name" value="new"${typed.keep ? "" : " checked"}> ${t("New name")}</label>
       </div>
       <label${typed.keep ? " hidden" : ""} data-ms-new>${t("Name of your org")}
-        <input type="text" data-ms="orgName" maxlength="${NAME_MAX}" value="${esc(typed.orgName)}"></label>`;
+        <input type="text" data-ms="orgName" maxlength="${NAME_MAX}" value="${esc(typed.orgName)}">${orgNameNoteHTML(team.name)}</label>`;
   }
   const pick = (/** @type {string} */ name, /** @type {[string, string][]} */ list, /** @type {string} */ value) => `<select data-ms="${name}">${list.map(([v, l]) => `<option value="${v}"${v === value ? " selected" : ""}>${esc(t(l))}</option>`).join("")}</select>`;
   const scenario = SCENARIOS[typed.scenario];

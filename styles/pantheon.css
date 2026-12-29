@@ -128,9 +128,16 @@
 .has-tip:focus-visible { outline: 0.125rem solid var(--color-focus); outline-offset: 0.2rem; }
 .tip { position: fixed; inset: auto; margin: 0; padding: 0.7rem 0.95rem; border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); background: var(--color-paper-3); color: var(--color-ink); font: 600 0.95rem/1.3 var(--font-body); text-align: left; pointer-events: none; }
 .tip:popover-open { display: grid; gap: 0.45rem; }
-.tip > span { display: grid !important; grid-template-columns: 1.4rem 1fr auto; align-items: center; gap: 0.6rem !important; white-space: nowrap; }
+.tip > .tip-rows { display: block !important; columns: var(--cols); column-gap: 1.8rem; }
+.tip-rows > span { display: grid !important; break-inside: avoid; padding: 0.22rem 0; grid-template-columns: 1.4rem 1fr auto; align-items: center; gap: 0.6rem !important; white-space: nowrap; }
 .tip b { font: inherit !important; }
 .tip i { padding-left: 0.6rem; color: var(--color-ink-2); font-style: normal; font-weight: 500; font-variant-numeric: tabular-nums; }
+@media (max-width: 62rem) {
+  .tip > .tip-rows { columns: var(--cols-phone); column-gap: 1rem; }
+  .tip-rows > span { grid-template-columns: 1.1rem 1fr auto; gap: 0.35rem !important; font-size: 0.75rem; }
+  .tip-rows i { padding: 0; }
+  .tip-rows .logo { width: 1.1rem; height: 1.1rem; }
+}
 .tip small { color: var(--color-ink-2); text-align: left; }
 .tip .logo { width: 1.4rem; height: 1.4rem; }
 .nums { display: grid; grid-template-columns: repeat(4, 1.8rem 1.35rem); align-items: center; gap: 0.35rem; text-align: right; font-variant-numeric: tabular-nums; }

@@ -14,8 +14,9 @@ import { applyPreContracts, openTransferWindow, settleDues } from "../domain/mar
 import { hireMissingCoaches, upgradeCoaches } from "../domain/clubs/coaches.js";
 import { evaluateGoals, seasonGoals, teamGoal } from "../domain/clubs/objectives.js";
 import {
-  boardFires, bookBootcamp, closeAccounts, closeOfficeSeason, drawSponsorOffers, officeOf, openOffice, signSponsor, toggleStaff, upgradeFacility,
+  boardFires, ownsClub, bookBootcamp, closeAccounts, closeOfficeSeason, drawSponsorOffers, officeOf, openOffice, signSponsor, toggleStaff, upgradeFacility,
 } from "../domain/clubs/clubOffice.js";
+import { restoreOrgName } from "../domain/clubs/userOrg.js";
 import { drawJobOffers, drawRestartOffers, restartOffers, takeJob } from "../domain/clubs/managerJobs.js";
 import { localSponsor } from "../domain/clubs/proPath.js";
 import { managerReputation, recordManagedLevels, recordManagedPlayers } from "../domain/clubs/reputation.js";
@@ -123,7 +124,7 @@ export const declineJobs = () => {
 };
 
 /** Actions du bureau : installations, staff, sponsor, stage. */
-const OFFICE_ACTIONS = { facility: upgradeFacility, staff: toggleStaff, sponsor: signSponsor, bootcamp: bookBootcamp };
+const OFFICE_ACTIONS = { facility: upgradeFacility, staff: toggleStaff, sponsor: signSponsor, bootcamp: bookBootcamp, orgName: restoreOrgName };
 
 export const officeAction = (kind, id) => (isOrg(state.teams.find((t) => t.id === state.career.userTeamId))
   ? OFFICE_ACTIONS[kind]?.(state.career, id)?.error ?? null
@@ -271,7 +272,7 @@ export function applySeason(result) {
     reinvested: userReinvested,
     legends,
     ...(career.seasonRivals?.season === career.season ? { rivals: career.seasonRivals.by } : {}),
-    ...(trust ? { board: { ...trust, to: officeOf(career).confidence, fired: boardFires(career, userTeam) } } : {}),
+    ...(trust ? { board: { ...trust, to: officeOf(career).confidence, fired: boardFires(career, userTeam), owner: ownsClub(career) } } : {}),
   });
   delete career.seasonRivals;
   // Âges d'or par pays (regions/goldenAges.js) : déclics de la saison, génération qui grandit et signe, nouvelle vague.

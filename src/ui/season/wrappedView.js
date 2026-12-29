@@ -84,9 +84,9 @@ function moneyHTML(season) {
 function boardHTML(r) {
   const b = r.board;
   if (!b) return null;
-  const out = b.fired;
+  const out = b.fired, thin = b.to < OFFICE.board.warn && !b.owner;
   const move = b.to > b.from ? "The board trusted you at {from} %, it goes up to {to} %." : b.to < b.from ? "The board trusted you at {from} %, it goes down to {to} %." : "The board still trusts you at {to} %.";
-  return { tone: out || b.to < OFFICE.board.warn ? "red" : "lime", cls: "wr-board", html: `<div><p>${t("The board has voted")}</p><h2>${t(out ? "You are dismissed." : b.to < OFFICE.board.warn ? "You are on thin ice." : "You stay.")}</h2><p>${t(b.met ? "Goal reached: {goal}." : "Goal missed: {goal}.", { goal: esc(tr(b.goal)) })}</p><p>${t(move, { from: b.from, to: b.to })}</p></div><b>${b.to}<small> %</small></b>` };
+  return { tone: out || thin ? "red" : "lime", cls: "wr-board", html: `<div><p>${t("The board has voted")}</p><h2>${t(out ? "You are dismissed." : thin ? "You are on thin ice." : "You stay.")}</h2><p>${t(b.met ? "Goal reached: {goal}." : "Goal missed: {goal}.", { goal: esc(tr(b.goal)) })}</p><p>${t(move, { from: b.from, to: b.to })}</p></div><b>${b.to}<small> %</small></b>` };
 }
 
 function awardsHTML(season) {

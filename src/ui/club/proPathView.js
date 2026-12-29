@@ -12,6 +12,7 @@ import { MY_TEAM_PRO, PRO_PATH } from "../../domain/rules/economy.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { bracketColors } from "../components/teamColor.js";
 import { logoHTML } from "../components/logo.js";
+import { orgNameNoteHTML } from "./orgNameNote.js";
 import { trioHTML } from "./restartView.js";
 
 const TICK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.500 8.500 3 3 6-7"/></svg>';
@@ -77,7 +78,7 @@ export function openFounding(onFound) {
   dialog ??= document.body.appendChild(document.createElement("dialog"));
   dialog.className = "found-dialog";
   dialog.innerHTML = `<section style="--c:${bracketColors([team.id], team.id)[team.id]}">${logoHTML(team)}<h2>${t("{team} becomes an org", { team: esc(team.name) })}</h2>${trioHTML(team)}</section>
-    <form><h2>${t("Found your org")}</h2><label>${t("Name")}<input name="org" maxlength="${NAME_MAX}" value="${esc(team.name)}" required autocomplete="off"></label><p class="hint">${t("Keep the name to keep the logo. A new name gets a new logo.")}</p>
+    <form><h2>${t("Found your org")}</h2><label>${t("Name")}<input name="org" maxlength="${NAME_MAX}" value="${esc(team.name)}" required autocomplete="off"></label><p class="hint">${t("Keep the name to keep the logo. A new name gets a new logo.")}</p>${orgNameNoteHTML(team.name)}
       <h3>${t("Unlocked")}</h3><ul class="pro-unlocks">${[t("One season of sponsor revenue: {amount}", { amount: formatMoney(clubRevenue({ ...team, org: true })) }), t("Contracts and salaries for your players"), t("Every player on the market"), t("The office and the academy")].map((x) => `<li>${TICK}${x}</li>`).join("")}</ul>
       <p class="found-error" role="alert"></p><div class="release-actions"><button type="button" class="btn btn--secondary" data-later>${t("Later")}</button><button class="btn btn--primary">${t("Found my org")}</button></div></form>`;
   const form = /** @type {HTMLFormElement} */ (dialog.querySelector("form"));

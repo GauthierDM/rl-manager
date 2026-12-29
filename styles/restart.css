@@ -107,6 +107,11 @@
 .is-org .bust-trio { height: 7rem; margin: auto -1.5rem -1.3rem; filter: grayscale(1) brightness(0.6); }
 .is-org .bust-trio b { display: none; }
 
+/* Bureau : reprendre le vrai nom du club */
+.desk-name { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.desk-name .btn { flex: none; }
+.desk-side:has(.desk-name) { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+
 /* Fondation de l'org */
 .found-dialog { width: min(80rem, calc(100vw - 2rem)); height: min(38rem, calc(100vh - 2rem)); border-radius: var(--radius-l); }
 .found-dialog[open] { display: grid; grid-template-columns: minmax(0, 1fr) 32rem; }

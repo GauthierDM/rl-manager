@@ -10,7 +10,8 @@ import { tipHTML } from "../components/tip.js";
 import { placeText } from "../season/eventPlace.js";
 import { orgLogo } from "./historyView.js";
 
-const MAX_LINES = 8;
+/** Au-delà de ROWS titres, la bulle passe sur plusieurs colonnes. */
+const ROWS = 10, MAX_LINES = 40;
 
 /** « Major Shanghai » ; sans ville connue (ancienne sauvegarde), « Major 1 ». */
 function titleName({ kind, season, split, city, arena, opens }) {
@@ -40,5 +41,7 @@ function lines(wins, kind) {
 export function trophyTip(html, wins, kind, className = "") {
   const all = lines(wins, kind), more = all.length - MAX_LINES;
   const rows = all.slice(0, MAX_LINES).map((w) => `<span>${orgLogo(w.team)}<b>${esc(titleName(w))}</b><i>${seasonYear(w.season)}</i></span>`).join("");
-  return tipHTML(html, rows && `${rows}${more > 0 ? `<small>${t("and {n} more", { n: more })}</small>` : ""}`, className);
+  const shown = Math.min(all.length, MAX_LINES), columns = (/** @type {number} */ max) => Math.min(max, Math.ceil(shown / ROWS));
+  const grid = `--cols:${columns(4)};--cols-phone:${columns(2)}`;
+  return tipHTML(html, rows && `<span class="tip-rows" style="${grid}">${rows}</span>${more > 0 ? `<small>${t("and {n} more", { n: more })}</small>` : ""}`, className);
 }

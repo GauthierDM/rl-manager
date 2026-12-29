@@ -1,5 +1,11 @@
 # Journal
 
+## 29/12/2026 — Nom de l'org et bulle des grands palmarès
+
+- Demande de Gauthier : les joueurs d'une équipe qui a déjà un vrai nom de club sont déçus si on le change en devenant une org. Radosin Corp : 20 points de moral en moins. « 1 » : aucune perte. On peut reprendre le vrai nom en payant, dans le Bureau : le moral revient, avec 10 points de confiance en plus (docs/design.md, section 16).
+- La bulle d'un trophée montre tous les titres au lieu des 8 derniers, sur plusieurs colonnes au-delà de 10.
+- Test : tests/clubs/orgNames.test.js.
+
 ## 29/12/2026 — Académie, lot 8 : l'antenne
 
 - Demande de Gauthier : une deuxième académie, beaucoup plus chère, forcément dans une région à développer.

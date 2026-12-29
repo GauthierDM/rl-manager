@@ -5,7 +5,9 @@ import { esc, formatMoney } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
 import { OFFICE } from "../../domain/rules/officeRules.js";
-import { officeOf, facilityCost, officePrice } from "../../domain/clubs/clubOffice.js";
+import { officeOf, facilityCost, officePrice, ownsClub } from "../../domain/clubs/clubOffice.js";
+import { lostOrgName } from "../../domain/clubs/userOrg.js";
+import { RENAME } from "../../domain/rules/orgNames.js";
 import { managerReputation } from "../../domain/clubs/reputation.js";
 import { teamGoal } from "../../domain/clubs/objectives.js";
 import { isOrg } from "../../domain/players/players.js";
@@ -35,7 +37,7 @@ const STAFF_HELP = {
 const SPONSOR_LABEL = { safe: "Safe", mixed: "Balanced deal", bold: "Results only" };
 export const ACCOUNT_LABEL = {
   structure: "Club revenue", prizes: "Cash prizes", results: "Results bonuses", sponsor: "Main sponsor", merch: "Shirts and merchandise", salaries: "Salaries",
-  academy: "Academy", staff: "Staff", facilities: "Facilities", bootcamps: "Bootcamps", reinvested: "Reinvested by the org", transfers: "Transfers and other",
+  academy: "Academy", staff: "Staff", facilities: "Facilities", bootcamps: "Bootcamps", name: "Former name taken back", reinvested: "Reinvested by the org", transfers: "Transfers and other",
 };
 const FACILITY_VALUE = { house: OFFICE.facilities.house.recovery, training: Math.round(OFFICE.facilities.training.gain * 100), mental: OFFICE.facilities.mental.pressure };
 const CAMP_LABEL = { major1: "Major 1", major2: "Major 2", worlds: "World Championship" };
@@ -54,13 +56,24 @@ function nextBigEvent() {
   return run?.splits?.[0]?.major ? "major2" : "major1";
 }
 
+/** Ce que risque le manager, selon son club. */
+const firingHint = () => (ownsClub(state.career) ? t("You founded this club: you are the board, nobody can dismiss you.") : state.career.settings?.sacking === false ? "" : t("Below {n} at the end of a season, you lose your job.", { n: OFFICE.board.fire }));
+
+/** Reprendre le vrai nom abandonné en devenant une org ; "" s'il n'y en a pas. */
+function formerNameHTML(budget) {
+  const offer = lostOrgName(state.career);
+  if (!offer) return "";
+  const help = t("Your players get their {n} morale back, and trust you even more (+{m}).", { n: RENAME.morale, m: RENAME.trust });
+  return `<section class="office-card desk-name"><div><h3>${t("Take back the name {team}", { team: esc(offer.name) })}</h3><p>${help}</p></div>${button("orgName", "", t("Pay {cost}", { cost: formatMoney(offer.cost) }), { disabled: budget < offer.cost })}</section>`;
+}
+
 function boardHTML(office, team) {
   const goal = tr(teamGoal(team, state.teams, state.players));
-  const low = office.confidence < OFFICE.board.warn;
-  const text = office.confidence < OFFICE.board.fire ? "The board is about to dismiss you: only a great season end can save you."
+  const owner = ownsClub(state.career), low = office.confidence < OFFICE.board.warn && !owner;
+  const text = owner ? "You founded this club: you are the board, nobody can dismiss you." : office.confidence < OFFICE.board.fire ? "The board is about to dismiss you: only a great season end can save you."
     : low ? "The board is losing patience. Reach your goal this season." : office.confidence >= 75 ? "The board fully trusts you." : "The board supports you, and expects results.";
   return `<section class="office-card"><h3>${t("Board")}</h3>${meter(office.confidence, low)}<p>${t(text)}</p>
-    <p class="hint">${t("Season goal: {goal}.", { goal })} ${state.career.settings?.sacking === false ? "" : t("Below {n} at the end of a season, you lose your job.", { n: OFFICE.board.fire })}</p></section>`;
+    <p class="hint">${t("Season goal: {goal}.", { goal })}${owner ? "" : ` ${firingHint()}`}</p></section>`;
 }
 
 const fansHTML = (office) => `<section class="office-card"><h3>${t("Supporters")}</h3>${meter(office.fans)}
@@ -159,9 +172,9 @@ function deskHTML(office, team, budget) {
     return `<li><div><h3>${t(FACILITY_LABEL[k])}</h3><p>${t(FACILITY_HELP[k], { n: FACILITY_VALUE[k] })}</p><span class="desk-level" role="img" aria-label="${t("level {n} / {max}", { n: level, max: OFFICE.facilities.costs.length })}">${OFFICE.facilities.costs.map((_, i) => `<i${i < level ? ' class="is-on"' : ""}></i>`).join("")}</span></div>${cost == null ? `<span class="role">${t("Top level")}</span>` : button("facility", k, formatMoney(cost), { disabled: budget < cost })}</li>`;
   }).join("");
   return `<div class="desk"><div class="desk-main">
-      <div class="desk-dials">${dialHTML(t("Board"), office.confidence, `${t("Season goal: {goal}.", { goal })} ${state.career.settings?.sacking === false ? "" : t("Below {n} at the end of a season, you lose your job.", { n: OFFICE.board.fire })}`, office.confidence < OFFICE.board.warn)}${dialHTML(t("Supporters"), office.fans, t("Results and stars bring fans. They buy shirts and attract sponsors, but a popular club forgives failure less."))}${dialHTML(t("Your reputation"), managerReputation().total, t("Reputation: titles and the players you managed. The higher it is, the bigger the clubs that call you after the Worlds."), false, jobs, " / 100")}</div>
+      <div class="desk-dials">${dialHTML(t("Board"), office.confidence, `${t("Season goal: {goal}.", { goal })} ${firingHint()}`, office.confidence < OFFICE.board.warn && !ownsClub(state.career))}${dialHTML(t("Supporters"), office.fans, t("Results and stars bring fans. They buy shirts and attract sponsors, but a popular club forgives failure less."))}${dialHTML(t("Your reputation"), managerReputation().total, t("Reputation: titles and the players you managed. The higher it is, the bigger the clubs that call you after the Worlds."), false, jobs, " / 100")}</div>
       ${sponsorHTML(office)}<div class="desk-team">${staff}</div></div>
-    <div class="desk-side">${cashHTML(office, budget)}<section class="tile desk-rooms"><h2>${t("Facilities")}</h2><ul>${rooms}</ul></section>${bootcampHTML(office, budget)}</div></div>
+    <div class="desk-side">${cashHTML(office, budget)}<section class="tile desk-rooms"><h2>${t("Facilities")}</h2><ul>${rooms}</ul></section>${bootcampHTML(office, budget)}${formerNameHTML(budget)}</div></div>
     ${office.accounts.length ? `<dialog id="office-accounts" class="fold"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button>${accountsHTML(office)}</div></dialog>` : ""}`;
 }
 
@@ -183,7 +196,7 @@ export function renderOffice() {
   const said = notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : "";
   if (isTabbed()) return (el.innerHTML = `${said}${deskHTML(office, team, budget)}`);
   el.innerHTML = `${said}
-    <div class="office-grid">${boardHTML(office, team)}${fansHTML(office)}${jobsHTML()}${sponsorHTML(office)}${facilitiesHTML(office, budget)}${staffHTML(office, budget)}${bootcampHTML(office, budget)}${accountsHTML(office)}</div>`;
+    <div class="office-grid">${boardHTML(office, team)}${formerNameHTML(budget)}${fansHTML(office)}${jobsHTML()}${sponsorHTML(office)}${facilitiesHTML(office, budget)}${staffHTML(office, budget)}${bootcampHTML(office, budget)}${accountsHTML(office)}</div>`;
 }
 
 /** Pastille de l'onglet : sponsor à choisir, poste proposé ou org prête à être fondée. */

@@ -226,9 +226,12 @@ export function closeOfficeSeason(career, team, players, { goalMet }) {
   office.confidence = clamp(office.confidence + verdict + debt);
 }
 
+/** Club fondé par le manager : il est son propre conseil, personne ne peut le remercier. */
+export const ownsClub = (/** @type {any} */ career) => [career.userOrg?.teamId, career.myTeam?.teamId].includes(career.userTeamId);
+
 /** Le conseil remercie-t-il le manager ? Jamais dans un club qu'il a fondé, ni si le licenciement est désactivé. */
 export const boardFires = (/** @type {any} */ career, /** @type {Team} */ team) =>
-  isOrg(team) && career.settings?.sacking !== false && career.userOrg?.teamId !== team.id && career.myTeam?.teamId !== team.id
+  isOrg(team) && career.settings?.sacking !== false && !ownsClub(career)
   && officeOf(career).confidence < OFFICE.board.fire;
 
 /**

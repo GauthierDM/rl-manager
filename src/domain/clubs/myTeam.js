@@ -9,7 +9,7 @@
 import { state } from "../../app/state.js";
 import { renameTeam, clubRevenue } from "./clubs.js";
 import { teamRating, squadOf, lineupIds } from "./lineup.js";
-import { applyUserOrgLogo, cleanName, orgNameRefusal } from "./userOrg.js";
+import { applyUserOrgLogo, cleanName, orgNameRefusal, renameToOrg } from "./userOrg.js";
 import { asFreeProspect } from "../academy/academyShared.js";
 import { freeCoach, coachPay } from "./coaches.js";
 import { coachingOf } from "./coachInfluence.js";
@@ -147,7 +147,7 @@ export function turnPro({ orgName = null } = {}) {
   const name = cleanName(orgName), renamed = Boolean(name) && name !== team.name;
   const refusal = renamed ? orgNameRefusal(team, name) : null;
   if (refusal) return { error: refusal };
-  if (renamed) renameTeam(team, name, state.players);
+  const ownLogo = myTeam.cause !== "restart", lostName = renamed ? renameToOrg(team, name, ownLogo) : undefined;
   leaveAmateur(team);
   for (const id of [...team.playerIds, team.coachId].filter(Boolean)) {
     const p = state.players[id ?? ""];
@@ -160,7 +160,7 @@ export function turnPro({ orgName = null } = {}) {
   // Org fondée par l'utilisateur : CEO et GM, org réappliquée au chargement (careerStore.js).
   // Une équipe reprise en cours de carrière garde son logo si elle garde son nom. L'org fondée avant celle-ci en reste une.
   if (career.userOrg && career.userOrg.teamId !== team.id) (career.pastOrgs ??= []).push(career.userOrg);
-  career.userOrg = { teamId: team.id, season: career.season, formerName: myTeam.formerName, renamed: renamed || myTeam.cause !== "restart" };
+  career.userOrg = { teamId: team.id, season: career.season, formerName: myTeam.formerName, renamed: renamed || ownLogo, ...(lostName ? { lostName } : {}) };
   applyUserOrgLogo(team, career.userOrg);
   team.rating = teamRating(team, state.players);
   return {};
