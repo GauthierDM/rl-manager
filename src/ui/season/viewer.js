@@ -4,10 +4,11 @@ import { esc } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { saveCareer } from "../../infra/supabase/auth.js";
 import { lastSeason } from "../../app/career.js";
-import { openCard, groupsPlayoffsHTML, playInHTML, lcqSummaryHTML, playoffsHTML } from "./tournamentView.js";
+import { openCard, groupHTML, groupsPlayoffsHTML, playInHTML, lcqSummaryHTML, playoffsHTML } from "./tournamentView.js";
 import { majorTablesHTML, worldsTablesHTML } from "./qualifyTables.js";
 import { placedNameHTML } from "./eventPlace.js";
 import { cupSwissTableHTML } from "./cupView.js";
+import { EWC_NAME } from "../../domain/competition/season/seasonRunner.js";
 import { CUP_NAME } from "../../domain/rules/cupName.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 
@@ -32,6 +33,13 @@ function lcqPageHTML(l, team) {
     ? t("Your team wins the LCQ and goes to the Worlds play-in.")
     : t("Your team is eliminated. Winner: {team}.", { team: teamLinkHTML(l.winnerId) });
   return `<p>${text}</p>${l.bracket ? playoffsHTML(l.bracket.matches, team.id, "lcq") : openCard(l, team.id, true)}`;
+}
+
+function ewcPageHTML(ewc, uid) {
+  return `<p class="hint">${t("Winner: {team}", { team: teamLinkHTML(ewc.ranking[0]) })}</p>
+    <div class="stage-view"><h3>Playoffs</h3>${playoffsHTML(ewc.stage.playoffs.matches, uid, "ewc")}
+    <h3>${t("Group stage")}</h3><div class="groups">${ewc.stage.groups.map((g) => groupHTML(g, uid, 4)).join("")}</div>
+    <h3>LCQ</h3>${playoffsHTML(ewc.stage.lcq.matches, uid, "ewcLcq")}</div>`;
 }
 
 function challengersPageHTML(cup, uid) {
@@ -69,6 +77,8 @@ export function buildPages(result, team) {
       pages.push({ title: s.major.name, season: result.season, phase: `Split ${s.split}`, step: s.major.name, html: () => majorPageHTML(result, s, team) });
     }
   }
+
+  if (result.ewc?.stage) pages.push({ title: EWC_NAME, phase: "Split 2", step: EWC_NAME, html: () => ewcPageHTML(result.ewc, uid) });
 
   const lcqMine = result.worlds.lcq?.find((l) => (l.bracket ? l.bracket.matches.some((m) => m.teamA === uid || m.teamB === uid) : l.ranking.includes(uid) || l.qualifier?.eliminated.includes(uid)));
   if (lcqMine) pages.push({ title: `LCQ ${lcqMine.region}`, phase: "Worlds", step: `LCQ ${lcqMine.region}`, html: () => lcqPageHTML(lcqMine, team) });
@@ -112,7 +122,7 @@ export function renderPage(i) {
   $("v-timeline").querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   $("v-content").innerHTML = page.html();
   // Majors et Worlds (pages de la phase Worlds, Major du split) : région à côté du nom des équipes (teamLink.js).
-  $("v-content").classList.toggle("show-regions", page.phase === "Worlds" || /major/i.test(String(page.step)));
+  $("v-content").classList.toggle("show-regions", page.phase === "Worlds" || page.step === EWC_NAME || /major/i.test(String(page.step)));
   $("v-prev").disabled = state.viewerIndex === 0;
   $("v-next").textContent = t(state.viewerIndex === state.viewerPages.length - 1 ? "End" : "Next");
   window.scrollTo(0, 0);

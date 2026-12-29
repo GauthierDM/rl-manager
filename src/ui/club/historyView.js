@@ -5,6 +5,7 @@ import { state, teamById } from "../../app/state.js";
 import { amateurPlayer } from "../../domain/competition/season/amateurs.js";
 import { esc, rangeText } from "../../shared/format.js";
 import { CUP_NAME } from "../../domain/rules/cupName.js";
+import { EWC_NAME } from "../../domain/competition/season/seasonRunner.js";
 import { eventRange } from "../../domain/competition/placeRange.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { championOrgs, majorsOf, regionalsOf, seasonYear } from "../../domain/history/honours.js";
@@ -40,11 +41,12 @@ const isMine = (ref) => teamOf(ref)?.id === state.career.userTeamId;
 const SHAPE = {
   worlds: '<path d="M13 5h22v13a11 11 0 0 1-22 0zM22 28h4v8h-4zM14 43h20l-4-7H18z"/><path class="ln" d="M13 9H5c0 9 3 12 10 13M35 9h8c0 9-3 12-10 13"/>',
   majors: '<path d="M24 3 39 11v12c0 9-7 14-15 18C16 37 9 32 9 23V11z"/><path class="cut" d="m24 11 3.3 7 7.7.9-5.7 5.200 1.600 7.600L24 27.9l-6.9 3.800 1.600-7.600-5.7-5.200 7.7-.9z"/>',
+  ewc: '<circle cx="24" cy="24" r="18"/>', // provisoire : la coupe n'est pas encore choisie
   opens: '<path class="rib" d="M13 3h8l5 13h-8zM35 3h-8l-5 13h8z"/><circle cx="24" cy="29" r="14"/><circle class="cut" cx="24" cy="29" r="7.5"/>',
 };
 /** L'Utopia Cup garde son trophée en couleurs ; pour 10 ou 100 titres, il est plus grand. */
 export const cup = (kind, step = 1) => kind === "challengers" ? trophySvg(1.6, `cup is-${step}`) : `<svg class="cup is-${step}" viewBox="0 0 48 48" aria-hidden="true">${SHAPE[kind]}</svg>`;
-export const LABEL = { worlds: "Worlds", majors: "Majors", opens: "Opens", challengers: CUP_NAME.short };
+export const LABEL = { worlds: "Worlds", majors: "Majors", ewc: "EWC", opens: "Opens", challengers: CUP_NAME.short };
 /** Trophées de n titres : un simple par titre, un d'une autre couleur pour 10, puis pour 100. */
 const cups = (kind, n) => `<span class="cups" role="img" aria-label="${n} ${t(LABEL[kind])}">${trophies(n).flatMap((x) => Array.from({ length: x.count }, () => cup(kind, x.step))).join("")}</span>`;
 const legend = () => `<p class="cup-legend">${[1, 10, 100].map((n) => `<span>${cup("worlds", n)}${t(n === 1 ? "1 title" : "{n} titles", { n })}</span>`).join("")}</p>`;
@@ -61,7 +63,7 @@ export const pager = (attr, page, size, total, first = 0) => (total <= size ? ""
 const ORGS_PER_PAGE = 10;
 function orgRows() {
   const list = championOrgs(state.career?.history, nameOfTeam, (s) => String(seasonYear(s)), live()?.run, view.org === "all" && withReal());
-  return list.map((o, i) => ({ org: o.org, rank: i + 1, worlds: o.worlds, majors: majorsOf(o), opens: regionalsOf(o), challengers: o.challengers, last: o.last, mine: isMine(o.org) }));
+  return list.map((o, i) => ({ org: o.org, rank: i + 1, worlds: o.worlds, majors: majorsOf(o), ewc: o.ewc, opens: regionalsOf(o), challengers: o.challengers, last: o.last, mine: isMine(o.org) }));
 }
 const figures = (o) => `<dl>${Object.keys(LABEL).map((k) => `<div><dt>${t(LABEL[k])}</dt><dd>${o[k]}</dd>${cups(k, o[k])}</div>`).join("")}</dl>`;
 
@@ -129,6 +131,7 @@ function eventsOf(run, team) {
     for (const o of split.opens ?? []) if (o.region === team.region && o.ranking?.length) events.push({ name: o.name.replace(/ \(.*/, ""), kind: "open", event: o });
     if (split.major?.ranking?.length) events.push({ name: split.major.name, kind: "major", event: split.major });
   }
+  if (run.ewc?.ranking?.length) events.push({ name: EWC_NAME, kind: "ewc", event: run.ewc });
   if (run.challengers?.ranking?.length) events.push({ name: CUP_NAME.full, kind: "challengers", event: run.challengers });
   if (run.worlds?.ranking?.length) events.push({ name: "Worlds", kind: "worlds", event: run.worlds });
   return events.map((e) => ({ ...e, place: e.event.ranking.indexOf(team.id) + 1 }));

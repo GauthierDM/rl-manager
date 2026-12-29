@@ -2,7 +2,7 @@
 // Prime par titre dans les contrats de l'utilisateur (Gauthier 08/12/2026 : « ajouter des primes aux joueurs dans leurs
 // contrats [...] pour modifier le curseur de signature », à la place des primes de performance de l'onglet Roster).
 // Fixée à la signature (recrue, prolongation, joueur de ranked), versée automatiquement à chaque titre de l'équipe
-// (Utopia Cup, Open, Major, Worlds) aux titulaires et au remplaçant qui en ont une. Réglages : CONTRACT_BONUS (rules/economy.js).
+// (Utopia Cup, Open, Major, Esports World Cup, Worlds) aux titulaires et au remplaçant qui en ont une. Réglages : CONTRACT_BONUS (rules/economy.js).
 import { CONTRACT_BONUS } from "../rules/economy.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
@@ -31,7 +31,7 @@ export const withTitleBonus = (/** @type {any} */ contract, /** @type {number} *
 
 /**
  * Titre gagné par l'équipe : verse à chaque membre récompensé sa prime × coefficient de l'événement, prise sur la caisse.
- * @param {"challengers" | "open" | "major" | "worlds"} kind
+ * @param {"challengers" | "open" | "major" | "ewc" | "worlds"} kind
  * @param {string[]} memberIds membres récompensés (titulaires, remplaçant)
  * @param {Record<string, Player>} players
  * @param {Record<string, number>} budgets

@@ -266,6 +266,7 @@ export function applySeason(result) {
     totals: result.totals,
     majorPoints: result.majorPoints,
     worlds: result.worlds,
+    ewc: result.ewc ?? null,
     challengers: result.challengers ?? null,
     players: state.seasonStats,
     mvp: awards.find((a) => a.kind === "seasonMvp")?.playerId ?? null,

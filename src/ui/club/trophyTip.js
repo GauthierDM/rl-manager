@@ -16,6 +16,7 @@ const ROWS = 10, MAX_LINES = 40;
 /** « Major Shanghai » ; sans ville connue (ancienne sauvegarde), « Major 1 ». */
 function titleName({ kind, season, split, city, arena, opens }) {
   if (kind === "opens") return opens.length ? t("Open {list}", { list: opens.join(", ") }) : t("Opens");
+  if (kind === "ewc") return t("Esports World Cup");
   if (kind === "challengers") return CUP_NAME.short;
   if (kind === "worlds") {
     const venue = city ? { city, arena } : worldsVenue(state.career, season);

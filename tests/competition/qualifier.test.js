@@ -9,7 +9,7 @@ import { OpenQualifier } from "../../src/domain/competition/tournament/engine.js
 import { seedOrder } from "../../src/domain/competition/tournament/formats/qualifier.js";
 import { simulateLcq, simulateOpen } from "../../src/domain/competition/season/tournaments.js";
 import { simulateSeason } from "../../src/domain/competition/season/simulateSeason.js";
-import { createSeasonRun, playNextStep, seasonResult, upgradeCalendar } from "../../src/domain/competition/season/seasonRunner.js";
+import { createSeasonRun, playNextStep, SEASON_STEPS, seasonResult, upgradeCalendar } from "../../src/domain/competition/season/seasonRunner.js";
 import { kickoffTeam, lcqRegions, majorRace, qualifyForMajor, worldsRace } from "../../src/domain/competition/season/qualification.js";
 import { computeRegionReview } from "../../src/domain/competition/season/regionReview.js";
 import { makeSeriesResolver } from "../../src/domain/competition/season/series.js";
@@ -130,7 +130,7 @@ assert.equal(race.points[CASE], 45, "ses points des 3 Opens sont dans la course"
 assert.equal(race.teams.find((t) => t.id === CASE)?.rating, 200, "avec sa note de la saison");
 assert.equal(kickoffTeam({ ...run, kickoff: { ...run.kickoff, teamId: null } }, 1, "EU"), CASE, "Kick-Off gagné avant la correction : sa place aussi");
 assert.ok(!majorRace(run, run.splits[0], [...state.teams, { id: "amc-eu-02", fromAmateur: CASE }]).teams.some((t) => t.id === CASE), "reprise par l'utilisateur : pas deux fois");
-while (run.stepIndex < 13) playNextStep(run, state.teams);
+while (run.stepIndex < SEASON_STEPS.length) playNextStep(run, state.teams);
 const cased = seasonResult(run);
 for (const split of cased.splits) {
   assert.equal(split.major.field.length, 16);
@@ -161,7 +161,7 @@ assert.deepEqual(majorRace(edge, edge.splits[0], duo).teams, duo, "Major joué a
 
 // Par le LCQ : faible toute la saison, imbattable ensuite. La région reste celle d'un pro aux Worlds.
 const outsider = createSeasonRun(state.teams);
-while (outsider.stepIndex < 10) playNextStep(outsider, state.teams);
+while (SEASON_STEPS[outsider.stepIndex].id !== "lcq") playNextStep(outsider, state.teams);
 const host = lcqRegions(outsider.majorPoints, Object.fromEntries(outsider.regions.map((r) => [r, state.teams.filter((t) => t.region === r)])))[0];
 const LATE = `am-${host.toLowerCase()}-20`;
 outsider.amateurs[LATE] = 200;

@@ -16,11 +16,12 @@ import { REAL_WORLD_CHAMPIONS } from "./worldChampions.js";
  * @property {number} worlds
  * @property {number} majors      Tous ses Majors, y compris ceux dont le club n'est plus connu (absents de wins).
  * @property {number} opens
+ * @property {number} ewc    Esports World Cups
  * @property {number} challengers Coupes Challengers
  * @property {Win[]} wins    Du plus ancien au plus récent.
  */
 
-const ORDER = { opens: 0, majors: 1, challengers: 2, worlds: 3 };
+const ORDER = { opens: 0, majors: 1, ewc: 2, challengers: 3, worlds: 4 };
 
 /**
  * Qui coachait chaque club, saison par saison, dans les saisons où les vainqueurs n'étaient pas encore notés avec leur coach.
@@ -46,10 +47,10 @@ function pastCoaches(career) {
   };
 }
 
-/** Opens, Majors et Utopia Cup joués d'une saison. @returns {{ kind: "opens" | "majors" | "challengers", event: any, detail?: Partial<Win> }[]} */
+/** Opens, Majors, Esports World Cup et Utopia Cup joués d'une saison. @returns {{ kind: "opens" | "majors" | "ewc" | "challengers", event: any, detail?: Partial<Win> }[]} */
 const eventsOf = (/** @type {any} */ run) => [...(run?.splits ?? []).flatMap((/** @type {any} */ s) => [
   ...(s.opens ?? []).map((/** @type {any} */ event) => ({ kind: "opens", event, detail: { open: openNumber(event) } })), { kind: "majors", event: s.major, detail: { split: s.split } },
-]), { kind: "challengers", event: run?.challengers }].filter((/** @type {any} */ e) => e.event?.ranking?.length);
+]), { kind: "ewc", event: run?.ewc }, { kind: "challengers", event: run?.challengers }].filter((/** @type {any} */ e) => e.event?.ranking?.length);
 
 /**
  * Coachs les plus titrés : Worlds, puis Majors, puis Opens. Un ancien joueur ne garde ici que ses titres de coach.
@@ -62,7 +63,7 @@ export function coachTitles(career, { withReal = true, idOf = () => null } = {})
   const all = new Map();
   const of = (/** @type {string | null} */ id, name = "") => {
     const key = id ?? `name:${name.toLowerCase()}`;
-    const x = all.get(key) ?? { id, name, worlds: 0, majors: 0, opens: 0, challengers: 0, wins: [] };
+    const x = all.get(key) ?? { id, name, worlds: 0, majors: 0, opens: 0, ewc: 0, challengers: 0, wins: [] };
     all.set(key, x);
     return x;
   };
@@ -102,7 +103,7 @@ export function coachTitles(career, { withReal = true, idOf = () => null } = {})
     if (missing > 0) of(id).majors += missing;
   }
   for (const x of all.values()) x.wins.sort((a, b) => a.season - b.season || ORDER[a.kind] - ORDER[b.kind]);
-  return [...all.values()].sort((a, b) => b.worlds - a.worlds || b.majors - a.majors || b.opens - a.opens || b.challengers - a.challengers);
+  return [...all.values()].sort((a, b) => b.worlds - a.worlds || b.majors - a.majors || b.ewc - a.ewc || b.opens - a.opens || b.challengers - a.challengers);
 }
 
 /**

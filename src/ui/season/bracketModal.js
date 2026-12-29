@@ -17,11 +17,12 @@ const STAGES_BY_KIND = {
   open: ["qualifier", "swiss", "groups", "playoffs"], // qualifs ouvertes (double élimination, Suisse), puis l'Open
   kickoff: ["playoffs"],
   major: ["tiebreak", "groups", "playoffs"],
+  ewc: ["ewcLcq", "groups", "playoffs"],
   lcq: ["tiebreak", "qualifier", "swiss", "groups", "playoffs"],
   challengers: ["swiss", "playoffs"],
   worlds: ["playIn", "groups", "playoffs"],
 };
-const STAGE_TITLES = { tiebreak: "Tie-break", qualifier: "Qualifiers", swiss: "Swiss stage", groups: "Groups", playIn: "Play-in", playoffs: "Playoffs" };
+const STAGE_TITLES = { tiebreak: "Tie-break", qualifier: "Qualifiers", swiss: "Swiss stage", groups: "Groups", ewcLcq: "LCQ", playIn: "Play-in", playoffs: "Playoffs" };
 /** Victoires (ou défaites) qui terminent la phase suisse. */
 const SWISS_TARGET = 3;
 
@@ -33,6 +34,7 @@ export function stageOf(line) {
   if (/-swiss-r\d+-/.test(id) || /^Round \d+$/.test(line.label)) return "swiss";
   if (/^[A-D]-\d+$/.test(id) || line.label.startsWith("Group ")) return "groups";
   if (/^p(u|us|l|ls)\d$/.test(id)) return "playIn";
+  if (/^e([qs]\d|f)$/.test(id)) return "ewcLcq"; // LCQ de l'Esports World Cup (formats/ewc.js)
   return "playoffs";
 }
 
@@ -81,7 +83,7 @@ export function openBracket(view, lines, uid, onClose, upcoming = []) {
       <div class="bd-tabs" role="tablist">${tabs}</div>${cup ? cupPresentedHTML() : ""}
       <button type="button" class="btn btn--quiet" data-close>${t("Close")}</button></div>
     <div class="bd-body">${panels}</div>`;
-  d.classList.toggle("show-regions", ["kickoff", "major", "challengers", "worlds"].includes(view.kind)); // région à côté des noms
+  d.classList.toggle("show-regions", ["kickoff", "major", "ewc", "challengers", "worlds"].includes(view.kind)); // région à côté des noms
   d.onclose = () => onClose?.();
   d.showModal();
 }
@@ -111,7 +113,7 @@ export function bracketPanelHTML(view, lines, upcoming, uid) {
   else if (current === "qualifier") body = `${qualifierBracketHTML(done, uid, { mineOnly: true })}${upcomingHTML(upcoming, uid)}`;
   else if (current === "swiss") body = swissPanelHTML(done, upcoming, uid);
   else if (current === "groups") body = groupsPanelHTML(done, upcoming, uid, formatOf(view));
-  else body = treePanelHTML(current === "playIn" ? "playIn" : formatOf(view), done, upcoming, uid);
+  else body = treePanelHTML(["playIn", "ewcLcq"].includes(current) ? current : formatOf(view), done, upcoming, uid);
   const kicker = upcoming.length ? t("Live bracket") : "Bracket";
   return `<aside class="flow-bracket">
       <div class="fb-head"><div><p class="flow-kicker">${kicker}</p><h3>${t(STAGE_TITLES[current])}</h3></div>
@@ -153,7 +155,7 @@ function formatOf(view) {
   if (view.kind === "major" && view.stepId === "major2" && view.rules) return "worlds";
   return view.kind;
 }
-const isGsl = (/** @type {string} */ format) => format === "open" || format === "lcq";
+const isGsl = (/** @type {string} */ format) => ["open", "lcq", "ewc"].includes(format);
 /** Équipes d'un groupe qui passent en Upper (toutes en vert en GSL), puis celles qui passent en tout. */
 const groupUp = (/** @type {string} */ format) => (isGsl(format) ? 4 : 1);
 const groupThrough = (/** @type {string} */ format) => (isGsl(format) ? 4 : format === "worlds" ? 3 : 2);
@@ -196,7 +198,7 @@ function stageHTML(stage, lines, view, uid, next = []) {
   if (stage === "qualifier") return qualifierBracketHTML(lines, uid);
   if (stage === "swiss") return kind === "challengers" ? cupSwissTableHTML(lines, uid) : swissGroupsHTML(lines, uid);
   if (stage === "groups") return groupsHTML(lines, uid, kind);
-  return bracketHTML(stage === "playIn" ? "playIn" : kind, Object.fromEntries([...lines, ...next].map((l) => [l.id, l])), uid, { event: view.kind });
+  return bracketHTML(stage === "playIn" || stage === "ewcLcq" ? stage : kind, Object.fromEntries([...lines, ...next].map((l) => [l.id, l])), uid, { event: view.kind });
 }
 
 // Qualifs d'un Open : deux groupes suisses de 16 (ids …-A-swiss-r1-1), un bloc par groupe.

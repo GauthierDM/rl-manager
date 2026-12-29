@@ -104,7 +104,7 @@ export function openCard(open, uid, expanded = false) {
 
 // Table d'un groupe de 4 et ses cartes de match. Vert = Upper QF, jaune = Lower R1 (jusqu'à `through`), rouge = éliminé.
 // qualified (Open) : les N premiers passent (vert), les autres sont éliminés.
-function groupHTML(g, uid, qualified = 0, through = 3) {
+export function groupHTML(g, uid, qualified = 0, through = 3) {
   const rows = g.standings
     .map((r, i) => {
       const t = teamById(r.id);

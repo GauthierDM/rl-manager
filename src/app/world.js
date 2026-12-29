@@ -1,4 +1,5 @@
 // Monde vivant vu par les modules de simulation, et lectures communes de la carrière.
+import { ewcHolderOf } from "../domain/competition/season/ewc.js";
 import { state } from "./state.js";
 import { simulateSeason } from "../domain/competition/index.js";
 import { rateTeam } from "../domain/clubs/rating.js";
@@ -16,7 +17,7 @@ export function runSeason(season) {
   state.seasonStats = {};
   if (state.career) seasonGoals(state.career, state.teams, state.players); // objectifs fixés au début de la saison
   rememberStarters(state.teams, state.players); // titulaires en place (stabilité du lineup, sim/lineup.js)
-  return simulateSeason(state.teams, { season, rate: rateTeam, onGame: recordGame, regionSlots: state.career?.regionSlots ?? null, slotSeeds: state.career?.slotSeeds ?? null });
+  return simulateSeason(state.teams, { season, rate: rateTeam, onGame: recordGame, regionSlots: state.career?.regionSlots ?? null, slotSeeds: state.career?.slotSeeds ?? null, ewcHolder: state.career ? ewcHolderOf(state.career) : null });
 }
 
 // Dernière saison jouée avec le format actuel (les anciennes sauvegardes sont ignorées).

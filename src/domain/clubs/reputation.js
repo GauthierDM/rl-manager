@@ -39,6 +39,7 @@ function seasonTitlePoints(/** @type {any} */ run, /** @type {string} */ teamId)
     return i === 0 ? win : i > 0 && i < 4 ? T.bigTop4 : 0;
   };
   let points = big(run?.worlds, T.worlds);
+  if (place(run?.ewc, teamId) === 0) points += T.ewc;
   if (place(run?.challengers, teamId) === 0) points += T.challengers;
   for (const split of run?.splits ?? []) {
     points += big(split.major, T.major);
