@@ -1,5 +1,11 @@
 # Journal
 
+## 29/12/2026 — Bilan de saison : tous ceux qui ont joué
+
+- Gauthier : un joueur parti après le Major 1 manquait au bilan de fin de saison. Seuls les trois plus alignés étaient gardés.
+- Le bilan montre maintenant tous ceux qui ont joué pour le club (remplaçants, partis en cours de saison, coach entré en jeu), avec seulement leurs matchs au club : le trio en grand, les autres en petites cartes. Même chose sur la couverture et la carte de saison. Le MVP reste choisi dans le trio le plus aligné.
+- Test : tests/history/seasonRecap.test.js.
+
 ## 29/12/2026 — ROUNDS, Team Abyssal et Midwest Mafia sont des orgs
 
 - Demande de Gauthier : vérifier que les équipes du jeu sont bien des orgs ou non. Vérifié hors Liquipedia. Les 10 équipes ajoutées le 29/12 ne changent pas.

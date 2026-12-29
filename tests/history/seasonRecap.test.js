@@ -50,4 +50,14 @@ assert.equal(seasonRecap(archivedAt(1, false), me, teams).points, 45);
 assert.equal(seasonRecap(archivedAt(6, true), me, teams).points, 35);
 assert.equal(seasonRecap(archivedAt(6, false), me, teams).points, null, "deux barèmes possibles : pas de points inventés");
 assert.equal(seasonRecap({ ...archivedAt(1, false), majorPoints: { me: 31 } }, me, teams).rank, null, "barème inconnu");
+// Gauthier, 29/12/2026 : tous ceux qui ont joué pour le club, même partis après le Major 1.
+const part = (/** @type {number} */ games, /** @type {number} */ note, /** @type {string[]} */ teamIds = ["me"]) => ({ games, score: note * games, goals: games, saves: 0, assists: 0, teamIds });
+const squad = seasonRecap({ ...season, players: {
+  a: part(90, 6), b: part(90, 7), c: part(80, 5), sub: part(4, 9), coach: part(2, 4),
+  gone: { ...part(60, 8, ["me", "t0"]), marks: [{ games: 30, score: 180, goals: 12, saves: 0, assists: 0 }] },
+  other: part(90, 9, ["t0"]),
+} }, { id: "me", region: "EU" }, teams);
+assert.deepEqual(squad.mates.map((m) => m.id), ["b", "a", "c", "gone", "sub", "coach"], "le trio le plus aligné (MVP en tête), puis les autres par manches jouées");
+assert.deepEqual([squad.mates[3].games, squad.mates[3].goals, squad.mates[3].note], [30, 12, 6], "seulement ce qu'il a fait dans le club");
+assert.deepEqual([squad.games, squad.goals], [90, 90 + 90 + 80 + 12 + 4 + 2]);
 console.log("OK : bilan de saison");

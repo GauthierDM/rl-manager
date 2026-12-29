@@ -24,7 +24,11 @@
 .wr-cover { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 0.9rem; margin-bottom: -5rem; }
 .wr-cover h2 { font-size: 6rem; }
 .wr-cover > p { font-size: 1.5rem; font-weight: 600; }
-.wr-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 0; padding: 0 4rem; }
+.wr-trio { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); min-height: 0; padding: 0 4rem; }
+/* Plus de trois portraits : entiers au lieu d'être rognés sur les côtés ; sur la couverture ils se chevauchent, pour rester grands. */
+.wr-trio:has(> :nth-child(4)) :is(.fx, .face) { overflow: visible; }
+.wr-trio:has(> :nth-child(4)) .face img { left: -50%; width: 200%; max-width: none; object-fit: contain; object-position: 50% 100%; }
+.wr-mates.has-others .wr-cards .face img { object-fit: contain; object-position: 50% 100%; }
 .wrapped:has(.wr-cover) > footer { position: relative; z-index: 1; }
 
 .wr-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1.2rem; min-height: 0; }
@@ -43,6 +47,17 @@
 .wr-cards .is-mvp > div { background: oklch(24% 0.05 80); }
 .wr-cards .is-mvp header b { color: var(--color-gold); }
 .wr-cards .is-mvp em { position: absolute; z-index: 1; top: 0.9rem; left: 0.9rem; padding: 0.35rem 0.9rem; border-radius: 1rem; background: var(--color-gold); color: oklch(20% 0.05 80); font: 800 0.95rem/1.3 var(--font-display); }
+
+.wr-mates.has-others { grid-template-rows: auto minmax(0, 1fr) auto; gap: 1rem; }
+.wr-others { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0.8rem; }
+.wr-others article { display: grid; grid-template-columns: 6rem minmax(0, 1fr); min-width: 0; overflow: hidden; border-radius: 1rem; background: oklch(20% 0.055 258); }
+.wr-others .fx { height: 7.4rem; align-self: end; }
+.wr-others article > div { align-self: center; min-width: 0; padding: 0.5rem 0.9rem 0.5rem 0.2rem; }
+.wr-others h3 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 1.3rem; }
+.wr-others header b { font-size: 1.4rem; }
+.wr-others dl { gap: 0.4rem; margin-top: 0.4rem; }
+.wr-others dd { font-size: 1.15rem; }
+.wr-others dt { font-size: 0.65rem; }
 
 .wr-academy h2 { display: flex; align-items: center; gap: 1.4rem; }
 .wr-academy h2 span { display: inline-flex; align-items: center; gap: 0.3rem; }
@@ -117,6 +132,9 @@
 .phone .wr-mates :is(h3, dd) { font-size: 1.1rem; }
 .phone .wr-mates header b { font-size: 1.3rem; }
 .phone .wr-mates article p { margin-top: 0.3rem; font-size: 0.8rem; }
+.phone .wr-mates.has-others { display: block; overflow: auto; }
+.phone .wr-mates.has-others > * { margin-bottom: 0.6rem; }
+.phone .wr-others { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
 .phone .wr-road ol { gap: 0.25rem; }
 .phone .wr-road li b { font-size: 0.66rem; }
 .phone .wr-road li span { font-size: 0.6rem; }

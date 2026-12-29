@@ -53,6 +53,15 @@ export async function drawSeasonCard(season) {
   const spots = [[190, 700], [-110, 600], [590, 600]];
   for (const i of [1, 2, 0]) if (faces[i]) c.drawImage(faces[i], spots[i][0], 1000 - spots[i][1], spots[i][1], spots[i][1]);
 
+  // Les autres qui ont joué (remplaçants, partis en cours de saison, coach) : une rangée de petits portraits sous l'en-tête.
+  const others = await Promise.all(recap.mates.slice(3).map((m) => image(faceSource(findPerson(m.id)?.person, faceThen(season, m.id)))));
+  const slot = Math.min(190, (W - 112) / Math.max(1, others.length));
+  others.forEach((face, i) => {
+    const x = W / 2 + (i - (others.length - 1) / 2) * slot, size = Math.min(130, slot);
+    if (face) c.drawImage(face, x - size / 2, 180, size, size);
+    text(findPerson(recap.mates[i + 3].id)?.person?.name ?? "", x, 180 + size + 28, 24, { align: "center", max: slot - 10 });
+  });
+
   const logo = await logoOf(team);
   if (logo) {
     const k = Math.min(120 / logo.width, 120 / logo.height);

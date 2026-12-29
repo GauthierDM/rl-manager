@@ -83,14 +83,14 @@ export function seasonRecap(season, team, teams) {
     return e.range[1] < top.range[1] || (e.range[1] === top.range[1] && TIER[e.kind] >= TIER[top.kind]) ? e : top;
   }, null);
 
-  /** @type {Mate[]} ceux qui ont le plus joué pour le club, du meilleur au moins bon */
-  const mates = Object.entries(season.players ?? {})
+  /** @type {Mate[]} tous ceux qui ont joué pour le club, du plus au moins aligné */
+  const played = Object.entries(season.players ?? {})
     .map(([id, all]) => /** @type {[string, any]} */ ([id, clubStats(all, team.id)])) // sans leurs matchs dans un autre club
     .filter(([, s]) => s?.games)
     .sort((a, b) => b[1].games - a[1].games)
-    .slice(0, 3)
-    .map(([id, s]) => ({ id, games: Math.round(s.games), goals: Math.round(s.goals), assists: Math.round(s.assists), saves: Math.round(s.saves), note: s.score / s.games }))
-    .sort((a, b) => b.note - a.note);
+    .map(([id, s]) => ({ id, games: Math.round(s.games), goals: Math.round(s.goals), assists: Math.round(s.assists), saves: Math.round(s.saves), note: s.score / s.games }));
+  // Le trio le plus aligné d'abord, du meilleur au moins bon : un remplaçant de quelques manches ne devient pas MVP.
+  const mates = [...played.slice(0, 3).sort((a, b) => b.note - a.note), ...played.slice(3)];
 
   /** @type {Rival[]} */
   const rivals = Object.entries(season.rivals ?? {}).map(([teamId, r]) => ({ teamId, ...r }));
@@ -104,7 +104,7 @@ export function seasonRecap(season, team, teams) {
 }
 
 /**
- * Ce qui distingue chaque joueur du trio, un trait différent par joueur.
+ * Ce qui distingue chaque joueur, un trait différent par joueur.
  * @param {Mate[]} mates
  * @returns {Record<string, { key: "goals" | "saves" | "assists" | "note" | "games", value: number }>}
  */

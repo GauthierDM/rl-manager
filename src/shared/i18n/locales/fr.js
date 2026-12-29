@@ -2191,6 +2191,7 @@ export const FR = {
   "The most assists in the team.": "Le plus de passes décisives de l'équipe.",
   "{n} saves to keep the team alive.": "{n} arrêts pour garder l'équipe en vie.",
   "Your trio, player by player": "Votre trio, joueur par joueur",
+  "Everyone who played for you": "Tous ceux qui ont joué pour vous",
   "Team MVP": "MVP de l'équipe",
   "Your peak: {event}, won": "Votre sommet : {event}, gagné",
   "Your peak: {place}, {event}": "Votre sommet : {place}, {event}",

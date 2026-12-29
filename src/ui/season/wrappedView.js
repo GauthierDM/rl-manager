@@ -40,9 +40,16 @@ function trioHTML(season, r) {
   if (!r.mates.length) return null;
   const traits = mateTraits(r.mates);
   // Le meilleur est en tête (seasonRecap) : cadre doré.
-  const cards = r.mates.map((m, i) => `<article class="${i ? "" : "is-mvp"}">${i ? "" : `<em>${t("Team MVP")}</em>`}${face(season, m.id)}<div><header><h3>${name(m.id)}</h3><b>${m.note.toFixed(2)}</b></header>
-      <dl>${[["Goals", m.goals], ["Assists", m.assists], ["Saves", m.saves], ["Games", m.games]].map(([k, v]) => `<div><dd>${v}</dd><dt>${t(k)}</dt></div>`).join("")}</dl><p>${TRAIT[traits[m.id].key](traits[m.id].value)}</p></div></article>`).join("");
-  return { tone: "blue", cls: "wr-mates", html: `<h2>${t("Your trio, player by player")}</h2><div class="wr-cards">${cards}</div>` };
+  const stats = (m) => `<dl>${[["Goals", m.goals], ["Assists", m.assists], ["Saves", m.saves], ["Games", m.games]].map(([k, v]) => `<div><dd>${v}</dd><dt>${t(k)}</dt></div>`).join("")}</dl>`;
+  const header = (m) => `<header><h3>${name(m.id)}</h3><b>${m.note.toFixed(2)}</b></header>`;
+  const cards = r.mates.slice(0, 3).map((m, i) => `<article class="${i ? "" : "is-mvp"}">${i ? "" : `<em>${t("Team MVP")}</em>`}${face(season, m.id)}<div>${header(m)}
+      ${stats(m)}<p>${TRAIT[traits[m.id].key](traits[m.id].value)}</p></div></article>`).join("");
+  // Remplaçants, partis en cours de saison, coach entré en jeu : une rangée de cartes plus petites sous le trio.
+  const others = r.mates.slice(3).map((m) => `<article>${face(season, m.id)}<div>${header(m)}${stats(m)}</div></article>`).join("");
+  // Jusqu'à cinq sur une ligne ; au-delà deux lignes, sinon les noms sont coupés.
+  const n = r.mates.length - 3, cols = n > 5 ? Math.ceil(n / 2) : Math.max(3, n);
+  const title = others ? t("Everyone who played for you") : t("Your trio, player by player");
+  return { tone: "blue", cls: `wr-mates${others ? " has-others" : ""}`, html: `<h2>${title}</h2><div class="wr-cards">${cards}</div>${others ? `<div class="wr-others" style="--cols:${cols}">${others}</div>` : ""}` };
 }
 
 /** Trophée posé sur chaque tournoi gagné, le même qu'au Panthéon. */
