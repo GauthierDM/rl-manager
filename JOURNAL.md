@@ -1,5 +1,12 @@
 # Journal
 
+## 29/12/2026 — Esports World Cup : relecture
+
+- Relue avant l'envoi : gains versés une seule fois, même en rechargeant pendant le tournoi, clubs sans org et équipes amateurs, enchaînement Major 2, EWC, LCQ.
+- Corrigé : le tenant du titre perdait sa place d'office si une nouvelle org ou l'utilisateur reprenait son équipe à l'intersaison.
+- Corrigé : un titre gagné par un club renommé ensuite passait à son nouveau nom dans le Panthéon. Le nom du vainqueur est noté pour chaque tournoi, comme pour les Majors.
+- La bulle de la prime par titre annonce l'Esports World Cup, qui était déjà payée comme un Major.
+
 ## 29/12/2026 — Sauvegardes d'avant l'Esports World Cup
 
 - Vérifié avec 173 vraies sauvegardes écrites par l'ancienne version, dans 10 carrières, à chaque moment de la saison : toutes reprennent au bon endroit, argent, palmarès et match en direct compris. Rien à corriger dans ce sens.

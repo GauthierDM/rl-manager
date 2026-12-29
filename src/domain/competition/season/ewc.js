@@ -5,7 +5,7 @@ import { EWC } from "./config.js";
 import { worldsRace } from "./qualification.js";
 import { EWC_INVITED, EWC_LCQ } from "../tournament/formats/ewc.js";
 
-/** @typedef {{ id: string, region: string, rating: number }} EwcTeam */
+/** @typedef {{ id: string, region: string, rating: number, formerTeamId?: string, fromAmateur?: string }} EwcTeam */
 
 /** Vainqueur de la vraie édition 2026, tenant du titre en première saison de carrière. */
 const REAL_HOLDER = "team-falcons";
@@ -22,7 +22,8 @@ export function ewcEntry(run, teams) {
   const race = worldsRace(run, teams);
   const ranked = /** @type {EwcTeam[]} */ ([...race.teams].sort((a, b) => (race.points[b.id] ?? 0) - (race.points[a.id] ?? 0) || b.rating - a.rating));
   if (ranked.length < EWC_INVITED + EWC_LCQ) return null;
-  const holder = ranked.find((t) => t.id === run.ewcHolder);
+  // Reprise depuis par une nouvelle org ou par l'utilisateur, l'équipe a changé d'id mais garde sa place.
+  const holder = run.ewcHolder ? ranked.find((t) => [t.id, t.formerTeamId, t.fromAmateur].includes(run.ewcHolder)) : undefined;
   /** @type {Record<string, number>} */
   const taken = {};
   const invited = new Set(holder ? [holder] : []);

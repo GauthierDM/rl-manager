@@ -120,7 +120,7 @@ function amateurHTML(/** @type {any} */ p, /** @type {string | null | undefined}
     </div>
     <div class="rn-terms"><label>${t("Position")} <select data-rn="position">${positionOptions(positionOf(p))}</select></label>
       <label class="rn-check bench-clause" title="${esc(t("He only plays when a starter is injured and aims one step lower. A player who would start in your team refuses it."))}"><input type="checkbox" data-rn="bench"> ${t("Bench")}</label>
-      ${titleBonusHTML(t("Paid from your cash prizes each time your team wins an Open (×{open}), a Major (×{major}) or the Worlds (×{worlds}). Every {step} per title lowers his demand by one step ({max} at most).", { ...CONTRACT_BONUS, step: formatMoney(bonusStepValue(userTeam()?.region ?? p.region)), max: AMATEUR_TALKS.maxBonusSteps }))}</div>`;
+      ${titleBonusHTML(t("Paid from your cash prizes each time your team wins an Open (×{open}), a Major or the Esports World Cup (×{major}) or the Worlds (×{worlds}). Every {step} per title lowers his demand by one step ({max} at most).", { ...CONTRACT_BONUS, step: formatMoney(bonusStepValue(userTeam()?.region ?? p.region)), max: AMATEUR_TALKS.maxBonusSteps }))}</div>`;
 }
 
 /** Conditions lues dans la pop-up de l'équipe amateur. */
@@ -181,7 +181,7 @@ function termsHTML(/** @type {any} */ p, /** @type {Mode} */ mode) {
   const bench = isCoachP(p)
     ? ""
     : `<label class="rn-check bench-clause" title="${esc(t("He only plays when a starter is injured and asks {pct} % less. A player who would start in your team refuses it.", { pct }))}"><input type="checkbox" data-rn="bench"${checked ? " checked" : ""}> ${t("Bench clause (−{pct} %)", { pct })}</label>`;
-  const bonus = titleBonusHTML(t("Paid each time your team wins an Open (×{open}), a Major (×{major}) or the Worlds (×{worlds}). He counts every $K of it as {weight} $K of salary, up to {max} % of his demand.", { ...CONTRACT_BONUS, weight: CONTRACT_BONUS.salaryWeight, max: Math.round(100 * CONTRACT_BONUS.maxShare) }));
+  const bonus = titleBonusHTML(t("Paid each time your team wins an Open (×{open}), a Major or the Esports World Cup (×{major}) or the Worlds (×{worlds}). He counts every $K of it as {weight} $K of salary, up to {max} % of his demand.", { ...CONTRACT_BONUS, weight: CONTRACT_BONUS.salaryWeight, max: Math.round(100 * CONTRACT_BONUS.maxShare) }));
   const clause = isCoachP(p) || !isOrg(userTeam())
     ? ""
     : `<label class="rn-check" title="${esc(t("Any club that pays {amount} can take him, and you cannot refuse.", { amount: formatMoney(clauseAmount(p)) }))}"><input type="checkbox" data-rn="clause"${p.contract?.clause && isRenewal(mode) ? " checked" : ""}> ${t("Release clause {amount} (−{pct} %)", { amount: formatMoney(clauseAmount(p)), pct: Math.round(100 * (1 - DEALS.clause.salaryFactor)) })}</label>`;

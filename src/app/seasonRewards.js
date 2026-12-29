@@ -124,6 +124,7 @@ function addSportMoney(teamId, amount) {
 function payEvent(event, kind) {
   if (!event?.ranking?.length || event.prizePaid) return;
   event.coach = state.teams.find((t) => t.id === event.ranking[0])?.coachId ?? null; // coach du vainqueur, pour le palmarès des coachs (domain/history/coachTitles.js)
+  event.winnerName ??= teamById(event.ranking[0])?.name; // nom au moment du titre : le club peut être renommé ou repris (domain/history/honours.js)
   if (event.coach) noteCoachTitle(state.players[event.coach], kind); // son prochain salaire en tient compte
   event.ranking.forEach((teamId, place) => {
     const team = state.teams.find((t) => t.id === teamId);

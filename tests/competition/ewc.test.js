@@ -43,6 +43,11 @@ const held = ewcEntry({ ...run, ewcHolder: last.id }, state.teams);
 assert.ok(held?.holder === last.id && held.invited.filter((t) => t.region === "EU").length === 4 && held.invited.length === 15);
 // Tenant disparu, ou saison commencée sans lui : la meilleure équipe restante prend sa place.
 for (const ewcHolder of [undefined, "gone"]) assert.equal(ewcEntry({ ...run, ewcHolder }, state.teams)?.invited.length, 15);
+// Tenant repris par une nouvelle org ou par l'utilisateur : son équipe garde sa place sous son nouvel id.
+for (const link of ["formerTeamId", "fromAmateur"]) {
+  const taken = state.teams.map((t) => (t.id === last.id ? { ...t, id: "new-org", [link]: last.id } : t));
+  assert.equal(ewcEntry({ ...run, ewcHolder: last.id }, taken)?.holder, "new-org", link);
+}
 // Trop peu d'équipes : pas de tournoi.
 const few = state.teams.slice(0, 20);
 assert.equal(ewcEntry(createSeasonRun(few), few), null);
@@ -122,6 +127,7 @@ for (const id of ["gentle-mates", "team-falcons", "pioneers", "fut-esports", "sh
     assert.ok(Math.abs(state.career.budgets[champion] - money[champion] - 80) < 1e-6, "le club garde 20 % de 400 K$");
     assert.equal(playerTitles([], state.career.currentRun, { withReal: false }).find((x) => x.ewc)?.wins[0].team, champion, "titre des joueurs");
   }
+  assert.equal(played.winnerName, state.teams.find((t) => t.id === champion)?.name, "son nom au moment du titre");
   if (played.coach) assert.equal(coachTitles(state.career, { withReal: false }).find((x) => x.id === played.coach)?.ewc, 1);
   const before = managerReputation().titles;
   assert.ok(before >= reputation);
