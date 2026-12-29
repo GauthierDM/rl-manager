@@ -45,6 +45,9 @@ import { renderTeamLife, initTeamLife } from "./ui/club/teamLifeView.js";
 import { initRestart } from "./ui/club/restartView.js";
 import { renderAcademy, renderAcademyTransfers, initAcademy, academyAlertCount } from "./ui/academy/academyView.js";
 import { initAcademyGuide } from "./ui/academy/academyGuide.js";
+import { openBriefing } from "./ui/guide/briefingView.js";
+import { showCaptainSpotlight, hideCaptainSpotlight } from "./ui/guide/captainSpotlight.js";
+import { needsCaptain } from "./domain/clubs/teamLife.js";
 import { initFundModal } from "./ui/academy/fundModal.js";
 import { initAmbassadorModal } from "./ui/academy/ambassadorModal.js";
 import * as clubProjects from "./app/career.js";
@@ -164,6 +167,14 @@ function render() {
   // Seul l'onglet affiché est redessiné ; les autres le seront à leur ouverture.
   stalePanels = new Set(Object.keys(PANELS));
   renderPanel(currentTab());
+  if (state.career.briefingPending) openBriefing({ first: true, onClose: closeFirstBriefing });
+}
+
+/** Fin du briefing du premier lancement : la suite est le choix du capitaine. */
+function closeFirstBriefing() {
+  delete state.career.briefingPending;
+  saveCareer();
+  if (needsCaptain(state.career, teamById(state.career.userTeamId))) showCaptainSpotlight();
 }
 
 /**
@@ -278,6 +289,8 @@ $("new-career").onclick = async () => {
     retired: {},
     starPlayersRemoved: true, // ses pépites restent (domain/players/starNames.js)
     decemberRosters: true, // noms d'équipes de décembre 2026 (infra/persistence/careerStore.js)
+    briefingPending: true, // briefing d'avant-saison au premier lancement (ui/guide/briefingView.js)
+    captainRequired: true, // pas de match sans capitaine (domain/clubs/teamLife.js)
     ...(setup.manager ? { manager: setup.manager } : {}),
     ...(adopted ? { adoptedAmateur: adoptedRecord(adopted) } : {}),
   };
@@ -504,10 +517,15 @@ $("roster").addEventListener("change", async (e) => {
 });
 
 // Onglet Roster : entraînement, capitaine et discussions (domain/clubs/teamLife.js).
+// Le projecteur ne reste pas sur un autre onglet (raccourci clavier, recherche).
+onTabSelect((id) => void (id !== "roster" && hideCaptainSpotlight()));
+$("briefing-open").onclick = $("briefing-menu").onclick = () => openBriefing();
+
 initTeamLife((kind, id, value) => {
   const error = kind === "captain" ? chooseCaptain(value) : kind === "talk" ? null : changeTraining(id, { [kind]: value || null });
   const res = kind === "talk" ? talkToPlayer(id, value) : { error };
   saveCareer();
+  if (kind === "captain" && value) hideCaptainSpotlight();
   return res;
 }, drawSquad);
 
@@ -595,6 +613,7 @@ $("sim").onclick = () => {
   if (mustWatchFirst()) return;
   if (mustHandleMarket()) return selectTab("market");
   if (playersWaiting()) return selectTab("inbox");
+  if (needsCaptain(state.career, teamById(state.career.userTeamId))) return showCaptainSpotlight();
   if (location.hash) location.hash = "";
   enterSeasonFlow();
 };

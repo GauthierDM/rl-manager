@@ -41,6 +41,8 @@ import { showZone } from "./zoneModal.js";
 import { placedName, placedNameHTML } from "./eventPlace.js";
 import { lifeReportHTML } from "../club/teamLifeView.js";
 import { selectTab } from "../components/tabs.js";
+import { needsCaptain } from "../../domain/clubs/teamLife.js";
+import { showCaptainSpotlight } from "../guide/captainSpotlight.js";
 import { waitingPlayers } from "../../domain/career/inbox.js";
 import { betweenHTML } from "./betweenView.js";
 import { academyEventOf, mondayHTML, mondayTitle } from "./mondayView.js";
@@ -160,6 +162,14 @@ async function waitForMarket() {
   return false;
 }
 
+/** Capitaine vendu ou parti pendant un mercato : retour à l'effectif pour en choisir un avant de jouer. */
+function captainMissing() {
+  if (!needsCaptain(state.career, userTeam())) return false;
+  leaveFlow();
+  showCaptainSpotlight();
+  return true;
+}
+
 /** Joueurs du club qui attendent une réponse. */
 const waiting = () => waitingPlayers(state.career, userTeam()).length;
 
@@ -170,7 +180,7 @@ const ACTIONS = {
     leaveFlow();
   },
   async playStep() {
-    if (await waitForMarket() || waiting()) return;
+    if (await waitForMarket() || waiting() || captainMissing()) return;
     lastSeen = null;
     showResults = false;
     playNext();
@@ -197,7 +207,7 @@ const ACTIONS = {
   },
   // Simule le reste de la saison sans regarder, en s'arrêtant à la fenêtre entre les splits tant qu'elle n'est pas validée.
   async simRest() {
-    if (await waitForMarket() || waiting()) return;
+    if (await waitForMarket() || waiting() || captainMissing()) return;
     lastSeen = null;
     skipStep();
     while (!seasonFinished()) {

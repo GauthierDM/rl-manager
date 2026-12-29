@@ -731,3 +731,12 @@ Demande de Gauthier : pouvoir dire au coach de se débrouiller. Trois réglages 
 
   Pendant son âge d'or, une petite région (SAM, OCE, APAC, SSA) est en demi-finale 60 à 76 % du temps avec un club normal.
 - Sauvegarde : `career.regionSlots`, `career.fundedAcademySeason`, `aiAcademies[].sponsor` et `.sponsorPaid`, `history[].placeMove`, `career.goldenAges`, `career.sparks`, `career.nationalityPull`, `career.ambassador`, `career.majorCities`, `career.worldsVenues`, `career.extraNationalities`, `career.regionAppeal`, `career.goldenRetirement`, `players[].golden`, `players[].farewell`. Une ancienne sauvegarde n'a rien à convertir : villes et attractivité sont calculées au chargement, le premier âge d'or arrive ensuite.
+
+## 25. Arrivée d'un nouveau joueur (29/12/2026)
+
+Demande de Gauthier : un briefing au premier lancement, passable, qui explique tout et reste disponible ; un capitaine obligatoire, montré au projecteur.
+
+- **Briefing d'avant-saison** (ui/guide/briefingView.js, texte dans briefingContent.js) : 10 chapitres (rôle, saison, points, grands tournois, matchs, effectif, mercato, argent, académie, reste). Il s'ouvre au premier lancement d'une carrière (`career.briefingPending`) et se rouvre à tout moment par le bouton « ? » ou « Guide du jeu » dans le menu. Aucun défilement sur ordinateur.
+- Les chiffres viennent des règles (domain/rules) : un réglage changé se voit dans le texte. Une nouvelle mécanique (la future ligue de partenaires, par exemple) se raconte en ajoutant une carte dans briefingContent.js.
+- Il remplace « Comment se déroule la saison ».
+- **Capitaine obligatoire** (`needsCaptain`, domain/clubs/teamLife.js) : sans capitaine dans l'effectif, le bouton Jouer et les boutons de la saison renvoient vers l'onglet Effectif, où un projecteur montre le choix (ui/guide/captainSpotlight.js). « Plus tard » le ferme, mais rien ne se joue avant le choix. Seules les carrières créées avec la règle sont concernées (`career.captainRequired`) : une partie en cours n'est jamais bloquée.

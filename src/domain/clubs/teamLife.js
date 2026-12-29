@@ -24,6 +24,13 @@ const life = (/** @type {Player} */ p) => /** @type {LifePlayer} */ (p);
 /** @returns {TeamLife} */
 export const teamLifeOf = (/** @type {any} */ career) => (career.teamLife ??= { captainId: null, chemistry: null, promises: [], talked: [] });
 
+/**
+ * Capitaine obligatoire avant de jouer (Gauthier, 29/12/2026). Seules les carrières créées depuis (captainRequired) sont
+ * concernées : une partie en cours n'est jamais bloquée.
+ */
+export const needsCaptain = (/** @type {any} */ career, /** @type {{ playerIds: string[] }} */ team) =>
+  Boolean(career.captainRequired) && !team.playerIds.includes(career.teamLife?.captainId);
+
 // ---------- Entraînement et fatigue ----------
 
 export const fatigueOf = (/** @type {Player} */ p) => life(p).fatigue ?? 0;

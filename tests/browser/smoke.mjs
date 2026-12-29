@@ -68,7 +68,12 @@ try {
       if (document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.id !== "new-career") throw new Error("bouton hors de l'écran : " + mode); }`);
   await screen(390, 844, true);
   await run("nouvelle carrière", `(await until(() => $("#setup")?.style.display === "block" && $("#new-career"), "écran de départ")).click();
-    await until(() => $("#game").style.display === "block", "écran du club"); await wait(300); await closeAll();`);
+    await until(() => $("#game").style.display === "block", "écran du club"); await wait(300);
+    if (!$("#briefing")?.open) throw new Error("pas de briefing au premier lancement"); await closeAll(); await wait(200);
+    if (!$(".spot")) throw new Error("pas de projecteur sur le capitaine");
+    $("#sim").click(); await wait(100); if ($("#season-flow").style.display === "block") throw new Error("la saison démarre sans capitaine");
+    const captain = $('[data-tab-panel="roster"] [data-life="captain"]'); captain.value = captain.options[1].value;
+    captain.dispatchEvent(new Event("change", { bubbles: true })); await wait(200); if ($(".spot")) throw new Error("projecteur resté après le choix");`);
   // Mercato : les flèches changent bien de page, sans avoir choisi de joueur. Elles restaient bloquées sur la page 1 (26/12/2026).
   const pages = `$('#sub-nav [data-tab="market"]').click(); await wait(200); await closeAll();
     const seen = () => $(".shelf-nav span").textContent + $(".shelf .target").dataset.target;

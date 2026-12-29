@@ -58,6 +58,7 @@
   <link rel="stylesheet" href="styles/restart.css">
   <link rel="stylesheet" href="styles/academyHonours.css">
   <link rel="stylesheet" href="styles/monday.css">
+  <link rel="stylesheet" href="styles/briefing.css">
   <link rel="stylesheet" href="styles/phone.css">
 </head>
 <body>
@@ -82,11 +83,12 @@
       <div class="topbar-tools">
         <p class="topbar-cash"><b id="team-cash"></b><span data-i18n>in the bank</span></p>
         <button type="button" id="search" class="btn btn--icon" title="Ctrl + K" aria-label="Search" data-i18n-attr="aria-label"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m13.5 13.5 4 4"/></svg></button>
+        <button type="button" id="briefing-open" class="btn btn--icon" title="Game guide" aria-label="Game guide" data-i18n-attr="aria-label title"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M7 7.5a3 3 0 1 1 4.2 2.75c-.8.35-1.2.9-1.2 1.75v.5M10 16v.01"/></svg></button>
         <details id="more-menu" class="more">
           <summary class="btn btn--icon" aria-label="Menu" data-i18n-attr="aria-label"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg></summary>
           <div class="more-list">
             <button id="view-season" style="display:none" data-i18n>Last season recap</button>
-            <button type="button" class="fold-open" data-fold="season-guide" data-i18n>How the season works</button>
+            <button type="button" id="briefing-menu" data-i18n>Game guide</button>
             <button type="button" id="careers" data-i18n>My careers</button>
             <button type="button" id="editor" data-i18n hidden>Editor</button>
             <button type="button" id="settings" data-i18n>Settings</button>
@@ -190,30 +192,6 @@
           <div id="overview"></div>
           <!-- Tournois d'intersaison, ouverts depuis le menu de fin de saison : ui/season/offCircuitView.js -->
           <dialog id="cups" class="fold" hidden><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close data-i18n>Close</button><h2 data-i18n>Summer tournaments</h2><div id="off-circuit"></div></div></dialog>
-          <dialog id="season-guide" class="fold"><details class="panel guide">
-            <summary data-i18n>How the season works</summary>
-            <div class="guide-body">
-              <div>
-                <h3 data-i18n>Vocabulary</h3>
-                <p data-i18n><b>Open</b>: a regional online tournament with 16 teams from one region. Each region plays 3 Opens per split.</p>
-                <p data-i18n><b>Split</b>: half of the season. Split 1 = Opens 1 to 3, split 2 = Opens 4 to 6.</p>
-                <p data-i18n><b>Major</b>: an international LAN event. There are 2 per season, one at the end of each split.</p>
-                <p data-i18n><b>Worlds</b>: the World Championship, the final LAN of the season, with the best teams of the year.</p>
-                <p data-i18n><b>Split points</b>: points won in the Opens of one split only. They decide who goes to that split’s Major.</p>
-                <p data-i18n><b>Total</b>: all points of the season, = points from the 6 Opens + points from the 2 Majors. The total decides who qualifies for the Worlds.</p>
-                <p data-i18n><b>Top N</b>: the furthest round a team reached. Top 1 is the winner, Top 2 the finalist, Top 4 the semi-finals, Top 8 the quarter-finals, and so on.</p>
-              </div>
-              <div>
-                <h3 data-i18n>Major and Worlds format</h3>
-                <p data-i18n>16 teams are split into 4 groups of 4. Each group plays 3 rounds of Bo3. The group winner goes to the Upper bracket, 2nd goes to the Lower bracket, 3rd and 4th are eliminated.</p>
-                <p data-i18n>The Worlds add a play-in of 8 teams (4 reach the groups). The 12 best qualifiers go straight to the groups.</p>
-                <p data-i18n>The LCQ is a regional tournament in the Open format for the teams that did not qualify. Each LCQ winner goes to the Worlds play-in.</p>
-                <h3 data-i18n>Playing the season</h3>
-                <p data-i18n>Click “Play season”. The season moves forward event by event. Your matches are played live, one by one: watch them on the field, speed them up, or skip to the result. Every other match is simulated instantly. Your progress is saved after each match.</p>
-                <p data-i18n>“Last season recap” shows every event of the previous season on its own page.</p>
-              </div>
-            </div>
-          </details><button type="button" class="btn btn--quiet fold-close" data-fold-close data-i18n>Close</button></dialog>
         </div>
 
         <!-- Messages, presse, réseaux : ui/club/inboxView.js -->

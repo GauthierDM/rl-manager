@@ -8,7 +8,7 @@ import { buildBaseData } from "../../src/infra/persistence/loader.js";
 import { startCareer, finishUserWindow, refuseTransfer, changeTraining, chooseCaptain, talkToPlayer } from "../../src/app/career.js";
 import { playNext, skipStep, liveView } from "../../src/app/liveSeason.js";
 import { TEAM_LIFE } from "../../src/domain/rules/teamLifeRules.js";
-import { afterEvent, chemistryBonus, chemistryEvents, captainBonus, fatigueMalus, fatigueOf, setTraining, talkTo, teamLifeOf, teamLifeBonus, affinity } from "../../src/domain/clubs/teamLife.js";
+import { afterEvent, chemistryBonus, chemistryEvents, captainBonus, fatigueMalus, fatigueOf, setTraining, talkTo, teamLifeOf, teamLifeBonus, affinity, needsCaptain } from "../../src/domain/clubs/teamLife.js";
 
 const mk = (/** @type {string} */ id, over = {}) => /** @type {any} */ ({
   id, name: id, region: "EU", nationality: "fr", potential: 95, age: 18, contract: { seasonsLeft: 2 },
@@ -90,4 +90,10 @@ skipStep();
 assert.ok(liveView().life && fatigueOf(state.players[p1]) >= 0);
 assert.ok(/** @type {any} */ (state.players[p1]).recent.length === 1);
 assert.equal(JSON.parse(JSON.stringify(state.career)).teamLife.chemistry.events, TEAM_LIFE.chemistry.start + 1);
+// Capitaine obligatoire : seulement pour les carrières créées avec la règle, et de nouveau s'il quitte le club.
+const club = { playerIds: [p1] };
+assert.equal(needsCaptain({}, club), false);
+assert.equal(needsCaptain({ captainRequired: true }, club), true);
+assert.equal(needsCaptain({ captainRequired: true, teamLife: { captainId: p1 } }, club), false);
+assert.equal(needsCaptain({ captainRequired: true, teamLife: { captainId: "gone" } }, club), true);
 console.log("OK : vie de l'équipe.");

@@ -1,5 +1,12 @@
 # Journal
 
+## 29/12/2026 — Briefing d'avant-saison et capitaine obligatoire
+
+- Demande de Gauthier : un grand tutoriel au premier lancement, passable, qui explique tout et reste disponible ; un capitaine obligatoire, montré au projecteur.
+- Nouvelle carrière : briefing en 10 chapitres, puis projecteur sur le choix du capitaine. Le bouton « ? » rouvre le briefing à tout moment ; il remplace « Comment se déroule la saison ».
+- Les parties en cours ne demandent pas de capitaine et ne sont jamais bloquées (docs/design.md, section 25).
+- Test : tests/clubs/teamLife.test.js et tests/browser/smoke.mjs.
+
 ## 29/12/2026 — Esports World Cup : relecture
 
 - Relue avant l'envoi : gains versés une seule fois, même en rechargeant pendant le tournoi, clubs sans org et équipes amateurs, enchaînement Major 2, EWC, LCQ.
