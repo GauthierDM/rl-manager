@@ -137,14 +137,14 @@ function matchHTML(/** @type {Tree} */ tree, /** @type {string} */ id, byId, ctx
   return rowHTML(m.a, m.scoreA, m, ctx, mark(m.a)) + rowHTML(m.b, m.scoreB, m, ctx, mark(m.b));
 }
 
-/** Trait en coude aux angles arrondis. */
-function elbow(x1, y1, xm, y2, x2, cls) {
+/** Trait en coude aux angles arrondis (aussi celui de la Coupe des nations, nationalView.js). */
+export function elbow(x1, y1, xm, y2, x2, cls, style = "") {
   const n = (/** @type {number} */ v) => v.toFixed(2);
   const s = y2 > y1 ? 1 : -1;
   const r = Math.min(0.6, Math.abs(y2 - y1) / 2, xm - x1, x2 - xm);
   const d = Math.abs(y2 - y1) < 0.05 ? `M${n(x1)} ${n(y1)}H${n(x2)}`
     : `M${n(x1)} ${n(y1)}H${n(xm - r)}Q${n(xm)} ${n(y1)} ${n(xm)} ${n(y1 + s * r)}V${n(y2 - s * r)}Q${n(xm)} ${n(y2)} ${n(xm + r)} ${n(y2)}H${n(x2)}`;
-  return `<path class="${cls}" d="${d}"/>`;
+  return `<path class="${cls}" d="${d}"${style ? ` style="${style}"` : ""}/>`;
 }
 
 /** Le chemin du vainqueur du tournoi ; tant qu'il n'est pas connu, celui de l'utilisateur. */

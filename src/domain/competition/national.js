@@ -10,6 +10,7 @@ import { OFF_CIRCUIT, finishCup, nationEntries, playRound } from "./offCircuit.j
 
 /** @typedef {{ season: number, nation: string, status: "accepted" | "declined", objective: number, picks: string[], place: number }} Campaign picks : titulaires puis remplaçant */
 
+const SEEDS = [0, 15, 7, 8, 3, 12, 4, 11, 1, 14, 6, 9, 2, 13, 5, 10];
 const mean = (/** @type {number[]} */ l) => l.reduce((s, x) => s + x, 0) / Math.max(1, l.length);
 
 /** Joueurs sélectionnables d'un pays, les meilleurs d'abord. */
@@ -71,7 +72,9 @@ export function startNationalCup(career, world, picks) {
   if (!entries.some((e) => e.key === run.nation)) entries[size - 1] = /** @type {any} */ (all.find((e) => e.key === run.nation));
   event.entries = entries.map((e) => (e.key === run.nation ? { ...e, playerIds: picks.slice(0, 3), rating: mean(picks.slice(0, 3).map((x) => ovrOf(world.players[x]))), mine: true, coached: true } : e));
   event.matches = [];
-  event.alive = event.entries.map((/** @type {any} */ _, /** @type {number} */ i) => i).sort((/** @type {number} */ a, /** @type {number} */ b) => event.entries[b].rating - event.entries[a].rating);
+  // Tableau fixe : têtes de série placées comme dans un tableau à 16, la 1re et la 2e ne se croisent qu'en finale.
+  const seeded = event.entries.map((/** @type {any} */ _, /** @type {number} */ i) => i).sort((/** @type {number} */ a, /** @type {number} */ b) => event.entries[b].rating - event.entries[a].rating);
+  event.alive = SEEDS.filter((s) => s < seeded.length).map((s) => seeded[s]);
   event.ranking = [];
   return null;
 }
@@ -98,7 +101,7 @@ export function playNationalRound(career, world, rng = Math.random) {
   const event = nationsEvent(career), run = campaignOf(career);
   if (!event?.alive || event.done || !run) return { error: "This tournament is over." };
   const round = (event.matches.at(-1)?.round ?? 0) + 1;
-  const res = playRound(event.alive, event.entries, OFF_CIRCUIT.nations, round, rng);
+  const res = playRound(event.alive, event.entries, OFF_CIRCUIT.nations, round, rng, true);
   event.matches.push(...res.matches);
   event.alive = res.alive;
   event.ranking = [...res.losers, ...event.ranking];

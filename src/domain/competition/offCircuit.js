@@ -101,8 +101,11 @@ export function playOffCircuit(career, world, id, picks = [], rng = Math.random)
   return event;
 }
 
-/** Un tour du tableau : 1 contre dernier, et ainsi de suite ; les perdants sont rendus le mieux noté devant. */
-export function playRound(/** @type {number[]} */ seeded, /** @type {{ rating?: number }[]} */ entries, /** @type {{ bestOf: number, spread: number }} */ rule, /** @type {number} */ round, /** @type {() => number} */ rng) {
+/**
+ * Un tour du tableau, les perdants rendus le mieux noté devant. Par défaut 1 contre dernier, retiré au sort à chaque tour ;
+ * fixed : tableau fixe (Coupe des nations jouée), les voisins se rencontrent et les vainqueurs gardent leur place.
+ */
+export function playRound(/** @type {number[]} */ seeded, /** @type {{ rating?: number }[]} */ entries, /** @type {{ bestOf: number, spread: number }} */ rule, /** @type {number} */ round, /** @type {() => number} */ rng, fixed = false) {
   const rating = (/** @type {number} */ i) => entries[i].rating ?? 0;
   const alive = [...seeded];
   const need = Math.ceil(rule.bestOf / 2);
@@ -112,9 +115,10 @@ export function playRound(/** @type {number[]} */ seeded, /** @type {{ rating?: 
   const winners = [];
   /** @type {number[]} */
   const losers = [];
-  const byes = alive.length % 2 ? [/** @type {number} */ (alive.shift())] : [];
-  for (let i = 0; i < alive.length / 2; i++) {
-    const [a, b] = [alive[i], alive[alive.length - 1 - i]];
+  const byes = !fixed && alive.length % 2 ? [/** @type {number} */ (alive.shift())] : [];
+  const last = fixed && alive.length % 2 ? [/** @type {number} */ (alive.pop())] : [];
+  for (let i = 0; i < Math.floor(alive.length / 2); i++) {
+    const [a, b] = fixed ? [alive[2 * i], alive[2 * i + 1]] : [alive[i], alive[alive.length - 1 - i]];
     let [sa, sb] = [0, 0];
     while (sa < need && sb < need) {
       const noise = (rng() - rng()) * rule.spread;
@@ -125,7 +129,7 @@ export function playRound(/** @type {number[]} */ seeded, /** @type {{ rating?: 
     winners.push(sa > sb ? a : b);
     losers.push(sa > sb ? b : a);
   }
-  return { matches, losers: losers.sort((x, y) => rating(y) - rating(x)), alive: [...byes, ...winners].sort((x, y) => rating(y) - rating(x)) };
+  return { matches, losers: losers.sort((x, y) => rating(y) - rating(x)), alive: fixed ? [...winners, ...last] : [...byes, ...winners].sort((x, y) => rating(y) - rating(x)) };
 }
 
 /** Tournoi terminé : récompenses et fatigue des joueurs de l'utilisateur. */

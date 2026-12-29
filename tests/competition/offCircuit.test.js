@@ -71,3 +71,16 @@ career.season = 6;
 openOffCircuit(career, []);
 assert.equal(nationalOffer(career, world, 0)?.renewed, true);
 console.log("OK : sélectionneur national.");
+
+// Tableau fixe : au tour suivant, les vainqueurs des matchs voisins se rencontrent.
+career.season = 8;
+openOffCircuit(career, []);
+answerOffer(career, world, 100, true);
+startNationalCup(career, world, picks);
+playNationalRound(career, world);
+playNationalRound(career, world);
+const tree = career.offCircuit.events.find((/** @type {any} */ e) => e.id === "nations");
+const [first, second] = [1, 2].map((r) => tree.matches.filter((/** @type {any} */ m) => m.round === r));
+const through = (/** @type {any} */ m) => (m.sa > m.sb ? m.a : m.b);
+second.forEach((/** @type {any} */ m, /** @type {number} */ k) => assert.deepEqual([m.a, m.b], [through(first[2 * k]), through(first[2 * k + 1])]));
+console.log("OK : tableau fixe.");

@@ -27,22 +27,26 @@
 .nat-card span { display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-xs); }
 .nat-card small { color: var(--color-muted); }
 .nat-card em { position: absolute; top: var(--space-lg); left: var(--space-lg); z-index: 1; padding: 0.125rem var(--space-sm); border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font-style: normal; font-weight: 700; font-size: var(--text-xs); }
-.nat-verdict { margin-bottom: var(--space-md); font-size: var(--text-lg); font-weight: 700; }
-.nat-cup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 28rem); gap: var(--space-xl); align-items: start; }
-.nat-cup aside { grid-column: 3; }
-.nat-matches, .nat-squad { display: grid; gap: var(--space-xs); margin: var(--space-sm) 0 0; padding: 0; list-style: none; }
-.nat-matches li { padding: var(--space-2xs) var(--space-md); background: var(--color-paper-2); border-radius: var(--radius-card); }
-.nat-matches li > span { display: flex; align-items: center; gap: var(--space-xs); }
-.nat-matches li > span b { margin-left: auto; font-variant-numeric: tabular-nums; }
-.nat-matches .is-won { font-weight: 700; }
-.nat-matches .is-mine { color: var(--color-accent); }
-.nat-matches .nat-rank { display: grid; grid-template-columns: 4rem 1fr; align-items: center; }
-.nat-rank em { font-style: normal; color: var(--color-muted); }
-.nat-squad li { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs); background: var(--color-paper-3); border-radius: var(--radius-l); }
-.nat-squad .face { width: 5.5rem; height: 5.5rem; flex: none; border-radius: var(--radius-card); background: var(--color-locker); }
-.nat-squad li > span:not(.face) { display: grid; margin-right: auto; }
+.nat-verdict { min-height: 1.6em; margin: 0; font-size: var(--text-lg); font-weight: 700; }
+/* L'arbre reprend les cases et les traits de bracket.css ; chaque trait prend la couleur du pays qui avance. */
+.nat-tree { container-type: inline-size; margin: var(--space-sm) 0 var(--space-lg); overflow-x: auto; }
+.nat-tree .bk { font-size: min(1.3rem, calc(100cqi / 91), calc(62vh / 34)); }
+.nat-tree .bk > svg path.is-run { stroke-width: 0.26; }
+.nat-tree .bk > svg path.is-champion { stroke-width: 0.34; }
+.nat-tree .bk-head { text-align: center; }
+.nat-tree .bk-row > i .flag { width: 1.6em; height: 1.1em; }
+.nat-tree .bk-row > span { font-size: 0.85em; }
+.nat-tree .bk-row.is-mine { box-shadow: inset 0 0 0 0.14em var(--color-accent); }
+.nat-champion { position: absolute; display: grid; justify-items: center; gap: 0.5em; font: 800 1em/1.1 var(--font-display); text-align: center; }
+.nat-champion b { font-size: 1.5em; color: var(--color-gold); }
+.nat-champflag { width: 8em; height: 5.3em; border: 0.2em solid var(--color-gold); border-radius: 0.6em; object-fit: cover; }
+.nat-squad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); margin: 0; padding: 0; list-style: none; }
+.nat-squad li { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs) var(--space-md); background: var(--color-paper-3); border-radius: var(--radius-l); }
+.nat-squad .face { width: 6.5rem; height: 6.5rem; flex: none; border-radius: var(--radius-card); background: var(--color-locker); }
+.nat-squad li > span:not(.face) { display: grid; margin-right: auto; min-width: 0; }
 .nat-squad small { color: var(--color-muted); }
 .nat-ask { display: grid; gap: var(--space-md); max-width: 30rem; margin: 20vh auto 0; }
 .cup-card.is-called { border-color: var(--color-accent); }
-@media (max-width: 70rem) { .nat-offer, .nat-cup { grid-template-columns: minmax(0, 1fr); height: auto; } .nat-cup aside { grid-column: auto; } .nat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 70rem) { .nat-offer { grid-template-columns: minmax(0, 1fr); height: auto; } .nat-squad { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nat-tree .bk { font-size: 0.8rem; } .nat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 40rem) { .nat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .nat-card .face { height: 22vh; } .nat-trio .face { height: 26vh; } .nat-bigflag { width: 9rem; height: 6rem; } .nat-offer h1 { font-size: 2.5rem; } }
+@media (max-width: 40rem) { .nat-squad { grid-template-columns: minmax(0, 1fr); } }

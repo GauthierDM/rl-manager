@@ -11,6 +11,7 @@ import { seasonYear } from "../../domain/history/honours.js";
 import { liveRun } from "../../app/liveSeason.js";
 import { faceHTML } from "../components/face.js";
 import { nationName } from "../components/flag.js";
+import { elbow } from "./bracket.js";
 
 const PER_PAGE = 12;
 // Maillots de sélection (maillot, bandes) ; les autres pays jouent en bleu.
@@ -87,36 +88,73 @@ function squadHTML() {
     <div class="nat-grid">${cards}</div>`;
 }
 
-const side = (cup, i, score, won) => {
-  const e = cup.entries[i];
-  return `<span class="${won ? "is-won" : ""}${e.coached ? " is-mine" : ""}">${flag(e.key)}<span>${esc(nationName(e.key))}</span><b>${score ?? ""}</b></span>`;
+// Couleur de chaque pays dans l'arbre : ses cases gagnées et le trait qu'il suit.
+const COLORS = { fr: "#3d74ff", "gb-eng": "#e8485c", us: "#8f6bff", br: "#2fbf5b", es: "#ff7a2f", au: "#e9b824", ca: "#ff5d8f", sa: "#16a57f", za: "#9dbf3b", de: "#a9b4c8", nl: "#ff9a1f", be: "#d9603b", cl: "#d7475f", jp: "#e76fd0", ar: "#5cc3ee", dk: "#c94b4b", se: "#4bb4d9", fi: "#6f93d6" };
+const colorOf = (code) => COLORS[code] ?? `oklch(70% 0.14 ${[...code].reduce((n, c) => n * 31 + c.charCodeAt(0), 0) % 360})`;
+
+// Arbre à 16 en deux moitiés qui se rejoignent au centre. Unités : em (largeur totale 91).
+const W = 11.8, GAP = 1.4, H = 4.8;
+const TOPS = [[2.6, 10.6, 20.6, 28.6], [6.6, 24.6], [15.6], [15.6]];
+/** Place du match n° k du tour r (1 à 4) : colonne et hauteur. */
+const place = (r, k) => {
+  if (r === 4) return { col: 3, top: TOPS[3][0] };
+  const half = TOPS[r - 1].length, right = k >= half;
+  return { col: right ? 7 - r : r - 1, top: TOPS[r - 1][k % half], right };
 };
 
-/** Matchs du tour à venir : 1 contre dernier, comme playRound. */
-function nextMatches(alive) {
-  const list = alive.length % 2 ? alive.slice(1) : alive;
-  return Array.from({ length: list.length / 2 }, (_, i) => [list[i], list[list.length - 1 - i]]);
+function treeHTML(cup) {
+  const mine = cup.entries.findIndex((e) => e.coached);
+  const rounds = [1, 2, 3, 4].map((r) => cup.matches.filter((m) => m.round === r));
+  const winner = (r, k) => { const m = rounds[r - 1][k]; return m ? (m.sa > m.sb ? m.a : m.b) : null; };
+  /** Équipes du match : celles jouées, sinon les vainqueurs déjà connus (tableau fixe). */
+  const teams = (r, k) => {
+    const m = rounds[r - 1][k];
+    if (m) return [[m.a, m.sa, m.sa > m.sb], [m.b, m.sb, m.sb > m.sa]];
+    const ids = r === 1 ? [cup.alive[2 * k], cup.alive[2 * k + 1]] : [winner(r - 1, 2 * k), winner(r - 1, 2 * k + 1)];
+    return ids.map((i) => [i ?? null, "", false]);
+  };
+  const champion = winner(4, 0);
+  const row = ([i, score, won]) => {
+    if (i == null) return `<div class="bk-row is-tbd"><i></i><span>${t("TBD")}</span></div>`;
+    const e = cup.entries[i];
+    const cls = ["bk-row", won && "is-won", won && i === champion && "is-champion", i === mine && "is-mine"].filter(Boolean).join(" ");
+    return `<div class="${cls}" style="--team:${colorOf(e.key)}" title="${esc(nationName(e.key))}"><i>${flag(e.key)}</i><span>${esc(nationName(e.key))}</span><b>${score}</b></div>`;
+  };
+  let boxes = "";
+  const paths = [];
+  [8, 4, 2, 1].forEach((count, n) => {
+    const r = n + 1;
+    for (let k = 0; k < count; k++) {
+      const at = place(r, k), x = at.col * (W + GAP);
+      boxes += `<div class="bk-match" style="left:${x}em;top:${at.top}em;width:${W}em;height:${H}em">${teams(r, k).map(row).join("")}</div>`;
+      if (r === 4) continue;
+      const to = place(r + 1, Math.floor(k / 2)), tx = to.col * (W + GAP), id = winner(r, k);
+      const x1 = at.right ? x : x + W, x2 = at.right ? tx + W : tx;
+      // La finale reçoit les deux moitiés de part et d'autre ; ailleurs le trait coude au milieu de l'intervalle.
+      const d = elbow(0, at.top + H / 2, GAP / 2, to.top + H / 2, GAP, id == null ? "" : id === champion ? "is-champion" : "is-run", id == null || id === champion ? "" : `stroke:${colorOf(cup.entries[id].key)}`);
+      // elbow ne trace que vers la droite : la moitié droite est son image en miroir.
+      paths.push(at.right ? `<g transform="translate(${x1} 0) scale(-1 1)">${d}</g>` : `<g transform="translate(${Math.min(x1, x2)} 0)">${d}</g>`);
+    }
+  });
+  const head = (r, col) => `<div class="bk-head" style="left:${col * (W + GAP)}em;top:${r === 4 ? TOPS[3][0] - 2.2 : 0}em;width:${W}em">${t(ROUNDS[[8, 4, 2, 1][r - 1]])}</div>`;
+  const heads = [head(1, 0), head(2, 1), head(3, 2), head(4, 3), head(3, 4), head(2, 5), head(1, 6)].join("");
+  const crown = champion == null ? "" : `<div class="nat-champion" style="left:${3 * (W + GAP)}em;top:${TOPS[3][0] + H + 1}em;width:${W}em">${flag(cup.entries[champion].key, "nat-champflag")}<b>${esc(nationName(cup.entries[champion].key))}</b></div>`;
+  return `<div class="nat-tree"><div class="bk" style="width:91em;height:34em"><svg viewBox="0 0 91 34" aria-hidden="true">${paths.join("")}</svg>${heads}${boxes}${crown}</div></div>`;
 }
 
 function cupHTML(done) {
   const cup = event(), run = campaignOf(state.career);
-  const last = cup.matches.at(-1)?.round ?? 0;
-  const played = cup.matches.filter((m) => m.round === last);
-  const mine = cup.entries.findIndex((e) => e.coached);
-  const still = !done && cup.alive.includes(mine);
-  const column = (title, rows) => `<section><h2>${title}</h2><ul class="nat-matches">${rows}</ul></section>`;
-  const results = last ? column(t("Results: {round}", { round: t(ROUNDS[played.length]) }), played.map((m) => `<li>${side(cup, m.a, m.sa, m.sa > m.sb)}${side(cup, m.b, m.sb, m.sb > m.sa)}</li>`).join("")) : "";
-  const next = done ? "" : column(t(ROUNDS[nextMatches(cup.alive).length]), nextMatches(cup.alive).map(([a, b]) => `<li>${side(cup, a)}${side(cup, b)}</li>`).join(""));
+  const still = !done && cup.alive.includes(cup.entries.findIndex((e) => e.coached));
+  const next = done ? "" : ROUNDS[Math.floor(cup.alive.length / 2)];
   const squad = run.picks.map((id, i) => {
     const p = state.players[id];
-    const swap = still && run.picks.length > 3 && i < 3 ? `<button type="button" class="btn btn--quiet" data-nat="swap" data-id="${esc(id)}">${t("Take off")}</button>` : "";
+    const swap = still && run.picks.length > 3 && i < 3 ? `<button type="button" class="btn btn--quiet" data-nat="swap" data-id="${esc(id)}" aria-label="${esc(t("Take off {name}", { name: p?.name ?? "" }))}">${t("Take off")}</button>` : "";
     return p ? `<li>${face(p, run.nation)}<span><b>${esc(p.name)}</b><small>${t(i < 3 ? "Starter" : "Substitute")}</small></span><strong>${ovr(p)}</strong>${swap}</li>` : "";
   }).join("");
-  const verdict = done ? `<p class="nat-verdict">${t("You finished {place}.", { place: topText(placeRange("cup", run.place)) })} ${t(run.place <= run.objective ? "Goal reached: the federation keeps you." : "Goal missed.")}</p>` : still ? "" : `<p class="nat-verdict">${t("Your team is out. Watch the rest of the Cup.")}</p>`;
-  const ranking = done ? column(t("Final ranking"), cup.ranking.slice(0, 8).map((i, k) => `<li class="nat-rank"><em>${rangeText(placeRange("cup", k + 1))}</em>${side(cup, i)}</li>`).join("")) : "";
+  const verdict = done ? `${t("You finished {place}.", { place: topText(placeRange("cup", run.place)) })} ${t(run.place <= run.objective ? "Goal reached: the federation keeps you." : "Goal missed.")}` : still ? "" : t("Your team is out. Watch the rest of the Cup.");
   return `<header class="nat-head">${flag(run.nation)}<h1>${t("Nations Cup {year}", { year: seasonYear(state.career.season) })}</h1><p>${t("Federation goal")} : <b>${t(OBJECTIVES[run.objective])}</b></p>
-    <button type="button" class="btn btn--quiet" data-nat="close">${t(done ? "Close" : "Later")}</button>${done ? "" : `<button type="button" class="btn btn--primary" data-nat="round" autofocus>${t("Play the round")}</button>`}</header>
-    ${verdict}<div class="nat-cup">${results}${next || ranking}<aside><h2>${t("Your national team")}</h2><ul class="nat-squad">${squad}</ul></aside></div>`;
+    <button type="button" class="btn ${done ? "btn--primary" : "btn--quiet"}" data-nat="close">${t(done ? "Close" : "Later")}</button>${done ? "" : `<button type="button" class="btn btn--primary" data-nat="round" autofocus>${t("Play: {round}", { round: t(next) })}</button>`}</header>
+    <p class="nat-verdict" role="status">${verdict}</p>${treeHTML(cup)}<ul class="nat-squad" aria-label="${esc(t("Your national team"))}">${squad}</ul>`;
 }
 
 function draw() {
