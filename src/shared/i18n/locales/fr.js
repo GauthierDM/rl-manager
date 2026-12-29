@@ -1031,6 +1031,7 @@ export const FR = {
   "Coach potential": "Potentiel de coach",
   "Diploma": "Diplôme",
   "Signing bonus": "Prime de signature",
+  "No bonus": "Sans prime",
   "Salary per season": "Salaire par saison",
   "Convince them for {fee}": "Le convaincre pour {fee}",
   "{n} retired pros": "{n} anciens pros",

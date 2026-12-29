@@ -48,10 +48,10 @@ function sheetHTML(/** @type {Retiree} */ r) {
     <div class="ret-id">${face(r, "l")}<div><h3>${flagHTML(r.coach.nationality)}${esc(r.coach.name)}</h3>
       <p>${team ? teamLinkHTML(team) : esc(clubName(r))}</p><small>${t("{n} pro seasons", { n: r.years })} · ${t("{n} years old", { n: r.coach.age })}</small></div></div>
     <div class="ret-stats">${stat(t("Player OVR"), r.ovr)}${stat(t("Coaching"), coaching(r))}${stat(t("Coach potential"), r.coach.coachPotential ?? coaching(r))}${stat(t("Diploma"), t("{n} seasons", { n: ACADEMY.trainee.seasons }))}</div>
-    <div class="ret-stats ret-stats--two">${stat(t("Signing bonus"), r.fee ? formatMoney(r.fee) : t("None"))}${stat(t("Salary per season"), formatMoney(r.salary))}</div>
+    <div class="ret-stats ret-stats--two">${stat(t("Signing bonus"), r.fee ? formatMoney(r.fee) : t("No bonus"))}${stat(t("Salary per season"), formatMoney(r.salary))}</div>
     ${r.star ? conditionHTML(condition.met, condition.rank, condition.titles) : ""}
     <button type="button" class="btn btn--primary" data-club="hireRetiree" data-id="${esc(r.id)}"${blocked ? " disabled" : ""}>${r.fee ? t("Convince them for {fee}", { fee: formatMoney(r.fee) }) : t("Hire")}</button>
-    ${blocked ? `<p class="hint">${t(blocked)}</p>` : ""}</section>`;
+    ${blocked && !(r.star && !condition.met) ? `<p class="hint">${t(blocked)}</p>` : ""}</section>`;
 }
 
 /** Contenu de la fenêtre « Les retraités » (sans son bouton Fermer). */

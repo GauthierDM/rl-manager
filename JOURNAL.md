@@ -7,6 +7,13 @@
 - Corrigé pour toutes les équipes : une nouvelle structure qui reprenait l'équipe d'une org vendue s'affichait sans logo ni drapeau jusqu'au rechargement.
 - Test : tests/infra/lateOrgs.test.js couvre, pour les quatre équipes, vente, retrait, retour, rachat simple et double, nouveaux noms et ancienne marque, sur deux chargements.
 
+## 29/12/2026 — Registre des retraités
+
+- Gauthier veut n'avoir que d'anciens pros comme coachs. Bouton « Les retraités » dans le bloc « Coach d'académie » : liste à gauche, fiche à droite (maquette B, choisie parmi trois).
+- Règles dans docs/design.md. La liste habituelle des aspirants ne change pas.
+- Les nouveaux retraités gardent leur mental et leur pression ; ceux des parties en cours sont estimés.
+- Test : tests/academy/retirees.test.js.
+
 ## 29/12/2026 — Bilan de saison : tous ceux qui ont joué
 
 - Gauthier : un joueur parti après le Major 1 manquait au bilan de fin de saison. Seuls les trois plus alignés étaient gardés.
