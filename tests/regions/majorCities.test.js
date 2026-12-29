@@ -35,16 +35,16 @@ for (; career.season <= 30; career.season++) {
 assert.ok(["MENA", "SAM", "OCE", "APAC", "SSA"].every((r) => visits[r] >= 3), JSON.stringify(visits));
 
 // 2. Le pays hôte gagne un déclic de 3 ans, doublé par une demi-finale, et plus de nouveaux joueurs.
-const host = /** @type {any} */ ({ season: 5, majorCities: { 5: [MAJOR_CITIES.tour.find((c) => c.city === "Nairobi"), MAJOR_CITIES.home[0]] } });
-majorCitiesOffseason(host, [{ major: { ranking: ["a", "b", "c", "d", "e"] } }, { major: { ranking: ["a", "b", "c", "d", "e"] } }], (id) => (id === "d" ? "ke" : id === "e" ? "gb-eng" : null), rng);
-assert.equal(countryStrength("ke", activeSparks(host, 6)), 5 + SPARKS.points.major * HOST.semiFactor);
+const host = /** @type {any} */ ({ season: 5, majorCities: { 5: [MAJOR_CITIES.tour.find((c) => c.city === "Dakar"), MAJOR_CITIES.home.find((c) => c.city === "London")] } });
+majorCitiesOffseason(host, [{ major: { ranking: ["a", "b", "c", "d", "e"] } }, { major: { ranking: ["a", "b", "c", "d", "e"] } }], (id) => (id === "d" ? "sn" : id === "e" ? "gb-eng" : null), rng);
+assert.equal(countryStrength("sn", activeSparks(host, 6)), 2 + SPARKS.points.major * HOST.semiFactor);
 assert.equal(countryStrength("gb-eng", activeSparks(host, 8)), 51 + SPARKS.points.major, "5e place : pas de demi-finale");
 assert.equal(activeSparks(host, 9).length, 0);
 state.career = host;
 const share = (/** @type {string} */ region, /** @type {string} */ country) => Array.from({ length: 2000 }, (_, i) => createNormalRegen(rng, `x${i}`, region).nationality).filter((n) => n === country).length / 2000;
-const before = share("SSA", "ke");
+const before = share("SSA", "sn");
 refreshNationalityPull(host, 6);
-assert.ok(share("SSA", "ke") > before + HOST.regenShare, "deux fois plus fort avec la demi-finale");
+assert.ok(share("SSA", "sn") > before + HOST.regenShare, "deux fois plus fort avec la demi-finale");
 
 // 3. Shanghai : la Chine entre dans l'APAC de cette carrière, sans toucher aux règles ni aux langues de la région.
 const languages = [...regionLanguages("APAC")];
@@ -58,10 +58,11 @@ assert.ok(!REGION_NATIONALITIES.APAC.some(([code]) => code === "cn"));
 assert.deepEqual([...regionLanguages("APAC")], languages);
 
 // 4. Affichage : la ville suit le nom du Major, les autres tournois ne changent pas, et une vieille saison sans ville non plus.
-assert.equal(placedName("Major 2", 5), "Major 2 · Shanghai");
+assert.equal(placedName("Major 2", 5), "Major 2 · Shanghai, Mercedes-Benz Arena");
 assert.match(placedNameHTML("Major 2", 5), /flags\/cn\.svg/);
 assert.equal(placedName("Major 2", 1), "Major 2");
 assert.equal(placedName("Open 2 (EU)", 5), "Open 2 (EU)");
 assert.ok([...MAJOR_CITIES.home, ...MAJOR_CITIES.tour].every((c) => c.city in FR), "villes traduites");
+assert.equal(placedName("Major 1", 5), `Major 1 · ${MAJOR_CITIES.home[0].city}, ${MAJOR_CITIES.home[0].arena}`);
 assert.equal(majorCity({}, 1, 1), null);
 console.log("OK : chaque Major a sa ville.");

@@ -199,8 +199,8 @@
 .line-champion .dim { font-size: 0.85rem; line-height: 1.35; }
 .line-season table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.88rem; }
 .line-season th { padding: 0; border: 0; color: var(--color-muted); font-size: 0.78rem; font-weight: 500; text-align: left; }
-.line-season td { height: 1.5rem; padding: 0 0.5rem 0 0; border-top: var(--rule-hair) solid var(--color-rule); }
-.line-season :is(th, td):first-child { width: 33%; line-height: 1.2; white-space: normal; } .line-season :is(th, td):last-child { width: 12%; padding: 0; }
+.line-season td { height: 1.35rem; padding: 0 0.5rem 0 0; border-top: var(--rule-hair) solid var(--color-rule); }
+.line-season :is(th, td):first-child { width: 36%; line-height: 1.2; white-space: normal; } .line-season :is(th, td):last-child { width: 12%; padding: 0; }
 .line-season td .logo { width: 1.2rem; height: 1.2rem; }
 .line-season :is(.is-major, .is-worlds) td:first-child { font-weight: 700; }
 .line-season td:nth-child(3) .org b { font-weight: 500; color: var(--color-ink-2); }

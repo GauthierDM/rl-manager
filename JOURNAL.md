@@ -1,5 +1,12 @@
 # Journal
 
+## 29/12/2026 — Majors et Worlds : seulement dans de grandes salles
+
+- Demande de Gauthier : une ville n'accueille un Major ou des Worlds que si elle a une salle couverte de la taille de la LDLC Arena, de l'Accor Arena ou de celle de Fort Worth (12 000 places au moins). 55 villes, la même liste pour les deux tournois, et la salle s'affiche aussi pour les Majors.
+- Pays des Worlds selon les vrais : les États-Unis presque une année sur deux, puis la France, le Brésil et l'Angleterre, l'Arabie saoudite, et les autres plus rarement (docs/design.md, section 24).
+- Un lieu déjà annoncé ne change pas. La Dickies Arena s'appelle Ariat Arena depuis octobre 2026 : les anciens Worlds gardent son nom de l'époque.
+- Tests : tests/regions/majorCities.test.js et worldsCities.test.js.
+
 ## 29/12/2026 — Nom de l'org et bulle des grands palmarès
 
 - Demande de Gauthier : les joueurs d'une équipe qui a déjà un vrai nom de club sont déçus si on le change en devenant une org. Radosin Corp : 20 points de moral en moins. « 1 » : aucune perte. On peut reprendre le vrai nom en payant, dans le Bureau : le moral revient, avec 10 points de confiance en plus (docs/design.md, section 16).

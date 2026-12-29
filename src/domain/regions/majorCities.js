@@ -5,7 +5,7 @@ import { HOST, MAJOR_CITIES, NEW_COUNTRIES, SPARKS } from "../rules/regionRules.
 import { pickByWeight } from "../../shared/random.js";
 import { addSpark } from "./countries.js";
 
-/** @typedef {{ city: string, country: string, region: string }} City */
+/** Une sauvegarde d'avant le 29/12/2026 n'a pas la salle. @typedef {{ city: string, arena?: string, country: string, region: string }} City */
 /** @typedef {import("../../shared/random.js").Rng} Rng */
 /** @typedef {import("../economy/clubEvents.js").ClubEvent} ClubEvent */
 

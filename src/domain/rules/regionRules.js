@@ -76,55 +76,59 @@ export const INVENTED_CAUSES = {
   celebrity: ["Elio Vardane", "Maya Torrentes", "Idris Kelmann", "Rafa Monteluz", "Jonah Strickwell", "Naoki Harumine", "Zinedra Okafemi", "Lena Brakfors"],
 };
 
+/** @typedef {{ city: string, arena: string, country: string, region: string }} Arena */
 /**
- * Villes des Majors (regions/majorCities.js). Chaque saison, un Major reste dans un pays habitué (home : Europe et Amérique du
- * Nord), l'autre voyage dans les cinq autres régions (tour). Noms anglais, traduits à l'affichage.
- * @type {{ home: { city: string, country: string, region: string }[], tour: { city: string, country: string, region: string }[] }}
+ * Villes des Majors et des Worlds. Une ville n'y est que si elle a une salle couverte d'au moins 12 000 places (Gauthier, 29/12/2026),
+ * comme la LDLC Arena, l'Accor Arena ou celle de Fort Worth. Noms de salles de fin 2026 ; villes en anglais, traduites à l'affichage.
+ * @type {readonly Arena[]}
  */
+export const ARENAS = [
+  { city: "Lyon", arena: "LDLC Arena", country: "fr", region: "EU" }, { city: "Paris", arena: "Accor Arena", country: "fr", region: "EU" },
+  { city: "London", arena: "The O2", country: "gb-eng", region: "EU" }, { city: "Manchester", arena: "Co-op Live", country: "gb-eng", region: "EU" },
+  { city: "Birmingham", arena: "Utilita Arena Birmingham", country: "gb-eng", region: "EU" }, { city: "Berlin", arena: "Uber Arena", country: "de", region: "EU" },
+  { city: "Cologne", arena: "Lanxess Arena", country: "de", region: "EU" }, { city: "Düsseldorf", arena: "PSD Bank Dome", country: "de", region: "EU" },
+  { city: "Hamburg", arena: "Barclays Arena", country: "de", region: "EU" }, { city: "Munich", arena: "Olympiahalle", country: "de", region: "EU" },
+  { city: "Madrid", arena: "Movistar Arena", country: "es", region: "EU" }, { city: "Barcelona", arena: "Palau Sant Jordi", country: "es", region: "EU" },
+  { city: "Copenhagen", arena: "Royal Arena", country: "dk", region: "EU" }, { city: "Rotterdam", arena: "Rotterdam Ahoy", country: "nl", region: "EU" },
+  { city: "Amsterdam", arena: "Ziggo Dome", country: "nl", region: "EU" }, { city: "Stockholm", arena: "Avicii Arena", country: "se", region: "EU" },
+  { city: "Kraków", arena: "Tauron Arena", country: "pl", region: "EU" }, { city: "Lisbon", arena: "MEO Arena", country: "pt", region: "EU" },
+  { city: "Antwerp", arena: "Sportpaleis", country: "be", region: "EU" }, { city: "Milan", arena: "Unipol Forum", country: "it", region: "EU" },
+  { city: "Fort Worth", arena: "Ariat Arena", country: "us", region: "NA" }, { city: "Dallas", arena: "American Airlines Center", country: "us", region: "NA" },
+  { city: "Los Angeles", arena: "Crypto.com Arena", country: "us", region: "NA" }, { city: "Newark", arena: "Prudential Center", country: "us", region: "NA" },
+  { city: "Las Vegas", arena: "T-Mobile Arena", country: "us", region: "NA" }, { city: "Boston", arena: "TD Garden", country: "us", region: "NA" },
+  { city: "Chicago", arena: "United Center", country: "us", region: "NA" }, { city: "Atlanta", arena: "State Farm Arena", country: "us", region: "NA" },
+  { city: "Seattle", arena: "Climate Pledge Arena", country: "us", region: "NA" }, { city: "Raleigh", arena: "Lenovo Center", country: "us", region: "NA" },
+  { city: "San Diego", arena: "Viejas Arena", country: "us", region: "NA" }, { city: "Toronto", arena: "Scotiabank Arena", country: "ca", region: "NA" },
+  { city: "Montreal", arena: "Bell Centre", country: "ca", region: "NA" },
+  { city: "Riyadh", arena: "Kingdom Arena", country: "sa", region: "MENA" }, { city: "Abu Dhabi", arena: "Etihad Arena", country: "ae", region: "MENA" },
+  { city: "Dubai", arena: "Coca-Cola Arena", country: "ae", region: "MENA" }, { city: "Casablanca", arena: "Salle Mohammed V", country: "ma", region: "MENA" },
+  { city: "Cairo", arena: "Cairo Stadium Indoor Hall", country: "eg", region: "MENA" },
+  { city: "Rio de Janeiro", arena: "Farmasi Arena", country: "br", region: "SAM" }, { city: "Belo Horizonte", arena: "Mineirinho", country: "br", region: "SAM" },
+  { city: "Buenos Aires", arena: "Movistar Arena", country: "ar", region: "SAM" }, { city: "Santiago", arena: "Santander Arena", country: "cl", region: "SAM" },
+  { city: "Bogotá", arena: "El Corazón de Bogotá Arena", country: "co", region: "SAM" },
+  { city: "Sydney", arena: "Afterpay Arena", country: "au", region: "OCE" }, { city: "Melbourne", arena: "Rod Laver Arena", country: "au", region: "OCE" },
+  { city: "Auckland", arena: "Spark Arena", country: "nz", region: "OCE" },
+  { city: "Tokyo", arena: "Ariake Arena", country: "jp", region: "APAC" }, { city: "Yokohama", arena: "Yokohama Arena", country: "jp", region: "APAC" },
+  { city: "Shanghai", arena: "Mercedes-Benz Arena", country: "cn", region: "APAC" }, { city: "Singapore", arena: "Singapore Indoor Stadium", country: "sg", region: "APAC" },
+  { city: "New Delhi", arena: "Indira Gandhi Arena", country: "in", region: "APAC" }, { city: "Jakarta", arena: "Indonesia Arena", country: "id", region: "APAC" },
+  { city: "Manila", arena: "Mall of Asia Arena", country: "ph", region: "APAC" },
+  { city: "Dakar", arena: "Dakar Arena", country: "sn", region: "SSA" }, { city: "Luanda", arena: "Multiusos de Luanda", country: "ao", region: "SSA" },
+];
+
+/** Villes des Majors (regions/majorCities.js). Chaque saison, un Major reste chez les habitués (Europe et Amérique du Nord), l'autre voyage dans les cinq autres régions. */
 export const MAJOR_CITIES = {
-  home: [
-    { city: "London", country: "gb-eng", region: "EU" }, { city: "Paris", country: "fr", region: "EU" }, { city: "Copenhagen", country: "dk", region: "EU" },
-    { city: "Rotterdam", country: "nl", region: "EU" }, { city: "Madrid", country: "es", region: "EU" }, { city: "Berlin", country: "de", region: "EU" },
-    { city: "Los Angeles", country: "us", region: "NA" }, { city: "Boston", country: "us", region: "NA" }, { city: "Dallas", country: "us", region: "NA" },
-    { city: "Toronto", country: "ca", region: "NA" },
-  ],
-  tour: [
-    { city: "Riyadh", country: "sa", region: "MENA" }, { city: "Dubai", country: "ae", region: "MENA" }, { city: "Casablanca", country: "ma", region: "MENA" }, { city: "Cairo", country: "eg", region: "MENA" },
-    { city: "São Paulo", country: "br", region: "SAM" }, { city: "Buenos Aires", country: "ar", region: "SAM" }, { city: "Santiago", country: "cl", region: "SAM" }, { city: "Bogotá", country: "co", region: "SAM" },
-    { city: "Sydney", country: "au", region: "OCE" }, { city: "Melbourne", country: "au", region: "OCE" }, { city: "Auckland", country: "nz", region: "OCE" },
-    { city: "Tokyo", country: "jp", region: "APAC" }, { city: "Shanghai", country: "cn", region: "APAC" }, { city: "Singapore", country: "sg", region: "APAC" }, { city: "Mumbai", country: "in", region: "APAC" }, { city: "Jakarta", country: "id", region: "APAC" },
-    { city: "Cape Town", country: "za", region: "SSA" }, { city: "Johannesburg", country: "za", region: "SSA" }, { city: "Nairobi", country: "ke", region: "SSA" }, { city: "Lagos", country: "ng", region: "SSA" }, { city: "Saint-Denis", country: "re", region: "SSA" },
-  ],
+  home: ARENAS.filter((a) => ["EU", "NA"].includes(a.region)),
+  tour: ARENAS.filter((a) => !["EU", "NA"].includes(a.region)),
 };
+
 /**
- * Lieux des Worlds (regions/worldsCities.js) : de vraies grandes salles, pour le réalisme seulement. Aucun effet sur le jeu.
- * regionWeight : l'Europe et l'Amérique du Nord reviennent plus souvent, comme en vrai. rest : saisons avant de revoir une ville.
- * @type {{ rest: number, regionWeight: Record<string, number>, venues: { city: string, arena: string, country: string, region: string }[] }}
+ * Pays des Worlds (regions/worldsCities.js), pour le réalisme seulement : aucun effet sur le jeu. Les 13 vrais Worlds : 8 aux
+ * États-Unis (62 %), les autres dans cinq pays d'Europe ; depuis 2022, les États-Unis une année sur deux. Les poids gardent ce rythme.
+ * Les autres années suivent l'ordre de Gauthier : France, puis Brésil et Angleterre, puis Arabie saoudite. otherWeight : chacun
+ * des autres pays. rest : saisons avant de revoir une ville.
+ * @type {{ rest: number, countryWeight: Record<string, number>, otherWeight: number }}
  */
-export const WORLDS_VENUES = {
-  rest: 8,
-  regionWeight: { EU: 3, NA: 3, MENA: 1, SAM: 1, APAC: 1, OCE: 0.7, SSA: 0.5 },
-  venues: [
-    { city: "Lyon", arena: "LDLC Arena", country: "fr", region: "EU" }, { city: "Paris", arena: "Accor Arena", country: "fr", region: "EU" },
-    { city: "London", arena: "The O2", country: "gb-eng", region: "EU" }, { city: "Berlin", arena: "Uber Arena", country: "de", region: "EU" },
-    { city: "Cologne", arena: "Lanxess Arena", country: "de", region: "EU" }, { city: "Düsseldorf", arena: "PSD Bank Dome", country: "de", region: "EU" },
-    { city: "Madrid", arena: "Movistar Arena", country: "es", region: "EU" }, { city: "Barcelona", arena: "Palau Sant Jordi", country: "es", region: "EU" },
-    { city: "Copenhagen", arena: "Royal Arena", country: "dk", region: "EU" }, { city: "Rotterdam", arena: "Rotterdam Ahoy", country: "nl", region: "EU" },
-    { city: "Stockholm", arena: "Avicii Arena", country: "se", region: "EU" }, { city: "Katowice", arena: "Spodek", country: "pl", region: "EU" },
-    { city: "Lisbon", arena: "MEO Arena", country: "pt", region: "EU" },
-    { city: "Fort Worth", arena: "Dickies Arena", country: "us", region: "NA" }, { city: "Los Angeles", arena: "Crypto.com Arena", country: "us", region: "NA" },
-    { city: "Newark", arena: "Prudential Center", country: "us", region: "NA" }, { city: "Las Vegas", arena: "T-Mobile Arena", country: "us", region: "NA" },
-    { city: "Boston", arena: "TD Garden", country: "us", region: "NA" }, { city: "Chicago", arena: "United Center", country: "us", region: "NA" },
-    { city: "Atlanta", arena: "State Farm Arena", country: "us", region: "NA" }, { city: "Seattle", arena: "Climate Pledge Arena", country: "us", region: "NA" },
-    { city: "Toronto", arena: "Scotiabank Arena", country: "ca", region: "NA" }, { city: "Montreal", arena: "Bell Centre", country: "ca", region: "NA" },
-    { city: "Abu Dhabi", arena: "Etihad Arena", country: "ae", region: "MENA" }, { city: "Dubai", arena: "Coca-Cola Arena", country: "ae", region: "MENA" },
-    { city: "São Paulo", arena: "Ginásio do Ibirapuera", country: "br", region: "SAM" }, { city: "Buenos Aires", arena: "Movistar Arena", country: "ar", region: "SAM" },
-    { city: "Santiago", arena: "Movistar Arena", country: "cl", region: "SAM" },
-    { city: "Tokyo", arena: "Ariake Arena", country: "jp", region: "APAC" }, { city: "Singapore", arena: "Singapore Indoor Stadium", country: "sg", region: "APAC" },
-    { city: "Melbourne", arena: "Rod Laver Arena", country: "au", region: "OCE" }, { city: "Sydney", arena: "Qudos Bank Arena", country: "au", region: "OCE" },
-    { city: "Cape Town", arena: "Grand Arena", country: "za", region: "SSA" }, { city: "Pretoria", arena: "SunBet Arena", country: "za", region: "SSA" },
-  ],
-};
+export const WORLDS_HOSTS = { rest: 4, countryWeight: { us: 60, fr: 3.5, br: 1.7, "gb-eng": 1.7, sa: 1 }, otherWeight: 0.08 };
 
 /**
  * Effet d'un Major à domicile, en plus du déclic (SPARKS.points.major) et pendant la même durée : part des nouveaux joueurs de la
