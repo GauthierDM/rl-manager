@@ -7,7 +7,7 @@ import { teamRating, rosterTarget, squadOf } from "../clubs/lineup.js";
 import { progressPlayer, raiseOvr, raisePotential, seasonNote } from "../players/progression.js";
 import { retirementChance } from "../players/retirementChance.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
-import { progressCoach, coachingCareerChance, coachFromRetired, ageCoachPool, coachPay, coachRetirementChance } from "../clubs/coaches.js";
+import { progressCoach, coachingCareerChance, coachFromRetired, ageCoachPool, coachPay, coachRetirementChance, limitEliteCoaches } from "../clubs/coaches.js";
 import { createNormalRegen, createCrack, crackAppears, createReplacement, createRankedPool, isContestedPepite, waitsForWave } from "../players/regens.js";
 import { RANKED_POOL } from "../rules/playerRules.js";
 import { styleKeyOf, recruitValue } from "./recruiting.js";
@@ -89,6 +89,7 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
     }
   }
   report.retiredFreeCoaches = ageCoachPool(world, rng, season);
+  limitEliteCoaches(world);
 
   // 2. Boost Worlds : champion +1 OVR, finaliste +1 potentiel.
   const [championId, finalistId] = worldsRanking;

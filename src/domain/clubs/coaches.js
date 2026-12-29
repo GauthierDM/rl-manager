@@ -277,6 +277,24 @@ export function declineCoach(coach, bonus = 0) {
   return after - before;
 }
 
+/**
+ * Garde l'élite des coachs rare (COACH_GROWTH.elite) : au-delà des meilleurs, les coachs de trop perdent quelques points.
+ * Compte les coachs en poste et les coachs libres. À appeler une fois par intersaison, après leur progression.
+ * @param {Pick<World, "teams" | "players"> & { coachPool?: Player[] }} world
+ */
+export function limitEliteCoaches(world) {
+  const { from, count, loss } = COACH_GROWTH.elite;
+  const employed = world.teams.flatMap((t) => (t.coachId && world.players[t.coachId] ? [world.players[t.coachId]] : []));
+  const elite = [...employed, ...(world.coachPool ?? [])]
+    .filter((c) => coachingOfCoach(c) >= from)
+    .sort((a, b) => coachingOfCoach(b) - coachingOfCoach(a) || (b.coachPotential ?? 0) - (a.coachPotential ?? 0));
+  for (const c of elite.slice(count)) {
+    c.stats.coaching = Math.max(from - 1, coachingOfCoach(c) - loss);
+    c.coachPotential = Math.max(c.stats.coaching, (c.coachPotential ?? c.stats.coaching) - loss);
+    if (!c.contract.teamId) c.contract.salary = coachPay(c);
+  }
+}
+
 /** Chance qu'un joueur qui prend sa retraite devienne coach (forte pour une légende). */
 export const coachingCareerChance = (/** @type {Player} */ p) =>
   RETIRED_TO_COACH.chance.find((r) => ovrOf(p) >= r.minOvr)?.chance ?? 0;

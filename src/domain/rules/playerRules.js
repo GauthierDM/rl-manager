@@ -367,6 +367,11 @@ export const COACH_GROWTH = {
   unusedPotentialLoss: 2,
   declineFloor: 40,
   /**
+   * L'élite reste rare (Gauthier, 29/12/2026) : au plus `count` coachs à `from` et plus, en poste ou libres. À l'intersaison, chaque coach
+   * de trop perd `loss` points de coaching et de potentiel, sans descendre sous from − 1 : une ancienne sauvegarde y arrive en quelques saisons.
+   */
+  elite: { from: 80, count: 15, loss: 3 },
+  /**
    * Retraite des coachs (en poste ou libres) à partir de 50 ans (cahier des charges, section 7), de plus en plus probable avec l'âge.
    * Avant le 29/11/2026 : 30 % par saison dès 40 ans.
    */
@@ -382,8 +387,8 @@ export const RETIRED_TO_COACH = {
    * Coaching de départ = moyenne du mental et de la pression du joueur + statShift, borné (Gauthier, 29/11/2026 ;
    * avant : 50 + (OVR − 70) × 0,8). Un retraité débute sous les coachs titrés (Extra, Ferra) ; il monte ensuite avec son potentiel.
    */
-  statShift: -10, min: 40, max: 72,
-  legendPotential: [12, 18], // marge de potentiel de coaching d'une légende
+  statShift: -10, min: 40, max: 68,
+  legendPotential: [2, 16], // marge de potentiel de coaching d'une légende : un grand joueur ne fait pas toujours un grand coach
   otherPotential: [3, 10],
   poolMax: 40, // coachs libres gardés en mémoire
 };

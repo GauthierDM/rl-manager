@@ -1,5 +1,11 @@
 # Journal
 
+## 29/12/2026 — Coachs : 15 au plus à 80 et plus
+
+- Demande de Gauthier : trop de bons coachs après 20 saisons (40 à 50 coachs à 80 et plus, coachs libres compris). Les légendes retraitées démarrent plus bas avec un potentiel plus variable, et au plus 15 coachs gardent 80 et plus (docs/design.md, section 1 « Coach », avec les mesures).
+- Ancienne partie : les coachs de trop perdent 3 points par intersaison, donc le nombre passe sous 15 en trois saisons environ.
+- Test : tests/clubs/eliteCoaches.test.js.
+
 ## 29/12/2026 — Ligue des partenaires : licences, cachet et barrages
 
 - Demande de Gauthier : aider les petits clubs avec une ligue qui ne remplace pas les Opens, un cachet, une relégation. Son choix : 20 licences par région, le milieu de tableau payé plus que le haut (contre le tanking), et la maquette « la course et les barrages ».
