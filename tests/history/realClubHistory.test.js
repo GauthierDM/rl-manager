@@ -53,12 +53,11 @@ for (const c of [...REAL_WORLD_CHAMPIONS, ...REAL_MAJOR_CHAMPIONS]) {
 }
 
 // 3 ter. L'équipe de départ est celle de l'historique (Gauthier 28/12/2026 : Trook partait de NOT, avec Team Vision depuis décembre 2026).
-// Exceptions : leur vraie équipe n'est pas dans le jeu, ils gardent la dernière qui y est (tools/alignTeamHistory.py les signale).
-const TEAM_NOT_IN_GAME = ["sam-maathzudo", "apac-rigorous", "apac-hxll0", "ssa-renshiro", "ssa-twnzr"];
+// Plus d'exception depuis le 29/12/2026 : les équipes qui manquaient (PxR Team, Overlooked...) sont dans le jeu.
 const apart = teams.flatMap((/** @type {any} */ t) => [...t.players, ...(t.coach ? [t.coach] : [])]
   .filter((/** @type {any} */ p) => realClubHistoryOf(p.id).some((s) => !s.to && s.team.toLowerCase() !== t.name.toLowerCase()))
   .map((/** @type {any} */ p) => p.id));
-assert.deepEqual(apart.sort(), [...TEAM_NOT_IN_GAME].sort(), "une équipe en cours autre que celle du jeu");
+assert.deepEqual(apart, [], "une équipe en cours autre que celle du jeu");
 assert.equal(realClubHistoryOf("mena-trook")[0].team, teams.find((/** @type {any} */ t) => t.players.some((/** @type {any} */ p) => p.id === "mena-trook")).name);
 
 // 4. Un régen ou un joueur inconnu n'a rien.

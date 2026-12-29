@@ -364,6 +364,69 @@
     ]
   },
   {
+    "id": "pxr-team",
+    "name": "PxR Team",
+    "region": "EU",
+    "players": [
+      {
+        "id": "sam-maathzudo",
+        "name": "Maathzudo"
+      },
+      {
+        "id": "eu-brunozyy",
+        "name": "brunozyy"
+      },
+      {
+        "id": "eu-shadow",
+        "name": "shadow"
+      }
+    ]
+  },
+  {
+    "id": "team-finland",
+    "name": "Team Finland",
+    "region": "EU",
+    "org": false,
+    "players": [
+      {
+        "id": "ssa-renshiro",
+        "name": "Renshiro"
+      },
+      {
+        "id": "apac-dansku",
+        "name": "Dansku"
+      },
+      {
+        "id": "eu-fnsi",
+        "name": "FNSi"
+      }
+    ],
+    "coach": {
+      "id": "eu-coach-metsanauris",
+      "name": "Metsanauris"
+    }
+  },
+  {
+    "id": "day-1-round-2",
+    "name": "day 1 round 2",
+    "region": "EU",
+    "org": false,
+    "players": [
+      {
+        "id": "ssa-twnzr",
+        "name": "twnzr"
+      },
+      {
+        "id": "eu-nx",
+        "name": "nx"
+      },
+      {
+        "id": "eu-sarak",
+        "name": "Sarak"
+      }
+    ]
+  },
+  {
     "id": "fut-esports",
     "name": "FUT Esports",
     "region": "NA",
@@ -524,18 +587,10 @@
         "name": "Speed"
       },
       {
-        "id": "na-alxx",
-        "name": "Alxx"
-      },
-      {
-        "id": "na-scythe",
-        "name": "scythe"
+        "id": "na-jazii",
+        "name": "Jazii"
       }
-    ],
-    "coach": {
-      "id": "na-coach-axfood",
-      "name": "Axfood"
-    }
+    ]
   },
   {
     "id": "wassup",
@@ -619,8 +674,8 @@
         "name": "Matt"
       },
       {
-        "id": "na-tms",
-        "name": "tms"
+        "id": "na-matter",
+        "name": "matter"
       }
     ],
     "coach": {
@@ -737,6 +792,54 @@
         "name": "oath"
       }
     ]
+  },
+  {
+    "id": "top-chedda",
+    "name": "Top Chedda",
+    "region": "NA",
+    "org": false,
+    "players": [
+      {
+        "id": "na-alxx",
+        "name": "Alxx"
+      },
+      {
+        "id": "na-scythe",
+        "name": "scythe"
+      },
+      {
+        "id": "na-boscoboy",
+        "name": "BoscoBoy"
+      }
+    ],
+    "coach": {
+      "id": "na-coach-axfood",
+      "name": "Axfood"
+    }
+  },
+  {
+    "id": "arancini-2026",
+    "name": "arancini",
+    "region": "NA",
+    "org": false,
+    "players": [
+      {
+        "id": "na-tms",
+        "name": "tms"
+      },
+      {
+        "id": "na-gramma",
+        "name": "Gramma"
+      },
+      {
+        "id": "na-vadyy",
+        "name": "vadyy"
+      }
+    ],
+    "coach": {
+      "id": "na-coach-kuxir97",
+      "name": "kuxir97"
+    }
   },
   {
     "id": "team-falcons",
@@ -1287,12 +1390,12 @@
         "name": "edu"
       },
       {
-        "id": "sam-aguz",
-        "name": "aguz"
+        "id": "sam-jg",
+        "name": "JG"
       },
       {
-        "id": "sam-caard",
-        "name": "caard"
+        "id": "sam-darxtz",
+        "name": "Darxtz"
       }
     ]
   },
@@ -1352,10 +1455,6 @@
       {
         "id": "sam-nahuz",
         "name": "nahuz"
-      },
-      {
-        "id": "sam-maathzudo",
-        "name": "Maathzudo"
       }
     ],
     "coach": {
@@ -1421,6 +1520,54 @@
         "name": "sneak"
       }
     ]
+  },
+  {
+    "id": "w-key",
+    "name": "W key",
+    "region": "SAM",
+    "org": false,
+    "players": [
+      {
+        "id": "sam-aguz",
+        "name": "aguz"
+      },
+      {
+        "id": "sam-seck",
+        "name": "Seck"
+      },
+      {
+        "id": "sam-tgex",
+        "name": "tgex"
+      }
+    ],
+    "coach": {
+      "id": "sam-coach-lexim",
+      "name": "Lexim"
+    }
+  },
+  {
+    "id": "team-aztra",
+    "name": "Team Aztra",
+    "region": "SAM",
+    "org": false,
+    "players": [
+      {
+        "id": "sam-caard",
+        "name": "caard"
+      },
+      {
+        "id": "sam-dappluto",
+        "name": "Dappluto"
+      },
+      {
+        "id": "sam-brenox",
+        "name": "Brenox"
+      }
+    ],
+    "coach": {
+      "id": "sam-coach-farz",
+      "name": "FARz"
+    }
   },
   {
     "id": "pwr",
@@ -1549,12 +1696,8 @@
         "name": "Scrub"
       },
       {
-        "id": "oce-elliott",
-        "name": "elliott"
-      },
-      {
-        "id": "oce-hawk",
-        "name": "Hawk"
+        "id": "oce-evample",
+        "name": "Evample"
       }
     ]
   },
@@ -1769,6 +1912,26 @@
     ]
   },
   {
+    "id": "bills",
+    "name": "bills",
+    "region": "OCE",
+    "org": false,
+    "players": [
+      {
+        "id": "oce-elliott",
+        "name": "elliott"
+      },
+      {
+        "id": "oce-hawk",
+        "name": "Hawk"
+      },
+      {
+        "id": "oce-nasty",
+        "name": "nasty"
+      }
+    ]
+  },
+  {
     "id": "wolves-esports",
     "name": "Wolves Esports",
     "region": "APAC",
@@ -1864,12 +2027,12 @@
         "name": "eco"
       },
       {
-        "id": "apac-dansku",
-        "name": "Dansku"
+        "id": "apac-canga",
+        "name": "Canga"
       },
       {
-        "id": "apac-rigorous",
-        "name": "Rigorous"
+        "id": "apac-kexii",
+        "name": "kexii"
       }
     ]
   },
@@ -1927,12 +2090,12 @@
         "name": "hadiryas"
       },
       {
-        "id": "apac-hxll0",
-        "name": "hxll0."
-      },
-      {
         "id": "apac-ripoopi",
         "name": "ripoopi"
+      },
+      {
+        "id": "apac-johno7",
+        "name": "john o7"
       }
     ]
   },
@@ -2107,6 +2270,49 @@
     }
   },
   {
+    "id": "inshallah-gaming",
+    "name": "INSHALLAH GAMING",
+    "region": "APAC",
+    "org": false,
+    "players": [
+      {
+        "id": "apac-blue",
+        "name": "Blue"
+      },
+      {
+        "id": "apac-rigorous",
+        "name": "Rigorous"
+      },
+      {
+        "id": "apac-regser",
+        "name": "regser"
+      }
+    ]
+  },
+  {
+    "id": "overlooked",
+    "name": "Overlooked",
+    "region": "APAC",
+    "players": [
+      {
+        "id": "apac-lct",
+        "name": "LCT"
+      },
+      {
+        "id": "apac-awkwavy",
+        "name": "Awkwavy"
+      },
+      {
+        "id": "apac-hxll0",
+        "name": "hxll0."
+      }
+    ],
+    "coach": {
+      "id": "apac-coach-pokeman035",
+      "name": "Pokeman035"
+    }
+  },
+  {
     "id": "pioneers",
     "name": "Pioneers",
     "region": "SSA",
@@ -2182,16 +2388,16 @@
     "org": false,
     "players": [
       {
-        "id": "ssa-renshiro",
-        "name": "Renshiro"
-      },
-      {
         "id": "ssa-onizumaa",
         "name": "onizumaa"
       },
       {
         "id": "ssa-marssyy",
         "name": "marssyy"
+      },
+      {
+        "id": "ssa-wilxnt",
+        "name": "Wilxnt"
       }
     ]
   },
@@ -2316,8 +2522,8 @@
         "name": "Trstn"
       },
       {
-        "id": "ssa-twnzr",
-        "name": "twnzr"
+        "id": "ssa-n1tro",
+        "name": "N1tro"
       }
     ]
   },
@@ -2451,4 +2657,4 @@
       "name": "Leoxyyyy"
     }
   }
-]
+]

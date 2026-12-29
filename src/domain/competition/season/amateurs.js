@@ -111,6 +111,17 @@ export function amateurPlayer(/** @type {string} */ id) {
 }
 
 /**
+ * Note sous laquelle jouent les amateurs d'une région : sa 16e équipe. Les équipes au-delà (petites équipes réelles ajoutées,
+ * équipe amateur reprise) passent par les mêmes qualifs et ne rendent pas les amateurs plus faibles.
+ * @param {{ region: string, rating: number }[]} teams
+ * @param {string} region
+ */
+export function amateurFloor(teams, region) {
+  const ratings = teams.filter((t) => t.region === region).map((t) => t.rating).sort((a, b) => b - a);
+  return ratings.length ? ratings[Math.min(ratings.length, AMATEURS.prosPerRegion) - 1] : AMATEURS.defaultFloor;
+}
+
+/**
  * Notes des équipes amateurs d'une saison, sous la plus faible équipe pro de chaque région.
  * @param {{ region: string, rating: number }[]} proTeams
  * @param {string[]} regions
@@ -120,8 +131,7 @@ export function drawAmateurRatings(proTeams, regions, rng = Math.random) {
   /** @type {Record<string, number>} */
   const out = {};
   for (const region of regions) {
-    const pros = proTeams.filter((t) => t.region === region).map((t) => t.rating);
-    const floor = pros.length ? Math.min(...pros) : AMATEURS.defaultFloor;
+    const floor = amateurFloor(proTeams, region);
     amateurIds(region).forEach((id, i) => {
       const gap = i < AMATEURS.semiPro ? AMATEURS.semiProGap : AMATEURS.weakGap;
       out[id] = Math.round((floor - gap.min - rng() * (gap.max - gap.min)) * 10) / 10;

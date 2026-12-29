@@ -51,4 +51,20 @@ load();
 state.career = recent;
 restoreWorld(recent);
 assert.deepEqual([nokar().name, nokar().logo], ["For Fun Esports", "for-fun-esports"], "nouvelle carrière : l'équipe de décembre");
+
+// Équipes ajoutées à teams.json le 29/12/2026 : absentes d'une carrière commencée avant, sans joueur en double ni équipe vide.
+const ADDED = ["pxr-team", "team-finland", "day-1-round-2", "inshallah-gaming", "overlooked", "top-chedda", "arancini-2026", "w-key", "team-aztra", "bills"];
+const before = JSON.parse(JSON.stringify(recent));
+for (const id of ADDED) {
+  assert.ok(state.teams.some((t) => t.id === id), `${id} : dans une nouvelle carrière`);
+  before.rosters["totem"].push(...before.rosters[id]); // les joueurs étaient ailleurs
+  delete before.rosters[id];
+  delete before.coaches[id];
+}
+load();
+state.career = before;
+restoreWorld(before);
+assert.ok(ADDED.every((id) => !state.teams.some((t) => t.id === id)), "carrière d'avant : pas d'équipe en plus");
+assert.equal(state.teams.length, Object.keys(before.rosters).length);
+assert.ok(state.teams.every((t) => t.playerIds.length && t.playerIds.every((id) => state.players[id])), "chaque équipe garde ses joueurs");
 console.log("OK : anciennes sauvegardes lisibles.");

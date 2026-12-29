@@ -44,6 +44,14 @@ function keepNamesBeforeDecember(/** @type {any} */ career) {
   }
 }
 
+/**
+ * Équipes ajoutées à teams.json après le début de la carrière (29/12/2026 : PxR Team, Overlooked...) : elles n'y entrent pas,
+ * leurs joueurs sont déjà ailleurs dans la partie, ou n'y existent pas. Une équipe dont une nouvelle org a pris la place reste.
+ */
+function dropTeamsAddedSince(/** @type {any} */ career) {
+  state.teams = state.teams.filter((t) => t.id in career.rosters || career.newOrgs?.[t.id]);
+}
+
 const clone = (/** @type {any} */ x) => structuredClone(x);
 
 /**
@@ -137,6 +145,7 @@ export function restoreWorld(/** @type {any} */ career) {
   renameCup(career); // sauvegarde d'avant le nom « Utopia Cup » (28/12/2026)
   upgradeCalendar(career.currentRun);
   addPromotionStep(career.currentRun);
+  dropTeamsAddedSince(career);
   keepNamesBeforeDecember(career);
   state.teams.forEach((base, i) => {
     // Nouvelle structure arrivée en cours de carrière : elle prend la place de l'équipe dont elle a repris le roster.

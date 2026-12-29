@@ -62,7 +62,7 @@ for (let k = 0; k < 50; k++) {
   assert.equal(new Set([...q.qualified, ...q.eliminated]).size, 72, "chaque équipe a une place");
 }
 
-// 3. Équipes amateurs : toujours les mêmes noms et joueurs, notes sous la plus faible équipe pro de la région.
+// 3. Équipes amateurs : toujours les mêmes noms et joueurs, notes sous la 16e équipe de la région.
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
 buildBaseData(readJson("teams.json"), readJson("stats.json"));
 const ids = amateurIds("EU");
@@ -73,7 +73,7 @@ assert.equal(teamById(ids[0])?.name, amateurTeam(ids[0])?.name, "teamById trouve
 assert.ok(amateurPlayer(`${ids[0]}-1`)?.name, "joueurs amateurs nommés");
 assert.equal(amateurTeam(`${ids[0]}-1`), null, "un id de joueur n'est pas une équipe");
 const ratings = drawAmateurRatings(state.teams, ["EU"]);
-const floor = Math.min(...state.teams.filter((t) => t.region === "EU").map((t) => t.rating));
+const floor = state.teams.filter((t) => t.region === "EU").map((t) => t.rating).sort((a, b) => b - a)[AMATEURS.prosPerRegion - 1];
 ids.forEach((id, i) => {
   const gap = i < AMATEURS.semiPro ? AMATEURS.semiProGap : AMATEURS.weakGap;
   assert.ok(ratings[id] <= floor - gap.min + 0.05 && ratings[id] >= floor - gap.max - 0.05, `${id} : ${ratings[id]} sous ${floor}`);

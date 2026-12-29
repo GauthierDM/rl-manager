@@ -74,6 +74,13 @@ export const PLAYER_NATIONALITY = {
   "ssa-shadow": "za", "ssa-snowyy": "za", "ssa-strutic": "hu", "ssa-sullyxnz": "fr", "ssa-sweaty": "za", "ssa-tehqoz": "es",
   "ssa-teschow": "re", "ssa-trstn": "au", "ssa-tweex": "na", "ssa-twnzr": "de", "ssa-waarheid": "za", "ssa-weecasper": "za",
   "ssa-werty": "za", "ssa-wiiilooo": "re", "ssa-zany": "za",
+  // Ajoutés le 29/12/2026 (drapeaux des pages de transferts).
+  "apac-awkwavy": "id", "apac-blue": "my", "apac-canga": "jp", "apac-coach-pokeman035": "ca", "apac-johno7": "gb-eng", "apac-kexii": "gb-eng",
+  "apac-lct": "id", "apac-regser": "fi", "eu-brunozyy": "br", "eu-coach-metsanauris": "fi", "eu-fnsi": "fi", "eu-nx": "fr",
+  "eu-sarak": "de", "eu-shadow": "br", "na-boscoboy": "ca", "na-coach-kuxir97": "it", "na-gramma": "it", "na-jazii": "de",
+  "na-matter": "us", "na-vadyy": "pt", "oce-evample": "au", "oce-nasty": "au", "sam-brenox": "br", "sam-coach-farz": "ar",
+  "sam-coach-lexim": "ar", "sam-dappluto": "br", "sam-darxtz": "br", "sam-jg": "br", "sam-seck": "ar", "sam-tgex": "cl",
+  "ssa-n1tro": "za", "ssa-wilxnt": "re",
 };
 
 /**
@@ -93,7 +100,7 @@ export const ORG_NATIONALITY = {
   "ldlc-ol": "fr", "loud": "br", "m80": "us", "manchester-city-esports": "gb-eng", "mibr": "br",
   "mouz": "de", "movistar-koi": "es", "next2nu-esports": "us", "nimmt55": "jp", "ninjas-in-pyjamas": "se",
   "nokar-esports": "fr", "nrg": "us", "ogc-fc": "se", "optic": "us", "pain": "br",
-  "passion-fc": "us", "pcs-stride": "fr", "pioneers": "us", "pwr": "au", "rising-esports": "in",
+  "overlooked": "us", "passion-fc": "us", "pcs-stride": "fr", "pioneers": "us", "pwr": "au", "pxr-team": "fr", "rising-esports": "in",
   "scr-esports": "gb", "shopify-rebellion": "ca", "sk-gaming": "de", "solary": "fr", "spacestation-gaming": "us",
   "sprout": "de", "t1": "kr", "t18-esports": "us", "team-bds": "ch", "team-falcons": "sa",
   "team-go": "fr", "team-heretics": "es", "team-hsk": "gb", "team-liquid": "nl", "team-one": "br",

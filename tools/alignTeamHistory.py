@@ -1,7 +1,8 @@
 # Fait correspondre data/teamHistory.json aux équipes de départ de data/teams.json (Gauthier 28/12/2026), sans réseau.
 # Usage (depuis la racine du projet) : python tools/alignTeamHistory.py. Relancé tout seul à la fin de tools/fetchTeamHistory.py.
 # - Une même équipe écrite autrement (« ??? » pour 1v1) prend le nom du jeu.
-# - Joueur vu en tournoi avec son équipe du jeu, mais sans ligne de transfert : un passage est ajouté au mois de ce tournoi.
+# - Joueur vu en tournoi avec son équipe du jeu, mais sans ligne de transfert : un passage est ajouté au mois de ce tournoi,
+#   ou à la fin de sa dernière équipe si elle est plus récente.
 # - Un passage plus ancien resté ouvert se ferme à l'arrivée dans l'équipe du jeu.
 # Un transfert daté d'après ce tournoi n'est jamais effacé : il reste visible, et le script le signale.
 import json, os
@@ -27,7 +28,7 @@ def align(teams,history):
             if any(s[2] is None for s in here): start=max(s[1] for s in here if s[2] is None)
             elif any(s[2]>=month for s in here): continue  # parti depuis, sans nouvelle équipe connue
             else:
-                start=max([month]+[s[1] for s in spells])
+                start=max([month]+[m for s in spells for m in s[1:3] if m])
                 spells.append([team['name'],start,None]+(['coach'] if is_coach else []))
             for s in spells:
                 if s[2] is None and s[0].lower()!=mine: s[2]=start

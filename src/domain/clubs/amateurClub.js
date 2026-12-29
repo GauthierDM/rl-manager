@@ -7,7 +7,7 @@
 // fantôme (team.fromAmateur), comme les autres rosters sans org : l'utilisateur la professionnalise (CEO) ou la
 // remplace par ses joueurs de ranked (My Team). Elle est gardée dans career.adoptedAmateur pour la recharger.
 import { state } from "../../app/state.js";
-import { amateurTeam, amateurIds, amateurPlayer } from "../competition/season/amateurs.js";
+import { amateurTeam, amateurFloor, amateurIds, amateurPlayer } from "../competition/season/amateurs.js";
 import { reservePseudos } from "../players/pseudos.js";
 import { pseudoKey } from "../../lib/pseudoGenerator/index.js";
 import { AMATEURS } from "../competition/season/config.js";
@@ -21,8 +21,7 @@ export const AMATEUR_CLUB_PREFIX = "amc-";
 
 /** Note estimée d'une équipe amateur : milieu de l'écart de sa catégorie sous la plus faible équipe pro de la région. */
 function estimatedRating(/** @type {string} */ id, /** @type {string} */ region, /** @type {{ region: string, rating: number }[]} */ teams) {
-  const pros = teams.filter((t) => t.region === region && !/** @type {any} */ (t).fromAmateur).map((t) => t.rating);
-  const floor = pros.length ? Math.min(...pros) : AMATEURS.defaultFloor;
+  const floor = amateurFloor(teams.filter((t) => !/** @type {any} */ (t).fromAmateur), region);
   const gap = amateurIds(region).indexOf(id) < AMATEURS.semiPro ? AMATEURS.semiProGap : AMATEURS.weakGap;
   return Math.round(floor - (gap.min + gap.max) / 2);
 }

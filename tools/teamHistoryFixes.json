@@ -15,5 +15,6 @@
   "ssa-chancla": { "links": ["Chancla"], "flags": ["es"] },
   "apac-kenny": { "links": ["Kenny"], "flags": ["jp"], "from": "2026-01" },
   "na-resonal": { "links": ["resonal"], "flags": ["ca", "us"] },
-  "na-tawk": { "links": ["tawk"], "flags": ["ca", "us"] }
+  "na-tawk": { "links": ["tawk"], "flags": ["ca", "us"] },
+  "na-boscoboy": { "links": ["BoscoBoy", "Bosco"] }
 }

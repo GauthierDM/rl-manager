@@ -24,8 +24,8 @@ const choices = orderedTeams();
 assert.equal(choices.length, baseCount + 7 * AMATEURS.perRegion, "toutes les équipes au choix");
 assert.ok(state.teams.every((t) => choices.some((c) => c.id === t.id)), "toute équipe de teams.json est jouable");
 const eu = amateurChoices("EU");
-const floor = Math.min(...state.teams.filter((t) => t.region === "EU").map((t) => t.rating));
-assert.ok(eu.every((t) => !isOrg(t) && t.amateur && t.rating < floor), "amateurs : sans org, sous la plus faible pro");
+const floor = state.teams.filter((t) => t.region === "EU").map((t) => t.rating).sort((a, b) => b - a)[AMATEURS.prosPerRegion - 1];
+assert.ok(eu.every((t) => !isOrg(t) && t.amateur && t.rating < floor), "amateurs : sans org, sous la 16e équipe de la région");
 
 // 1 bis. Noms (Gauthier 04/12/2026) : tous les vrais noms de sa liste, inventés seulement pour compléter ;
 // aucun doublon, ni avec une équipe du jeu ou une nouvelle org.

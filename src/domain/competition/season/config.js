@@ -11,12 +11,14 @@ export const MAJOR_POINTS = {
   1: [30, 20, 14, 14, 10, 10, 6, 6, 5, 5, 5, 5, 3, 3, 3, 3],
   2: [36, 24, 16, 16, 12, 12, 8, 8, 6, 6, 6, 6, 4, 4, 4, 4],
 };
-// Qualifs ouvertes des Opens (Gauthier 04/12/2026) : 16 pros + 48 amateurs par région = 64 équipes,
+// Qualifs ouvertes des Opens (Gauthier 04/12/2026) : 16 pros (ou un peu plus) + 48 amateurs par région = 64 équipes,
 // et 8 amateurs de plus aux Opens 2, 3, 5 et 6, où 8 têtes de série sont exemptées du tableau (règlement 2.2.2.2).
 // Double élimination jusqu'à 32 (2 victoires avant 2 défaites), Suisse jusqu'à 16, puis l'Open (groupes et Top 8).
 // Amateurs : 16 de niveau moyen (1 à 7 points sous la plus faible équipe pro de la région), 40 faibles (8 à 18 sous).
 export const AMATEURS = {
   perRegion: 56,
+  /** Équipes d'une région qui fixent le niveau des amateurs ; au-delà, voir amateurFloor. */
+  prosPerRegion: 16,
   semiPro: 16,
   semiProGap: { min: 1, max: 7 },
   weakGap: { min: 8, max: 18 },
