@@ -9,7 +9,7 @@ import { loadData } from "./infra/persistence/loader.js";
 import { snapshotWorld, restoreWorld } from "./infra/persistence/careerStore.js";
 import {
   salaryCost, lastSeason, mustWatchFirst, mustHandleMarket, startCareer,
-  answerPressQuestion, replyOnSocial, replyToMessage, chooseDilemma, playCup, setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, cancelTalks, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
+  answerPressQuestion, replyOnSocial, replyToMessage, chooseDilemma, playCup, nationalAction, setupCareer, inventDatabase, changeDatabase, watchPlayer, observePlayer, trialPlayer, officeAction, acceptJob, declineJobs, acceptTransfer, refuseTransfer, signRecruit, bidForPlayer, pitchToPlayer, cancelTalks, acceptCounterOffer, releaseFromRoster, hireStaffCoach,
   proposeContract, proposePreContract, releaseTeamCoach, renewContract, letGo, changeSquadRole, loanPlayer,
   changeTraining, chooseCaptain, talkToPlayer, toggleListed, answerExit, finishUserWindow, toggleLoanListed, changeLinePosition, acceptLoan, refuseLoan,
 } from "./app/career.js";
@@ -76,6 +76,7 @@ import { openMail, renderInbox, initInbox } from "./ui/club/inboxView.js";
 import { findPerson } from "./domain/history/people.js";
 import { unreadCount, markAllRead, waitingPlayers } from "./domain/career/inbox.js";
 import { renderOffCircuit, initOffCircuit } from "./ui/season/offCircuitView.js";
+import { initNational, showNational } from "./ui/season/nationalView.js";
 import { openSearch, initShortcuts } from "./ui/components/searchDialog.js";
 import { initDropdowns } from "./ui/components/dropdown.js";
 import { openWrapped } from "./ui/season/wrappedView.js";
@@ -153,6 +154,7 @@ function render() {
   showOutbids(); // « Surenchéri ! » : une équipe IA a pris un joueur ou un jeune que vous vouliez (sim/outbids.js)
   showDeals(); // « Accord trouvé ! » : un contrat négocié par l'utilisateur vient d'être signé (sim/deals.js)
   showTalksFailures(); // « Pas d'accord » : une offre de contrat de l'utilisateur n'a pas abouti, avec la raison (sim/deals.js)
+  showNational(); // la fédération appelle le sélectionneur, une fois par Coupe des nations (domain/competition/national.js)
   showTransferBoard(); // pop-up « Qui va où ? », une fois par fenêtre, si l'onglet Transfer window est affiché
   // Onglet Transfer window : panneau du marché si la fenêtre est ouverte, sinon message "fermée".
   const marketOpen = $("market").style.display !== "none" && $("market").innerHTML !== "";
@@ -294,6 +296,7 @@ $("new-career").onclick = async () => {
     briefingPending: true, // briefing d'avant-saison au premier lancement (ui/guide/briefingView.js)
     captainRequired: true, // pas de match sans capitaine (domain/clubs/teamLife.js)
     ...(setup.manager ? { manager: setup.manager } : {}),
+    nation: setup.nation,
     ...(adopted ? { adoptedAmateur: adoptedRecord(adopted) } : {}),
   };
   const options = readCareerOptions();
@@ -391,6 +394,12 @@ const answered = (/** @type {string | null} */ error) => {
 initRecords();
 initInbox((id, answer) => answered(answerPressQuestion(id, answer)), (id, tone) => answered(replyOnSocial(id, tone)), (id, text) => answered(replyToMessage(id, text)), {
   onChoice: (id, choice) => answered(chooseDilemma(id, choice)), onResume: () => $("sim").click(),
+});
+initNational((kind, value) => {
+  const error = nationalAction(kind, value);
+  saveCareer();
+  render();
+  return error;
 });
 initOffCircuit((id, picks) => {
   const error = playCup(id, picks);

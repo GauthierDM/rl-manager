@@ -23,15 +23,16 @@ function shirtTeam(/** @type {any} */ p) {
  * Portrait d'une personne. size : "s" à côté d'un pseudo, "m" dans une fenêtre, "l" sur la fiche, "xl" en grand et sans fond (vestiaire, cartes).
  * @param {any} p
  * @param {"s" | "m" | "l" | "xl"} [size]
- * @param {{ team?: any, yearsAgo?: number }} [then] portrait d'une saison passée : club porté à ce moment-là, et années écoulées depuis
+ * @param {{ team?: any, yearsAgo?: number, kit?: string }} [then] portrait d'une saison passée : club porté à ce moment-là, et années écoulées depuis.
+ *   kit : « maillot bandes » imposé (sélection nationale)
  */
-export function faceHTML(p, size = "s", { team: worn, yearsAgo = 0 } = {}) {
+export function faceHTML(p, size = "s", { team: worn, yearsAgo = 0, kit: shirt } = {}) {
   if (!p?.id) return "";
   const team = worn ?? shirtTeam(p), kit = team ? kitOf(team) : null;
   const age = Math.max(14, (ageNow(p) ?? state.players[p.id]?.age ?? 20) - yearsAgo);
   // À côté d'un pseudo, le portrait est décoratif : le nom est déjà lu.
   const label = size === "l" ? ` role="img" aria-label="${esc(t("Drawn portrait of {name}", { name: p.name ?? "" }))}"` : ` aria-hidden="true"`;
-  return `<player-face class="face face--${size}" data-id="${esc(p.id)}" data-name="${esc(p.name ?? "")}" data-nat="${esc(nationalityOf(p))}" data-age="${Math.round(age)}" data-kit="${kit ? esc(`${kit.primary} ${kit.secondary}`) : ""}"${state.career?.invented ? " data-invented" : ""}${size === "xl" ? " data-bare" : ""}${label}></player-face>`;
+  return `<player-face class="face face--${size}" data-id="${esc(p.id)}" data-name="${esc(p.name ?? "")}" data-nat="${esc(nationalityOf(p))}" data-age="${Math.round(age)}" data-kit="${esc(shirt ?? (kit ? `${kit.primary} ${kit.secondary}` : ""))}"${state.career?.invented ? " data-invented" : ""}${size === "xl" ? " data-bare" : ""}${label}></player-face>`;
 }
 
 /**

@@ -5,6 +5,7 @@
 import { state } from "../../app/state.js";
 import { ovrOf } from "../players/players.js";
 import { REPUTATION } from "../rules/economy.js";
+import { NATIONAL } from "../rules/officeRules.js";
 
 /**
  * @typedef {object} Managed
@@ -67,7 +68,8 @@ export function managerReputation() {
   const career = state.career;
   if (!career) return { total: 0, titles: 0, players: 0, developed: 0 };
   const clubOf = managedClub(career);
-  const titles = Math.min(REPUTATION.titlesMax, playedRuns(career).reduce((sum, run) => sum + seasonTitlePoints(run, clubOf(run)), 0));
+  const national = (career.nationalRecord ?? []).reduce((/** @type {number} */ sum, /** @type {any} */ r) => sum + (NATIONAL.reputation[r.place - 1] ?? 0), 0);
+  const titles = Math.min(REPUTATION.titlesMax, national + playedRuns(career).reduce((sum, run) => sum + seasonTitlePoints(run, clubOf(run)), 0));
   const scored = Object.values(/** @type {Record<string, Managed>} */ (career.managed ?? {})).map((m) => playerPoints(m.best));
   const players = Math.min(REPUTATION.playersMax, scored.reduce((a, b) => a + b, 0));
   return { total: Math.round(titles + players), titles, players, developed: scored.filter((x) => x > 0).length };

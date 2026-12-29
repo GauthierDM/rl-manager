@@ -9,9 +9,9 @@ import { isInjured } from "../players/injuries.js";
 import { winChance } from "./season/series.js";
 
 /** @typedef {"solo" | "duo" | "summer" | "nations"} EventId */
-/** @typedef {{ key: string, name: string, playerIds: string[], teamId: string | null, rating: number, mine: boolean }} Entry */
+/** @typedef {{ key: string, name: string, playerIds: string[], teamId: string | null, rating: number, mine: boolean, coached?: boolean }} Entry */
 /** @typedef {{ round: number, a: number, b: number, sa: number, sb: number }} CupMatch a, b : rang dans entries */
-/** @typedef {{ id: EventId, done: boolean, entries: Omit<Entry, "rating">[], matches: CupMatch[], ranking: number[], prize: number }} CupEvent */
+/** @typedef {{ id: EventId, done: boolean, entries: Omit<Entry, "rating">[], matches: CupMatch[], ranking: number[], prize: number, alive?: number[] }} CupEvent alive : Coupe des nations en cours, jouée tour par tour (national.js) */
 
 /** spread : hasard ajouté à la note de chaque manche ; prizes : par place ($K). */
 export const OFF_CIRCUIT = /** @type {Record<EventId, { size: number, bestOf: number, spread: number, prizes: number[], fans: number, fatigue: number, picks: number }>} */ ({
@@ -34,21 +34,24 @@ export function openOffCircuit(/** @type {any} */ career, /** @type {string[]} *
 export const isInvited = (/** @type {any} */ career, /** @type {any} */ team) =>
   isOrg(team) && (career.offCircuit?.invited.includes(team.id) || (career.office?.fans ?? 0) >= 60);
 
+/** Tous les pays qui ont 3 joueurs valides, avec leurs 3 meilleurs, les plus forts d'abord. */
+export function nationEntries(/** @type {{ players: Record<string, any> }} */ { players }) {
+  /** @type {Record<string, any[]>} */
+  const by = {};
+  for (const p of Object.values(players)) if (p.role !== "coach" && p.teamId && !isInjured(p)) (by[nationalityOf(p) ?? ""] ??= []).push(p);
+  return Object.entries(by).filter(([code, l]) => code && l.length >= 3).map(([code, l]) => {
+    const trio = l.sort((a, b) => ovrOf(b) - ovrOf(a)).slice(0, 3);
+    return /** @type {Entry} */ ({ key: code, name: code, playerIds: trio.map((p) => p.id), teamId: null, rating: mean(trio.map(ovrOf)), mine: false });
+  }).sort((a, b) => b.rating - a.rating);
+}
+
 /** @returns {Entry[]} */
 function entriesOf(/** @type {EventId} */ id, /** @type {{ teams: any[], players: Record<string, any> }} */ { teams, players }, /** @type {any} */ career, /** @type {string[]} */ picks) {
   const { size } = OFF_CIRCUIT[id];
   const user = teams.find((t) => t.id === career.userTeamId);
   const free = Object.values(players).filter((p) => p.role !== "coach" && p.teamId && p.teamId !== user.id && !isInjured(p));
   const top = (/** @type {Entry[]} */ list, /** @type {Entry | null} */ mine) => [...(mine ? [mine] : []), ...list.sort((a, b) => b.rating - a.rating)].slice(0, size);
-  if (id === "nations") {
-    /** @type {Record<string, any[]>} */
-    const by = {};
-    for (const p of Object.values(players)) if (p.role !== "coach" && p.teamId && !isInjured(p)) (by[nationalityOf(p) ?? ""] ??= []).push(p);
-    return Object.entries(by).filter(([code, l]) => code && l.length >= 3).map(([code, l]) => {
-      const trio = l.sort((a, b) => ovrOf(b) - ovrOf(a)).slice(0, 3);
-      return { key: code, name: code, playerIds: trio.map((p) => p.id), teamId: null, rating: mean(trio.map(ovrOf)), mine: trio.some((p) => user.playerIds.includes(p.id)) };
-    }).sort((a, b) => b.rating - a.rating).slice(0, size);
-  }
+  if (id === "nations") return nationEntries({ players }).map((e) => ({ ...e, mine: e.playerIds.some((x) => user.playerIds.includes(x)) })).slice(0, size);
   if (id === "summer") {
     const make = (/** @type {any} */ t) => ({ key: t.id, name: t.name, playerIds: lineupIds(t, players), teamId: t.id, rating: teamRating(t, players), mine: t.id === user.id });
     return top(teams.filter((t) => t.id !== user.id && isOrg(t)).map(make), picks.length ? make(user) : null);
@@ -71,7 +74,7 @@ function entriesOf(/** @type {EventId} */ id, /** @type {{ teams: any[], players
  */
 export function playOffCircuit(career, world, id, picks = [], rng = Math.random) {
   const event = /** @type {CupEvent | undefined} */ (career.offCircuit?.events.find((/** @type {CupEvent} */ e) => e.id === id));
-  if (!event || event.done) return { error: "This tournament is over." };
+  if (!event || event.done || event.alive) return { error: "This tournament is over." };
   const rule = OFF_CIRCUIT[id];
   const user = world.teams.find((t) => t.id === career.userTeamId);
   if (rule.picks && picks.length) {
@@ -85,34 +88,57 @@ export function playOffCircuit(career, world, id, picks = [], rng = Math.random)
   let alive = entries.map((_, i) => i).sort((a, b) => entries[b].rating - entries[a].rating);
   /** @type {number[]} */
   let ranking = [];
-  const need = Math.ceil(rule.bestOf / 2);
   for (let round = 1; alive.length > 1; round++) {
-    /** @type {number[]} */
-    const winners = [];
-    /** @type {number[]} */
-    const losers = [];
-    const byes = alive.length % 2 ? [/** @type {number} */ (alive.shift())] : [];
-    for (let i = 0; i < alive.length / 2; i++) {
-      const [a, b] = [alive[i], alive[alive.length - 1 - i]];
-      let [sa, sb] = [0, 0];
-      while (sa < need && sb < need) {
-        const noise = (rng() - rng()) * rule.spread;
-        if (rng() < winChance(entries[a].rating + noise, entries[b].rating)) sa++;
-        else sb++;
-      }
-      matches.push({ round, a, b, sa, sb });
-      winners.push(sa > sb ? a : b);
-      losers.push(sa > sb ? b : a);
-    }
-    ranking = [...losers.sort((x, y) => entries[y].rating - entries[x].rating), ...ranking];
-    alive = [...byes, ...winners].sort((x, y) => entries[y].rating - entries[x].rating);
+    const res = playRound(alive, entries, rule, round, rng);
+    matches.push(...res.matches);
+    ranking = [...res.losers, ...ranking];
+    alive = res.alive;
   }
   event.ranking = [...alive, ...ranking];
   event.matches = matches;
   event.entries = entries.map(({ rating, ...e }) => e);
+  finishCup(career, world, event, entries);
+  return event;
+}
+
+/** Un tour du tableau : 1 contre dernier, et ainsi de suite ; les perdants sont rendus le mieux noté devant. */
+export function playRound(/** @type {number[]} */ seeded, /** @type {{ rating?: number }[]} */ entries, /** @type {{ bestOf: number, spread: number }} */ rule, /** @type {number} */ round, /** @type {() => number} */ rng) {
+  const rating = (/** @type {number} */ i) => entries[i].rating ?? 0;
+  const alive = [...seeded];
+  const need = Math.ceil(rule.bestOf / 2);
+  /** @type {CupMatch[]} */
+  const matches = [];
+  /** @type {number[]} */
+  const winners = [];
+  /** @type {number[]} */
+  const losers = [];
+  const byes = alive.length % 2 ? [/** @type {number} */ (alive.shift())] : [];
+  for (let i = 0; i < alive.length / 2; i++) {
+    const [a, b] = [alive[i], alive[alive.length - 1 - i]];
+    let [sa, sb] = [0, 0];
+    while (sa < need && sb < need) {
+      const noise = (rng() - rng()) * rule.spread;
+      if (rng() < winChance(rating(a) + noise, rating(b))) sa++;
+      else sb++;
+    }
+    matches.push({ round, a, b, sa, sb });
+    winners.push(sa > sb ? a : b);
+    losers.push(sa > sb ? b : a);
+  }
+  return { matches, losers: losers.sort((x, y) => rating(y) - rating(x)), alive: [...byes, ...winners].sort((x, y) => rating(y) - rating(x)) };
+}
+
+/** Tournoi terminé : récompenses et fatigue des joueurs de l'utilisateur. */
+export function finishCup(/** @type {any} */ career, /** @type {{ teams: any[], players: Record<string, any> }} */ world, /** @type {any} */ event, /** @type {any[]} */ entries = event.entries) {
+  const id = /** @type {EventId} */ (event.id);
+  const rule = OFF_CIRCUIT[id];
+  const user = world.teams.find((t) => t.id === career.userTeamId);
   event.done = true;
-  // Récompenses et fatigue des joueurs de l'utilisateur.
-  event.ranking.forEach((i, place) => {
+  // Le remplaçant de la sélection se fatigue comme les titulaires.
+  const bench = id === "nations" && career.national?.season === career.season ? career.national.picks.slice(3) : [];
+  /** @type {Set<string>} */
+  const tired = new Set();
+  event.ranking.forEach((/** @type {number} */ i, /** @type {number} */ place) => {
     const e = entries[i];
     const prize = rule.prizes[place] ?? 0;
     if (prize && e.teamId) {
@@ -123,12 +149,12 @@ export function playOffCircuit(career, world, id, picks = [], rng = Math.random)
     if (!e.mine) return;
     if (id !== "nations") event.prize = prize;
     if (career.office && place < 4) career.office.fans = Math.min(100, career.office.fans + Math.round(rule.fans / (place + 1)));
-    for (const pid of e.playerIds) if (user.playerIds.includes(pid)) world.players[pid].fatigue = Math.min(100, (world.players[pid].fatigue ?? 0) + rule.fatigue);
+    for (const pid of [...e.playerIds, ...(e.coached ? bench : [])]) if (user.playerIds.includes(pid)) tired.add(pid);
   });
-  return event;
+  for (const pid of tired) world.players[pid].fatigue = Math.min(100, (world.players[pid].fatigue ?? 0) + rule.fatigue);
 }
 
 /** Début de saison : les tournois pas encore joués se jouent sans l'utilisateur. */
 export function closeOffCircuit(/** @type {any} */ career, /** @type {{ teams: any[], players: Record<string, any> }} */ world, rng = Math.random) {
-  for (const e of career.offCircuit?.events ?? []) if (!e.done) playOffCircuit(career, world, e.id, [], rng);
+  for (const e of career.offCircuit?.events ?? []) if (!e.done && !e.alive) playOffCircuit(career, world, e.id, [], rng);
 }

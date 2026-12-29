@@ -8,6 +8,7 @@ import { OFF_CIRCUIT, isInvited, soloRating } from "../../domain/competition/off
 import { isInjured } from "../../domain/players/injuries.js";
 import { liveRun } from "../../app/liveSeason.js";
 import { playerOption } from "../components/dropdown.js";
+import { nationalLabel } from "./nationalView.js";
 
 const EVENT_LABEL = { solo: "1v1 Masters", duo: "2v2 Masters", summer: "Summer Cup", nations: "Nations Cup" };
 const EVENT_HELP = {
@@ -31,8 +32,14 @@ const flag = (code) => `<img class="flag" src="assets/flags/${esc(code)}.svg" al
 const names = (e) => e.playerIds.map((id) => state.players[id]?.name ?? state.career.retired?.[id]?.name ?? "").join(", ");
 const entryHTML = (e, id) => (id === "nations" ? `${flag(e.key)} ${esc(nation(e.key))} <small class="dim">${esc(names(e))}</small>` : `${esc(e.name)}${e.teamId && id !== "summer" ? ` <small class="dim">${esc(teamById(e.teamId)?.name ?? "")}</small>` : ""}`);
 
+/** Rang du pays dirigé par l'utilisateur, sinon de son équipe ou d'un de ses joueurs. */
+const mineAt = (event) => {
+  const coached = event.ranking.findIndex((i) => event.entries[i].coached);
+  return coached >= 0 ? coached : event.ranking.findIndex((i) => event.entries[i].mine);
+};
+
 function resultHTML(event) {
-  const place = event.ranking.findIndex((i) => event.entries[i].mine) + 1;
+  const place = mineAt(event) + 1;
   const rows = event.ranking.slice(0, 8).map((i, k) => `<li class="${event.entries[i].mine ? "mine" : ""}"><span>${rangeText(placeRange("cup", k + 1))}</span><span>${entryHTML(event.entries[i], event.id)}</span></li>`).join("");
   const last = event.matches.at(-1);
   const final = last ? `<p>${t("Final:")} <b>${last.sa} – ${last.sb}</b></p>` : "";
@@ -40,6 +47,8 @@ function resultHTML(event) {
 }
 
 function entryForm(event, team) {
+  const called = event.id === "nations" ? nationalLabel() : "";
+  if (called) return `<div class="actions"><button type="button" class="btn btn--primary" data-national>${esc(called)}</button></div>`;
   const rule = OFF_CIRCUIT[event.id];
   const players = team.playerIds.map((id) => state.players[id]).filter((p) => p && !isInjured(p)).sort((a, b) => soloRating(b) - soloRating(a));
   const options = (skip) => players.map((p, i) => playerOption(p, { number: Math.round(soloRating(p)), selected: i === skip })).join("");
@@ -65,10 +74,10 @@ export function summerCupsHTML() {
   if (!events.length) return "";
   const team = teamById(state.career.userTeamId), open = openCups();
   const cards = events.map((e) => {
-    const at = e.done ? e.ranking.findIndex((i) => e.entries[i].mine) + 1 : 0, first = e.done ? e.entries[e.ranking[0]] : null;
+    const at = e.done ? mineAt(e) + 1 : 0, called = e.id === "nations" && !e.done ? nationalLabel() : "", first = e.done ? e.entries[e.ranking[0]] : null;
     const prize = OFF_CIRCUIT[e.id].prizes[0], closed = e.id === "summer" && !isInvited(state.career, team);
     const status = first ? (at ? t("Your result: {place}.", { place: topText(placeRange("cup", at)) }) : t("Winner: {name}", { name: e.id === "nations" ? nation(first.key) : first.name })) : closed ? t("Not invited") : prize ? t("{amount} for the winner", { amount: formatMoney(prize) }) : t("For the honour");
-    return `<button type="button" class="cup-card${e.done ? " is-done" : ""}" data-cups="${e.id}"><b>${t(EVENT_LABEL[e.id])}</b><span>${t(CUP_SHORT[e.id])}</span><strong>${esc(status)}</strong></button>`;
+    return `<button type="button" class="cup-card${e.done ? " is-done" : ""}${called ? " is-called" : ""}" ${called ? "data-national" : `data-cups="${e.id}"`}><b>${t(EVENT_LABEL[e.id])}</b><span>${t(CUP_SHORT[e.id])}</span><strong>${esc(called || status)}</strong></button>`;
   }).join("");
   return `<section class="off-cups"><header><h2>${t("Summer tournaments")}</h2><p>${t(open ? "{n} to play before the season" : "All played", { n: open })}</p></header>${cards}</section>`;
 }

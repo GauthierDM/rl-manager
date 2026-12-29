@@ -3,6 +3,8 @@ import { state } from "./state.js";
 import { isOrg } from "../domain/players/players.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { closeOffCircuit, playOffCircuit } from "../domain/competition/offCircuit.js";
+import { answerOffer, closeNational, playNationalRound, startNationalCup, substitute } from "../domain/competition/national.js";
+import { managerReputation } from "../domain/clubs/reputation.js";
 import { answerDilemma } from "../domain/career/dilemmas.js";
 import { bookMoney, officeOf } from "../domain/clubs/clubOffice.js";
 import { answerPressFreely, replyToMailFreely, replyToPostFreely } from "../domain/career/freeReplies.js";
@@ -28,7 +30,24 @@ export function playCup(id, picks) {
   return "error" in res ? res.error : null;
 }
 
-export const closeCups = () => closeOffCircuit(state.career, liveWorld());
+export function closeCups() {
+  closeNational(state.career, liveWorld());
+  closeOffCircuit(state.career, liveWorld());
+}
+
+/** Sélectionneur national (domain/competition/national.js) : réponse à l'offre, liste, remplacement, tour suivant. */
+export function nationalAction(kind, value) {
+  const { career } = state;
+  if (career.currentRun) return "The season has started: this tournament is over.";
+  if (kind === "nation") career.nation = value;
+  const world = liveWorld();
+  const res = kind === "accept" || kind === "refuse" ? answerOffer(career, world, managerReputation().total, kind === "accept")
+    : kind === "start" ? startNationalCup(career, world, value)
+      : kind === "swap" ? substitute(career, world, value)
+        : kind === "round" ? playNationalRound(career, world) : null;
+  snapshotWorld(career);
+  return res?.error ?? null;
+}
 
 /**
  * Options choisies à la création : difficulté, défi, base inventée. À appeler avant startCareer.

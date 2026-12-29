@@ -653,6 +653,8 @@ Réglages : domain/rules/dealRules.js. Règles : domain/market/scouting.js, deal
 
 Onglet Compétitions, puis Hors circuit, à l'intersaison (domain/competition/offCircuit.js) : 1v1 et 2v2 à 16, Coupe d'été à 8 clubs invités, Coupe des nations à 16 une saison sur deux. De l'argent et des supporters, mais 5 à 10 de fatigue pour les joueurs engagés. La Coupe d'été invite les 12 premiers des Worlds et les clubs à 60 de popularité. Un tournoi pas joué avant la saison se joue sans l'utilisateur.
 
+**Sélectionneur national** (Gauthier, 29/12/2026 ; domain/competition/national.js, `NATIONAL` dans officeRules.js) : le manager choisit sa nationalité à la création (une carrière déjà commencée la demande à la première Coupe). À la Coupe des nations, la fédération de son pays lui propose l'équipe s'il a assez de réputation (10 à 40 selon la force du pays), sans quitter son club. Il retient 3 titulaires et 1 remplaçant, puis joue la Coupe tour par tour et peut sortir un titulaire entre deux tours. Objectif de la fédération selon la force du pays : finale, demi-finales ou un match gagné ; atteint, il est reconduit à la Coupe suivante sans condition de réputation. Un bon résultat ajoute à la réputation (8, 5, 3, 3 pour les quatre premiers). Les joueurs de son club sélectionnés commencent la saison plus fatigués.
+
 ## 22. Technique (25/12/2026)
 
 - **Hors connexion** : le jeu s'installe (manifest.webmanifest) et garde ses fichiers (sw.js, réseau d'abord). Sans réseau, on joue sur la copie du navigateur ; au retour, elle part en ligne, sauf si un autre appareil a joué entre-temps : l'utilisateur choisit alors.

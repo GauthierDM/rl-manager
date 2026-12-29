@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { state } from "../../src/app/state.js";
 import { buildBaseData } from "../../src/infra/persistence/loader.js";
 import { openOffCircuit, playOffCircuit, closeOffCircuit, isInvited, OFF_CIRCUIT } from "../../src/domain/competition/offCircuit.js";
+import { answerOffer, closeNational, nationPool, nationalOffer, playNationalRound, squadSize, startNationalCup, substitute } from "../../src/domain/competition/national.js";
 
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
 buildBaseData(readJson("teams.json"), readJson("stats.json"), readJson("careers.json"));
@@ -40,3 +41,33 @@ assert.equal(career.offCircuit.events.length, 3);
 closeOffCircuit(career, world);
 assert.ok(career.offCircuit.events.every((/** @type {any} */ e) => e.done && !e.entries.some((/** @type {any} */ x) => x.mine)));
 console.log("OK : hors circuit.");
+
+// Sélectionneur national (domain/competition/national.js) : offre, liste, Coupe tour par tour, reconduction.
+career.season = 4;
+career.nation = "fr";
+openOffCircuit(career, []);
+assert.equal(nationalOffer(career, world, 0), null, "réputation trop faible");
+assert.ok(nationalOffer(career, world, 100));
+assert.equal(answerOffer(career, world, 100, true), null);
+assert.equal(nationalOffer(career, world, 100), null, "déjà répondu");
+const pool = nationPool(world, "fr").map((/** @type {any} */ p) => p.id);
+assert.ok("error" in /** @type {any} */ (startNationalCup(career, world, pool.slice(0, 2))));
+const picks = pool.slice(0, squadSize(world, "fr"));
+assert.equal(startNationalCup(career, world, picks), null);
+assert.ok("error" in playOffCircuit(career, world, "nations", []), "en cours");
+if (picks.length === 4) {
+  assert.equal(substitute(career, world, picks[0]), null);
+  assert.equal(career.national.picks[0], picks[3]);
+}
+assert.equal(playNationalRound(career, world), null);
+closeNational(career, world);
+const cup = career.offCircuit.events.find((/** @type {any} */ e) => e.id === "nations");
+assert.ok(cup.done && !cup.alive);
+assert.equal(cup.matches.length, 15);
+assert.equal(new Set(cup.ranking).size, 16);
+assert.equal(career.nationalRecord.at(-1).place, cup.ranking.findIndex((/** @type {number} */ i) => cup.entries[i].coached) + 1);
+career.nationalRecord.at(-1).place = 1;
+career.season = 6;
+openOffCircuit(career, []);
+assert.equal(nationalOffer(career, world, 0)?.renewed, true);
+console.log("OK : sélectionneur national.");

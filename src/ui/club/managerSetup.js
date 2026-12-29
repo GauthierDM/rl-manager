@@ -13,11 +13,12 @@ import { MY_TEAM_SIZE } from "../../domain/clubs/myTeam.js";
 import { positionOf } from "../../domain/players/positions.js";
 import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { DIFFICULTY, SCENARIOS } from "../../domain/rules/careerRules.js";
-import { playerNameHTML } from "../components/flag.js";
+import { nationName, playerNameHTML } from "../components/flag.js";
+import { REGION_NATIONALITIES } from "../../domain/players/nationalities.js";
 import { faceHTML } from "../components/face.js";
 
 /** Saisies gardées quand l'utilisateur change d'équipe dans le sélecteur. */
-const typed = { manager: "", orgName: "", keep: true, mode: "classic", teamName: "", /** @type {Set<string>} */ picked: new Set(), difficulty: "normal", scenario: "", sacking: true, invented: false };
+const typed = { manager: "", orgName: "", keep: true, nation: "fr", mode: "classic", teamName: "", /** @type {Set<string>} */ picked: new Set(), difficulty: "normal", scenario: "", sacking: true, invented: false };
 
 /** Ligne d'un joueur de ranked à cocher (au plus MY_TEAM_SIZE cochés). */
 function rankedRowHTML(/** @type {any} */ p) {
@@ -51,6 +52,8 @@ export function renderManagerSetup(root, team, error = "", { ranked = [], onMode
     </div>`;
   const pseudo = `<label>${t(orgless || myTeam ? "Your pseudo (CEO and GM, required)" : "Your pseudo (GM)")}
       <input type="text" data-ms="manager" maxlength="${NAME_MAX}" value="${esc(typed.manager)}" autocomplete="nickname"></label>`;
+  const countries = Object.keys(Object.fromEntries(Object.values(REGION_NATIONALITIES).flat())).map((c) => [c, nationName(c)]).sort((a, b) => a[1].localeCompare(b[1]));
+  const nation = `<label>${t("Your nationality")} <select data-ms="nation">${countries.map(([c, n]) => `<option value="${c}"${c === typed.nation ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`;
   let body = "";
   if (myTeam) {
     body = `<p class="hint">${t("My Team: you take the place of {team} with 3 ranked players of {region} and your own team name. No org and no money: you only sign ranked players until your team turns pro.", { team: esc(team.name), region: esc(team.region) })}</p>
@@ -75,7 +78,7 @@ export function renderManagerSetup(root, team, error = "", { ranked = [], onMode
       ${scenario ? `<p class="hint">${t(scenario.help)}</p>` : ""}
       <label class="deal-check"><input type="checkbox" data-ms="sacking"${typed.sacking ? " checked" : ""}> ${t("The board can dismiss me")}</label>
       <label class="deal-check"><input type="checkbox" data-ms="invented"${typed.invented ? " checked" : ""}> ${t("Invented players and teams (new names and logos, shuffled rosters)")}</label></details>`;
-  root.innerHTML = `${mode}${body}${pseudo}${options}${error ? `<p class="ms-error" role="alert">${esc(t(error))}</p>` : ""}`;
+  root.innerHTML = `${mode}${body}${pseudo}${nation}${options}${error ? `<p class="ms-error" role="alert">${esc(t(error))}</p>` : ""}`;
   root.oninput = (e) => {
     const el = /** @type {HTMLInputElement} */ (e.target);
     if (el.dataset.ms === "manager") typed.manager = el.value;
@@ -84,6 +87,7 @@ export function renderManagerSetup(root, team, error = "", { ranked = [], onMode
   };
   root.onchange = (e) => {
     const el = /** @type {HTMLInputElement} */ (e.target);
+    if (el.dataset.ms === "nation") typed.nation = el.value;
     if (el.dataset.ms === "difficulty") typed.difficulty = el.value;
     if (el.dataset.ms === "sacking") typed.sacking = el.checked;
     if (el.dataset.ms === "invented") typed.invented = el.checked;
@@ -118,11 +122,11 @@ export const readCareerOptions = () => ({ difficulty: typed.difficulty, scenario
 /**
  * Choix de l'utilisateur pour cette équipe, ou l'erreur à afficher.
  * @param {any} team
- * @returns {{ mode: "classic" | "myTeam", manager: string, orgName: string | null, teamName: string, picked: string[], error: string | null }}
+ * @returns {{ mode: "classic" | "myTeam", manager: string, nation: string, orgName: string | null, teamName: string, picked: string[], error: string | null }}
  */
 export function readManagerSetup(team) {
   const manager = cleanName(typed.manager);
-  const base = { manager, orgName: null, teamName: cleanName(typed.teamName), picked: [...typed.picked] };
+  const base = { manager, nation: typed.nation, orgName: null, teamName: cleanName(typed.teamName), picked: [...typed.picked] };
   if (typed.mode === "myTeam") {
     if (!manager) return { ...base, mode: "myTeam", error: "Enter your pseudo: you are the CEO and GM of this club." };
     if (!base.teamName) return { ...base, mode: "myTeam", error: "Choose a name for your team." };
