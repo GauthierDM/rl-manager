@@ -3,6 +3,7 @@
 // avant les Worlds (8 pays par région, double élimination), puis la FIFAe World Cup à 16 à l'intersaison (décembre).
 // État : career.fifae = { season, nation, status, objective, ready, picks, place, q, cup }. place 17 : pas qualifié.
 import { FIFAE } from "../rules/officeRules.js";
+import { nationPlayer } from "./nationFillers.js";
 import { nationPool, squadSize, settled, isContinental, cupSeasonOf } from "./national.js";
 import { NATION_REGIONS, nationTeams, playKnockout, playQualification, regionOf, trioRating } from "./nationsCup.js";
 
@@ -51,7 +52,7 @@ export function startFifae(/** @type {any} */ career, /** @type {any} */ world, 
   const pool = new Set(nationPool(world, run.nation, busy).map((p) => p.id));
   if (picks.length !== squadSize(world, run.nation, busy) || new Set(picks).size !== picks.length || picks.some((x) => !pool.has(x))) return { error: "Choose your squad first." };
   Object.assign(run, { picks: [...picks], ready: true });
-  const rating = trioRating(run.nation, picks.map((x) => world.players[x]));
+  const rating = trioRating(run.nation, picks.map((x) => nationPlayer(world.players, x)));
   if (continental) {
     run.q.ratings[run.nation] = rating;
     return null;

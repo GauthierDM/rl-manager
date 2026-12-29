@@ -34,17 +34,6 @@ export function openOffCircuit(/** @type {any} */ career, /** @type {string[]} *
 export const isInvited = (/** @type {any} */ career, /** @type {any} */ team) =>
   isOrg(team) && (career.offCircuit?.invited.includes(team.id) || (career.office?.fans ?? 0) >= 60);
 
-/** Tous les pays qui ont 3 joueurs valides, avec leurs 3 meilleurs, les plus forts d'abord. */
-export function nationEntries(/** @type {{ players: Record<string, any> }} */ { players }) {
-  /** @type {Record<string, any[]>} */
-  const by = {};
-  for (const p of Object.values(players)) if (p.role !== "coach" && p.teamId && !isInjured(p)) (by[nationalityOf(p) ?? ""] ??= []).push(p);
-  return Object.entries(by).filter(([code, l]) => code && l.length >= 3).map(([code, l]) => {
-    const trio = l.sort((a, b) => ovrOf(b) - ovrOf(a)).slice(0, 3);
-    return /** @type {Entry} */ ({ key: code, name: code, playerIds: trio.map((p) => p.id), teamId: null, rating: mean(trio.map(ovrOf)), mine: false });
-  }).sort((a, b) => b.rating - a.rating);
-}
-
 /** @returns {Entry[]} */
 function entriesOf(/** @type {EventId} */ id, /** @type {{ teams: any[], players: Record<string, any> }} */ { teams, players }, /** @type {any} */ career, /** @type {string[]} */ picks) {
   const { size } = OFF_CIRCUIT[id];

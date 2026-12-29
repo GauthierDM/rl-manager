@@ -1,4 +1,5 @@
 // Onglet Hors circuit : tournois d'intersaison (domain/competition/offCircuit.js), inscriptions et résultats.
+import { nationPlayer } from "../../domain/competition/nationFillers.js";
 import { $ } from "../../shared/dom.js";
 import { esc, formatMoney, rangeText, topText } from "../../shared/format.js";
 import { placeRange } from "../../domain/competition/placeRange.js";
@@ -29,7 +30,7 @@ const nation = (code) => {
   }
 };
 const flag = (code) => `<img class="flag" src="assets/flags/${esc(code)}.svg" alt="" width="20" height="15" onerror="this.remove()">`;
-const names = (e) => e.playerIds.map((id) => state.players[id]?.name ?? state.career.retired?.[id]?.name ?? "").join(", ");
+const names = (e) => e.playerIds.map((id) => nationPlayer(state.players, id)?.name ?? state.career.retired?.[id]?.name ?? "").join(", ");
 const entryHTML = (e, id) => (id === "nations" ? `${flag(e.key)} ${esc(nation(e.key))} <small class="dim">${esc(names(e))}</small>` : `${esc(e.name)}${e.teamId && id !== "summer" ? ` <small class="dim">${esc(teamById(e.teamId)?.name ?? "")}</small>` : ""}`);
 
 /** Rang du pays dirigé par l'utilisateur, sinon de son équipe ou d'un de ses joueurs. */

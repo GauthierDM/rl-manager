@@ -6,6 +6,7 @@ import { ovrOf } from "../players/players.js";
 import { nationalityOf } from "../players/nationality.js";
 import { isInjured } from "../players/injuries.js";
 import { winChance } from "./season/series.js";
+import { filled } from "./nationFillers.js";
 
 export const SPREAD = 6;
 export const GROUP_DAYS = 5;
@@ -19,9 +20,7 @@ export const NATION_REGIONS = /** @type {Record<string, string[]>} */ ({
   APAC: ["au", "nz", "sg", "my", "jp", "in", "kr", "cn", "pk", "th", "id", "ph", "hk", "mv", "vn", "kz", "uz", "mn", "lk", "np", "kh", "mm", "fj", "la"],
 });
 // Niveau des joueurs inconnus d'un pays qui n'en a pas trois dans le jeu.
-const FILLER = /** @type {Record<string, number>} */ ({ EU: 68, NA: 66, SAM: 65, MENA: 65, AF: 59, APAC: 60 });
 const HOSTS = ["sa", "ae", "qa", "kw", "bh", "om"];
-const hash = (/** @type {string} */ s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 export const regionOf = (/** @type {string} */ code) => Object.keys(NATION_REGIONS).find((r) => NATION_REGIONS[r].includes(code)) ?? "EU";
 export const mean = (/** @type {number[]} */ l) => l.reduce((s, x) => s + x, 0) / Math.max(1, l.length);
 
@@ -32,15 +31,14 @@ export function nationTeams(/** @type {{ players: Record<string, any> }} */ { pl
   for (const p of Object.values(players)) if (p.role !== "coach" && p.teamId && !busy.includes(p.teamId) && !isInjured(p)) (by[nationalityOf(p) ?? ""] ??= []).push(p);
   const codes = new Set([...Object.values(NATION_REGIONS).flat(), ...Object.keys(by).filter(Boolean)]);
   return [...codes].map((code) => {
-    const trio = (by[code] ?? []).sort((a, b) => ovrOf(b) - ovrOf(a)).slice(0, 3);
+    const trio = filled(code, (by[code] ?? []).sort((a, b) => ovrOf(b) - ovrOf(a)).slice(0, 3), 3);
     return { key: code, name: code, playerIds: trio.map((p) => p.id), teamId: null, rating: trioRating(code, trio), mine: false };
   }).sort((a, b) => b.rating - a.rating || (a.key < b.key ? -1 : 1));
 }
 
 /** Note d'un pays avec ce trio : les places vides sont tenues par des joueurs anonymes. */
 export function trioRating(/** @type {string} */ code, /** @type {any[]} */ trio) {
-  const filler = Array.from({ length: Math.max(0, 3 - trio.length) }, (_, i) => FILLER[regionOf(code)] + (hash(code + i) % 7) - 3);
-  return mean([...trio.slice(0, 3).map(ovrOf), ...filler]);
+  return mean(filled(code, trio.slice(0, 3), 3).map(ovrOf));
 }
 
 /** Une série : score des deux équipes. */

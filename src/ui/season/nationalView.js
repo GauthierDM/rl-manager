@@ -15,6 +15,7 @@ import { ratingPill } from "../components/teamLink.js";
 import { faceHTML } from "../components/face.js";
 import { nationName } from "../components/flag.js";
 import { elbow } from "./bracket.js";
+import { nationPlayer } from "../../domain/competition/nationFillers.js";
 import { cupFixture, posterHTML, qualifierFixture } from "./nationalPoster.js";
 
 const PER_PAGE = 12;
@@ -244,7 +245,7 @@ function headHTML(run, done, next) {
 /** Les joueurs retenus, sous le tableau. */
 function squadCards(run, canSwap) {
   const cards = run.picks.map((id, i) => {
-    const p = state.players[id];
+    const p = nationPlayer(state.players, id);
     const swap = canSwap && run.picks.length > 3 && i < 3 ? `<button type="button" class="btn btn--quiet" data-nat="swap" data-id="${esc(id)}" aria-label="${esc(t("Take off {name}", { name: p?.name ?? "" }))}">${t("Take off")}</button>` : "";
     return p ? `<li class="${i < 3 ? "is-starter" : "is-sub"}">${face(p, run.nation)}<div><b>${esc(p.name)}</b><small>${t(i < 3 ? "Starter" : "Substitute")}</small>${swap}</div>${ratingPill(ovr(p))}</li>` : "";
   }).join("");
@@ -324,7 +325,7 @@ function directHTML() {
 function withPoster(tableHTML, { run, fixture, competition, goals, action, view, calendar, busy = [] }) {
   if (!fixture || !run.ready && !run.picks.length) return tableHTML();
   if (full) return `<div class="nat-back"><button type="button" class="btn btn--quiet" data-nat="view">${t("Back to the match")}</button></div>${tableHTML()}`;
-  const card = (id, nation) => { const p = state.players[id]; return { face: face(p, nation, nation !== run.nation), name: p.name, ovr: ovr(p) }; };
+  const card = (id, nation) => { const p = nationPlayer(state.players, id); return { face: face(p, nation, nation !== run.nation), name: p.name, ovr: ovr(p) }; };
   const theirs = fixture.ids ?? nationPool(world(), fixture.opp, busy).slice(0, 3).map((p) => p.id);
   const mine = run.picks.length ? run.picks.slice(0, 3) : nationPool(world(), run.nation, busy).slice(0, 3).map((p) => p.id);
   return posterHTML({ fixture, nation: run.nation, competition, goal: goals[run.objective], reached: fixture.size != null && fixture.size <= run.objective,

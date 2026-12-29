@@ -7,7 +7,8 @@ import { ovrOf } from "../players/players.js";
 import { nationalityOf } from "../players/nationality.js";
 import { isInjured } from "../players/injuries.js";
 import { NATIONAL } from "../rules/officeRules.js";
-import { finishCup, nationEntries } from "./offCircuit.js";
+import { finishCup } from "./offCircuit.js";
+import { filled, nationPlayer } from "./nationFillers.js";
 import { currentStep, worldsTeamIds } from "./season/seasonRunner.js";
 import { GROUP_DAYS, decidersOf, inQualifiers, nationTeams, openQualification, playKnockout, playMatchday, playQualification, startFinals, trioRating } from "./nationsCup.js";
 
@@ -26,10 +27,10 @@ export const busyTeams = (/** @type {any} */ career) => (isQualifying(career) ? 
 
 /** Joueurs sélectionnables d'un pays, les meilleurs d'abord. */
 export const nationPool = (/** @type {{ players: Record<string, any> }} */ { players }, /** @type {string} */ nation, /** @type {string[]} */ busy = []) =>
-  Object.values(players).filter((p) => p.role !== "coach" && p.teamId && !busy.includes(p.teamId) && !isInjured(p) && nationalityOf(p) === nation).sort((a, b) => ovrOf(b) - ovrOf(a));
+  filled(nation, Object.values(players).filter((p) => p.role !== "coach" && p.teamId && !busy.includes(p.teamId) && !isInjured(p) && nationalityOf(p) === nation).sort((a, b) => ovrOf(b) - ovrOf(a)), 4);
 
-/** Pays qui peuvent avoir un sélectionneur (3 joueurs dans le jeu), les plus forts d'abord. */
-export const nationsAvailable = (/** @type {{ players: Record<string, any> }} */ world) => nationEntries(world).map((e) => e.key);
+/** Pays qui peuvent avoir un sélectionneur, les plus forts d'abord. */
+export const nationsAvailable = (/** @type {{ players: Record<string, any> }} */ world) => nationTeams(world).map((e) => e.key);
 
 const nationsEvent = (/** @type {any} */ career) => career.offCircuit?.events.find((/** @type {any} */ e) => e.id === "nations");
 
@@ -99,7 +100,7 @@ export function answerOffer(/** @type {any} */ career, /** @type {{ players: Rec
 /** Nombre de joueurs à retenir : 3 titulaires et un remplaçant, ou ce que le pays a de libre. */
 export const squadSize = (/** @type {{ players: Record<string, any> }} */ world, /** @type {string} */ nation, /** @type {string[]} */ busy = []) => Math.min(4, nationPool(world, nation, busy).length);
 
-const rate = (/** @type {{ players: Record<string, any> }} */ world, /** @type {string} */ nation, /** @type {string[]} */ ids) => trioRating(nation, ids.map((x) => world.players[x]));
+const rate = (/** @type {{ players: Record<string, any> }} */ world, /** @type {string} */ nation, /** @type {string[]} */ ids) => trioRating(nation, ids.map((x) => nationPlayer(world.players, x)));
 
 /**
  * Liste validée. Avant le LCQ, elle joue les qualifications ; à l'intersaison, la phase finale commence.
