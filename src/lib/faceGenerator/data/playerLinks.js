@@ -1,7 +1,7 @@
 // @ts-check
 // Table unique des vrais joueurs : identifiant RL-TCG → identifiant du jeu web (data/teams.json).
 // Relevé le 25/12/2026 : même pseudo, même région, un seul joueur possible des deux côtés.
-// Écartés, faute de certitude ou absents du jeu web : renzo, Tahz, Tr3bla, HoppyTye, Hatem (mena-hatem), dabbe, DaSnake, Stade, imatthew55, Alyiuu, ivn, NKS, Alxx (na-alxx), Bjarni, jstn., AYYJAYY, GarrettG, SquishyMuffinz, Jarno, Turbopolsa, ViolentPanda (eu-coach-violentpanda), gReazymeister, Kaydop, Fairy Peak!.
+// Écartés, faute de certitude ou absents du jeu web : renzo, Tahz, Tr3bla, HoppyTye, Hatem (mena-hatem), dabbe, DaSnake, Stade, imatthew55, Alyiuu, ivn, NKS, Bjarni, jstn., AYYJAYY, GarrettG, SquishyMuffinz, Jarno, Turbopolsa, gReazymeister, Kaydop, Fairy Peak!.
 
 /** @type {Record<string, string>} */
 export const PLAYER_LINKS = {
@@ -35,4 +35,10 @@ export const PLAYER_LINKS = {
   "jeff": "ssa-jeff", "ravi": "ssa-ravi", "teschow": "ssa-teschow", "gunz": "ssa-gunz",
   "sweaty": "ssa-sweaty", "tehqoz": "ssa-tehqoz", "appelsous": "ssa-appelsous", "mass": "ssa-mass",
   "wee-casper": "ssa-weecasper", "archie": "eu-archie", "joyo": "eu-joyo", "oaly": "eu-oaly",
+  // Vérifiés à la main : Alxx (même pays, passé par ROUNDS), ViolentPanda (devenu coach)
+  "alxx": "na-alxx", "violentpanda": "eu-coach-violentpanda",
+  // Absents de RL-TCG, dessinés d'après leur portrait officiel sur blast.tv (29/12/2026)
+  "exotiik": "eu-exotiik", "seikoo": "eu-seikoo", "jknaps": "oce-coach-jknaps", "extra": "eu-coach-extra", "apparentlyjack": "na-coach-apparentlyjack",
+  "torsos": "oce-torsos", "rezears": "eu-rezears", "amphis": "oce-amphis", "eekso": "eu-coach-eekso", "superlachie": "oce-superlachie", "snowyy": "ssa-snowyy",
+  "kaka": "oce-kaka", "twiz": "mena-twiz", "sosa": "na-sosa", "2die4": "ssa-2die4", "crispy": "na-crispy", "yujin": "eu-yujin", "nico": "eu-nico", "eversax": "eu-coach-eversax",
 };

@@ -33,6 +33,28 @@ export const REAL_PLAYERS = {
   yanxnz: { skin: "hale", hair: "#1c1514", cut: "buzz", hatColor: "#1b1c20", eyes: "#4a3424", lid: "hooded", width: 1.07, length: 0.98, jaw: 0.96, chin: 0.95, gaunt: 0, cheek: 1.3, brow: "arched", browThick: 0.8, noseWidth: 1.14, noseTip: 0.8, beard: "none", glasses: "none", expression: "serious", lipUp: 1.05, lipLow: 1.2, freckles: false },
   zen: look("clair", "choppy", "#2a1d18", "fin", { width: 0.92, length: 1.07, jaw: 0.84, chin: 0.72, gaunt: 1, lid: "deep", eyes: "#51402f", eyeY: 1, brow: "angled", browThick: 1.45, browY: 2, noseLength: 8, noseWidth: 0.92, noseBridge: 1.2, noseTip: 0.2, lipUp: 0.8, lipLow: 0.95, glasses: "square", expression: "serious", volume: 1.2, tired: 0.5, spots: 3 }),
 
+  // Absents de RL-TCG, d'après leur portrait officiel sur blast.tv (29/12/2026)
+  exotiik: look("dore", "wavy", "#33221a", "fin", { width: 1, length: 0.95, jaw: 0.88, chin: 0.82, cheek: 0.6, gaunt: 0.5, volume: 0.95, sides: "full", brow: "straight", browThick: 1.35, browY: 2, eyes: "#5a4230", lid: "hooded", eyeGap: 1, noseLength: 5, noseWidth: 1, noseTip: 0.6, beard: "moustache", lipUp: 0.85, lipLow: 1.05, mouthWidth: 1.02, ear: 4, tired: 0.4, turn: 6 }),
+  // Corrigé avec Gauthier : cheveux lisses collés au front, bouc et moustache bien noirs
+  seikoo: look("rose", "fringe", "#17110f", "ovale", { width: 1, length: 1.03, jaw: 0.97, chin: 1, gaunt: 0.4, volume: 0.35, sides: "fade", part: 1, brow: "angled", browThick: 1.35, browY: 3, eyes: "#3b2a20", lid: "deep", eyeOpen: 0.86, eyeSize: 0.96, noseLength: 5, noseWidth: 0.96, beard: "bouc", lipUp: 0.75, lipLow: 0.95, turn: -6, tilt: 0 }),
+  jknaps: look("rose", "swept", BRUN, "ovale", { sides: "full", part: 1, volume: 1.25, eyes: "#6d7a78", browThick: 1.05, noseLength: 3, lipLow: 1.1 }),
+  extra: look("clair", "bald", CHATAIN, "rond", { width: 1.07, length: 1.02, beard: "goatee", expression: "smile", browThick: 0.9, noseTip: 0.7, eyeSize: 0.93 }),
+  apparentlyjack: look("rose", "wavy", CHATAIN, "long", { volume: 0.75, expression: "smile", browThick: 1.05, brow: "arched", eyes: "#7f8d93", noseLength: 5, ear: 3 }),
+  torsos: look("rose", "curls", CHATAIN, "ovale", { volume: 1.05, sides: "full", expression: "smile", ear: 6, brow: "straight", browThick: 1, eyes: "#6d7a78" }),
+  rezears: look("rose", "quiff", BRUN, "rond", { volume: 0.7, sides: "fade", expression: "smile", eyes: "#6d8f63", browThick: 0.95, noseTip: 0.6 }),
+  amphis: look("clair", "curls", BRUN_NOIR, "carre", { volume: 1.35, sides: "full", brow: "angled", browThick: 1.6, noseLength: 5, noseWidth: 1.05, eyes: "#5d5a48", expression: "smile" }),
+  eekso: look("rose", "curtain", NOIR, "ovale", { sides: "full", part: -1, volume: 1.1, browThick: 1.05, eyes: "#5a4a38", noseTip: 0.6 }),
+  superlachie: look("clair", "curls", CHATAIN, "carre", { volume: 1.5, sides: "full", brow: "straight", browThick: 1.05, eyes: "#5d5a48", lid: "deep", noseLength: 3 }),
+  snowyy: look("clair", "buzz", "#a0693a", "carre", { beard: "full", brow: "straight", browThick: 0.95, eyes: "#6d8f63", length: 1.05 }),
+  kaka: look("rose", "wavy", CHATAIN, "rond", { volume: 0.8, expression: "grin", beard: "fuzz", browThick: 1, eyes: "#5d5a48" }),
+  twiz: look("hale", "wavy", NOIR, "rond", { volume: 0.7, beard: "vandyke", browThick: 1.35, noseWidth: 1.18, lipLow: 1.25, expression: "smile", eyes: "#2f1f16" }),
+  sosa: look("clair", "crop", NOIR, "fin", { volume: 0.55, brow: "angled", browThick: 1.55, noseLength: 6, eyes: "#3b2a20", expression: "serious" }),
+  "2die4": look("mat", "wavy", NOIR, "ovale", { volume: 1.3, browThick: 1.35, noseWidth: 1.08, eyes: "#4a3424", beard: "fuzz" }),
+  crispy: look("fonce", "buzz", NOIR, "rond", { noseWidth: 1.3, lipUp: 1.4, lipLow: 1.45, browThick: 0.9, eyes: "#241710", eyeOpen: 0.88, lid: "hooded" }),
+  yujin: look("rose", "curls", CHATAIN, "ovale", { volume: 1.6, sides: "full", glasses: "square", expression: "smile", browThick: 0.95, noseTip: 0.6 }),
+  nico: look("clair", "choppy", CHATAIN, "ovale", { volume: 0.8, eyes: "#7f8d93", ear: 5, brow: "straight", browThick: 0.95 }),
+  eversax: look("clair", "crop", BRUN, "rond", { volume: 0.45, beard: "goatee", eyes: "#6d7a78", brow: "straight", browThick: 0.95, expression: "serious" }),
+
   "2piece": look("brun", "locs", NOIR, "ovale", { hatColor: "#17171b", hat: "durag", beard: "goatee", noseWidth: 1.2, lipUp: 1.25, lipLow: 1.35 }),
   abdullah: look("hale", "curls", NOIR, "ovale", { volume: 0.85, beard: "moustache", browThick: 1.35, noseWidth: 1.12, noseLength: 5 }),
   accro: look("rose", "curls", CHATAIN, "long", { volume: 0.7, noseLength: 5, beard: "chin", eyes: "#6d7a78", lid: "deep" }),

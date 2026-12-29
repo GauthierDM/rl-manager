@@ -141,6 +141,8 @@ const CUTS = {
     }, 2.6);
   },
   buzz,
+  /** Crâne rasé : un reflet et l'ombre des cheveux coupés à blanc. */
+  bald: (s) => s.fill([[121 * s.W, -40], [124 * s.W, -84], ...cap(s.W, 0).slice(1, -1), [-124 * s.W, -84], [-121 * s.W, -40], [-108 * s.W, -90], [-70, -140], [0, -150], [70, -140], [108 * s.W, -90]], s.skin.base) + s.soft([[-116 * s.W, -60], [-112 * s.W, -150], [0, -204], [112 * s.W, -150], [116 * s.W, -60], [90, -140], [0, -168], [-90, -140]], mix(s.skin.shade, s.hair.dark, 0.25), 0.4) + s.fill([[122 * s.W, -70], [122 * s.W, -128], [106 * s.W, -172], [62 * s.W, -206], [88 * s.W, -160], [100 * s.W, -100]], s.skin.shade, 0.8) + s.mild([[-70, -178], [-20, -200], [14, -192], [-10, -170], [-56, -156]], s.skin.light, 0.8) + s.line([[-121 * s.W, -60], [-125 * s.W, -128], [-110 * s.W, -174], [-62 * s.W, -210], [0, -218], [62 * s.W, -210], [110 * s.W, -174], [125 * s.W, -128], [121 * s.W, -60]], 4, 0.95, s.skin.ink, [0.6, 1, 0.6]),
 };
 
 export const CUT_NAMES = Object.keys(CUTS);
@@ -176,4 +178,4 @@ function durag(/** @type {Stage} */ s) {
 }
 
 /** Cheveux de devant. Front très dégarni : coupe rase. */
-export const hairFront = (/** @type {Stage} */ s) => (s.t.hatColor ? (s.t.hat === "durag" ? durag(s) : ballCap(s)) : s.t.recede > 0.35 ? buzz(s) : (CUTS[s.t.cut] ?? CUTS.crop)(s));
+export const hairFront = (/** @type {Stage} */ s) => (s.t.hatColor ? (s.t.hat === "durag" ? durag(s) : ballCap(s)) : s.t.recede > 0.35 && s.t.cut !== "bald" ? buzz(s) : (CUTS[s.t.cut] ?? CUTS.crop)(s));

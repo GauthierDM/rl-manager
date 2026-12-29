@@ -1,5 +1,10 @@
 # Journal
 
+## 29/12/2026 — 21 vrais visages de plus
+
+- ExoTiiK, Seikoo, 13 autres joueurs et 6 coachs dessinés d'après leur photo ou la description de Gauthier. Il reste 270 joueurs et 49 coachs avec un visage inventé, faute de photo : liste dans GenerateurdeVisages/a-dessiner.
+- Crâne rasé et bouc relié à la moustache ajoutés au générateur (lib/faceGenerator).
+
 ## 29/12/2026 — Coachs : un gros mental de joueur fait un bon coach
 
 - Demandes de Gauthier : le mental du joueur doit décider de son avenir de coach, et la limite forcée de 15 (entrée ci-dessous) n'avait aucun sens. Elle est retirée : aucun coach ne perd de points à cause des autres.
