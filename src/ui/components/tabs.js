@@ -5,7 +5,7 @@
 
 import { isPc, markScreen } from "./fit.js";
 
-/** @typedef {"overview" | "office" | "roster" | "academy" | "market" | "qualification" | "players" | "rosters" | "records" | "inbox"} TabId */
+/** @typedef {"overview" | "office" | "roster" | "academy" | "market" | "qualification" | "league" | "players" | "rosters" | "records" | "inbox"} TabId */
 /** @typedef {"club" | "squad" | "transfers" | "competitions" | "world"} GroupId */
 
 /** @type {Record<GroupId, TabId[]>} Onglets de chaque groupe, dans l'ordre d'affichage. */
@@ -13,7 +13,7 @@ export const TAB_GROUPS = {
   club: ["overview", "inbox", "office", "records"],
   squad: ["roster", "academy"],
   transfers: ["market"],
-  competitions: ["qualification"],
+  competitions: ["qualification", "league"],
   world: ["players", "rosters"],
 };
 export const TAB_IDS = /** @type {readonly TabId[]} */ (Object.freeze(Object.values(TAB_GROUPS).flat()));

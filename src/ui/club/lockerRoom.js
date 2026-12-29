@@ -57,7 +57,7 @@ function rangeAt(run, step, team) {
   return i < 0 ? null : eventRange(step.kind, event, i + 1);
 }
 
-const SHORT = { ewc: "EWC", lcq: "LCQ", challengers: CUP_NAME.short, worlds: "Worlds" };
+const SHORT = { ewc: "EWC", lcq: "LCQ", challengers: CUP_NAME.short, worlds: "Worlds", promotion: "Play-offs" };
 /** Étapes de la saison, avec la place du club dans celles déjà jouées. */
 export function seasonRoadHTML(team) {
   const run = liveRun()?.run ?? null;

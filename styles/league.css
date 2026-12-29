@@ -1,0 +1,81 @@
+/* Onglet Ligue (ui/season/leagueView.js) : la course et les barrages. Une colonne partout, tout sur un écran sur ordinateur. */
+.league { display: grid; gap: 1rem; min-width: 0; }
+.league h3 { margin: 0; font: 800 1.25rem/1.15 var(--font-display); }
+.league > header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.4rem; }
+.league > header h2 { flex: 1 1 20rem; max-width: none; margin: 0; font-size: 1.9rem; }
+.league > header p { margin: 0; white-space: nowrap; font-size: 0.85rem; color: var(--color-muted); }
+
+.lg-track { overflow-x: auto; background: var(--color-paper-2); border-radius: var(--radius-l); }
+.lg-lanes { position: relative; height: 18rem; min-width: 54rem; }
+.lg-lanes > i { position: absolute; top: 0; bottom: 2.2rem; width: var(--rule-hair); background: var(--color-rule); }
+.lg-lanes > i span { position: absolute; top: calc(100% + 0.4rem); transform: translateX(-50%); font-style: normal; font-size: 0.8rem; color: var(--color-muted); white-space: nowrap; }
+.lg-zone { position: absolute; top: 0; left: 0; height: 44%; background: var(--color-error-wash); }
+.lg-line { position: absolute; top: 44%; left: 0; right: 0; height: 0.15rem; background: var(--color-error); }
+.lg-lane { position: absolute; z-index: 1; margin: 0; }
+.league .lg-lane { font-size: 1.05rem; }
+.lg-lane.is-top { top: 0.7rem; left: 1.2rem; }
+.lg-lane.is-low { top: calc(44% + 0.7rem); right: 1.2rem; }
+.lg-club { position: absolute; display: grid; justify-items: center; gap: 0.3rem; transform: translateX(-50%); }
+.lg-club.is-top { top: 2.3rem; }
+.lg-club.is-low { top: calc(44% + 2.3rem); }
+.lg-club .logo { width: 2.7rem; height: 2.7rem; }
+.lg-club b { font: 800 1rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.lg-club.is-mine b { color: var(--color-accent); }
+.league .team-link:has(> .logo) { display: grid; }
+
+.lg-duels { display: grid; gap: 1rem; min-width: 0; }
+.lg-duel { display: flex; flex-direction: column; min-width: 0; padding: 1.1rem 1.4rem; background: var(--color-paper-2); border-radius: var(--radius-l); }
+.lg-versus { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1rem; padding-top: 0.6rem; }
+.lg-versus > div { display: grid; justify-items: center; gap: 0.6rem; min-width: 0; text-align: center; }
+.lg-versus .logo { width: 4.6rem; height: 4.6rem; }
+.lg-versus p { display: grid; gap: 0.15rem; min-width: 0; margin: 0; }
+.lg-versus small { font-size: 0.78rem; color: var(--color-muted); }
+.lg-versus > div b { font: 800 1.1rem/1.15 var(--font-display); overflow-wrap: anywhere; }
+.lg-versus strong { font: 800 2.3rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.lg-versus .is-mine :is(strong, .team-link) { color: var(--color-accent); }
+.lg-gap { justify-items: center; max-width: 9rem; text-align: center; }
+.lg-gap b { padding: 0.3rem 0.8rem; border-radius: var(--radius-s); background: var(--color-paper-3); font: 800 1.15rem/1.2 var(--font-display); white-space: nowrap; }
+.lg-gap span { font-size: 0.8rem; color: var(--color-muted); }
+.lg-gap.is-hot b, .lg-regions .is-hot { background: var(--color-error-wash); color: var(--color-error); }
+
+.lg-side { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; padding: 1.1rem 1.3rem; background: var(--color-paper-2); border-radius: var(--radius-l); }
+.lg-key { display: flex; justify-content: space-between; margin: 0; padding-left: 4rem; font-size: 0.8rem; font-weight: 700; color: var(--color-ink-2); }
+.lg-key span:first-child { color: var(--color-accent); }
+.lg-regions, .lg-fee ul { list-style: none; margin: 0; padding: 0; }
+.lg-regions li { display: grid; grid-template-columns: 3.5rem 2.1rem 2.2rem minmax(0, 1fr) 2.2rem 2.1rem; align-items: center; gap: 0.5rem; min-height: 2.7rem; text-align: center; font-variant-numeric: tabular-nums; }
+.lg-regions li + li { border-top: var(--rule-hair) solid var(--color-rule); }
+.lg-regions .logo { width: 1.7rem; height: 1.7rem; }
+.lg-regions li > span { display: grid; place-items: center; padding: 0.2rem; border-radius: var(--radius-s); outline: 0.1rem dashed var(--color-rule-2); outline-offset: -0.1rem; }
+.lg-regions li > .is-partner { background: var(--color-accent-wash); outline: 0.1rem solid var(--color-accent); }
+.lg-regions button { min-height: 2.1rem; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--color-ink); font: 700 0.9rem/1 var(--font-body); text-align: left; cursor: pointer; }
+.lg-regions button:hover { text-decoration: underline; }
+.lg-regions em { justify-self: center; padding: 0.3rem 0.7rem; border-radius: var(--radius-s); background: var(--color-paper-3); color: var(--color-muted); font-size: 0.8rem; font-style: normal; font-weight: 700; white-space: nowrap; }
+.lg-fee { margin-top: auto; padding-top: 0.8rem; border-top: var(--rule-hair) solid var(--color-rule); }
+.lg-sum { display: block; margin: 0.4rem 0 0.5rem; font: 800 2.7rem/1 var(--font-display); color: var(--color-accent); }
+.lg-fee li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.15rem 0; font-size: 0.88rem; }
+.lg-fee .hint { margin: 0; }
+.lg-rules { display: grid; gap: 0.7rem; margin: 0.8rem 0 0; padding-left: 1.1rem; max-width: 60ch; }
+
+/* Barrages en fin de saison (seasonFlow.js) */
+.lg-ties { display: grid; gap: 0.9rem; margin: 0; padding: 0; list-style: none; }
+.lg-ties p { margin: 0.35rem 0 0; font-size: 0.88rem; color: var(--color-ink-2); }
+
+.pc[data-screen="league"] body { height: 100vh; overflow: hidden; }
+.pc[data-screen="league"] .tab-panels { height: calc(100vh - 3.75rem); padding-block: 0 1.1rem; }
+.pc [data-tab-panel="league"]:not([hidden]) { display: flex; flex-direction: column; height: 100%; min-height: 0; margin: 0; padding: 0; background: none; border: 0; }
+.pc [data-tab-panel="league"] > h2 { display: none; }
+.pc #league { flex: 1; display: flex; min-height: 0; }
+.pc .league { flex: 1; grid-template: auto 18rem minmax(0, 1fr) / minmax(0, 1fr) 21.5rem; gap: 1rem 1.4rem; min-height: 0; }
+.pc .league > header { grid-column: 1 / -1; flex-wrap: nowrap; min-height: 2.6rem; }
+.pc .league > header h2 { flex-basis: auto; }
+.pc .lg-side { grid-area: 2 / 2 / 4 / 3; min-height: 0; }
+.pc .lg-duels { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; min-height: 0; }
+.pc .lg-duels.is-single { grid-template-columns: minmax(0, 1fr); }
+.pc .lg-duel { min-height: 0; }
+
+.phone .league > header h2 { flex-basis: 100%; font-size: 1.5rem; }
+.phone .lg-club .logo { width: 2.4rem; height: 2.4rem; }
+.phone .league > header p { white-space: normal; }
+.phone .lg-versus { gap: 0.5rem; }
+.phone .lg-versus .logo { width: 3.4rem; height: 3.4rem; }
+.phone .lg-gap { max-width: 6.5rem; }

@@ -325,6 +325,12 @@ export function runAiMarket(world, budgets, { window, season, skipTeamIds = [], 
   const needGoals = window === "postWorlds" ? goalMet : {};
   let seq = 0;
   const nextId = () => `ai-${season}-${window}-${++seq}`;
+  // Un joueur pris pour compléter un roster vient de signer : il ne repart pas dans la même fenêtre.
+  const refill = (/** @type {Team} */ team) => {
+    const before = new Set(team.playerIds);
+    fillRoster(world, team, nextId, rng);
+    for (const id of team.playerIds) if (!before.has(id)) stays.add(id);
+  };
   // Ordre de passage tiré au sort, pondéré par le budget : un club riche passe souvent avant, mais plus toujours
   // (23/12/2026 : les deux plus riches prenaient à chaque fenêtre les meilleurs joueurs).
   const turn = Object.fromEntries(world.teams.map((t) => [t.id, Math.max(1, budgets[t.id] ?? 0) * rng()]));
@@ -355,7 +361,7 @@ export function runAiMarket(world, budgets, { window, season, skipTeamIds = [], 
     if (need.reason === "missedMajor" && buyer.coachId && rng() < RECRUIT_TRIGGERS.contenderCoachChance) {
       freeCoach(world, buyer);
       hireMissingCoaches(world, budgets, { season, onlyTeamIds: [buyer.id], force: true }, rng);
-      fillRoster(world, buyer, nextId, rng);
+      refill(buyer);
       if (buyer.coachId) done.push({ kind: "coach", playerId: buyer.coachId, fromTeamId: buyer.id, toTeamId: buyer.id, fee: 0, total: 0, reason: need.reason });
       continue;
     }
@@ -415,7 +421,7 @@ export function runAiMarket(world, budgets, { window, season, skipTeamIds = [], 
     }
     // L'acheteur libère son joueur en trop, ou complète son roster après une reconstruction.
     releaseSurplus(world, buyer);
-    fillRoster(world, buyer, nextId, rng);
+    refill(buyer);
     buyer.rating = teamRating(buyer, world.players);
   }
   return done;

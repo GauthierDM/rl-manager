@@ -35,6 +35,7 @@ import { tutorialHTML } from "./ui/club/todoView.js";
 import { initNews } from "./ui/club/newsView.js";
 import { isOffseason, offseasonHTML } from "./ui/club/offseasonView.js";
 import { seasonYear } from "./domain/history/honours.js";
+import { leagueHTML, initLeague } from "./ui/season/leagueView.js";
 import { qualificationHTML, initQualification } from "./ui/season/qualificationView.js";
 import { confirmRelease } from "./ui/market/releaseDialog.js";
 import { releaseCost } from "./domain/market/transfers.js";
@@ -190,6 +191,7 @@ const PANELS = {
     $("overview").innerHTML = lockerRoomHTML(team, shownStats(), clubFiguresHTML(Math.round(state.career.budgets[team.id]), salaryCost(team), ambition), tutorialHTML(team));
   },
   qualification: (team) => ($("qualification").innerHTML = qualificationHTML(team, lastSeason())),
+  league: (team) => ($("league").innerHTML = leagueHTML(team)),
   // Roster et primes de performance en dessous.
   roster: (team) => {
     $("roster-offers").innerHTML = rosterOffersHTML();
@@ -653,6 +655,7 @@ initAllPlayersSort($("all-players"), () => drawPlayers());
 initAllPlayersSort($("players-page"), () => drawPlayers());
 initPlayersPage($("players-page"), () => drawPlayers());
 initQualification($("qualification"), () => PANELS.qualification(teamById(state.career.userTeamId)));
+initLeague($("league"), () => PANELS.league(teamById(state.career.userTeamId)));
 
 // Fenêtre agrandie, réduite ou texte agrandi : la disposition change, l'écran affiché est redessiné.
 initFit(() => {

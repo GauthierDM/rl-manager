@@ -21,7 +21,7 @@ import { applyMyTeamLogo } from "../../domain/clubs/myTeam.js";
 import { applyLogos } from "../../domain/career/customDatabase.js";
 import { useInventedNames } from "../../domain/competition/season/amateurs.js";
 import { CUP_NAME, renameCup } from "../../domain/rules/cupName.js";
-import { upgradeCalendar } from "../../domain/competition/season/seasonRunner.js";
+import { addPromotionStep, upgradeCalendar } from "../../domain/competition/season/seasonRunner.js";
 import { restoreAdoptedAmateur } from "../../domain/clubs/amateurClub.js";
 import { computeAppeal } from "../../domain/regions/attractiveness.js";
 import { ensureMajorCities } from "../../domain/regions/majorCities.js";
@@ -136,6 +136,7 @@ export function restoreWorld(/** @type {any} */ career) {
   restoreAdoptedAmateur(career);
   renameCup(career); // sauvegarde d'avant le nom « Utopia Cup » (28/12/2026)
   upgradeCalendar(career.currentRun);
+  addPromotionStep(career.currentRun);
   keepNamesBeforeDecember(career);
   state.teams.forEach((base, i) => {
     // Nouvelle structure arrivée en cours de carrière : elle prend la place de l'équipe dont elle a repris le roster.

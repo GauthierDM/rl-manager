@@ -16,7 +16,7 @@ import { EVENT_PRIZES } from "../../src/domain/rules/economy.js";
 import { liveRun, liveView, playNext, skipStep, seasonFinished, finishTransferWindow, finishSeason, ensureSeason } from "../../src/app/liveSeason.js";
 import { stakesOf } from "../../src/ui/season/ewcView.js";
 import * as game from "../../src/app/career.js";
-import { createSeasonRun, playNextStep, SEASON_STEPS, upgradeCalendar } from "../../src/domain/competition/season/seasonRunner.js";
+import { addPromotionStep, createSeasonRun, playNextStep, SEASON_STEPS, upgradeCalendar } from "../../src/domain/competition/season/seasonRunner.js";
 import { ewcEntry } from "../../src/domain/competition/season/ewc.js";
 import { placeRange } from "../../src/domain/competition/placeRange.js";
 
@@ -74,13 +74,18 @@ const V3 = ["open1", "kickoff", "open2", "open3", "major1", "window", "open4", "
 const V2 = V3.filter((x) => x !== "challengers");
 for (const [calendar, steps] of /** @type {const} */ ([[3, V3], [2, V2]])) {
   steps.forEach((id, stepIndex) => {
-    const saved = /** @type {any} */ ({ run: { ...createSeasonRun(state.teams), calendar, stepIndex, ewc: undefined }, pending: { before: { stepIndex: stepIndex - 1 } } });
-    upgradeCalendar(saved);
+    const saved = /** @type {any} */ ({ run: { ...createSeasonRun(state.teams), calendar, stepIndex, ewc: undefined, promotion: undefined }, pending: { before: { stepIndex: stepIndex - 1 } } });
+    // Comme careerStore.js. Worlds déjà joués : les barrages de la ligue sont sautés.
+    const reopen = () => {
+      upgradeCalendar(saved);
+      addPromotionStep(saved);
+    };
+    reopen();
     const expected = id === "lcq" ? "ewc" : calendar === 2 && id === "worlds" ? "challengers" : id;
     assert.equal(SEASON_STEPS[saved.run.stepIndex]?.id ?? null, expected, `version ${calendar}, avant ${id}`);
-    assert.equal(saved.pending.before.stepIndex, saved.run.stepIndex - 1);
+    assert.equal(saved.pending.before.stepIndex, id ? saved.run.stepIndex - 1 : SEASON_STEPS.findIndex((s) => s.kind === "worlds"));
     const again = structuredClone(saved);
-    upgradeCalendar(saved);
+    reopen();
     assert.deepEqual(saved, again, "une seule fois");
   });
 }
@@ -106,8 +111,8 @@ function step() {
   finishTransferWindow();
 }
 /** @type {Set<string>} */ const seen = new Set();
-// Puis des clubs du ventre mou, jusqu'à en voir un au LCQ.
-for (const id of ["gentle-mates", "team-falcons", "pioneers", "fut-esports", "shopify-rebellion", "geekay-esports", "ninjas-in-pyjamas", "manchester-city-esports", "team-heretics", "m80"]) {
+// Puis des clubs du ventre mou, puis toutes les orgs, jusqu'à en voir un au LCQ.
+for (const id of new Set(["gentle-mates", "team-falcons", "pioneers", "fut-esports", "shopify-rebellion", "geekay-esports", "ninjas-in-pyjamas", "manchester-city-esports", "team-heretics", "m80", ...state.teams.filter(isOrg).map((t) => t.id)])) {
   if (["in", "lcq", "out"].every((x) => seen.has(x))) break;
   career(id);
   assert.equal(liveRun().run.ewcHolder, "team-falcons", "première saison : le vrai vainqueur de 2026");

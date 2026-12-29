@@ -63,7 +63,7 @@ while (!isRunFinished(run)) {
   steps++;
   JSON.parse(JSON.stringify(run)); // l'état doit rester sérialisable
 }
-assert.equal(steps, SEASON_STEPS.length);
+assert.equal(steps, SEASON_STEPS.length - 1, "sans licences, pas de barrages");
 const result = seasonResult(run);
 assert.equal(result.worlds.ranking.length, 20, "Worlds : 20 équipes classées");
 assert.ok(withBall > 0 && userSeries > 0, "les matchs de l'utilisateur ont une trajectoire de ballon");

@@ -45,6 +45,7 @@ export function archiveSeason(season) {
     })),
     worlds: { ranking: season.worlds?.ranking ?? [] },
     ...(season.ewc ? { ewc: slimEvent(season.ewc) } : {}),
+    ...(season.league ? { league: { partners: season.league.partners, ties: season.league.ties } } : {}),
     ...(season.challengers ? { challengers: slimEvent(season.challengers) } : {}),
     players: Object.fromEntries(
       Object.entries(season.players ?? {}).map(([id, s]) => [id, { ...s, score: round(/** @type {any} */ (s).score ?? 0) }]),

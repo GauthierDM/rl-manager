@@ -48,10 +48,11 @@ import { allAcademiesCost, academyOffseason, finishAcademySeason, handOverAcadem
 import { expireBonuses } from "../domain/economy/bonuses.js";
 import { advanceAdaptation } from "../domain/players/adaptation.js";
 import { ADAPTATION } from "../domain/players/languages.js";
+import { closeLeague, repairLicences } from "./league.js";
 import { keepLists, liveWorld, salaryCost } from "./world.js";
 import { openWindow, windowIsOpen } from "./marketWindow.js";
 import {
-  creditAwards, creditMajors, creditTitle, payPrizes, payResultsSponsoring, penalizeMissed, penalizeMissedMajors, seasonAwards, squadAtWorlds, titlesOf,
+  creditAwards, creditMajors, creditTitle, payLeagueFee, payPrizes, payResultsSponsoring, penalizeMissed, penalizeMissedMajors, seasonAwards, squadAtWorlds, titlesOf,
 } from "./seasonRewards.js";
 
 /** Places de chaque région pour la prochaine saison : celles de la carrière, sinon le règlement. */
@@ -160,6 +161,7 @@ export function applySeason(result) {
   const trust = isOrg(userTeam) ? { from: officeOf(career).confidence, goal: teamGoal(userTeam, state.teams, state.players), met: objectives.met[userTeam.id] !== false } : null;
   payPrizes(result);
   payResultsSponsoring(result);
+  const league = closeLeague(career, result, payLeagueFee); // cachets, puis licences gagnées en barrage
   closeOfficeSeason(career, userTeam, state.players, { goalMet: objectives.met[career.userTeamId] });
   // Un club trop riche remet l'excédent en jeu (clubs/dynasty.js) ; celui de l'utilisateur est affiché dans le bilan de saison.
   let userReinvested = 0;
@@ -274,6 +276,7 @@ export function applySeason(result) {
     players: state.seasonStats,
     mvp: awards.find((a) => a.kind === "seasonMvp")?.playerId ?? null,
     awards,
+    league,
     offseason: { ...offseason, coachesHired, academyLeft, aiAcademies, loansEnded },
     academyCircuit,
     clubEvents,
@@ -284,6 +287,7 @@ export function applySeason(result) {
     ...(trust ? { board: { ...trust, to: officeOf(career).confidence, fired: boardFires(career, userTeam), owner: ownsClub(career) } } : {}),
   });
   delete career.seasonRivals;
+  repairLicences(career); // clubs retirés ou repris pendant l'intersaison
   // Âges d'or par pays (regions/goldenAges.js) : déclics de la saison, génération qui grandit et signe, nouvelle vague.
   const regions = teamRegions();
   clubEvents.push(...drawCupSponsor(career, career.season + 1)); // Utopia Cup de la saison suivante

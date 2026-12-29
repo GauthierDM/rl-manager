@@ -192,6 +192,12 @@ export function payResultsSponsoring(result) {
   }
 }
 
+/** Cachet de la ligue des partenaires (app/league.js) : un gain sportif, comme les cash prizes. */
+export function payLeagueFee(teamId, amount) {
+  addSportMoney(teamId, amount);
+  if (teamId === state.career.userTeamId) noteLedger("league", amount);
+}
+
 // ---------- Note de saison : Major ou Worlds manqués ----------
 
 // Baisse la note de saison des joueurs des équipes absentes de l'événement (une fois par événement).

@@ -4,6 +4,7 @@
 // Un seul écouteur sur le document : les vues n'ont qu'à produire le lien.
 import { state, teamById } from "../../app/state.js";
 import { ewcTrophySvg } from "../components/ewcTrophy.js";
+import { isPartner } from "../season/leagueView.js";
 import { CUP_NAME } from "../../domain/rules/cupName.js";
 import { esc, formatMoney } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
@@ -98,7 +99,7 @@ export function teamSheetHTML(/** @type {any} */ team) {
       ${logoHTML(team)}
       <div class="ts-id">
         <h2>${teamFlag(team)}${esc(team.name)}${mine ? ` <span class="tag">${t("Your club")}</span>` : ""}</h2>
-        <p class="dim">${esc(team.region)}${team.org === false ? ` · ${t("(no org)")}` : ""}</p>
+        <p class="dim">${esc(team.region)}${team.org === false ? ` · ${t("(no org)")}` : isPartner(team.id) ? ` · ${t("League partner")}` : ""}</p>
       </div>
       ${canFund(team.id) ? `<button type="button" class="btn btn--secondary" data-fund-team="${esc(team.id)}">${t("Pay for its academy")}</button>` : ""}${!canFund(team.id) || hasAcademyRecap(team.id) ? academyInfoButtonHTML(team) : ""}
       <button type="button" class="btn btn--quiet ts-close" data-close aria-label="${t("Close")}">✕</button>

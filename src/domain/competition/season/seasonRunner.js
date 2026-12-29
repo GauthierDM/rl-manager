@@ -8,6 +8,10 @@ import { CHALLENGERS, PRESSURE, WORLDS_BONUS_SLOTS, WORLDS_DIRECT, PLAY_IN_SIZE,
 import { resolveSlots, resolveWorldsQuota, withoutKickoffSlot } from "./slots.js";
 import { qualifyForMajor, worldsBonusRegion, kickoffTeam, majorRace, worldsRace, seasonPoints, regionalWorldsQualifiers, lcqRegions } from "./qualification.js";
 import { playTiebreak } from "./tiebreak.js";
+import { leagueTies } from "./partnerLeague.js";
+import { PROMOTION_PRESSURE } from "./config.js";
+import { isOrg } from "../../players/players.js";
+import { BO } from "../tournament/core.js";
 import { makeSeriesResolver, drawEventForm } from "./series.js";
 import { simulateOpen, simulateMajor, simulateLcq } from "./tournaments.js";
 import { QUALIFIER_SIZE, PROTECTED_SEEDS } from "../tournament/formats/qualifier.js";
@@ -30,6 +34,8 @@ export const SEASON_STEPS = [
   { id: "lcq", kind: "lcq", split: 2, title: "Last Chance Qualifier" },
   { id: "challengers", kind: "challengers", split: 2, title: CUP_NAME.full },
   { id: "worlds", kind: "worlds", split: 2, title: "World Championship" },
+  // Barrages de la ligue (partnerLeague.js) : sautés si aucun club sans licence ne dépasse un partenaire en danger.
+  { id: "promotion", kind: "promotion", split: 2, title: "Relegation play-offs" },
 ];
 
 export const openName = (n, region) => `Open ${n} (${region})`;
@@ -39,6 +45,7 @@ export const lcqName = (region) => `LCQ ${region}`;
 export const WORLDS_NAME = "World Championship";
 export const EWC_NAME = "Esports World Cup";
 export const CHALLENGERS_NAME = CUP_NAME.full;
+export const PROMOTION_NAME = "Relegation play-offs";
 
 const groupByRegion = (teams) => {
   const byRegion = {};
@@ -70,6 +77,7 @@ export function createSeasonRun(teams, season = 1, regionSlots = null, slotSeeds
     worldsPrep: null,
     challengers: null,
     worlds: null,
+    promotion: null,
   };
 }
 
@@ -104,6 +112,19 @@ export function upgradeCalendar(currentRun) {
   if (old < 3 && run.stepIndex > OLD_WORLDS_STEP) later();
   run.ewc ??= null;
   if (run.stepIndex > OLD_LCQ_STEP) later();
+}
+
+/**
+ * Saison sauvegardée avant la ligue des partenaires (29/12/2026) : ses barrages se jouent si les Worlds n'ont pas commencé,
+ * sinon la ligue attend la saison suivante. À appeler après upgradeCalendar : les autres étapes sont alors à leur place.
+ */
+export function addPromotionStep(currentRun) {
+  const run = currentRun?.run;
+  if (!run || run.promotion !== undefined) return;
+  run.promotion = null;
+  if (currentStep(run)?.kind !== "promotion") return;
+  run.stepIndex++;
+  run.skipPromotion = true; // même si l'utilisateur, encore dans ses Worlds, les fait rejouer par un choix
 }
 
 export const currentStep = (run) => SEASON_STEPS[run.stepIndex] ?? null;
@@ -146,7 +167,9 @@ export function playNextStep(run, teams, { rate, onGame, onSeries, direct } = {}
   else if (step.kind === "lcq") playLcq(ctx);
   else if (step.kind === "challengers") playChallengers(ctx);
   else if (step.kind === "worlds") playWorlds(ctx);
+  else if (step.kind === "promotion") playPromotion(ctx);
   run.stepIndex++;
+  if (currentStep(run)?.kind === "promotion" && !promotionTies(run, teams).length) run.stepIndex++;
   return step;
 }
 
@@ -371,6 +394,16 @@ function playWorlds({ run, teams, everyone, teamById, resolver }) {
   run.slotsAfter = slotsAfter(currentSlots(run, everyone), stage.ranking, regionOf);
 }
 
+/** Barrages à jouer. run.partners : licences de la saison (app/league.js) ; sans elles, pas de barrage. run.skipPromotion : voir addPromotionStep. */
+const promotionTies = (run, teams) => (run.skipPromotion ? [] : leagueTies(run, teams.filter(isOrg), run.partners ?? []));
+
+// Barrages de la ligue : un BO7 par licence menacée, après les Worlds. Le vainqueur a la licence la saison suivante.
+function playPromotion({ run, teams, resolver }) {
+  const play = resolver(PROMOTION_PRESSURE, PROMOTION_NAME, []);
+  const ties = promotionTies(run, teams).map((tie, i) => ({ ...tie, ...play(tie.partner, tie.challenger, BO.playoffs, { id: `rel${i + 1}`, label: "Relegation play-off", round: 1 }) }));
+  run.promotion = { name: PROMOTION_NAME, field: ties.flatMap((x) => [x.partner, x.challenger]), ties };
+}
+
 // Résultat de saison complet, au format attendu par applySeason et la visionneuse.
 export function seasonResult(run) {
   if (!isRunFinished(run)) throw new Error("Season is not finished");
@@ -382,6 +415,7 @@ export function seasonResult(run) {
     majorPoints: run.majorPoints,
     worlds: run.worlds,
     ewc: run.ewc ?? null,
+    promotion: run.promotion ?? null,
     challengers: run.challengers ?? null,
     kickoff: run.kickoff ?? null,
     slotSeeds: run.slotsAfter ?? null,

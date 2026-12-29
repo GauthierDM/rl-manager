@@ -1,5 +1,15 @@
 # Journal
 
+## 29/12/2026 — Ligue des partenaires : licences, cachet et barrages
+
+- Demande de Gauthier : aider les petits clubs avec une ligue qui ne remplace pas les Opens, un cachet, une relégation. Son choix : 20 licences par région, le milieu de tableau payé plus que le haut (contre le tanking), et la maquette « la course et les barrages ».
+- Nouvel onglet Compétitions > Ligue, nouvelle étape « Barrages de la ligue » après les Worlds (jouable en direct), ligne « Cachet de la ligue » dans les comptes, mention « Partenaire de la ligue » sur la fiche d'équipe (docs/design.md, section 26).
+- Ancienne partie : les licences vont aux meilleurs clubs de la dernière saison de chaque région. Si les Worlds sont déjà commencés, les premiers barrages attendent la saison suivante.
+- Corrigé : dans les mini-brackets, la ligne du vainqueur passait sur deux lignes (un style du Panthéon débordait).
+- Cachet réglé après une mesure sur 48 carrières : avec le premier barème, le haut de région touchait encore un peu plus que le milieu (37 K$ contre 35).
+- Corrigé au passage : au mercato IA, un joueur pris pour compléter un roster pouvait repartir dans la même fenêtre, même fidèle.
+- Test : tests/competition/partnerLeague.test.js, avec reprise d'une ancienne sauvegarde avant chaque étape et en plein événement.
+
 ## 29/12/2026 — Antennes : 3 jeunes, et le circuit des académies
 
 - Demande de Gauthier : une antenne a moins de places qu'une académie, 3 pile, pour participer aux compétitions.

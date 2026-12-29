@@ -36,7 +36,7 @@ const STAFF_HELP = {
 };
 const SPONSOR_LABEL = { safe: "Safe", mixed: "Balanced deal", bold: "Results only" };
 export const ACCOUNT_LABEL = {
-  structure: "Club revenue", prizes: "Cash prizes", results: "Results bonuses", sponsor: "Main sponsor", merch: "Shirts and merchandise", salaries: "Salaries",
+  structure: "Club revenue", prizes: "Cash prizes", results: "Results bonuses", league: "League fee", sponsor: "Main sponsor", merch: "Shirts and merchandise", salaries: "Salaries",
   academy: "Academy", staff: "Staff", facilities: "Facilities", bootcamps: "Bootcamps", name: "Former name taken back", reinvested: "Reinvested by the org", outposts: "Help from rich clubs", transfers: "Transfers and other",
 };
 const FACILITY_VALUE = { house: OFFICE.facilities.house.recovery, training: Math.round(OFFICE.facilities.training.gain * 100), mental: OFFICE.facilities.mental.pressure };

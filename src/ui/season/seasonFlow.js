@@ -79,6 +79,7 @@ const STEP_TEXT = {
   lcq: "Last Chance Qualifier: same format as an Open, and only the winner goes to the Worlds play-in.",
   challengers: "The Worlds of the teams that did not qualify: 32 teams in one Swiss stage of 5 rounds, then the first 8 in single elimination.",
   worlds: "World Championship: play-in, groups and playoffs.",
+  promotion: "The last partners of each region defend their licence in a best of 7, against a club that has more points.",
 };
 
 // ---------- Entrée / sortie ----------
@@ -481,14 +482,14 @@ function renderEventEnd(view) {
     const atRisk = finished ? 0 : preContractAlertCount();
     const preContracts = atRisk ? `<div class="callout"><p>${t("{n} of your players can sign elsewhere for next season.", { n: atRisk })}</p>${button("preContracts", t("Open pre-contracts"), "btn--secondary")}</div>` : "";
     const extraSlot = view.kind === "kickoff" && data ? `<p>${t("{team} win the Kick-Off: {region} gets one more place at both Majors and the Worlds.", { team: teamLinkHTML(teamById(data.ranking[0])), region: esc(data.region) })}</p>` : "";
-    end = { news: `${extraSlot}${intro}${worldsWindow}${preContracts}${lifeReportHTML(view.life)}`, ranking: `<h3>${t("Final ranking")}</h3>${rankingHTML(view, data, uid)}` };
+    end = { news: `${extraSlot}${intro}${worldsWindow}${preContracts}${lifeReportHTML(view.life)}`, ranking: `<h3>${t(view.kind === "promotion" ? "Licences for next season" : "Final ranking")}</h3>${rankingHTML(view, data, uid)}` };
     body = `${end.news}<section class="flow-event">${end.ranking}</section>`;
   }
 
   const actions = waiting() ? button("replies", t("Reply to your players ({n})", { n: waiting() }))
     : finished
     ? button("finish", t("Finish season"))
-    : `${button("playStep", next.kind === "worlds" ? t("Play the Worlds") : t("Play {event}", { event: stepLabel(next) }), "btn--primary", blocking)}${button("simRest", t("Simulate rest of season"), "btn--quiet", blocking)}`;
+    : `${button("playStep", next.kind === "worlds" ? t("Play the Worlds") : next.kind === "promotion" ? t("Play the play-offs") : t("Play {event}", { event: stepLabel(next) }), "btn--primary", blocking)}${button("simRest", t("Simulate rest of season"), "btn--quiet", blocking)}`;
   $("f-title").innerHTML = placedNameHTML(view.eventName ?? view.title);
   // Panneau du bracket aussi en fin d'événement, y compris quand l'équipe n'y joue pas (ex. Worlds sans qualification).
   const top = `<div class="flow-next actions">${actions}</div>`;
@@ -523,9 +524,13 @@ function renderEventEnd(view) {
   }, PRESSURE[view.kind] ?? 0);
 }
 
+/** Barrages de la ligue : chaque match, et à qui va la licence. */
+const promotionTiesHTML = (data, uid) => `<ol class="lg-ties">${data.ties.map((x) => `<li>${matchCardHTML({ ...x, bestOf: 7, teamA: x.partner, teamB: x.challenger }, uid)}<p>${x.region} · ${t(x.winnerId === x.partner ? "{team} keep their licence" : "{team} take the licence", { team: esc(teamById(x.winnerId).name) })}</p></li>`).join("")}</ol>`;
+
 /** Classement final compact de l'événement ; le détail est dans la fenêtre « Full bracket ». */
 function rankingHTML(view, data, uid) {
   if (!data) return `<p class="hint">${t("No event for your region.")}</p>`;
+  if (view.kind === "promotion") return promotionTiesHTML(data, uid);
   if (view.kind === "lcq" && !data.ranking) {
     const w = teamById(data.winnerId);
     return `<ol class="flow-ranking"><li class="${data.winnerId === uid ? "mine" : ""}"><span>1.</span>${logoHTML(w)}<span>${teamLinkHTML(w)}</span><span class="pts">${t("Worlds play-in")}</span></li></ol>`;

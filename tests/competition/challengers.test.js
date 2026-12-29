@@ -122,7 +122,10 @@ function career(/** @type {string} */ userTeamId) {
   }
 }
 /** @type {Record<string, boolean>} */ const seen = {};
-for (const id of ["pioneers", "team-x", "team-heretics", "gentle-mates"]) {
+const always = ["pioneers", "team-x", "team-heretics", "gentle-mates"];
+// Ces quatre clubs, puis d'autres si le hasard les a tous mis du même côté.
+for (const id of new Set([...always, ...state.teams.filter(isOrg).map((t) => t.id)])) {
+  if (!always.includes(id) && seen.true && seen.false) break;
   career(id);
   const fresh = () => state.teams.flatMap((t) => t.playerIds).map((p) => [state.players[p].injury, /** @type {any} */ (state.players[p]).fatigue]);
   const body = structuredClone(fresh()), money = structuredClone(state.career.budgets);
@@ -143,9 +146,10 @@ for (const id of ["pioneers", "team-x", "team-heretics", "gentle-mates"]) {
   const reputation = managerReputation().titles;
   challengers.ranking = [id, ...challengers.ranking.filter((/** @type {string} */ x) => x !== id)];
   assert.ok(managerReputation().titles - reputation <= REPUTATION.titles.challengers);
-  playNext();
-  skipStep();
-  assert.ok(seasonFinished());
+  while (!seasonFinished()) { // les Worlds, puis les barrages de la ligue s'il y en a
+    playNext();
+    skipStep();
+  }
   finishSeason();
   assert.equal(state.career.history[0].challengers.ranking[0], id);
 }

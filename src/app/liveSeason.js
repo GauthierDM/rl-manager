@@ -15,6 +15,8 @@ import { coachModifier } from "../domain/clubs/coachInfluence.js";
 import { lineupIds, teamRating, rememberStarters } from "../domain/clubs/lineup.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { payPrizes } from "./seasonRewards.js";
+import { leagueOf } from "./league.js";
+import { PROMOTION_NAME } from "../domain/competition/season/seasonRunner.js";
 import { trackAmateurTeam } from "../domain/clubs/myTeam.js";
 import { officeAfterEvent, trainingEffects, hasStaff } from "../domain/clubs/clubOffice.js";
 import { OFFICE } from "../domain/rules/officeRules.js";
@@ -60,6 +62,7 @@ export function ensureSeason() {
     career.currentRun = { run: createSeasonRun(state.teams, career.season, career.regionSlots ?? null, career.slotSeeds ?? null, ewcHolderOf(career)), seasonStats: state.seasonStats, view: null };
   }
   state.seasonStats = career.currentRun.seasonStats;
+  career.currentRun.run.partners ??= [...leagueOf(career).partners]; // licences de la saison (ligue des partenaires)
   // Détail des qualifs ouvertes gardé pour la région de l'utilisateur seulement (saison/seasonRunner.js).
   career.currentRun.run.detailRegion ??= userTeam()?.region ?? null;
   return career.currentRun;
@@ -79,6 +82,7 @@ function userEventName(step, team) {
   if (step.kind === "lcq") return lcqName(team.region);
   if (step.kind === "challengers") return CHALLENGERS_NAME;
   if (step.kind === "worlds") return WORLDS_NAME;
+  if (step.kind === "promotion") return PROMOTION_NAME;
   return null;
 }
 
@@ -118,6 +122,12 @@ function snapshotStep({ run, seasonStats }) {
 }
 
 function rewindStep(live, step) {
+  if (step.kind === "promotion") { // les Worlds sont joués : seuls les barrages reviennent en arrière
+    const { stepIndex, seasonStats } = structuredClone(live.pending.before);
+    Object.assign(live.run, { stepIndex, promotion: null });
+    live.seasonStats = state.seasonStats = seasonStats;
+    return;
+  }
   const { splitPoints, opens, seasonStats, ...rest } = structuredClone(live.pending.before);
   const split = live.run.splits[step.split - 1];
   Object.assign(live.run, rest, { worlds: null, ...(["ewc", "challengers"].includes(step.kind) ? { [step.kind]: null } : {}) });
@@ -238,6 +248,19 @@ function completeStep() {
     completeSideEvent(view, team, before);
     payPrizes(live.run);
     live.preWorldsStats = structuredClone(state.seasonStats ?? {});
+    return snapshotWorld(state.career);
+  }
+  // Barrages de la ligue : la saison est finie, leurs stats ne changent ni les notes ni les trophées.
+  if (step.kind === "promotion") {
+    for (const s of view.series) {
+      const won = s.winnerId === team.id;
+      recordSeries(state.career, s.a === team.id ? s.b : s.a, won);
+      const key = s.a === team.id
+        ? won ? "Licence saved! The club stays a league partner." : "We lost our licence. The league still pays half of our fixed share next season."
+        : won ? "The licence is ours! We are a league partner from next season." : "So close to a licence. We will try again next season.";
+      sendMessage(state.career, { from: "board", step: step.title, key, params: {}, topic: won ? "boardHappy" : "boardAngry", open: true, tab: "league" });
+    }
+    live.seasonStats = state.seasonStats = before;
     return snapshotWorld(state.career);
   }
   progressDuringSeason(step.kind); // progression continue après chaque Open et Major (sim/career.js)
@@ -505,6 +528,7 @@ export function eventData(view = liveView()) {
   if (step.kind === "lcq") return run.worldsPrep?.lcq.find((l) => lcqName(l.region) === view.eventName) ?? null;
   if (step.kind === "challengers") return run.challengers;
   if (step.kind === "worlds") return run.worlds;
+  if (step.kind === "promotion") return run.promotion;
   return null;
 }
 

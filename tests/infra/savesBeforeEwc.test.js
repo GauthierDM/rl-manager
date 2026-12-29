@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { brotliDecompressSync } from "node:zlib";
 import { state } from "../../src/app/state.js";
+import { leagueOf } from "../../src/app/league.js";
 import * as game from "../../src/app/career.js";
 import { decideBetweenGames, finishSeason, handOverCoaching, liveView, nextStep, playNext, seasonFinished, skipStep } from "../../src/app/liveSeason.js";
 import { worldIssues } from "../../src/domain/career/worldCheck.js";
@@ -14,7 +15,8 @@ import { SEASON_STEPS } from "../../src/domain/competition/season/seasonRunner.j
 import { championOrgs } from "../../src/domain/history/honours.js";
 import { renewalDemand } from "../../src/domain/market/transfers.js";
 import { isOrg } from "../../src/domain/players/players.js";
-import { CUP_MONEY, EVENT_PRIZES, OPEN_PRIZE_FACTOR } from "../../src/domain/rules/economy.js";
+import { LEAGUE } from "../../src/domain/rules/leagueRules.js";
+import { CUP_MONEY, EVENT_PRIZES, OPEN_PRIZE_FACTOR, RESULTS_SPONSORING } from "../../src/domain/rules/economy.js";
 import { restoreWorld, snapshotWorld } from "../../src/infra/persistence/careerStore.js";
 import { buildBaseData } from "../../src/infra/persistence/loader.js";
 import { fromSaveFile, toSaveFile } from "../../src/infra/persistence/saveFile.js";
@@ -70,6 +72,15 @@ function clubMoney(/** @type {any} */ run, /** @type {string} */ id) {
   }
   return sum;
 }
+/** Étapes attendues : les barrages de la ligue suivent les Worlds, seulement s'il y en a eu. */
+const withTies = (/** @type {string[]} */ steps) => (state.career.currentRun.run.promotion?.ties.length ? [...steps, "promotion"] : steps);
+const LICENCES = Object.values(LEAGUE.licences).reduce((a, b) => a + b, 0);
+/** Prime de résultats versée en fin de saison, recomptée depuis les classements. */
+function resultsBonus(/** @type {any} */ run, /** @type {string} */ id) {
+  const place = run.worlds.ranking.indexOf(id) + 1, majors = run.splits.map((/** @type {any} */ s) => s.major);
+  return (place ? RESULTS_SPONSORING.worlds.find((r) => place <= r.maxPlace)?.bonus ?? 0 : 0)
+    + majors.reduce((/** @type {number} */ sum, /** @type {any} */ m) => sum + (m.field.includes(id) ? RESULTS_SPONSORING.majorPlayed : 0) + (m.ranking[0] === id ? RESULTS_SPONSORING.majorWon : 0), 0);
+}
 const scores = (/** @type {any[]} */ list) => list.map((x) => [x.a, x.b, x.scoreA, x.scoreB]);
 
 /** Étapes qui restent à jouer après chaque moment. @type {Record<string, string[] | null>} */
@@ -95,6 +106,8 @@ for (const [moment, left] of Object.entries(LEFT)) {
   assert.deepEqual(state.players, raw.players, `${moment} : joueurs`);
   assert.deepEqual(career.history, raw.history, `${moment} : saisons passées`);
   assert.equal(Boolean(left), Boolean(old));
+  const licences = leagueOf(career).partners;
+  assert.deepEqual([licences.length, new Set(licences).size], [LICENCES, LICENCES], `${moment} : licences`);
   if (left) {
     const { run } = career.currentRun, next = left[0];
     assert.equal(nextStep()?.id, next, moment);
@@ -118,7 +131,8 @@ for (const [moment, left] of Object.entries(LEFT)) {
       skipStep();
     }
     // 4. Fin de saison : chaque tournoi une fois, l'argent et le palmarès suivent les classements.
-    assert.deepEqual(playOut(), left, moment);
+    const steps = playOut();
+    assert.deepEqual(steps, left.includes("worlds") ? withTies(left) : left, moment); // Worlds déjà joués : la ligue attend la saison suivante
     const done = state.career.currentRun.run, withEwc = left.includes("ewc");
     assert.deepEqual([done.splits.map((/** @type {any} */ s) => s.opens.length), done.worlds.ranking.length, done.challengers.ranking.length, Boolean(done.ewc)], [[21, 21], 20, 32, withEwc], moment);
     assert.ok(eventsOf(done).every(([e]) => e.prizePaid));
@@ -126,20 +140,29 @@ for (const [moment, left] of Object.entries(LEFT)) {
       const paid = state.career.sportIncome?.[t.id] ?? 0;
       assert.ok(Math.abs(paid - clubMoney(done, t.id)) < 1e-6, `${moment} : ${t.name} a touché ${paid}`);
     }
+    // Le même objet reçoit les gains de fin de saison : primes de résultats, puis cachet de la ligue.
+    const income = (state.career.sportIncome ??= {}), beforeEnd = { ...income }, orgs = state.teams.filter(isOrg).map((t) => t.id);
     const champion = done.worlds.ranking[0], ewcChampion = done.ewc?.ranking[0];
     finishSeason();
     const n = state.career.history.length, last = state.career.history.at(-1);
     assert.deepEqual([n, last.champion, last.ewc?.ranking[0]], [raw.history.length + 1, champion, ewcChampion]);
+    const { fees } = last.league;
+    assert.ok(Object.keys(fees).length > 20 && Object.keys(fees).every((id) => orgs.includes(id)), `${moment} : cachets`);
+    for (const id of orgs) {
+      const got = (income[id] ?? 0) - (beforeEnd[id] ?? 0), due = resultsBonus(done, id) + (fees[id]?.total ?? 0);
+      assert.ok(Math.abs(got - due) < 1e-6, `${moment} : ${id} a touché ${got} en fin de saison, attendu ${due}`);
+    }
     const won = (/** @type {"career" | "majors" | "regionals" | "challengers" | "ewc"} */ kind) => championOrgs(state.career.history, (id) => id, String, null, false).reduce((sum, o) => sum + o[kind], 0);
     assert.deepEqual([won("career"), won("majors"), won("regionals"), won("challengers"), won("ewc")], [n, 2 * n, 42 * n, n, withEwc ? 1 : 0], `${moment} : palmarès`);
   }
   assert.deepEqual(worldIssues(/** @type {any} */ (state)), []);
-  // 5. Saison suivante : les 14 étapes dans l'ordre. Avec, sans, puis avant l'Esports World Cup de la saison reprise.
+  // 5. Saison suivante : les 14 étapes dans l'ordre, puis les barrages s'il y en a. Avec, sans, puis avant l'Esports World Cup de la saison reprise.
   if (!["avant-lcq", "serie2-lcq", "intersaison"].includes(moment)) continue;
   const holder = state.career.history.at(-1).ewc?.ranking[0] ?? null;
   snapshotWorld(state.career);
   await open(await toSaveFile(state.career));
-  assert.deepEqual(playOut(), SEASON_STEPS.map((s) => s.id), `${moment} : saison suivante`);
+  const all = playOut();
+  assert.deepEqual(all, withTies(SEASON_STEPS.map((s) => s.id).filter((id) => id !== "promotion")), `${moment} : saison suivante`);
   assert.equal(state.career.currentRun.run.ewcHolder, holder);
 }
 

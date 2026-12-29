@@ -740,3 +740,16 @@ Demande de Gauthier : un briefing au premier lancement, passable, qui explique t
 - Les chiffres viennent des règles (domain/rules) : un réglage changé se voit dans le texte. Une nouvelle mécanique (la future ligue de partenaires, par exemple) se raconte en ajoutant une carte dans briefingContent.js.
 - Il remplace « Comment se déroule la saison ».
 - **Capitaine obligatoire** (`needsCaptain`, domain/clubs/teamLife.js) : sans capitaine dans l'effectif, le bouton Jouer et les boutons de la saison renvoient vers l'onglet Effectif, où un projecteur montre le choix (ui/guide/captainSpotlight.js). « Plus tard » le ferme, mais rien ne se joue avant le choix. Seules les carrières créées avec la règle sont concernées (`career.captainRequired`) : une partie en cours n'est jamais bloquée.
+
+## 26. Ligue des partenaires (29/12/2026)
+
+But : aider financièrement les petits clubs, sans toucher aux Opens. Réglages dans `LEAGUE` (domain/rules/leagueRules.js), règles dans domain/competition/season/partnerLeague.js, carrière dans app/league.js.
+
+- **Licences** : 20, comme les partenaires RLCS 2027 (EU 7, NA 5, MENA 2, SAM 2, OCE 2, APAC 1, SSA 1). Le nombre par région ne change jamais. Une licence appartient au club : le manager ne l'emporte pas. Une org qui ferme la laisse à celle qui reprend son équipe, sinon au meilleur club sans licence de la région. Une équipe sans org ne peut pas en avoir.
+- **Points de ligue** : Opens, Majors, Worlds (points du bilan des régions) et un tiers des points de l'Utopia Cup. L'Esports World Cup ne compte pas. Ces points ne qualifient à aucun tournoi.
+- **Cachet**, versé en fin de saison avec les gains sportifs :
+  - Part fixe d'un partenaire, selon les revenus de structure du club : 70 K$ sous 300 K$, 20 K$ sous 800 K$, rien au-dessus.
+  - Part de classement, pour tout club qui a une org et au moins 5 points : 8 K$ pour les premiers 25 % de la région, 40 K$ pour les 55 % suivants, 20 K$ pour les derniers. Le haut est déjà payé par les Majors et les Worlds ; le bas touche moitié moins que le milieu, pour que perdre ne rapporte pas.
+  - OCE, APAC et SSA : montants × 0,85, paliers de revenus divisés par 2.
+- **Barrages** : après les Worlds, les 2 derniers partenaires en EU et en NA, le dernier ailleurs, jouent un BO7 contre les meilleurs clubs sans licence, seulement si ceux-ci ont plus de points. Sans aucun barrage, l'étape est sautée. Ces matchs ne comptent ni dans les notes ni dans les trophées. Un relégué touche la moitié de sa part fixe pendant une saison.
+- **Sauvegarde** : `career.league` (partners, parachute), `run.partners`, `run.promotion`, `history[].league` (l'archive garde les licences et les barrages, pas les cachets).
