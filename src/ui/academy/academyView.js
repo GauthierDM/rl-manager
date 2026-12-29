@@ -28,6 +28,7 @@ import { seasonsToDiploma } from "../../domain/academy/coachTraining.js";
 import { academyRecordsOf } from "../../domain/academy/academyRecords.js";
 import { coachTitles } from "../../domain/history/coachTitles.js";
 import { viewAcademy, viewedAcademy, windowIsOpen } from "../../app/career.js";
+import { onRetireesClick, retireesHTML } from "./retireesView.js";
 import { openAcademyGuide } from "./academyGuide.js";
 import { nationName, playerNameHTML } from "../components/flag.js";
 import { potPill } from "../components/potential.js";
@@ -514,11 +515,11 @@ function academyPageHTML(/** @type {any} */ team) {
   const graduate = windowIsOpen() ? ownGraduate() : null;
   const coachRow = (/** @type {any} */ c, /** @type {string} */ note) => `<li>${faceHTML(c)}<b>${playerNameHTML(c)}<small>${note}</small></b><strong>${Math.round(coachingOf(c))}</strong></li>`;
   const staff = `${graduate ? coachRow(graduate, t("Qualified, you go first")) : ""}${coach ? coachRow(coach, diplomaText(coach)) : ""}`;
-  const coachBox = `<section><h3>${t("Academy coach")}</h3>${staff ? `<ul>${staff}</ul>` : ""}${coach ? "" : `<p class="hint">${t("None. He makes them progress faster.")}</p>`}<div class="actions">${graduate ? button("hireGraduate", graduate.id, t("Negotiate"), "btn--primary") : ""}${foldButton("academy-staff", t(coach || !open ? "Details" : "Hire a coach"))}</div></section>`;
+  const coachBox = `<section><h3>${t("Academy coach")}</h3>${staff ? `<ul>${staff}</ul>` : ""}${coach ? "" : `<p class="hint">${t("None. He makes them progress faster.")}</p>`}<div class="actions">${graduate ? button("hireGraduate", graduate.id, t("Negotiate"), "btn--primary") : ""}${foldButton("academy-staff", t(coach || !open ? "Details" : "Hire a coach"))}${foldButton("academy-retirees", t("Retired pros"))}</div></section>`;
   const more = `<section><h3>${esc(academyRegion() ?? team.region)}, ${t("{cost} per season", { cost: formatMoney(academyCost()) })}</h3><div class="actions">${open && !inOutpost() ? foldButton("academy-move", t("Move")) : ""}${button("guide", "academy", t("Guide"), "btn--quiet")}${button("allAcademies", "academy", t("See all academy players"), "btn--quiet")}${closingRefusal() ? "" : foldButton("academy-close", t("Close the academy"))}${canShowOutpost() ? foldButton("academy-outpost", t("Second academy")) : ""}</div></section>`;
   return `<div class="race"><section class="race-main"><header><h2>${esc(kidsTitle())}</h2>${button("gotoTransfers", "academy", t("Recruit a young player"), "btn--primary")}</header>${userAcademyLineup().missing > 0 ? `<p class="summary-why">${entryText(userAcademyLineup().missing)}</p>` : ""}${called}${loanedKidsHTML()}
       <ol class="kids">${kids}${free ? `<li class="kid kid--free">${t(free > 1 ? "{n} free places in the academy" : "1 free place in the academy", { n: free })}</li>` : ""}</ol></section>${side(`${coachBox}${more}`)}</div>
-    ${foldHTML("academy-staff", `<h2>${t("Academy coach")}</h2>${coachHTML(academy, open)}`)}${open && !inOutpost() ? foldHTML("academy-move", moveHTML(team, open)) : ""}${canShowOutpost() ? foldHTML("academy-outpost", outpostHTML(open)) : ""}${closingRefusal() ? "" : foldHTML("academy-close", `<h2>${t("Close the academy")}</h2>${closeHTML(academy, team)}`)}`;
+    ${foldHTML("academy-staff", `<h2>${t("Academy coach")}</h2>${coachHTML(academy, open)}`)}<dialog id="academy-retirees" class="fold retirees"><div class="fold-body"><button type="button" class="btn btn--quiet fold-close" data-fold-close>${t("Close")}</button><div class="ret-content">${retireesHTML()}</div></div></dialog>${open && !inOutpost() ? foldHTML("academy-move", moveHTML(team, open)) : ""}${canShowOutpost() ? foldHTML("academy-outpost", outpostHTML(open)) : ""}${closingRefusal() ? "" : foldHTML("academy-close", `<h2>${t("Close the academy")}</h2>${closeHTML(academy, team)}`)}`;
 }
 
 /** Anciens coachs de l'académie : ce qu'ils ont gagné ici, puis avec une équipe première. */
@@ -668,6 +669,7 @@ export function initAcademy(/** @type {(kind: string, id: string) => Promise<str
         notebookOf = null;
         return renderAcademy();
       }
+      if (onRetireesClick(target)) return;
       if (onHonoursClick(target) || onNotebookClick(target) || onSeasonClick(target)) return renderAcademy();
       const btn = /** @type {HTMLButtonElement | null} */ (/** @type {HTMLElement} */ (e.target).closest("button[data-club]"));
       if (!btn || btn.disabled) return;

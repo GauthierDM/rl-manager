@@ -654,6 +654,11 @@ export const ACADEMY = {
   /** Coach d'académie : coachs libres proposés (les meilleurs), plus un coach généré bon marché (coaching tiré dans generated). */
   coach: { choices: 4, generated: [45, 60] },
   /**
+   * Registre des retraités (Gauthier, 29/12/2026 ; academy/retirees.js) : jusqu'à maxAge ans. fees : prime pour sortir de la retraite ($K),
+   * aucune pour un ancien du club. Dès starOvr, l'ancienne star ne vient que dans un club classé topRank ou mieux, ou à une académie titrée.
+   */
+  retirees: { maxAge: 40, fees: [{ minOvr: 85, fee: 40 }, { minOvr: 78, fee: 15 }], starOvr: 85, topRank: 4 },
+  /**
    * Aspirants (Gauthier, 28/12/2026 ; academy/coachTraining.js) : un pro à la retraite qui veut coacher passe d'abord son diplôme dans une
    * académie, en `seasons` saisons, ou `fast` s'il y gagne un Major ou le Mondial. Sans académie pendant `alone` saisons, il le passe
    * seul et progresse deux fois moins. Il reste toujours au moins `perRegion` aspirants libres par région : le jeu en crée au besoin.

@@ -691,6 +691,7 @@ const CLUB_ACTIONS = {
     return clubProjects.bidAcademyPlayer(id, Number(salary));
   },
   hireAcademyCoach: clubProjects.hireAcademyCoachAction,
+  hireRetiree: clubProjects.hireRetireeAction,
   releaseAcademyCoach: clubProjects.releaseAcademyCoachAction,
   callUp: clubProjects.callUpAcademyPlayer,
   sendBack: clubProjects.sendBackAcademyPlayer,

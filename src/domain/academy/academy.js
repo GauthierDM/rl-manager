@@ -19,7 +19,7 @@ export {
   academyScouting, prospectList, youngProTerms, youngProTargets, signYoungPro, rivalFor, bidForYoung, counterOffers, counterChance, counterTargets, counterOfferYoung,
 } from "./academyRecruiting.js";
 export {
-  agedOutKids, academyLeavers, everyLeaver, keepInAcademy, releaseFromAcademy, closeAcademy, closingFates, closingRefusal, shutAcademy, promoteFromAcademy, graduateBuyers, sellGraduate, resolveGraduates, resolveAgedOut, academyCoachCandidates, hireAcademyCoach, ownGraduate, releaseAcademyCoach,
+  agedOutKids, academyLeavers, everyLeaver, keepInAcademy, releaseFromAcademy, closeAcademy, closingFates, closingRefusal, shutAcademy, promoteFromAcademy, graduateBuyers, sellGraduate, resolveGraduates, resolveAgedOut, academyCoachCandidates, hireAcademyCoach, hireRetiree, ownGraduate, releaseAcademyCoach,
 } from "./academyExits.js";
 export { acceptYouthOffer, bidForAcademyKid, drawYouthOffer, pendingYouthOffer, raiseYouthOffer, refuseYouthOffer, youthBidRefusal, youthBidsFor } from "./youthOffers.js";
 export { academyRoom, loanedKids, loanKid, youthLoanBlocker, youthLoanHosts, youthLoanSalary } from "./academyLoans.js";

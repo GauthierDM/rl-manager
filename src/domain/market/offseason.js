@@ -24,7 +24,7 @@ import { isFarewell } from "../regions/goldenRetirement.js";
 /**
  * @typedef {{
  *   name: string, age: number, teamName: string, teamId?: string | null, region: string, season: number, role?: string,
- *   ovr?: number, coachRetired?: boolean, proYears?: number, nationality?: string, coaching?: number
+ *   ovr?: number, mental?: number, pressure?: number, coachRetired?: boolean, proYears?: number, nationality?: string, coaching?: number
  * }} RetiredEntry age : âge la saison du départ (season) ;
  *   proYears : saisons pro au moment du départ ; coaching : note de coaching d'un coach qui arrête (récap des retraites)
  * @typedef {{
@@ -118,7 +118,7 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
     if (!isFarewell(p) && (isGolden(p, season + 1) || rng() >= retirementChance(p, ctx))) continue;
     world.retired[p.id] = {
       name: p.name, age: p.age, teamName: team.name, teamId: team.id, region: team.region, season,
-      ovr: Math.round(ovrOf(p)), proYears: p.proYears, nationality: p.nationality,
+      ovr: Math.round(ovrOf(p)), proYears: p.proYears, nationality: p.nationality, mental: p.stats.mental, pressure: p.stats.pressure,
     };
     team.playerIds = team.playerIds.filter((id) => id !== p.id);
     delete world.players[p.id];

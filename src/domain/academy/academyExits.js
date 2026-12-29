@@ -10,6 +10,7 @@ import { rosterTarget, teamRating } from "../clubs/lineup.js";
 import { academyCoachChoices, addAlumnus, asFreeProspect, freeAcademyCoach, hireAcademyCoachFrom, isGraduate, keepSalaryOf, mustLeave, needsDecision } from "./academyShared.js";
 import { transferFee } from "../market/marketShared.js";
 import { weakestStarter } from "../market/loans.js";
+import { retirees, starCondition } from "./retirees.js";
 import { academyRecordsOf, recordExit, recordFormerCoach, recordPromotion } from "./academyRecords.js";
 import { academyOf, academyTeamId, eachAcademy, inAcademy, inOutpost, keepLists, liveWorld, userTeam } from "./academyCore.js";
 
@@ -230,6 +231,24 @@ export function hireAcademyCoach(/** @type {string} */ id) {
   if (!coach) return { error: "This coach is no longer available." };
   const world = liveWorld();
   hireAcademyCoachFrom(world, academy, coach);
+  academy.coachSince = state.career.season;
+  keepLists(world);
+  return {};
+}
+
+/** Engage un ancien pro du registre des retraités (retirees.js) : prime payée tout de suite, puis son salaire chaque saison. */
+export function hireRetiree(/** @type {string} */ id) {
+  const academy = academyOf();
+  if (!academy) return { error: "Found the academy first." };
+  if (academy.coach) return { error: "Your academy already has a coach." };
+  const found = retirees(state.career, state.players).find((r) => r.id === id);
+  if (!found) return { error: "This coach is no longer available." };
+  if (found.star && !starCondition(state.career, state.teams).met) return { error: "He will not come to your club yet." };
+  const { budgets, userTeamId } = state.career;
+  if (found.fee > (budgets[userTeamId] ?? 0)) return { error: "Not enough cash for the signing bonus." };
+  if (found.fee) budgets[userTeamId] -= found.fee;
+  const world = liveWorld();
+  hireAcademyCoachFrom(world, academy, found.coach);
   academy.coachSince = state.career.season;
   keepLists(world);
   return {};

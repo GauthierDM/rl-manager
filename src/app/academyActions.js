@@ -4,7 +4,7 @@ import { turnPro } from "../domain/clubs/myTeam.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { ROSTER } from "../domain/rules/playerRules.js";
 import {
-  academyKindOf, academyOf, acceptYouthOffer, bidForAcademyKid, bidForYoung, callUpFromAcademy, closeAcademy, counterOfferYoung, foundAcademy, fundAcademy, hireAcademyCoach, inAcademy, keepInAcademy, loanKid, moveAcademy, openOutpost, promoteFromAcademy, raiseYouthOffer, refuseYouthOffer, releaseAcademyCoach, releaseFromAcademy, resetAcademyRoles, sellGraduate, sendBackToAcademy, setAcademyRole, signYoungPro, stopSponsoring,
+  academyKindOf, academyOf, acceptYouthOffer, bidForAcademyKid, bidForYoung, callUpFromAcademy, closeAcademy, counterOfferYoung, foundAcademy, fundAcademy, hireAcademyCoach, hireRetiree, inAcademy, keepInAcademy, loanKid, moveAcademy, openOutpost, promoteFromAcademy, raiseYouthOffer, refuseYouthOffer, releaseAcademyCoach, releaseFromAcademy, resetAcademyRoles, sellGraduate, sendBackToAcademy, setAcademyRole, signYoungPro, stopSponsoring,
 } from "../domain/academy/academy.js";
 import { sendAmbassador } from "../domain/regions/ambassador.js";
 import { windowIsOpen } from "./marketWindow.js";
@@ -36,6 +36,8 @@ export const bidAcademyPlayer = (id, salary) => (windowIsOpen() ? clubAction(() 
 export const releaseAcademyPlayer = (id) => clubAction(() => releaseFromAcademy(id), academyKindOf(id));
 
 export const hireAcademyCoachAction = (id) => (windowIsOpen() ? clubAction(() => hireAcademyCoach(id)) : "The transfer window is closed.");
+
+export const hireRetireeAction = (id) => (windowIsOpen() ? clubAction(() => hireRetiree(id)) : "The transfer window is closed.");
 
 export const releaseAcademyCoachAction = () => clubAction(() => releaseAcademyCoach());
 
