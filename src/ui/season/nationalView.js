@@ -161,7 +161,7 @@ function treeHTML(cup) {
       paths.push(at.right ? `<g transform="translate(${x1} 0) scale(-1 1)">${d}</g>` : `<g transform="translate(${Math.min(x1, x2)} 0)">${d}</g>`);
     }
   });
-  const head = (r, col) => `<div class="bk-head" style="left:${col * (W + GAP)}em;top:${r === 4 ? TOPS[3][0] - 2.2 : 0}em;width:${W}em">${t(ROUNDS[[8, 4, 2, 1][r - 1]])}</div>`;
+  const head = (r, col) => `<div class="bk-head" style="left:${col * (W + GAP)}em;top:${TOPS[r - 1][0] - 2.2}em;width:${W}em">${t(ROUNDS[[8, 4, 2, 1][r - 1]])}</div>`;
   const heads = [head(1, 0), head(2, 1), head(3, 2), head(4, 3), head(3, 4), head(2, 5), head(1, 6)].join("");
   const crown = champion == null ? "" : `<div class="nat-champion" style="left:${3 * (W + GAP)}em;top:${TOPS[3][0] + H + 1}em;width:${W}em">${flag(cup.entries[champion].key, "nat-champflag")}<b>${esc(nationName(cup.entries[champion].key))}</b></div>`;
   return `<div class="nat-tree"><div class="bk" style="width:91em;height:34em"><svg viewBox="0 0 91 34" aria-hidden="true">${paths.join("")}</svg>${heads}${boxes}${crown}</div></div>`;
@@ -230,7 +230,7 @@ function qualifierTree(q, nation) {
       boxes += `<div class="bk-match nat-slot" style="left:${x(3)}em;top:${top + H / 4}em;width:${Q_W}em;height:${H / 2}em">${rowHTML(winner, "", Boolean(winner), winner === nation)}</div>`;
     }
   }
-  const heads = [["Upper quarterfinals", 0, 0], ["Qualification matches", 1, 0], ["Lower round 1", 0, 25.6], ["Lower round 2", 1, 25.6], ["Lower final", 2, 25.6], ["Qualified", 3, 0]]
+  const heads = [["Upper quarterfinals", 0, 0], ["Qualification matches", 1, 3], ["Lower round 1", 0, 25.6], ["Lower round 2", 1, 25.6], ["Lower final", 2, 28.8], ["Qualified", 3, 4.2]]
     .map(([title, col, top]) => `<div class="bk-head" style="left:${x(col)}em;top:${top}em;width:${Q_W}em">${t(title)}</div>`).join("");
   return `<div class="nat-tree"><div class="bk" style="width:91em;height:39em;--rows:39"><svg viewBox="0 0 91 39" aria-hidden="true">${paths.join("")}</svg>${heads}${boxes}</div></div>`;
 }
