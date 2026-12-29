@@ -2,19 +2,24 @@
 import { state } from "../../app/state.js";
 import { CUP_NAME } from "../../domain/rules/cupName.js";
 import { majorCity } from "../../domain/regions/majorCities.js";
+import { worldsVenue } from "../../domain/regions/worldsCities.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { esc } from "../../shared/format.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
 import { tipHTML } from "../components/tip.js";
+import { placeText } from "../season/eventPlace.js";
 import { orgLogo } from "./historyView.js";
 
 const MAX_LINES = 8;
 
 /** « Major Shanghai » ; sans ville connue (ancienne sauvegarde), « Major 1 ». */
-function titleName({ kind, season, split, city, opens }) {
+function titleName({ kind, season, split, city, arena, opens }) {
   if (kind === "opens") return opens.length ? t("Open {list}", { list: opens.join(", ") }) : t("Opens");
   if (kind === "challengers") return CUP_NAME.short;
-  if (kind === "worlds") return t("Worlds");
+  if (kind === "worlds") {
+    const venue = city ? { city, arena } : worldsVenue(state.career, season);
+    return venue ? `${t("Worlds")} · ${placeText(venue)}` : t("Worlds");
+  }
   const place = city ?? majorCity(state.career, season, split)?.city;
   return place ? t("{city} Major", { city: tr(place) }) : tr(`Major ${split}`);
 }

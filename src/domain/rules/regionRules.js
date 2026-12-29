@@ -97,6 +97,36 @@ export const MAJOR_CITIES = {
   ],
 };
 /**
+ * Lieux des Worlds (regions/worldsCities.js) : de vraies grandes salles, pour le réalisme seulement. Aucun effet sur le jeu.
+ * regionWeight : l'Europe et l'Amérique du Nord reviennent plus souvent, comme en vrai. rest : saisons avant de revoir une ville.
+ * @type {{ rest: number, regionWeight: Record<string, number>, venues: { city: string, arena: string, country: string, region: string }[] }}
+ */
+export const WORLDS_VENUES = {
+  rest: 8,
+  regionWeight: { EU: 3, NA: 3, MENA: 1, SAM: 1, APAC: 1, OCE: 0.7, SSA: 0.5 },
+  venues: [
+    { city: "Lyon", arena: "LDLC Arena", country: "fr", region: "EU" }, { city: "Paris", arena: "Accor Arena", country: "fr", region: "EU" },
+    { city: "London", arena: "The O2", country: "gb-eng", region: "EU" }, { city: "Berlin", arena: "Uber Arena", country: "de", region: "EU" },
+    { city: "Cologne", arena: "Lanxess Arena", country: "de", region: "EU" }, { city: "Düsseldorf", arena: "PSD Bank Dome", country: "de", region: "EU" },
+    { city: "Madrid", arena: "Movistar Arena", country: "es", region: "EU" }, { city: "Barcelona", arena: "Palau Sant Jordi", country: "es", region: "EU" },
+    { city: "Copenhagen", arena: "Royal Arena", country: "dk", region: "EU" }, { city: "Rotterdam", arena: "Rotterdam Ahoy", country: "nl", region: "EU" },
+    { city: "Stockholm", arena: "Avicii Arena", country: "se", region: "EU" }, { city: "Katowice", arena: "Spodek", country: "pl", region: "EU" },
+    { city: "Lisbon", arena: "MEO Arena", country: "pt", region: "EU" },
+    { city: "Fort Worth", arena: "Dickies Arena", country: "us", region: "NA" }, { city: "Los Angeles", arena: "Crypto.com Arena", country: "us", region: "NA" },
+    { city: "Newark", arena: "Prudential Center", country: "us", region: "NA" }, { city: "Las Vegas", arena: "T-Mobile Arena", country: "us", region: "NA" },
+    { city: "Boston", arena: "TD Garden", country: "us", region: "NA" }, { city: "Chicago", arena: "United Center", country: "us", region: "NA" },
+    { city: "Atlanta", arena: "State Farm Arena", country: "us", region: "NA" }, { city: "Seattle", arena: "Climate Pledge Arena", country: "us", region: "NA" },
+    { city: "Toronto", arena: "Scotiabank Arena", country: "ca", region: "NA" }, { city: "Montreal", arena: "Bell Centre", country: "ca", region: "NA" },
+    { city: "Abu Dhabi", arena: "Etihad Arena", country: "ae", region: "MENA" }, { city: "Dubai", arena: "Coca-Cola Arena", country: "ae", region: "MENA" },
+    { city: "São Paulo", arena: "Ginásio do Ibirapuera", country: "br", region: "SAM" }, { city: "Buenos Aires", arena: "Movistar Arena", country: "ar", region: "SAM" },
+    { city: "Santiago", arena: "Movistar Arena", country: "cl", region: "SAM" },
+    { city: "Tokyo", arena: "Ariake Arena", country: "jp", region: "APAC" }, { city: "Singapore", arena: "Singapore Indoor Stadium", country: "sg", region: "APAC" },
+    { city: "Melbourne", arena: "Rod Laver Arena", country: "au", region: "OCE" }, { city: "Sydney", arena: "Qudos Bank Arena", country: "au", region: "OCE" },
+    { city: "Cape Town", arena: "Grand Arena", country: "za", region: "SSA" }, { city: "Pretoria", arena: "SunBet Arena", country: "za", region: "SSA" },
+  ],
+};
+
+/**
  * Effet d'un Major à domicile, en plus du déclic (SPARKS.points.major) et pendant la même durée : part des nouveaux joueurs de la
  * région qui viennent du pays hôte. La même part pour tous : elle change beaucoup un petit pays, peu un grand.
  * Déclic et part doublent si une équipe du pays atteint les demi-finales (semiFactor).

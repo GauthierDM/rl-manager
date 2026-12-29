@@ -72,7 +72,7 @@ export function coachTitles(career, { withReal = true, idOf = () => null } = {})
   };
   if (withReal) {
     for (const [kind, list] of /** @type {const} */ ([["majors", REAL_MAJOR_CHAMPIONS], ["worlds", REAL_WORLD_CHAMPIONS]])) {
-      for (const c of list) if (c.coach) add(of(idOf(c.coach), c.coach), kind, c.org, c.year - seasonYear(0), { city: c.location });
+      for (const c of list) if (c.coach) add(of(idOf(c.coach), c.coach), kind, c.org, c.year - seasonYear(0), { city: c.location, ...("arena" in c ? { arena: c.arena } : {}) });
     }
   }
   const history = career.history ?? [], coachThen = pastCoaches(career);

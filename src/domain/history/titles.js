@@ -22,8 +22,8 @@ export function trophies(/** @type {number} */ n) {
 /** @typedef {"worlds" | "majors" | "opens" | "challengers"} TitleKind */
 /**
  * Un titre gagné. team : id, ou nom d'org avant la carrière ; season : 0 ou moins avant la carrière ; split : Major d'une saison
- * de carrière ; open : numéro de l'Open ; city : ville d'un titre réel.
- * @typedef {{ kind: TitleKind, team: string, season: number, split?: number, open?: number, city?: string }} Win
+ * de carrière ; open : numéro de l'Open ; city et arena : lieu d'un titre réel.
+ * @typedef {{ kind: TitleKind, team: string, season: number, split?: number, open?: number, city?: string, arena?: string }} Win
  */
 /** Numéro d'un Open dans la saison : « Open 4 (EU) » -> 4. */
 export const openNumber = (/** @type {any} */ event) => Number(/^Open (\d)/.exec(event.name)?.[1]) || undefined;
@@ -66,7 +66,7 @@ export function playerTitles(history, live, { withReal = true, idOf = () => null
   };
   if (withReal) {
     const past = [...REAL_MAJOR_CHAMPIONS.map((c) => ({ c, kind: /** @type {const} */ ("majors") })), ...REAL_WORLD_CHAMPIONS.map((c) => ({ c, kind: /** @type {const} */ ("worlds") }))];
-    for (const { c, kind } of past) for (const name of c.players) add(idOf(name), name, kind, c.org, c.year - seasonYear(0), { city: c.location });
+    for (const { c, kind } of past) for (const name of c.players) add(idOf(name), name, kind, c.org, c.year - seasonYear(0), { city: c.location, ...("arena" in c ? { arena: c.arena } : {}) });
   }
   const addSplits = (/** @type {any} */ run, /** @type {Record<string, any>} */ stats) => {
     // Vainqueurs de chaque split, comptés une fois : ensuite, un seul passage sur les joueurs.

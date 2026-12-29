@@ -1,5 +1,12 @@
 # Journal
 
+## 29/12/2026 — Worlds : une ville et une salle
+
+- Demande de Gauthier : des Worlds à Lyon, à la Dickies Arena… Les Worlds déjà joués ont leur vrai lieu, les suivants sont choisis parmi 34 vraies salles et annoncés une saison à l'avance.
+- Seulement pour le réalisme : aucun résultat ne change (docs/design.md, section 24).
+- Frise du Panthéon : la colonne des tournois est plus large, et la 10e ligne ne dépasse plus du cadre.
+- Test : tests/regions/worldsCities.test.js.
+
 ## 29/12/2026 — Repartir avec une petite équipe, et le passage pro en étapes
 
 - Demande de Gauthier : après 5 titres mondiaux avec le même club, des équipes sans org ou en difficulté écrivent au manager. On passe de l'une à l'autre, puis le grand écart, puis la confirmation.

@@ -89,7 +89,7 @@ export function summaryHTML(result, team) {
     })
     .join("");
   const wRow = status
-    ? `<tr><td>${t("World Championship")}</td><td>${placeHTML(placement("worlds", result.worlds.ranking, team.id))}</td><td class="num dim">-</td></tr>`
+    ? `<tr><td>${placedNameHTML("World Championship", result.season)}</td><td>${placeHTML(placement("worlds", result.worlds.ranking, team.id))}</td><td class="num dim">-</td></tr>`
     : "";
 
   return `${figures}

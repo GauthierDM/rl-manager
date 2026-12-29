@@ -18,6 +18,7 @@ import { academyPrices, endAcademyCallUps, resolveAgedOut, resolveGraduates } fr
 import { outbidsFromReactions, recordOutbid } from "../domain/market/outbids.js";
 import { drawCupSponsor } from "../domain/competition/season/cupMoney.js";
 import { ensureMajorCities } from "../domain/regions/majorCities.js";
+import { ensureWorldsVenues } from "../domain/regions/worldsCities.js";
 import { keepLists, liveWorld } from "./world.js";
 
 // Mercato en 3 phases (docs/design.md, section 7) : 1. les IA recrutent ; 2. l'utilisateur recrute ;
@@ -143,6 +144,7 @@ export function startCareer() {
   state.career.adaptationSince ??= state.career.season; // chacun démarre adapté à sa région d'origine (sim/adaptation.js)
   state.career.earnedPlaces = true; // places des régions : pas de bilan en plus pour une nouvelle carrière (app/seasonEnd.js)
   ensureMajorCities(state.career);
+  ensureWorldsVenues(state.career);
   drawCupSponsor(state.career, state.career.season);
   initClubs(state.teams); // mentalités de recrutement calculées sur les rosters de départ
   const world = liveWorld();
