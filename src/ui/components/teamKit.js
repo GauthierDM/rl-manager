@@ -24,6 +24,7 @@ const KITS = {
   "scr-esports": ["#142e51", "#ec4539"], "the-punishers": ["#f99014", "#17171a"], "white-rabbit-gaming": ["#f4f4f4", "#c41f2b"], synthesis: ["#8451e7", "#ffffff"],
   "marine-region": ["#0f1626", "#fdfdfd"], "team-hsk": ["#2a3f5c", "#ffffff"], "la-masia": ["#17141a", "#b57a42"], "midwest-mafia": ["#ff7212", "#17171a"],
   unity: ["#40a0d9", "#ffffff"], "rising-esports": ["#fa0203", "#ffffff"],
+  "pxr-team": ["#ff143c", "#ffffff"], "team-finland": ["#ffffff", "#003580"], overlooked: ["#17171a", "#8a1fc0"],
   // Structures qui peuvent arriver en cours de carrière
   "100-thieves": ["#d81f2a", "#ffffff"], "al-qadsiah": ["#c8102e", "#f2c230"], astralis: ["#e2001a", "#ffffff"], blg: ["#7cc7f2", "#ffffff"], cloud9: ["#00a9e5", "#ffffff"], dignitas: ["#ffd400", "#17171a"],
   edg: ["#17171a", "#ffffff"], "eintracht-frankfurt": ["#17171a", "#e1000f"], endpoint: ["#5a2bd0", "#ffffff"], fnatic: ["#ff5900", "#17171a"], g2: ["#17171a", "#ee3d23"], gameward: ["#1b2a5e", "#ffffff"],

@@ -19,7 +19,7 @@
 ## 29/12/2026 — Vraies équipes manquantes
 
 - Demande de Gauthier : créer la vraie équipe, avec son logo, des joueurs de départ dont l'équipe n'était pas dans le jeu.
-- 10 équipes de plus : PxR Team, Team Finland et day 1 round 2 (EU), INSHALLAH GAMING et Overlooked (APAC), Top Chedda et arancini (NA), W key et Team Aztra (SAM), bills (OCE). Logos générés, vrais logos non récupérés.
+- 10 équipes de plus : PxR Team, Team Finland et day 1 round 2 (EU), INSHALLAH GAMING et Overlooked (APAC), Top Chedda et arancini (NA), W key et Team Aztra (SAM), bills (OCE). Vrais logos fournis par Gauthier : PxR Team, Overlooked, Team Finland ; les autres n'en ont pas et gardent un logo généré.
 - PxR Team, INSHALLAH GAMING et Overlooked ont leur roster réel complet. Les places vides des autres, et celles laissées par les joueurs partis, vont à de vrais joueurs, presque tous d'anciens coéquipiers sans équipe. Détail : docs/design.md, « Équipes de départ ».
 - Une carrière déjà commencée ne reçoit pas ces équipes. Le niveau des amateurs suit la 16e équipe de la région, pas la plus faible.
 - Tests : tests/history/realClubHistory.test.js, tests/infra/oldSaves.test.js, tests/competition/qualifier.test.js.
