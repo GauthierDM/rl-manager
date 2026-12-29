@@ -1,5 +1,10 @@
 # Journal
 
+## 29/12/2026 — Un diplômé ne revient pas en académie
+
+- Gauthier : pas de recrutement d'un coach en équipe première avant son diplôme (déjà le cas), ni d'un diplômé en académie. « Les retraités » proposait encore les coachs libres diplômés : retirés.
+- Le coach d'académie en poste ne change pas, même diplômé.
+
 ## 29/12/2026 — Orgs tardives : cas rares des carrières en cours
 
 - Corrigé : Team Vision, ROUNDS, Team Abyssal ou Midwest Mafia pouvait devenir une org sous un nom provisoire (« Suspect Esport »), quand une org de retour avait racheté son roster. Elle reprend son vrai nom au chargement. Vu dans 2 carrières simulées sur 4. Un nom choisi par l'utilisateur reste.

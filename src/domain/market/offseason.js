@@ -24,7 +24,7 @@ import { isFarewell } from "../regions/goldenRetirement.js";
 /**
  * @typedef {{
  *   name: string, age: number, teamName: string, teamId?: string | null, region: string, season: number, role?: string,
- *   ovr?: number, mental?: number, pressure?: number, coachRetired?: boolean, proYears?: number, nationality?: string, coaching?: number
+ *   ovr?: number, mental?: number, pressure?: number, coachRetired?: boolean, diploma?: boolean, proYears?: number, nationality?: string, coaching?: number
  * }} RetiredEntry age : âge la saison du départ (season) ;
  *   proYears : saisons pro au moment du départ ; coaching : note de coaching d'un coach qui arrête (récap des retraites)
  * @typedef {{
