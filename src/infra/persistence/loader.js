@@ -57,7 +57,7 @@ function makeCoach(t, overrides, careers) {
   coach.careerEarnings = realEarnings(careers, coach.id);
   // Note de coaching = palmarès réel (stats.json), sinon mental du coach ; son potentiel de coach est plus haut s'il est jeune.
   coach.stats.coaching = coaching ?? coach.stats.mental;
-  coach.coachPotential = Math.min(COACH_GROWTH.max, coach.stats.coaching + Math.max(1, Math.round((38 - coach.age) / 2)));
+  coach.coachPotential = Math.min(COACH_GROWTH.max, coach.stats.coaching + Math.max(1, Math.round((COACH_GROWTH.realPotential.untilAge - coach.age) / COACH_GROWTH.realPotential.yearsPerPoint)));
   if (salary != null) coach.contract.salary = salary;
   if (!isOrg(t)) coach.contract.salary = 0; // équipe sans org : le coach vit des cash prizes
   state.players[coach.id] = coach;

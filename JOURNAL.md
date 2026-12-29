@@ -1,5 +1,12 @@
 # Journal
 
+## 29/12/2026 — Coachs : un gros mental de joueur fait un bon coach
+
+- Demandes de Gauthier : le mental du joueur doit décider de son avenir de coach, et la limite forcée de 15 (entrée ci-dessous) n'avait aucun sens. Elle est retirée : aucun coach ne perd de points à cause des autres.
+- La quinzaine de coachs à 80 et plus vient maintenant du potentiel : rang de mental pour les anciens joueurs, marge plus petite pour les vrais coachs et les coachs générés (docs/design.md, section 1 « Coach », avec les mesures).
+- Ancienne partie : les potentiels enregistrés ne changent pas, donc le nombre de très bons coachs baisse avec l'âge, en 10 à 15 saisons.
+- Test : tests/clubs/coachFromMental.test.js (remplace eliteCoaches.test.js).
+
 ## 29/12/2026 — Coachs : 15 au plus à 80 et plus
 
 - Demande de Gauthier : trop de bons coachs après 20 saisons (40 à 50 coachs à 80 et plus, coachs libres compris). Les légendes retraitées démarrent plus bas avec un potentiel plus variable, et au plus 15 coachs gardent 80 et plus (docs/design.md, section 1 « Coach », avec les mesures).

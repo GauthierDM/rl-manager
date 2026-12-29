@@ -246,7 +246,8 @@ export function progressCoach(coach, worldsPlace, share = 1) {
   coach.coachPotential ??= Math.min(COACH_GROWTH.max, coaching + COACH_GROWTH.potentialMargin[0]);
   const bonus = worldsPlace != null && worldsPlace <= 4 ? COACH_GROWTH.goodResultsBonus : 0;
   if (coachLoss(coach.age) > 0) return declineCoach(coach, bonus);
-  const base = COACH_GROWTH.perSeason.find((r) => coach.age <= r.maxAge)?.gain ?? 0;
+  const { gap, bonus: talent } = COACH_GROWTH.farFromPotential;
+  const base = (COACH_GROWTH.perSeason.find((r) => coach.age <= r.maxAge)?.gain ?? 0) + (coach.coachPotential - coaching >= gap ? talent : 0);
   const gain = Math.max(0, Math.min(coach.coachPotential, coaching + Math.floor((base + bonus) * share)) - coaching);
   coach.stats.coaching = coaching + gain;
   coach.stats.mental = Math.min(99, coach.stats.mental + gain);
@@ -277,38 +278,38 @@ export function declineCoach(coach, bonus = 0) {
   return after - before;
 }
 
-/**
- * Garde l'élite des coachs rare (COACH_GROWTH.elite) : au-delà des meilleurs, les coachs de trop perdent quelques points.
- * Compte les coachs en poste et les coachs libres. À appeler une fois par intersaison, après leur progression.
- * @param {Pick<World, "teams" | "players"> & { coachPool?: Player[] }} world
- */
-export function limitEliteCoaches(world) {
-  const { from, count, loss } = COACH_GROWTH.elite;
-  const employed = world.teams.flatMap((t) => (t.coachId && world.players[t.coachId] ? [world.players[t.coachId]] : []));
-  const elite = [...employed, ...(world.coachPool ?? [])]
-    .filter((c) => coachingOfCoach(c) >= from)
-    .sort((a, b) => coachingOfCoach(b) - coachingOfCoach(a) || (b.coachPotential ?? 0) - (a.coachPotential ?? 0));
-  for (const c of elite.slice(count)) {
-    c.stats.coaching = Math.max(from - 1, coachingOfCoach(c) - loss);
-    c.coachPotential = Math.max(c.stats.coaching, (c.coachPotential ?? c.stats.coaching) - loss);
-    if (!c.contract.teamId) c.contract.salary = coachPay(c);
-  }
-}
+/** Part des joueurs dont le mental est plus faible que celui de ce joueur (0 à 1). */
+export const mentalRank = (/** @type {Player} */ p, /** @type {number[]} */ mentals) =>
+  (mentals.length ? mentals.filter((m) => m < p.stats.mental).length / mentals.length : 0);
 
-/** Chance qu'un joueur qui prend sa retraite devienne coach (forte pour une légende). */
-export const coachingCareerChance = (/** @type {Player} */ p) =>
-  RETIRED_TO_COACH.chance.find((r) => ovrOf(p) >= r.minOvr)?.chance ?? 0;
+/**
+ * Chance qu'un joueur qui prend sa retraite devienne coach (forte pour une légende, un peu plus avec un gros mental).
+ * @param {Player} p
+ * @param {number} [rank] son rang de mental (mentalRank)
+ */
+export const coachingCareerChance = (p, rank = 0) =>
+  (RETIRED_TO_COACH.chance.find((r) => ovrOf(p) >= r.minOvr)?.chance ?? 0) + (rank >= RETIRED_TO_COACH.mentalChance.minRank ? RETIRED_TO_COACH.mentalChance.bonus : 0);
+
+/** Potentiel de coach moyen pour un rang de mental. */
+function potentialForRank(/** @type {number} */ rank) {
+  const steps = RETIRED_TO_COACH.potentialByMentalRank;
+  const i = Math.max(1, steps.findIndex(([r]) => rank <= r));
+  const [[r0, p0], [r1, p1]] = [steps[i - 1], steps[i]];
+  return p0 + ((p1 - p0) * (rank - r0)) / (r1 - r0);
+}
 
 /**
  * Le joueur retraité devient un aspirant (même id : c'est la même personne) : il doit passer son diplôme avant de prendre une équipe première.
  * @param {Rng} rng
  * @param {Player} p
+ * @param {number} rank son rang de mental parmi les joueurs du moment (mentalRank)
  */
-export function coachFromRetired(rng, p) {
-  const { statShift, min, max, legendOvr, legendPotential, otherPotential } = RETIRED_TO_COACH;
+export function coachFromRetired(rng, p, rank) {
+  const { statShift, min, max, potentialLuck, minMargin } = RETIRED_TO_COACH;
   // Un coach lit le jeu et gère le groupe : son coaching vient de son mental et de sa résistance à la pression.
   const coaching = Math.round(Math.min(max, Math.max(min, (p.stats.mental + p.stats.pressure) / 2 + statShift)));
-  const [lo, hi] = ovrOf(p) >= legendOvr ? legendPotential : otherPotential;
+  // Son avenir de coach dépend de son mental de joueur, pas de son niveau.
+  const potential = Math.round(potentialForRank(rank)) + randInt(rng, -potentialLuck, potentialLuck);
   return {
     ...p,
     role: "coach",
@@ -316,7 +317,7 @@ export function coachFromRetired(rng, p) {
     teamId: null,
     teamName: "",
     stats: { ...p.stats, coaching },
-    coachPotential: Math.min(COACH_GROWTH.max, coaching + randInt(rng, lo, hi)),
+    coachPotential: Math.min(COACH_GROWTH.max, Math.max(coaching + minMargin, potential)),
     contract: { teamId: null, salary: coachSalary(coaching), seasonsLeft: 0 },
   };
 }

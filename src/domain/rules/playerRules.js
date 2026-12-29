@@ -359,18 +359,16 @@ export const IN_SEASON_GROWTH = { perEvent: 0.06, minGames: 3 };
 export const COACH_GROWTH = {
   perSeason: [{ maxAge: 31, gain: 2 }, { maxAge: 37, gain: 1 }, { maxAge: Infinity, gain: 0 }],
   goodResultsBonus: 1, // équipe dans le top 4 des Worlds
-  potentialMargin: [2, 8], // coach généré : potentiel = coaching + marge
+  farFromPotential: { gap: 10, bonus: 1 }, // avant son déclin, un coach à au moins gap points de son potentiel apprend plus vite
+  potentialMargin: [0, 5], // coach généré : potentiel = coaching + marge
+  /** Vrai coach du départ : potentiel = coaching + (untilAge − âge) / yearsPerPoint, au moins 1 (Gauthier, 29/12/2026 ; avant : / 2). */
+  realPotential: { untilAge: 38, yearsPerPoint: 4 },
   max: 95,
   /** Baisse par saison du coaching et du potentiel (Gauthier, 28/12/2026) : de plus en plus vite, jamais sous declineFloor. */
   decline: [{ maxAge: 39, loss: 0 }, { maxAge: 44, loss: 1 }, { maxAge: 49, loss: 2 }, { maxAge: 54, loss: 3 }, { maxAge: Infinity, loss: 4 }],
   /** Dès la baisse, le potentiel jamais atteint fond en plus de ce montant par saison, jusqu'à rejoindre le coaching. */
   unusedPotentialLoss: 2,
   declineFloor: 40,
-  /**
-   * L'élite reste rare (Gauthier, 29/12/2026) : au plus `count` coachs à `from` et plus, en poste ou libres. À l'intersaison, chaque coach
-   * de trop perd `loss` points de coaching et de potentiel, sans descendre sous from − 1 : une ancienne sauvegarde y arrive en quelques saisons.
-   */
-  elite: { from: 80, count: 15, loss: 3 },
   /**
    * Retraite des coachs (en poste ou libres) à partir de 50 ans (cahier des charges, section 7), de plus en plus probable avec l'âge.
    * Avant le 29/11/2026 : 30 % par saison dès 40 ans.
@@ -387,9 +385,19 @@ export const RETIRED_TO_COACH = {
    * Coaching de départ = moyenne du mental et de la pression du joueur + statShift, borné (Gauthier, 29/11/2026 ;
    * avant : 50 + (OVR − 70) × 0,8). Un retraité débute sous les coachs titrés (Extra, Ferra) ; il monte ensuite avec son potentiel.
    */
-  statShift: -10, min: 40, max: 68,
-  legendPotential: [2, 16], // marge de potentiel de coaching d'une légende : un grand joueur ne fait pas toujours un grand coach
-  otherPotential: [3, 10],
+  statShift: -10, min: 40, max: 72,
+  /**
+   * Un gros mental de joueur fait un bon coach (Gauthier, 29/12/2026), star ou pas. Son potentiel de coach dépend de son rang de mental parmi
+   * les joueurs du moment ([rang, potentiel], interpolé ; 0,95 = plus fort mental que 95 % d'entre eux), ± potentialLuck, au moins minMargin
+   * au-dessus de son coaching de départ. Un rang, pas un seuil fixe : les joueurs de 2027 ont presque tous un gros mental, et un seuil donnait
+   * 30 coachs à 80 et plus en saison 20, puis presque aucun en saison 35.
+   */
+  potentialByMentalRank: [[0, 50], [0.5, 58], [0.8, 63], [0.9, 71], [0.95, 76], [0.98, 78], [1, 87]],
+  peerAge: 23, // rang calculé parmi les joueurs de cet âge et plus : les recrues adolescentes ont presque toutes un mental faible
+  potentialLuck: 5,
+  minMargin: 2,
+  /** Un gros mental donne aussi un peu plus envie de coacher : s'ajoute à `chance`. */
+  mentalChance: { minRank: 0.95, bonus: 0.1 },
   poolMax: 40, // coachs libres gardés en mémoire
 };
 

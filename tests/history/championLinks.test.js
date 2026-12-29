@@ -65,7 +65,7 @@ assert.match(playerSheetHTML(monkeyId), /Retired/);
 // 3. Retraité devenu coach (dralii) : trouvé comme coach libre, drapeau et fiche de coach.
 const draliiId = idOf("dralii");
 const dralii = retire(draliiId);
-career.coachPool.push(coachFromRetired(Math.random, { ...dralii, age: dralii.age + 1 }));
+career.coachPool.push(coachFromRetired(Math.random, { ...dralii, age: dralii.age + 1 }, 0.5));
 const draliiHTML = personRefHTML({ id: null, name: "dralii" });
 assert.ok(hasFlag(draliiHTML) && linkTo(draliiHTML, draliiId), "devenu coach : drapeau et lien");
 assert.equal(findPerson(draliiId)?.retired, false, "le coach passe avant l'entrée de retraité");

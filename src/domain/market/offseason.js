@@ -2,12 +2,12 @@
 // Intersaison : progression, boost Worlds, potentiel, retraites, régens, contrats.
 // Ordre fixe, documenté dans docs/design.md (section 1).
 import { ovrOf, newContract, regionLevel, isOrg } from "../players/players.js";
-import { WORLDS_BOOST, POTENTIAL_TOP, PRO_MIN_AGE, PROSPECT_MAX_AGE, PROSPECT_READY_GAP } from "../rules/playerRules.js";
+import { WORLDS_BOOST, POTENTIAL_TOP, PRO_MIN_AGE, PROSPECT_MAX_AGE, PROSPECT_READY_GAP, RETIRED_TO_COACH } from "../rules/playerRules.js";
 import { teamRating, rosterTarget, squadOf } from "../clubs/lineup.js";
 import { progressPlayer, raiseOvr, raisePotential, seasonNote } from "../players/progression.js";
 import { retirementChance } from "../players/retirementChance.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
-import { progressCoach, coachingCareerChance, coachFromRetired, ageCoachPool, coachPay, coachRetirementChance, limitEliteCoaches } from "../clubs/coaches.js";
+import { progressCoach, coachingCareerChance, coachFromRetired, ageCoachPool, coachPay, coachRetirementChance, mentalRank } from "../clubs/coaches.js";
 import { createNormalRegen, createCrack, crackAppears, createReplacement, createRankedPool, isContestedPepite, waitsForWave } from "../players/regens.js";
 import { RANKED_POOL } from "../rules/playerRules.js";
 import { styleKeyOf, recruitValue } from "./recruiting.js";
@@ -89,7 +89,6 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
     }
   }
   report.retiredFreeCoaches = ageCoachPool(world, rng, season);
-  limitEliteCoaches(world);
 
   // 2. Boost Worlds : champion +1 OVR, finaliste +1 potentiel.
   const [championId, finalistId] = worldsRanking;
@@ -108,6 +107,7 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
   for (const { p } of top) if (raisePotential(p)) report.potentialUps.push(p.id);
 
   // 4. Retraites (l'âge utilisé est celui de la saison qui vient de se jouer).
+  const mentals = rostered.filter(({ p }) => p.age >= RETIRED_TO_COACH.peerAge).map(({ p }) => p.stats.mental);
   for (const { team, p } of rostered) {
     const ctx = {
       note: seasonNote(seasonStats[p.id]),
@@ -124,8 +124,9 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
     delete world.players[p.id];
     report.retired.push(p.id);
     // Reconversion : une légende devient presque toujours coach, les autres plus rarement.
-    if (rng() < coachingCareerChance(p)) {
-      (world.coachPool ??= []).push(coachFromRetired(rng, { ...p, age: p.age + 1 }));
+    const rank = mentalRank(p, mentals);
+    if (rng() < coachingCareerChance(p, rank)) {
+      (world.coachPool ??= []).push(coachFromRetired(rng, { ...p, age: p.age + 1 }, rank));
       report.newCoaches.push(p.id);
     }
   }

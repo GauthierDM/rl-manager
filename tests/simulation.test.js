@@ -611,12 +611,10 @@ assert.ok(maxYoungGain <= 7 + 1e-9, `progression des jeunes pros bornée (max ${
   assert.equal(coachingOf(coach), start + 3, "le coach progresse jusqu'à son potentiel de coach");
   const legend = { ...state.players["eu-vatira"], age: 29 };
   assert.ok(coachingCareerChance(legend) >= 0.8, "une légende devient presque toujours coach");
-  const reconverted = coachFromRetired(Math.random, legend);
-  const margin = (reconverted.coachPotential ?? 0) - coachingOf(reconverted);
-  assert.ok(reconverted.role === "coach" && margin >= 2 && margin <= 16, "légende : potentiel de coach très variable");
+  assert.equal(coachFromRetired(Math.random, legend, 0.9).role, "coach");
   // Coaching de départ : mental et pression du joueur, pas son OVR.
-  const calm = coachFromRetired(Math.random, { ...legend, stats: { ...legend.stats, mental: 80, pressure: 76 } });
-  const nervous = coachFromRetired(Math.random, { ...legend, stats: { ...legend.stats, mental: 60, pressure: 56 } });
+  const calm = coachFromRetired(Math.random, { ...legend, stats: { ...legend.stats, mental: 80, pressure: 76 } }, 0.5);
+  const nervous = coachFromRetired(Math.random, { ...legend, stats: { ...legend.stats, mental: 60, pressure: 56 } }, 0.5);
   assert.equal(coachingOf(calm), 68, "mental 80 et pression 76 : coaching 68");
   assert.equal(coachingOf(nervous), 48, "mental 60 et pression 56 : coaching 48");
 
