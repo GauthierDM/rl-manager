@@ -108,7 +108,7 @@ function squadHTML() {
   }).join("");
   const pager = pages > 1 ? `<button type="button" class="btn btn--quiet" data-nat="page" data-id="-1"${page ? "" : " disabled"}>${t("Previous")}</button><span>${page + 1} / ${pages}</span><button type="button" class="btn btn--quiet" data-nat="page" data-id="1"${page < pages - 1 ? "" : " disabled"}>${t("Next")}</button>` : "";
   return `<header class="nat-head">${flag(run.nation)}<h1>${esc(squadTitle(run.nation))}</h1>
-    <p>${t("{n} of {size} chosen", { n: picks.length, size })}${busy.length ? `. ${t("Players at the Last Chance Qualifier are not available.")}` : ""}</p>${pager}<button type="button" class="btn btn--quiet" data-nat="close">${t("Later")}</button><button type="button" class="btn btn--primary" data-nat="start"${picks.length === size ? "" : " disabled"}>${t("Confirm the squad")}</button></header>
+    <p>${t("{n} of {size} chosen", { n: picks.length, size })}${busy.length ? `. ${t("Players whose team is going to the Worlds are not available.")}` : ""}</p>${pager}<button type="button" class="btn btn--quiet" data-nat="close">${t("Later")}</button><button type="button" class="btn btn--primary" data-nat="start"${picks.length === size ? "" : " disabled"}>${t("Confirm the squad")}</button></header>
     <div class="nat-grid">${cards}</div>`;
 }
 

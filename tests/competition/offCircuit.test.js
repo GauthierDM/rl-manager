@@ -105,7 +105,7 @@ assert.equal(startNationalCup(career, world, nationPool(world, outsider).slice(0
 for (let step = 0; step < 4 && !q.field; step++) assert.equal(playNationalRound(career, world), null);
 assert.equal(q.field.length, 48);
 assert.equal(career.national.place === 49, !q.field.includes(outsider));
-// Un joueur dont l'équipe joue le LCQ n'est pas sélectionnable.
+// Un joueur d'une équipe prise n'est pas sélectionnable.
 const frTeam = state.players[picks[0]].teamId;
 assert.ok(!nationPool(world, "fr", [frTeam]).some((/** @type {any} */ p) => p.teamId === frTeam));
 console.log("OK : qualifications.");

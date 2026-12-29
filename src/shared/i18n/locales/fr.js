@@ -3183,7 +3183,7 @@ export const FR = {
   "Continue the Nations Cup": "Continuer la Coupe des nations",
   "Your Nations Cup": "Ta Coupe des nations",
   "Your national team": "Ta sélection",
-  "Players at the Last Chance Qualifier are not available.": "Les joueurs engagés au LCQ ne sont pas disponibles",
+  "Players whose team is going to the Worlds are not available.": "Les joueurs qualifiés aux Worlds restent avec leur club",
   "Reach the quarter-finals": "Atteindre les quarts de finale",
   "Get out of the group": "Sortir du groupe",
   "Qualify for the Cup": "Se qualifier pour la Coupe",

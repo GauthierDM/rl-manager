@@ -1,14 +1,14 @@
 // @ts-check
 // Sélectionneur national (Gauthier, 29/12/2026 ; docs/design.md, section 21) : à la Coupe des nations, le manager peut
 // diriger le pays de sa nationalité, sans quitter son club. La fédération l'appelle avant le LCQ, il joue
-// les qualifications (sans les joueurs engagés au LCQ) si le pays n'est pas invité, puis la phase finale à l'intersaison.
+// les qualifications (sans les joueurs des équipes qualifiées aux Worlds) si le pays n'est pas invité, puis la phase finale à l'intersaison.
 // État : career.nation, career.national (la campagne), career.nations (les qualifications), career.nationalRecord.
 import { ovrOf } from "../players/players.js";
 import { nationalityOf } from "../players/nationality.js";
 import { isInjured } from "../players/injuries.js";
 import { NATIONAL } from "../rules/officeRules.js";
 import { finishCup, nationEntries } from "./offCircuit.js";
-import { currentStep, lcqTeamIds } from "./season/seasonRunner.js";
+import { currentStep, worldsTeamIds } from "./season/seasonRunner.js";
 import { GROUP_DAYS, decidersOf, inQualifiers, nationTeams, openQualification, playKnockout, playMatchday, playQualification, startFinals, trioRating } from "./nationsCup.js";
 
 /** @typedef {{ season: number, nation: string, status: "accepted" | "declined", objective: number, picks: string[], place: number }} Campaign
@@ -18,7 +18,8 @@ import { GROUP_DAYS, decidersOf, inQualifiers, nationTeams, openQualification, p
 export const cupSeasonOf = (/** @type {any} */ career) => (career.currentRun ? career.season + 1 : career.season);
 /** Moment des qualifications : juste avant le LCQ, comme en juillet 2026 (Gauthier, 29/12/2026). */
 export const isQualifying = (/** @type {any} */ career) => Boolean(career.currentRun?.run) && currentStep(career.currentRun.run)?.kind === "lcq";
-/** Équipes prises par le LCQ pendant les qualifications : leurs joueurs ne sont pas sélectionnables. */
+/** Équipes qualifiées aux Worlds : pendant les qualifications, leurs joueurs restent au club (en vrai, la France
+ *  aligne des jeunes en FIFAe quand Vatira, zen et juicy sont pris par le calendrier RLCS). */
 export const busyTeams = (/** @type {any} */ career) => (isQualifying(career) ? career.nations?.busy ?? [] : []);
 
 /** Joueurs sélectionnables d'un pays, les meilleurs d'abord. */
@@ -36,7 +37,7 @@ export const campaignOf = (/** @type {any} */ career) => /** @type {Campaign | n
 export function qualificationOf(/** @type {any} */ career, /** @type {{ players: Record<string, any> }} */ world) {
   const season = cupSeasonOf(career);
   if (season % 2) return null;
-  if (career.nations?.season !== season) career.nations = openQualification(world, season, isQualifying(career) ? lcqTeamIds(career.currentRun.run, /** @type {any} */ (world).teams) : []);
+  if (career.nations?.season !== season) career.nations = openQualification(world, season, isQualifying(career) ? worldsTeamIds(career.currentRun.run, /** @type {any} */ (world).teams) : []);
   return /** @type {import("./nationsCup.js").Qualification} */ (career.nations);
 }
 
