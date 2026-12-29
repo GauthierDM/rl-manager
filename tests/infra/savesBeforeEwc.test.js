@@ -102,6 +102,12 @@ for (const [moment, left] of Object.entries(LEFT)) {
   const text = JSON.stringify(saves[moment]), raw = /** @type {any} */ (await fromSaveFile(text)), old = raw.currentRun;
   const career = await open(text);
   // 1. Au chargement : rien de joué ne bouge, seule l'étape suivante est recalée.
+  // Seule exception : Team Vision, devenue une org le 29/12/2026, reçoit sa caisse et paie ses joueurs (teamVision.test.js).
+  const newOrg = raw.budgets.not === 0;
+  if (newOrg) {
+    raw.budgets.not = career.budgets.not;
+    for (const id of raw.rosters.not) raw.players[id].contract.salary = /** @type {any} */ (state.players)[id].contract.salary;
+  }
   assert.deepEqual(career.budgets, raw.budgets, `${moment} : argent`);
   assert.deepEqual(state.players, raw.players, `${moment} : joueurs`);
   assert.deepEqual(career.history, raw.history, `${moment} : saisons passées`);
@@ -138,7 +144,9 @@ for (const [moment, left] of Object.entries(LEFT)) {
     assert.ok(eventsOf(done).every(([e]) => e.prizePaid));
     for (const t of state.teams.filter(isOrg)) {
       const paid = state.career.sportIncome?.[t.id] ?? 0;
-      assert.ok(Math.abs(paid - clubMoney(done, t.id)) < 1e-6, `${moment} : ${t.name} a touché ${paid}`);
+      // Sans org au début de cette saison : elle n'a pas touché sa part des tournois déjà joués.
+      if (newOrg && t.id === "not") assert.ok(paid <= clubMoney(done, t.id) + 1e-6);
+      else assert.ok(Math.abs(paid - clubMoney(done, t.id)) < 1e-6, `${moment} : ${t.name} a touché ${paid}`);
     }
     // Le même objet reçoit les gains de fin de saison : primes de résultats, puis cachet de la ligue.
     const income = (state.career.sportIncome ??= {}), beforeEnd = { ...income }, orgs = state.teams.filter(isOrg).map((t) => t.id);

@@ -1,5 +1,12 @@
 # Journal
 
+## 29/12/2026 — Team Vision est une org
+
+- Gauthier l'a signalé, vérifié hors Liquipedia : org saoudienne de Riyad (ex-Vision Esports), présente sur plusieurs jeux, qui a signé Trook, Nush et ops avant le Kick-Off. Ses joueurs ne partent plus gratuitement.
+- Finances estimées : 320 K$ de revenus, 120 K$ de caisse (ORG_FINANCES).
+- Carrière en cours : au chargement, ses joueurs passent au barème des salaires et le club reçoit sa caisse. Si l'utilisateur dirige cette équipe, elle reste sans org.
+- Test : tests/infra/teamVision.test.js.
+
 ## 29/12/2026 — 21 vrais visages de plus
 
 - ExoTiiK, Seikoo, 13 autres joueurs et 6 coachs dessinés d'après leur photo ou la description de Gauthier. Il reste 270 joueurs et 49 coachs avec un visage inventé, faute de photo : liste dans GenerateurdeVisages/a-dessiner.

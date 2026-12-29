@@ -891,7 +891,6 @@
     "id": "not",
     "name": "Team Vision",
     "region": "MENA",
-    "org": false,
     "players": [
       {
         "id": "mena-trook",

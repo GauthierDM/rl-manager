@@ -61,6 +61,7 @@ export const ORG_FINANCES = {
   // MENA
   "team-falcons": { revenue: 1500, treasury: 2000 },
   "twisted-minds": { revenue: 800, treasury: 700 },
+  not: { revenue: 320, treasury: 120 }, // Team Vision
   "team-x": { revenue: 280, treasury: 100 },
   "5head": { revenue: 260, treasury: 100 },
   // NA
