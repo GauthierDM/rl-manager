@@ -24,6 +24,9 @@ const callTitle = (code) => (getLang() === "fr" && FRENCH[code] ? `${FRENCH[code
 
 let dialog = null, act = null, picks = [], page = 0, notice = "";
 
+// Titre de la liste : « Ta liste pour la France ».
+const squadTitle = (code) => (getLang() === "fr" && FRENCH[code] ? `Ta liste pour ${FRENCH[code].replace(/^(La|Le|Les) /, (a) => a.toLowerCase()).replace(/^L'/, "l'")}` : t("Your squad for {country}", { country: nationName(code) }));
+
 const flag = (code, cls = "flag") => `<img class="${cls}" src="assets/flags/${esc(code)}.svg" alt="" onerror="this.remove()">`;
 const face = (p, nation) => faceHTML(p, "xl", { kit: KITS[nation] ?? KITS.fr });
 const ovr = (p) => Math.round(ovrOf(p));
@@ -76,10 +79,10 @@ function squadHTML() {
   page = Math.min(page, pages - 1);
   const cards = pool.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map((p) => {
     const at = picks.indexOf(p.id);
-    return `<button type="button" class="nat-card${at >= 0 ? " is-on" : ""}" data-nat="pick" data-id="${esc(p.id)}" aria-pressed="${at >= 0}">${at >= 0 ? `<em>${t(at < 3 ? "Starter" : "Substitute")}</em>` : ""}${face(p, run.nation)}<span><b>${esc(p.name)}</b><strong>${ovr(p)}</strong></span><small>${t("{age} y.o.", { age: p.age })}${p.teamId === state.career.userTeamId ? ` · ${t("your club")}` : ""}</small></button>`;
+    return `<button type="button" class="nat-card${at >= 0 ? " is-on" : picks.length === size ? " is-full" : ""}" data-nat="pick" data-id="${esc(p.id)}" aria-pressed="${at >= 0}">${at >= 0 ? `<em>${t(at < 3 ? "Starter" : "Substitute")}</em>` : ""}${face(p, run.nation)}<span><b>${esc(p.name)}</b><strong>${ovr(p)}</strong></span><small>${t("{age} y.o.", { age: p.age })}${p.teamId === state.career.userTeamId ? ` · ${t("your club")}` : ""}</small></button>`;
   }).join("");
   const pager = pages > 1 ? `<button type="button" class="btn btn--quiet" data-nat="page" data-id="-1"${page ? "" : " disabled"}>${t("Previous")}</button><span>${page + 1} / ${pages}</span><button type="button" class="btn btn--quiet" data-nat="page" data-id="1"${page < pages - 1 ? "" : " disabled"}>${t("Next")}</button>` : "";
-  return `<header class="nat-head">${flag(run.nation)}<h1>${t("Your squad for {country}", { country: esc(nationName(run.nation)) })}</h1>
+  return `<header class="nat-head">${flag(run.nation)}<h1>${esc(squadTitle(run.nation))}</h1>
     <p>${t("{n} of {size} chosen", { n: picks.length, size })}</p>${pager}<button type="button" class="btn btn--quiet" data-nat="close">${t("Later")}</button><button type="button" class="btn btn--primary" data-nat="start"${picks.length === size ? "" : " disabled"}>${t("Confirm the squad")}</button></header>
     <div class="nat-grid">${cards}</div>`;
 }
@@ -109,7 +112,7 @@ function cupHTML(done) {
     const swap = still && run.picks.length > 3 && i < 3 ? `<button type="button" class="btn btn--quiet" data-nat="swap" data-id="${esc(id)}">${t("Take off")}</button>` : "";
     return p ? `<li>${face(p, run.nation)}<span><b>${esc(p.name)}</b><small>${t(i < 3 ? "Starter" : "Substitute")}</small></span><strong>${ovr(p)}</strong>${swap}</li>` : "";
   }).join("");
-  const verdict = done ? `<p class="nat-verdict">${t("Your result: {place}.", { place: topText(placeRange("cup", run.place)) })} ${t(run.place <= run.objective ? "Goal reached: the federation keeps you." : "Goal missed.")}</p>` : still ? "" : `<p class="nat-verdict">${t("Your team is out. Watch the rest of the Cup.")}</p>`;
+  const verdict = done ? `<p class="nat-verdict">${t("You finished {place}.", { place: topText(placeRange("cup", run.place)) })} ${t(run.place <= run.objective ? "Goal reached: the federation keeps you." : "Goal missed.")}</p>` : still ? "" : `<p class="nat-verdict">${t("Your team is out. Watch the rest of the Cup.")}</p>`;
   const ranking = done ? column(t("Final ranking"), cup.ranking.slice(0, 8).map((i, k) => `<li class="nat-rank"><em>${rangeText(placeRange("cup", k + 1))}</em>${side(cup, i)}</li>`).join("")) : "";
   return `<header class="nat-head">${flag(run.nation)}<h1>${t("Nations Cup {year}", { year: seasonYear(state.career.season) })}</h1><p>${t("Federation goal")} : <b>${t(OBJECTIVES[run.objective])}</b></p>
     <button type="button" class="btn btn--quiet" data-nat="close">${t(done ? "Close" : "Later")}</button>${done ? "" : `<button type="button" class="btn btn--primary" data-nat="round" autofocus>${t("Play the round")}</button>`}</header>
@@ -117,10 +120,13 @@ function cupHTML(done) {
 }
 
 function draw() {
+  // Redessiner efface le bouton qui avait le focus : on le retrouve ensuite (clavier).
+  const had = dialog.contains(document.activeElement) && document.activeElement.dataset.nat ? { ...document.activeElement.dataset } : null;
   const step = nationalStep();
   if (!step) return dialog.close();
   const body = step === "nation" ? nationHTML() : step === "offer" ? offerHTML() : step === "squad" ? squadHTML() : cupHTML(step === "done");
   dialog.innerHTML = `${notice ? `<p class="nat-notice" role="alert">${esc(tr(notice))}</p>` : ""}${body}`;
+  if (had) dialog.querySelector(`[data-nat="${had.nat}"]${had.id ? `[data-id="${CSS.escape(had.id)}"]` : ""}:not(:disabled)`)?.focus();
 }
 
 export function openNational() {

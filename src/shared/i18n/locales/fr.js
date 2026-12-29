@@ -3183,4 +3183,5 @@ export const FR = {
   "Continue the Nations Cup": "Continuer la Coupe des nations",
   "Your Nations Cup": "Ta Coupe des nations",
   "Your national team": "Ta sélection",
+  "You finished {place}.": "Tu finis {place}.",
 };
