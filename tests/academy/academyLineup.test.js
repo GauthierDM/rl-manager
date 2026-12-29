@@ -65,10 +65,10 @@ assert.ok(setAcademyRole("nobody", "bench").error);
 const saved = JSON.parse(JSON.stringify(state.career.academy.roles));
 assert.deepEqual(saved, { [weak1]: "starter", [weak2]: "starter", [best]: "bench", [byOvr[1]]: "starter" });
 
-// 4. Le circuit utilise ces choix : le jeune sur le banc n'a pas de ligne de parcours, les titulaires oui.
+// 4. Le circuit utilise ces choix : le jeune sur le banc n'a pas de place notée au carnet, les titulaires oui.
 state.career.aiAcademies = { "gentle-mates": { founded: 1, region: "EU", players: [kids[0], kids[1]].map((k) => ({ ...k, id: `ai-${k.id}`, academyLog: [] })), coach: null, left: [] } };
 academyAfterStep(SEASON_STEPS.find((s) => s.kind === "open") ?? SEASON_STEPS[0]);
-const logOf = (/** @type {string} */ id) => /** @type {any} */ (academy.players.find((p) => p.id === id))?.academyLog ?? [];
+const logOf = (/** @type {string} */ id) => /** @type {any} */ (academy.players.find((p) => p.id === id))?.academyLog?.flatMap((/** @type {any} */ y) => y.opens) ?? [];
 assert.equal(logOf(best).length, 0, "banc : ne joue pas l'Open académique");
 assert.equal(logOf(weak1).length, 1, "titulaire choisi : joue l'Open académique");
 
@@ -94,9 +94,9 @@ for (const id of [best, weak1]) setAcademyRole(id, "bench");
 for (const id of [best, weak1]) setAcademyRole(id, "");
 assert.equal(academy.roles, undefined, "tous les choix remis à Auto : mode automatique");
 
-// 7. Peu de jeunes : les jeunes sur le banc complètent avant le coach, puis le coach, puis une place vide.
+// 7. Peu de jeunes : ceux du banc complètent ; à moins de 3, l'académie ne joue pas (le coach ne remplace personne).
 const few = { id: "x", name: "X", players: [kids[0], kids[1]], coach: null, roles: /** @type {Record<string, "bench">} */ ({ [kids[0].id]: "bench" }) };
 assert.equal(academyLineup(few).kids.length, 2, "un banc ne laisse pas une place vide s'il manque des jeunes");
-assert.ok(!academyLineup(few).coachPlays);
+assert.ok(!academyLineup(few).entered, "2 jeunes : pas inscrite");
 assert.equal(Object.keys(aiAcademies()).length, 1);
 console.log("OK");

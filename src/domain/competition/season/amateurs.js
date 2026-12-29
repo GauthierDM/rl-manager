@@ -69,7 +69,8 @@ function namesOf(/** @type {string} */ region) {
   return namesCache.get(region);
 }
 
-const pseudo = (/** @type {() => number} */ rng) => {
+/** Pseudo inventé. */
+export const amateurPseudo = (/** @type {() => number} */ rng) => {
   const n = 2 + Math.floor(rng() * 2);
   const word = Array.from({ length: n }, () => SYLLABLES[Math.floor(rng() * SYLLABLES.length)]).join("");
   return word[0].toUpperCase() + word.slice(1);
@@ -97,7 +98,7 @@ export function amateurTeam(/** @type {string} */ id) {
   teams.set(id, team);
   for (const pid of playerIds) {
     const rng = seeded(pid);
-    players.set(pid, { id: pid, name: pseudo(rng), teamId: id, stats: statsForOvr(rng, AMATEURS.playerOvr) });
+    players.set(pid, { id: pid, name: amateurPseudo(rng), teamId: id, stats: statsForOvr(rng, AMATEURS.playerOvr) });
   }
   return team;
 }

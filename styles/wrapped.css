@@ -44,6 +44,13 @@
 .wr-cards .is-mvp header b { color: var(--color-gold); }
 .wr-cards .is-mvp em { position: absolute; z-index: 1; top: 0.9rem; left: 0.9rem; padding: 0.35rem 0.9rem; border-radius: 1rem; background: var(--color-gold); color: oklch(20% 0.05 80); font: 800 0.95rem/1.3 var(--font-display); }
 
+.wr-academy h2 { display: flex; align-items: center; gap: 1.4rem; }
+.wr-academy h2 span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.wr-academy h2 span b { font-size: 1.6rem; }
+.wr-academy header b small { color: var(--color-ink-2); font-size: 0.6em; }
+.wr-academy h3 { font-size: 1.6rem; overflow: hidden; text-overflow: ellipsis; }
+.wr-academy .is-warn { color: var(--color-gold); }
+
 .wr-road { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 2rem; }
 .wr-road ol { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1rem; min-height: 0; }
 .wr-road li { display: grid; grid-template-rows: minmax(0, 1fr); align-content: end; min-height: 0; text-align: center; font-weight: 600; }

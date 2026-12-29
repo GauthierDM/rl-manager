@@ -6,22 +6,22 @@ import { ovrOf } from "../players/players.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
 import { teamRating } from "../clubs/lineup.js";
 import { SEASON_STEPS } from "../competition/season/seasonRunner.js";
-import { callUp, endCallUps, injuredStartersWithoutCover, sendBack, trainAcademy } from "./academyShared.js";
+import { fillTrainees } from "./coachTraining.js";
+import { callUp, endCallUps, injuredStartersWithoutCover, releaseGraduate, sendBack, trainAcademy } from "./academyShared.js";
 import { aiAcademiesOffseason, aiCallUps } from "./aiAcademies.js";
-import { ACADEMY_STARTERS, academyLineup, newCircuit, playCircuitStep } from "./academyCircuit.js";
-import { academyRecordsOf, recordCircuitTitles, recordPromotion } from "./academyRecords.js";
-import { academyOf, academyOfTeam, academyPrices, academyRegion, aiAcademies, keepLists, liveWorld, teamName, userTeam } from "./academyCore.js";
-import { setAgedExitMorale } from "./academyExits.js";
+import { ACADEMY_STARTERS, academyLineup, newCircuit, playCircuitStep, zoneOf } from "./academyCircuit.js";
+import { academyRecordsOf, recordAcademySeason, recordCircuitTitles, recordExit, recordFormerCoach, recordPromotion } from "./academyRecords.js";
+import { academyClubId, academyOf, academyOfTeam, academyPrices, academyRegion, academyTeamId, aiAcademies, eachAcademy, inOutpost, keepLists, liveWorld, teamName, userTeam } from "./academyCore.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
 /** @typedef {import("./academyShared.js").Academy} Academy */
 
 // ---------- Promotion d'urgence sur blessure ----------
 
-/** Titulaires blessés de l'équipe de l'utilisateur qu'un jeune de l'académie peut remplacer. */
+/** Titulaires blessés de l'équipe de l'utilisateur qu'un jeune de l'académie principale peut remplacer. */
 export const callUpNeeds = () => {
   const team = userTeam();
-  return team && academyOf() ? injuredStartersWithoutCover(team, state.players) : [];
+  return team && academyOf() && !inOutpost() ? injuredStartersWithoutCover(team, state.players) : [];
 };
 
 /** Jeunes de l'académie appelés en équipe première (avec le titulaire blessé qu'ils remplacent). */
@@ -81,16 +81,13 @@ export const academyRoles = () => {
   return academy ? pruneRoles(academy) : {};
 };
 
-/**
- * Alignement de l'académie de l'utilisateur au circuit : ids des jeunes titulaires, coach qui complète,
- * mode automatique ou non.
- */
+/** Alignement de l'académie de l'utilisateur au circuit : ids des jeunes titulaires, jeunes qui manquent pour s'inscrire, mode automatique ou non. */
 export function userAcademyLineup() {
   const academy = academyOf();
-  if (!academy) return { starterIds: [], coachPlays: false, auto: true };
+  if (!academy) return { starterIds: [], missing: ACADEMY_STARTERS, auto: true };
   const roles = pruneRoles(academy);
-  const { kids, coachPlays } = academyLineup({ id: "", name: "", players: academy.players, coach: academy.coach, roles });
-  return { starterIds: kids.map((p) => p.id), coachPlays, auto: !Object.keys(roles).length };
+  const { kids } = academyLineup({ id: "", name: "", players: academy.players, roles });
+  return { starterIds: kids.map((p) => p.id), missing: ACADEMY_STARTERS - kids.length, auto: !Object.keys(roles).length };
 }
 
 /**
@@ -129,26 +126,26 @@ function circuitSquads() {
   const teamRegion = (/** @type {string} */ id) => state.teams.find((t) => t.id === id)?.region ?? "";
   /** @type {(import("./academyCircuit.js").AcademySquad & { region: string })[]} */
   const squads = Object.entries(aiAcademies()).map(([id, a]) => ({ id, name: teamName(id), region: a.region ?? teamRegion(id), players: a.players, coach: a.coach }));
-  const mine = academyOf();
-  const userId = state.career.userTeamId;
-  if (mine) {
-    const roles = pruneRoles(mine);
-    squads.push({ id: userId, name: teamName(userId), region: academyRegion() ?? teamRegion(userId), players: mine.players, coach: mine.coach, roles });
-  }
+  eachAcademy(() => {
+    const mine = /** @type {Academy} */ (academyOf()), id = academyTeamId();
+    squads.push({ id, name: teamName(id), region: academyRegion() ?? teamRegion(state.career.userTeamId), players: mine.players, coach: mine.coach, roles: pruneRoles(mine) });
+  });
   return squads.filter((s) => s.players.length);
 }
 
 /**
- * Joue une étape du circuit et verse la prime des Worlds académiques au club vainqueur (utilisateur ou IA).
+ * Joue une étape du circuit et verse la prime du Mondial au club vainqueur (utilisateur ou IA).
  * @param {import("./academyCircuit.js").Circuit} circuit
  * @param {{ id: string, kind: string, split: number, title: string }} step
  * @param {import("../../shared/random.js").Rng} rng
  */
 function playStep(circuit, step, rng) {
-  const event = playCircuitStep(circuit, step, circuitSquads(), rng);
-  const prize = event?.prize;
-  if (prize && state.career.budgets) state.career.budgets[prize.teamId] = (state.career.budgets[prize.teamId] ?? 0) + prize.amount;
-  return event;
+  const events = playCircuitStep(circuit, step, circuitSquads(), rng, { mine: eachAcademy(academyTeamId) });
+  const { budgets } = state.career;
+  for (const { prize } of events) {
+    const clubId = prize && academyClubId(prize.teamId);
+    if (clubId && budgets) budgets[clubId] = (budgets[clubId] ?? 0) + prize.amount;
+  }
 }
 
 /** Circuit de la saison en cours (créé au premier événement). */
@@ -158,45 +155,39 @@ export function academyCircuit() {
   return career.academyCircuit;
 }
 
-/**
- * @typedef {{
- *   id: string, name: string, region: string, isUser: boolean, players: number, hasCoach: boolean, rating: number, points: number
- * }} CircuitEntrant
- * @typedef {{ id: string, kind: string, title: string, ranking: string[], names: Record<string, string> }} CircuitResult
- * @typedef {{
- *   season: number, running: boolean, minSquads: number, entrants: CircuitEntrant[], regions: string[],
- *   events: CircuitResult[], upcoming: { id: string, kind: string, title: string }[],
- *   previous: { season: number, events: CircuitResult[] } | null
- * }} CircuitOverview
- */
+/** @typedef {{ id: string, name: string, zone: string, isUser: boolean, amateur: boolean, players: number, points: number, won: number, lost: number }} CircuitEntrant */
 
-/**
- * Vue d'ensemble du circuit académique (onglet Circuit) : un seul circuit pour toutes les régions, visible
- * même sans académie. Académies engagées (avec jeunes) classées aux points puis au niveau d'alignement,
- * événements joués et à venir de la saison, résultats de la saison précédente (gardés dans l'historique).
- * @returns {CircuitOverview}
- */
-export function circuitOverview() {
+/** Équipes engagées cette saison, classées aux points de leur zone, puis à la différence de séries. Les amateurs apparaissent au premier Open. @returns {CircuitEntrant[]} */
+export function circuitEntrants() {
   const circuit = academyCircuit();
-  const userId = state.career.userTeamId;
-  const entrants = circuitSquads()
-    .map((s) => ({
-      id: s.id, name: s.name, region: s.region, isUser: s.id === userId, players: s.players.length, hasCoach: Boolean(s.coach),
-      rating: Math.round(academyLineup(s).rating), points: circuit.points[s.id] ?? 0,
-    }))
-    .sort((a, b) => b.points - a.points || b.rating - a.rating);
-  const running = entrants.length >= ACADEMY.circuit.minSquads;
-  const upcoming = SEASON_STEPS.filter((s) => ["open", "major", "worlds"].includes(s.kind) && !circuit.played.includes(s.id))
-    .map(({ id, kind, title }) => ({ id, kind, title }));
-  // Seule la dernière saison jouée garde academyCircuit (data/historyArchive.js retire le champ des plus anciennes).
-  const last = (state.career.history ?? []).findLast((/** @type {any} */ h) => h.academyCircuit?.length);
-  return {
-    season: circuit.season, running, minSquads: ACADEMY.circuit.minSquads, entrants,
-    regions: [...new Set(entrants.map((e) => e.region).filter(Boolean))].sort(),
-    events: circuit.events.map((/** @type {any} */ { id, kind, title, ranking, names }) => ({ id, kind, title, ranking, names })),
-    upcoming: running ? upcoming : [],
-    previous: last ? { season: last.season, events: last.academyCircuit } : null,
-  };
+  /** @type {Record<string, { won: number, lost: number }>} */
+  const series = {};
+  for (const m of circuit.events.flatMap((/** @type {any} */ e) => e.matches ?? [])) {
+    const [winner, loser] = m.scoreA > m.scoreB ? [m.a, m.b] : [m.b, m.a];
+    (series[winner] ??= { won: 0, lost: 0 }).won++;
+    (series[loser] ??= { won: 0, lost: 0 }).lost++;
+  }
+  const row = (/** @type {string} */ id, /** @type {string} */ name, /** @type {string} */ zone, /** @type {number} */ players, amateur = false) =>
+    ({ id, name, zone, isUser: academyClubId(id) === state.career.userTeamId, amateur, players, points: circuit.points[id] ?? 0, ...(series[id] ?? { won: 0, lost: 0 }) });
+  const amateurs = Object.entries(circuit.amateurs ?? {}).flatMap(([zone, teams]) => /** @type {any[]} */ (teams).filter((x) => series[x.id]).map((x) => row(x.id, x.name, zone, x.players.length, true)));
+  return [...circuitSquads().map((s) => row(s.id, s.name, zoneOf(s.region), s.players.length)), ...amateurs]
+    .sort((a, b) => b.points - a.points || b.won - b.lost - (a.won - a.lost));
+}
+
+/** Étapes du circuit, dans l'ordre de la saison : événements joués (un Open en compte un par zone) ou à venir. */
+export function circuitSteps() {
+  const { events } = academyCircuit();
+  return SEASON_STEPS.filter((s) => ["open", "major", "worlds"].includes(s.kind))
+    .map(({ id, kind, title }) => ({ id, kind, title, events: /** @type {import("./academyCircuit.js").CircuitEvent[]} */ (events.filter((/** @type {any} */ e) => (e.step ?? e.id) === id)) }));
+}
+
+/** Meilleure note de la saison parmi les jeunes d'une académie, avec assez de manches pour compter. */
+function bestKid(/** @type {Player[]} */ kids, /** @type {string} */ teamId, /** @type {number} */ season) {
+  const notes = kids.flatMap((p) => {
+    const stats = /** @type {any} */ (p).academyLog?.find((/** @type {any} */ y) => y.season === season && y.teamId === teamId)?.stats;
+    return stats?.games >= ACADEMY.ranking.noteGames ? [{ name: p.name, note: Math.round((100 * stats.score) / stats.games) / 100 }] : [];
+  });
+  return notes.sort((a, b) => b.note - a.note)[0] ?? null;
 }
 
 /**
@@ -222,7 +213,10 @@ export function finishAcademySeason(rng = Math.random) {
   endAcademyCallUps({ all: true });
   const circuit = academyCircuit();
   for (const step of SEASON_STEPS) playStep(circuit, step, rng);
-  recordCircuitTitles(academyRecordsOf(state.career), circuit.season, circuit.events);
+  const records = academyRecordsOf(state.career);
+  recordCircuitTitles(records, circuit.season, circuit.events);
+  const teams = circuitSquads().map((s) => [s.id, { trio: academyLineup(s).kids.map(({ id, name, age }) => ({ id, name, age })), coach: s.coach?.name ?? null, best: bestKid(s.players, s.id, circuit.season) }]);
+  recordAcademySeason(records, circuit, Object.fromEntries(teams));
   return circuit.events.map((/** @type {any} */ { id, kind, title, ranking, names }) => ({ id, kind, title, ranking: ranking.slice(0, 8), names }));
 }
 
@@ -235,22 +229,33 @@ export function finishAcademySeason(rng = Math.random) {
  */
 export function academyOffseason(world, revenueOf = () => 0, rng = Math.random) {
   const career = state.career;
-  const academy = academyOf();
   const team = userTeam();
+  /** @type {any} */
+  let graduate = null;
   /** @type {string[]} */
   const left = []; // plus de départ automatique à l'âge limite (agedOutKids)
-  if (academy && team) {
-    const coaching = team.coachId ? coachingOf(state.players[team.coachId]) : null;
+  const coaching = team?.coachId ? coachingOf(state.players[team.coachId]) : null;
+  eachAcademy(() => {
+    const academy = /** @type {Academy} */ (academyOf());
     // À l'âge limite, il ne part plus seul : l'utilisateur le signe ou valide sa sortie pendant le mercato (agedOutKids).
+    const since = academy.coachSince ?? 1;
     trainAcademy(academy, coaching, career.season, rng, { keepAged: true });
-    setAgedExitMorale(academy.players.filter((p) => p.age > ACADEMY.maxAge), academy.players);
-  }
+    const coach = releaseGraduate(world, academy, career.userTeamId);
+    if (coach) recordFormerCoach(academyRecordsOf(career), academyTeamId(), coach, { from: since, to: career.season, kind: "diploma" });
+    graduate ??= coach;
+  });
   const ai = aiAcademiesOffseason(/** @type {any} */ (world), aiAcademies(), career.budgets, { season: career.season, userTeamId: career.userTeamId, revenueOf, prices: academyPrices(), closures: (career.academyClosures ??= {}), sportIncome: career.sportIncome ?? {} }, rng);
   // Jeunes promus par les IA : notés au bilan de leur académie (fiche équipe).
   for (const id of ai.promoted) {
     const p = world.players[id];
     if (p?.teamId) recordPromotion(academyRecordsOf(career), p.teamId, p, career.season, ovrOf(p));
   }
+  // Et tous ceux qui sont partis sans être promus.
+  for (const { teamId, p, kind } of ai.exits) recordExit(academyRecordsOf(career), teamId, p, { season: career.season, kind, ovr: ovrOf(p) });
+  for (const { teamId, coach } of ai.diplomas) recordFormerCoach(academyRecordsOf(career), teamId, coach, { from: 0, to: career.season, kind: "diploma" });
+  delete /** @type {any} */ (ai).diplomas;
+  fillTrainees(world, rng);
+  delete /** @type {any} */ (ai).exits; // le rapport va dans l'historique : pas de fiches complètes
   for (const t of state.teams) t.rating = teamRating(t, state.players);
-  return { left, ai };
+  return { left, ai, graduate };
 }

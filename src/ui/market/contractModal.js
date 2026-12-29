@@ -2,7 +2,6 @@
 // Pop-up de contrat (Gauthier 04/12/2026, mélange des styles 2 et 3 proposés), la même partout :
 // - « renew » : renouveler un joueur ou le coach en fin de contrat (renewalDemand) ;
 // - « recruit » : contrat d'une recrue une fois son club d'accord (contractDemand) ;
-// - « promote » : promotion d'un jeune de l'académie, qui signe à ses prétentions (homegrownDemand) ;
 // - « amateur » : joueur de ranked qui rejoint l'équipe amateur de l'utilisateur (Gauthier 08/12/2026) : pas de salaire,
 //   l'objectif promis face à l'objectif qu'il exige pour rester dans le roster (domain/clubs/amateurTalks.js), banc possible.
 // Prime par titre (Gauthier 08/12/2026, domain/market/contractBonus.js) dans tous les modes sauf la promotion : elle fait
@@ -23,11 +22,10 @@ import { salaryDemandWithBonus, cleanTitleBonus } from "../../domain/market/cont
 import { renewalDemand, contractDemand, clubShare, wouldStart } from "../../domain/market/transfers.js";
 import { teamDebtLevel } from "../../domain/economy/debt.js";
 import { isOrg, salaryFor } from "../../domain/players/players.js";
-import { coachSalary } from "../../domain/clubs/coaches.js";
+import { coachPay } from "../../domain/clubs/coaches.js";
 import { coachingOf } from "../../domain/clubs/coachInfluence.js";
 import { positionOf, assignedPosition } from "../../domain/players/positions.js";
 import { traitOf, isHomeClub } from "../../domain/players/personality.js";
-import { homegrownDemand } from "../../domain/academy/homegrownPay.js";
 import { agentOf, clauseAmount } from "../../domain/market/transfers.js";
 import { DEALS } from "../../domain/rules/dealRules.js";
 import { budgetForecast } from "./marketExtras.js";
@@ -38,7 +36,7 @@ import { faceHTML } from "../components/face.js";
 import { positionOptions } from "../components/dropdown.js";
 import { tierClass } from "../components/teamLink.js";
 
-/** @typedef {"renew" | "recruit" | "promote" | "extend" | "preContract" | "amateur"} Mode extend, preContract : pour la saison suivante (preContractView.js) */
+/** @typedef {"renew" | "recruit" | "extend" | "preContract" | "amateur"} Mode extend, preContract : pour la saison suivante (preContractView.js) */
 /** @typedef {{ seasons: number, salary: number, position?: string, bench: boolean, clause?: boolean, goal?: string, titleBonus?: number }} Terms */
 /** @typedef {(action: string, terms: Terms | null) => Promise<void> | void} ContractAction */
 
@@ -79,7 +77,6 @@ const MODES = {
   recruit: { tag: "Club agreed", main: ["contract", "Offer contract"], second: ["cancelBid", "Cancel the talks"] },
   extend: { tag: "Last season of contract", main: ["pre", "Extend"], second: null },
   preContract: { tag: "Pre-contract", main: ["pre", "Offer a pre-contract"], second: null },
-  promote: { tag: "Academy", main: ["promote", "Promote"], second: null },
   amateur: { tag: "Ranked player", main: ["contract", "Make this promise"], second: ["cancelBid", "Cancel the talks"] },
 };
 
@@ -151,10 +148,10 @@ function refreshAmateur(/** @type {HTMLElement} */ d, /** @type {any} */ p) {
   return demand;
 }
 
-/** Carte du joueur (style 3) : OVR, nom, âge, potentiel, poste, mentalité (celle qu'il aura une fois promu, pour un jeune). */
-function cardHTML(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {string | null} */ promoTrait) {
-  const trait = /** @type {keyof typeof TRAIT_LABEL} */ (promoTrait ?? traitOf(p));
-  const home = mode === "promote" || isHomeClub(p, state.career.userTeamId) ? `<small>${esc(t("trained here"))}</small>` : "";
+/** Carte du joueur (style 3) : OVR, nom, âge, potentiel, poste, mentalité. */
+function cardHTML(/** @type {any} */ p) {
+  const trait = /** @type {keyof typeof TRAIT_LABEL} */ (traitOf(p));
+  const home = isHomeClub(p, state.career.userTeamId) ? `<small>${esc(t("trained here"))}</small>` : "";
   const main = isCoachP(p)
     ? `<b class="rn-ovr ${tierClass(coachingOf(p))}">${Math.round(coachingOf(p))}</b><span class="rn-label">${t("Coaching")}</span>`
     : `<b class="rn-ovr ${tierClass(overall(p))}">${Math.round(overall(p))}</b><span class="rn-label">OVR</span>`;
@@ -193,7 +190,7 @@ function termsHTML(/** @type {any} */ p, /** @type {Mode} */ mode) {
 
 /** Ligne de repères au-dessus du duel : salaire actuel ou indemnité, salaire habituel à son niveau. */
 function contextLine(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {{ fee?: number }} */ deal) {
-  const level = isCoachP(p) ? coachSalary(coachingOf(p)) : salaryFor(overall(p), p.region);
+  const level = isCoachP(p) ? coachPay(p) : salaryFor(overall(p), p.region);
   // Retraite dorée (regions/goldenRetirement.js) : une saison, double salaire, un sponsor en paie la moitié.
   if (mode === "recruit" && wantsFarewell(p, userTeam())) return t("Golden retirement: he comes for one last season, for {n} times the market salary, then stops. A sponsor pays {pct} % of it.", { n: GOLDEN_RETIREMENT.salaryFactor, pct: GOLDEN_RETIREMENT.sponsorShare * 100 });
   const base = t("Usual salary at his level: {amount}", { amount: formatMoney(level) });
@@ -240,25 +237,6 @@ function talksHTML(/** @type {any} */ p, /** @type {Mode} */ mode, /** @type {nu
     ${termsHTML(p, mode)}`;
 }
 
-/** Partie promotion : sa prétention (il signe à ce salaire) face au prix du marché de son niveau. */
-function promoteHTML(/** @type {any} */ p) {
-  const { salary, trait, market } = homegrownDemand(p, userTeam());
-  const ratio = market > 0 ? salary / market : 1;
-  const why = trait === "money"
-    ? "Money-driven: he wants at least the market price of his level, plus a premium, whatever your finances."
-    : trait === "loyal"
-      ? "Loyal to the club that trained him: he accepts to be paid less than what your finances allow."
-      : "He asks for a salary in line with your club's finances.";
-  return `<div class="rn-duel">
-      <div><span class="rn-label">${t("Market price")}</span><b class="rn-big">${esc(formatMoney(market))}</b></div>
-      <span class="rn-vs">vs</span>
-      <div class="rn-right"><span class="rn-label">${t("Salary demand")}</span><b class="rn-big rn-demand">${esc(formatMoney(salary))}</b></div>
-    </div>
-    <div class="rn-gauge" aria-hidden="true"><i style="width:${Math.min(100, Math.round((100 * ratio) / 1.5))}%"></i><span class="rn-mark rn-mark--market"></span></div>
-    <p class="rn-verdict">${esc(t(why))}</p>
-    <p class="rn-now">${t("Promoted, he signs a pro contract at {amount} per season.", { amount: formatMoney(salary) })}</p>`;
-}
-
 /**
  * Contenu de la pop-up (exporté pour les tests).
  * @param {any} p
@@ -268,18 +246,17 @@ function promoteHTML(/** @type {any} */ p) {
 export function contractHTML(p, mode, extra = {}) {
   const team = userTeam();
   const M = MODES[mode];
-  const promoTrait = mode === "promote" ? homegrownDemand(p, team).trait : null;
   const debt = isRenewal(mode) && teamDebtLevel(state.career.budgets, team.id) !== "none" && isOrg(team)
     ? `<p class="rn-warning">${t("Your club is in debt: the board only extends players aged {age} or under, and never the coach.", { age: DEBT.youthAge })}</p>`
     : "";
   const second = M.second ? `<button value="${M.second[0]}" class="btn btn--secondary">${t(M.second[1])}</button>` : `<button type="button" class="btn btn--secondary" data-rn-close>${t("Cancel")}</button>`;
-  return `<form method="dialog" novalidate class="rn-card"${mode === "promote" ? ' data-verdict="promote"' : ""}>
+  return `<form method="dialog" novalidate class="rn-card">
     <div class="rn-head"><span class="rn-tag${mode === "renew" ? "" : " rn-tag--neutral"}">${t(M.tag)}</span><button type="button" class="btn btn--quiet" data-rn-close aria-label="${esc(t("Close"))}">✕</button></div>
     <div class="rn-body">
-      ${cardHTML(p, mode, promoTrait)}
+      ${cardHTML(p)}
       <div class="rn-talks">
         <p class="rn-now">${contextLine(p, mode, extra)}</p>
-        ${mode === "promote" ? promoteHTML(p) : mode === "amateur" ? amateurHTML(p, extra.counterGoal) : talksHTML(p, mode, extra.counter, extra.buyout)}
+        ${mode === "amateur" ? amateurHTML(p, extra.counterGoal) : talksHTML(p, mode, extra.counter, extra.buyout)}
         ${debt}
         <div class="rn-actions">
           ${extra.counter ? `<button value="${M.main[0]}" class="btn btn--primary" data-rn-accept>${t("Accept his counter-offer")}</button>` : ""}
@@ -341,7 +318,7 @@ function refresh(/** @type {HTMLElement} */ d, /** @type {any} */ p, /** @type {
  * Ouvre la pop-up de contrat.
  * @param {any} p joueur, coach ou jeune de l'académie
  * @param {Mode} mode
- * @param {ContractAction} onAction action choisie (renew, letGo, contract, promote) avec les conditions lues
+ * @param {ContractAction} onAction action choisie (renew, letGo, contract) avec les conditions lues
  * @param {{ fee?: number, buyout?: number, startSalary?: number | null, counter?: number | null, counterGoal?: string | null, terms?: Terms | null }} [extra]
  *   indemnité convenue (recrue), offre de départ (sa dernière demande), contre-offre qu'il vient de faire et conditions de l'offre d'avant ;
  *   counterGoal : objectif qu'il redit après une promesse trop basse (équipe amateur)

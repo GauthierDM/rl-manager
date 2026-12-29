@@ -2,6 +2,8 @@
 import { state } from "./state.js";
 import { isOrg, ovrOf } from "../domain/players/players.js";
 import { amateurDepartures } from "../domain/clubs/myTeam.js";
+import { fillTrainees } from "../domain/academy/coachTraining.js";
+import { drawYouthOffer } from "../domain/academy/youthOffers.js";
 import { foundAiAcademies } from "../domain/academy/aiAcademies.js";
 import { contestPepites } from "../domain/academy/pepiteContest.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
@@ -14,7 +16,7 @@ import { listAiPlayers, updateMorale } from "../domain/players/morale.js";
 import { drawSponsorOffers, openOffice } from "../domain/clubs/clubOffice.js";
 import { drawRumours } from "../domain/market/scouting.js";
 import { clubRevenue, initClubs } from "../domain/clubs/clubs.js";
-import { academyPrices, endAcademyCallUps, resolveAgedOut, resolveGraduates } from "../domain/academy/academy.js";
+import { academyPrices, eachAcademy, endAcademyCallUps, resolveAgedOut, resolveGraduates } from "../domain/academy/academy.js";
 import { outbidsFromReactions, recordOutbid } from "../domain/market/outbids.js";
 import { drawCupSponsor } from "../domain/competition/season/cupMoney.js";
 import { ensureMajorCities } from "../domain/regions/majorCities.js";
@@ -61,6 +63,7 @@ export function openWindow(window, worldsField = []) {
   career.market.aiTransfers = aiTransfers;
   career.market.phase = 2;
   career.market.rumours = drawRumours(world);
+  drawYouthOffer(); // un club riche peut vouloir un jeune de l'académie
   // Équipes qui ont vendu en phase 1 : elles pourront aussi réagir en phase 3.
   career.market.losses = aiTransfers.filter((m) => m.kind === "player" && m.fromTeamId).map((m) => m.fromTeamId);
   keepLists(world);
@@ -81,9 +84,10 @@ export function finishUserWindow() {
   if (!market || market.phase === 3 || mustHandleMarket()) return false;
   // L'écran fait d'abord décider l'utilisateur (ui/academy/youngExitModal.js) ; ce qui suit ne sert que sans interface.
   // Jeunes à 75 d'OVR encore à l'académie : vendus au club le plus intéressé, sinon promus (Gauthier 03/12/2026).
-  market.academyExits = resolveGraduates();
-  market.academyAgedLeft = resolveAgedOut(); // âge limite, ni signé ni laissé partir : il quitte l'académie
+  market.academyExits = eachAcademy(() => resolveGraduates()).flat();
+  market.academyAgedLeft = eachAcademy(resolveAgedOut).flat(); // âge limite, ni signé ni laissé partir : il quitte l'académie
   const world = liveWorld();
+  for (const c of world.coachPool ?? []) delete /** @type {any} */ (c).reservedFor; // la priorité du club formateur s'arrête avec son mercato
   // Pépites de ranked encore libres : une académie IA ou une équipe amateur IA de leur région les signe (Gauthier 04/12/2026).
   const pepites = contestPepites(world, (career.aiAcademies ??= {}), { season: career.season, userTeamId: career.userTeamId });
   market.aiTransfers = [...(market.aiTransfers ?? []), ...pepites.map((m) => ({ ...m, phase: /** @type {const} */ (3) }))];
@@ -149,6 +153,7 @@ export function startCareer() {
   initClubs(state.teams); // mentalités de recrutement calculées sur les rosters de départ
   const world = liveWorld();
   hireMissingCoaches(world, state.career.budgets, { season: state.career.season, skipTeamIds: [state.career.userTeamId] });
+  fillTrainees(world);
   foundAiAcademies(world, (state.career.aiAcademies ??= {}), state.career.budgets, { season: state.career.season, userTeamId: state.career.userTeamId, revenueOf: clubRevenue, prices: academyPrices() });
   keepLists(world);
   const user = state.teams.find((t) => t.id === state.career.userTeamId);

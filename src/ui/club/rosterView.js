@@ -97,7 +97,7 @@ const seasons = (n) => t(n > 1 ? "{n} seasons" : "{n} season", { n });
 
 // Joueurs de l'utilisateur prêtés ailleurs : où ils jouent, part du salaire payée par son club.
 function loanedOutHTML(team) {
-  const away = loanedOut(state.players, team.id);
+  const away = loanedOut(state.players, team.id).filter((p) => !p.loan.academy); // jeunes prêtés : onglet Académie
   if (!away.length) return "";
   const rows = away.map((p) => `<li>${faceHTML(p)}<b>${playerNameHTML(p)}</b><span>${t("On loan at {team}", { team: teamLinkHTML(p.loan.toTeamId) })}</span>
     <span>OVR ${ratingPill(overall(p))}</span><span>${t("Pot.")} ${ratingPill(p.potential)}</span>

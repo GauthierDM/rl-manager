@@ -1,5 +1,49 @@
 # Journal
 
+## 29/12/2026 — Académie, lot 8 : l'antenne
+
+- Demande de Gauthier : une deuxième académie, beaucoup plus chère, forcément dans une région à développer.
+- Bouton « Ouvrir une antenne » dans l'onglet Académie, puis choix de l'académie affichée en haut à droite.
+- Corrigé : les équipes amateurs n'apparaissent plus dans « Les meilleures académies ». Test : tests/academy/outpost.test.js.
+
+## 29/12/2026 — Académie, lot 7 : gros chèques pour les jeunes
+
+- Demande de Gauthier : un gros club comme Falcons peut acheter un de vos jeunes très cher pour son académie. Accepter, refuser, ou demander plus une fois.
+- On peut faire la même offre, une fois par mercato, pour un jeune d'une académie IA. La liste de tous les jeunes des académies redevient une pop-up.
+- Test : tests/academy/youthOffers.test.js.
+
+## 28/12/2026 — Académie, lot 6 : l'école des coachs
+
+- Le coach d'académie est un aspirant : diplôme en 3 saisons ou 2, puis départ, avec priorité pour le club qui l'a formé.
+- Le salaire de tous les coachs suit leurs titres récents. Tests : tests/academy/coachTraining.test.js ; mesures dans docs/design.md.
+
+## 28/12/2026 — Académie, lot 5 : la suivre sans la chercher
+
+- Écran du lundi après chaque tournoi (équipe première et académie côte à côte), messages rares, page de l'académie dans le bilan de saison, onglet « Formation » sur la fiche des pros.
+- Test : tests/academy/academyNews.test.js.
+
+## 28/12/2026 — Académie, lot 4 : nouveau circuit, vrais matchs
+
+- Demandes de Gauthier : un circuit qu'on suit vraiment, par région, sans le coach comme joueur.
+- Quatre zones, Opens en ligne, Majors à 8, Mondial à 16. Les séries passent par le moteur de match. Des équipes amateurs de jeunes complètent les zones. Il faut 3 jeunes pour jouer.
+- Page « La saison » dans l'onglet Académie : événements, groupes, tableau, classement de la zone, finale à revoir.
+- Irrégularité réglée à 7 au lieu de 6, mesures dans docs/design.md. Tests : tests/academy/academyCircuit.test.js.
+
+## 28/12/2026 — Académie, lot 3 : palmarès, classement et carnet
+
+- Demande de Gauthier : voir ce que fait l'académie et classer les meilleures. Maquettes validées : « le mur » et « le carnet ».
+- Onglet Académie, vue « Palmarès » : une ligne par année avec ses trophées et le trio, les records, les joueurs formés devenus pros, tous les anciens. « Toutes les académies » les classe depuis le début de la carrière.
+- « Parcours » ouvre le carnet du jeune en pleine page : une page par saison (niveau, coéquipiers, meilleur résultat, trophées). Marche aussi pour les anciens.
+- Test : tests/academy/academyHonours.test.js.
+
+## 28/12/2026 — Académie, lots 1 et 2 : mémoire, sorties et prêts
+
+- Demandes de Gauthier : suivre vraiment l'académie ; plus de limite sèche à 75 ; prêter un jeune à un club qui paie tout ; corriger la liste des prêts ; aucun jeune qui réclame du temps de jeu.
+- Lot 1 : chaque saison de chaque académie est archivée (classement, trio, coach), le carnet d'un jeune le suit toute sa vie, tous les départs sont comptés, les jeunes des académies IA ont leur fiche.
+- Lot 2 : une fenêtre « Son avenir » (promouvoir, garder, prêter, vendre, libérer). De 75 à 79, on le garde en payant 40 à 110 K$ par saison ; à 80 il part. Prêt d'une saison comme titulaire, salaire payé par l'autre club. Liste des prêts : jusqu'à 3 clubs demandent.
+- Détail et mesures : docs/design.md. Tests : tests/academy/academyMemory.test.js, youthLoan.test.js, academyExits.test.js.
+- Suite prévue (GDD) : palmarès et classement des académies, puis le nouveau circuit.
+
 ## 29/12/2026 — Worlds : une ville et une salle
 
 - Demande de Gauthier : des Worlds à Lyon, à la Dickies Arena… Les Worlds déjà joués ont leur vrai lieu, les suivants sont choisis parmi 34 vraies salles et annoncés une saison à l'avance.

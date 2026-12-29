@@ -1,0 +1,43 @@
+/* Le lundi : équipe première et académie côte à côte (ui/season/mondayView.js). */
+.monday { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); gap: 1rem 1.6rem; height: 100%; min-height: 0; }
+.monday > header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.monday > header h2 { margin: 0; font-size: 2.2rem; }
+.monday :is(h3, p, ul) { margin: 0; padding: 0; }
+.monday h3 { color: var(--color-ink); }
+.monday > article { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: 1.4rem; background: var(--color-paper-2); }
+.monday-first { gap: 1.4rem; padding: 1.5rem 1.6rem; }
+.monday-first h3 { font-size: 1.5rem; }
+.monday-score { display: flex; align-items: center; gap: 1.5rem; }
+.monday-score > b { font: 800 4.6rem/1 var(--font-display); white-space: nowrap; }
+.monday-score p { font-size: 1.25rem; font-weight: 600; }
+.monday-score p > span { display: block; color: var(--color-ink-2); font-weight: 400; }
+.monday-first ul { list-style: none; }
+.monday-first li { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.75rem 0.3rem; border-bottom: 1px solid var(--color-rule); }
+.monday-first li > span { color: var(--color-ink-2); }
+.monday-first li b * { font-weight: inherit; }
+.monday-first footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: auto; }
+.monday-first footer p span { display: block; color: var(--color-ink-2); }
+.monday-faces { flex: 1; display: grid; grid-template-columns: 1fr 1.25fr 1fr; align-items: end; min-height: 0; padding: 1rem 1rem 0; background: var(--color-locker); }
+.monday-faces .fx { position: relative; height: 78%; min-width: 0; background: none; }
+.monday-faces .is-best { height: 100%; }
+.monday-faces .face { position: absolute; inset: 0; width: 100%; height: 100%; }
+.monday-faces .face img, .monday-faces .face svg { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.monday-academy > div:last-of-type { display: grid; gap: 0.7rem; padding: 1.4rem 1.7rem 1.5rem; }
+.monday-academy header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.monday-academy h3 { font-size: 2rem; line-height: 1.1; text-wrap: balance; }
+.monday-academy p { font-size: 1.1rem; }
+.monday-academy .hint { color: var(--color-ink-2); }
+.monday-academy .actions { margin: 0.6rem 0 0; }
+
+.room-links { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ps-sheet .notebook--sheet { height: 100%; }
+
+.kids-side li b small { display: block; color: var(--color-muted); font: 500 0.78rem/1.3 var(--font-body); }
+
+.phone .monday { display: flex; flex-direction: column; height: auto; }
+.phone .monday > header { display: grid; }
+.phone .monday > header h2, .phone .monday-academy h3 { font-size: 1.35rem; }
+.phone .monday-first { padding: 1rem; }
+.phone .monday-score > b { font-size: 2.8rem; }
+.phone .monday-score p, .phone .monday-academy p { font-size: 0.95rem; }
+.phone .monday-faces { flex: none; height: 11rem; }

@@ -5,7 +5,7 @@
 // nom choisi par l'utilisateur. Enregistré dans career.userOrg, réappliqué au chargement (careerStore.js).
 import { state } from "../../app/state.js";
 import { ovrOf, salaryFor, isOrg } from "../players/players.js";
-import { coachSalary } from "./coaches.js";
+import { coachPay } from "./coaches.js";
 import { coachingOf } from "./coachInfluence.js";
 import { clubRevenue, renameTeam } from "./clubs.js";
 import { teamRating } from "./lineup.js";
@@ -62,7 +62,7 @@ export function foundUserOrg(team, { orgName = null } = {}) {
   for (const id of [...team.playerIds, team.coachId].filter(Boolean)) {
     const p = state.players[id ?? ""];
     if (!p) continue;
-    p.contract = { ...p.contract, teamId: team.id, salary: p.role === "coach" ? coachSalary(coachingOf(p)) : salaryFor(ovrOf(p), p.region), seasonsLeft: Math.max(p.contract?.seasonsLeft ?? 0, 1) };
+    p.contract = { ...p.contract, teamId: team.id, salary: p.role === "coach" ? coachPay(p) : salaryFor(ovrOf(p), p.region), seasonsLeft: Math.max(p.contract?.seasonsLeft ?? 0, 1) };
   }
   // Budget de départ : une saison de revenus de structure (la trésorerie d'un roster sans org est nulle).
   state.career.budgets[team.id] = clubRevenue(team);

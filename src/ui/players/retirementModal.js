@@ -49,7 +49,7 @@ function storyHTML(/** @type {Retiree} */ r) {
 
 /** Ce qu'il devient, avec une précision pour l'utilisateur (le recruter comme coach). */
 function nextStepHTML(/** @type {Retiree} */ r) {
-  const hint = r.fate === "coachFree" ? `<small>${esc(t("You can hire them as your coach in the transfer window."))}</small>` : "";
+  const hint = r.fate === "coachFree" ? `<small>${esc(t("You can hire them as your coach in the transfer window."))}</small>` : r.fate === "trainee" ? `<small>${esc(t("Your academy can take him on while he passes his coaching diploma."))}</small>` : "";
   return `<p class="rm-next is-${r.fate}"><span>${esc(t("Next step"))}</span><b>${esc(fateText(r))}</b>${hint}</p>`;
 }
 

@@ -9,7 +9,7 @@ import { acceptsOffer } from "./lowOffer.js";
 import { cleanTitleBonus, salaryDemandWithBonus, withTitleBonus } from "./contractBonus.js";
 import { teamRating } from "../clubs/lineup.js";
 import { regionPremium } from "../regions/attractiveness.js";
-import { coachCandidates, freeCoach, coachSalary } from "../clubs/coaches.js";
+import { coachCandidates, freeCoach, coachPay } from "../clubs/coaches.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
 import { positionOf } from "../players/positions.js";
 import { renewalFactor } from "../players/personality.js";
@@ -45,7 +45,7 @@ export function expiredContracts(/** @type {World} */ world, /** @type {string} 
  */
 export function renewalDemand(/** @type {World} */ world, /** @type {Player} */ p, /** @type {Team} */ team, /** @type {Terms} */ terms) {
   if (!isOrg(team)) return 0;
-  if (isCoach(p)) return coachSalary(coachingOf(p));
+  if (isCoach(p)) return coachPay(p);
   const T = CONTRACT_TALKS;
   // Formé dans l'académie du club : base alignée sur ses finances (homegrownPay.js) ; sinon barème (players.js).
   const homegrown = isHomegrownAt(p, team);

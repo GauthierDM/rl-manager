@@ -123,8 +123,8 @@ function steps() {
       body: () => `<p>${t("Every off-season, young players train with the academy coach: +{bonus} OVR on top of their normal growth.", { bonus: ACADEMY.trainingBonus })}</p>
         <p>${t("They play the academy circuit (Opens, Majors and Worlds) alongside the RLCS. No OVR gain there: the best placed can win a point of potential.")}</p>
         <p>${t("Promote one to your roster during a transfer window (from {age} years old, if a roster spot is free). He gets a pro contract, and your club becomes his home club: {loyal}% of them turn loyal.", { age: PRO_MIN_AGE, loyal: Math.round(PERSONALITY.academyLoyalChance * 100) })}</p>
-        <p>${t("Injured starter: any young player of the academy, whatever his age, can replace him until he is back (the academy coach takes his place in the academy circuit). Outside a real injury, nobody under {age} can play pro.", { age: PRO_MIN_AGE })}</p>
-        <p>${t("At {age}, you sign him or confirm his exit during the transfer window; if he did not play much in the academy circuit, he may refuse to sign.", { age: ACADEMY.maxAge + 1 })}</p>`,
+        <p>${t("Injured starter: any young player of the academy, whatever his age, can replace him until he is back. Outside a real injury, nobody under {age} can play pro.", { age: PRO_MIN_AGE })}</p>
+        <p>${t("From {strong} OVR, keeping him costs {low} to {high} per season. At {leave} OVR or at {age}, he has to leave: promote, sell or release him.", { strong: ACADEMY.graduateOvr, low: m(ACADEMY.keepSalaries[ACADEMY.graduateOvr]), high: m(ACADEMY.keepSalaries[ACADEMY.leaveOvr - 1]), leave: ACADEMY.leaveOvr, age: ACADEMY.maxAge + 1 })}</p>`,
     },
   ];
 }

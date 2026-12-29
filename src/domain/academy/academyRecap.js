@@ -6,7 +6,7 @@ import { state } from "../../app/state.js";
 import { findPerson } from "../history/people.js";
 import { ovrOf } from "../players/players.js";
 import { academyOf, aiAcademies } from "./academy.js";
-import { academyRecordsOf as recordsOfCareer, backfillAiPromotions, countTitles } from "./academyRecords.js";
+import { academyRecordsOf as recordsOfCareer, backfillAiPromotions, countTitles, departuresOf } from "./academyRecords.js";
 
 /** @typedef {import("./academyRecords.js").AcademyTitle} AcademyTitle */
 /** @typedef {"club" | "coach" | "free" | "retired" | "unknown"} AlumnusStatus */
@@ -24,7 +24,7 @@ import { academyRecordsOf as recordsOfCareer, backfillAiPromotions, countTitles 
  */
 
 /** Bilan des académies, avec les promotions IA des anciennes sauvegardes retrouvées une fois (02/12/2026). */
-function academyRecordsOf(/** @type {any} */ career) {
+export function academyRecordsOf(/** @type {any} */ career) {
   if (!career.academyRecordsAiFixed) {
     backfillAiPromotions(career, [...Object.values(state.players ?? {}), ...(career.prospects ?? [])], aiAcademies());
   }
@@ -41,7 +41,7 @@ export function hasAcademyRecap(/** @type {string} */ teamId) {
   if (!state.career) return false;
   if (academyOfTeam(teamId)) return true;
   const rec = academyRecordsOf(state.career)[teamId];
-  return Boolean(rec && (rec.titles.length || rec.promoted.length));
+  return Boolean(rec && (rec.titles.length || rec.seasons?.length || departuresOf(rec)));
 }
 
 /** Où en est un ancien jeune aujourd'hui. */

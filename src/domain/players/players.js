@@ -15,6 +15,8 @@ import { randInt } from "../../shared/random.js";
  *   position?: string, role?: string, coachPotential?: number, nationality?: string,
  *   injury?: { eventsLeft: number, illness?: boolean, burnout?: boolean }, ranked?: boolean, pepite?: boolean, tiedTo?: string,
  *   academyJoin?: { season: number, age: number, ovr: number, potential: number, salary: number }, academyLog?: any[],
+ *   loanReturn?: { note: number | null, share: number },
+ *   academyFirst?: { season: number, age: number, ovr: number, potential: number, salary: number },
  *   callUp?: { teamId: string, forId: string }
  * }} Player ranked, pepite, tiedTo : joueur du vivier (regens.js, myTeam.js) ; academy*, callUp : académie (academyShared.js)
  */

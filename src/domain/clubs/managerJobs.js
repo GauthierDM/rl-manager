@@ -3,8 +3,9 @@
 // et nouveau poste obligatoire s'il est remercié. État : career.jobOffers, career.fired, career.jobs (parcours).
 import { OFFICE } from "../rules/officeRules.js";
 import { isOrg, newContract } from "../players/players.js";
-import { coachSalary } from "./coaches.js";
+import { coachPay } from "./coaches.js";
 import { coachingOf } from "./coachInfluence.js";
+import { dissolveAcademy } from "../academy/academyShared.js";
 import { teamRating } from "./lineup.js";
 import { fillRoster } from "../market/offseason.js";
 import { releaseSurplus } from "../market/transferWindow.js";
@@ -101,7 +102,7 @@ export function takeJob(career, world, teamId, rng = Math.random) {
     if (!p) continue;
     if (p.contract.seasonsLeft <= 0) {
       p.contract = p.role === "coach"
-        ? { teamId: former.id, salary: coachSalary(coachingOf(p)), seasonsLeft: 2 }
+        ? { teamId: former.id, salary: coachPay(p), seasonsLeft: 2 }
         : { ...newContract(rng, p, former.id, isOrg(former)), position: p.contract.position };
     }
     delete p.contract.role;
@@ -121,6 +122,8 @@ export function takeJob(career, world, teamId, rng = Math.random) {
   if (taken) delete taken.sponsor; // l'utilisateur paie lui-même son académie
   if (career.academy) academies[former.id] = career.academy;
   career.academy = taken;
+  dissolveAcademy(world, career.outpost); // l'antenne tenait au manager : elle ferme avec son départ
+  career.outpost = null;
 
   (career.jobs ??= []).push({ teamId: former.id, until: career.season - 1, fired: Boolean(career.fired) });
   career.userTeamId = team.id;

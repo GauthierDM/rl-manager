@@ -79,5 +79,5 @@ assert.ok(academyRecordsOf(state.career)[userTeamId], "palmarès gardé");
 state.career.budgets[userTeamId] = academyFoundingCost();
 assert.deepEqual(foundAcademy(), {});
 assert.equal(state.career.budgets[userTeamId], 0, "rouvrir coûte le plein tarif");
-assert.deepEqual(state.career.academy.alumni.map((/** @type {any} */ a) => a.kind).sort(), ["promoted", "released", "sold"], "ses anciens reviennent");
+assert.deepEqual(state.career.academy.alumni.map((/** @type {any} */ a) => a.kind).sort(), ["closed", "promoted", "sold"], "ses anciens reviennent");
 console.log("OK : les académies suivent l'argent des clubs.");

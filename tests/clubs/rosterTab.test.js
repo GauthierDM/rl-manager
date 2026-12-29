@@ -4,6 +4,7 @@
 // offres et demandes de prêt acceptées depuis le Roster.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { LOANS } from "../../src/domain/rules/economy.js";
 import { state } from "../../src/app/state.js";
 import { buildBaseData } from "../../src/infra/persistence/loader.js";
 import { snapshotWorld } from "../../src/infra/persistence/careerStore.js";
@@ -83,7 +84,7 @@ const openWindow = () => {
   assert.equal(toggleLoanListed(id), null);
   assert.ok(isLoanListed(state.players[id]));
   const requests = pendingLoanOffers(state.career.market, world());
-  assert.equal(requests.length, 1, "un club demande le prêt aussitôt");
+  assert.ok(requests.length >= 1 && requests.length <= LOANS.listRequests, "des clubs demandent le prêt aussitôt");
   assert.equal(acceptLoan(requests[0].id), null);
   const p = /** @type {any} */ (state.players[id]);
   assert.equal(p.loan?.fromTeamId, USER, "prêté par KC");
@@ -101,7 +102,7 @@ const openWindow = () => {
   const [req] = pendingLoanOffers(state.career.market, world());
   assert.ok(req);
   assert.equal(refuseLoan(req.id), null);
-  assert.equal(pendingLoanOffers(state.career.market, world()).length, 0, "demande refusée");
+  assert.ok(!pendingLoanOffers(state.career.market, world()).some((o) => o.hostId === req.hostId), "demande refusée : ce club ne redemande pas");
   assert.ok(isLoanListed(state.players[id]), "il reste sur la liste");
   toggleLoanListed(id);
   assert.ok(!isLoanListed(state.players[id]));
@@ -113,7 +114,7 @@ const openWindow = () => {
   const id = [...team().playerIds].sort((x, y) => ovrOf(state.players[y]) - ovrOf(state.players[x]))[0];
   toggleLoanListed(id);
   openWindow();
-  assert.equal(pendingLoanOffers(state.career.market, world()).filter((o) => o.playerId === id).length, 1, "demande à l'ouverture de la fenêtre");
+  assert.ok(pendingLoanOffers(state.career.market, world()).filter((o) => o.playerId === id).length >= 1, "demande à l'ouverture de la fenêtre");
 }
 
 console.log("testRosterTab OK");

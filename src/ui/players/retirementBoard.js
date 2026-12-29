@@ -22,6 +22,7 @@ export const FATE_LABEL = {
   retired: "Retires for good",
   coachHired: "Now coach of {team}",
   coachFree: "Becomes a coach (free agent)",
+  trainee: "Wants to coach, looks for an academy",
   coach: "Becomes a coach",
 };
 

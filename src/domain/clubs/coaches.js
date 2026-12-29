@@ -4,8 +4,9 @@
 // L'utilisateur, lui, choisit son coach parmi des candidats (sim/transfers.js).
 // Les coachs progressent avec l'âge jusqu'à leur potentiel de coach, puis baissent dès 40 ans, et des joueurs retraités
 // (presque toujours les légendes) deviennent coachs : ils attendent une équipe dans world.coachPool.
+import { state } from "../../app/state.js";
 import { statsForOvr, isOrg, ovrOf } from "../players/players.js";
-import { COACH_HIRING } from "../rules/economy.js";
+import { ACADEMY, COACH_HIRING } from "../rules/economy.js";
 import { COACH_GROWTH, RETIRED_TO_COACH, COACHING } from "../rules/playerRules.js";
 import { randInt } from "../../shared/random.js";
 import { drawNationality } from "../players/nationality.js";
@@ -36,6 +37,13 @@ export function takenCoachKeys(world) {
   for (const c of world.coachPool ?? []) {
     ids.add(c.id);
     names.add(c.name);
+  }
+  // Coachs des académies : hors de world.players, mais leur nom et leur id sont pris aussi.
+  const { academy, outpost, aiAcademies } = state.career ?? {};
+  for (const a of [academy, outpost, ...Object.values(aiAcademies ?? {})]) {
+    if (!a?.coach) continue;
+    ids.add(a.coach.id);
+    names.add(a.coach.name);
   }
   return { ids, names };
 }
@@ -113,6 +121,37 @@ export function dedupeCoaches(world, userTeamId, rng = Math.random) {
 export const coachSalary = (/** @type {number} */ coaching) =>
   COACH_HIRING.salaryByCoaching.find((t) => coaching >= t.minCoaching)?.salary ?? 0;
 
+/** Titre récent d'un coach ; left : saisons où il compte encore. @typedef {{ kind: string, academy: boolean, left: number }} CoachTitle */
+/** Aspirant : saisons passées en académie, saisons sans académie, big : Major ou Mondial gagné. @typedef {{ seasons: number, alone: number, big?: boolean }} Trainee */
+/** @typedef {Player & { recentTitles?: CoachTitle[], trainee?: Trainee, reservedFor?: string }} Coach reservedFor : club qui l'a formé, prioritaire jusqu'à la fin de son mercato */
+
+/** Aspirant : seule une académie peut l'engager. */
+export const isTrainee = (/** @type {Coach | null | undefined} */ c) => Boolean(c?.trainee);
+
+/** Salaire demandé par un coach : sa note de coaching, puis ses titres récents. Il change à la signature ou au renouvellement. */
+export function coachPay(/** @type {Coach} */ coach) {
+  const T = COACH_HIRING.titles;
+  const bonus = (coach.recentTitles ?? []).reduce((sum, x) => sum + ((x.academy ? T.academy : T.first)[x.kind] ?? 0), 0);
+  return Math.round(Math.min(isTrainee(coach) ? T.traineeMax : T.max, coachSalary(coachingOfCoach(coach)) * (1 + bonus)));
+}
+
+/** Ajoute un titre au palmarès récent d'un coach. academy : gagné avec une académie. */
+export function noteCoachTitle(/** @type {Coach | null | undefined} */ coach, /** @type {string} */ kind, academy = false) {
+  if (!coach || !COACH_HIRING.titles.first[kind]) return;
+  (coach.recentTitles ??= []).push({ kind, academy, left: COACH_HIRING.titles.seasons + 1 });
+  if (coach.trainee && kind !== "open") coach.trainee.big = true;
+}
+
+/** Une saison de plus : les titres trop vieux ne comptent plus. */
+export function ageCoachTitles(/** @type {Coach} */ coach) {
+  if (!coach.recentTitles) return;
+  coach.recentTitles = coach.recentTitles.map((x) => ({ ...x, left: x.left - 1 })).filter((x) => x.left > 0);
+  if (!coach.recentTitles.length) delete coach.recentTitles;
+}
+
+/** Coachs libres qu'une équipe première IA peut engager : ni aspirants, ni réservés au club qui les a formés. */
+const readyCoaches = (/** @type {{ coachPool?: Coach[] }} */ world) => (world.coachPool ?? []).filter((c) => !isTrainee(c) && !c.reservedFor);
+
 /** Fourchette de coaching qu'une équipe peut viser avec son budget. */
 const coachingRange = (/** @type {number} */ budget) =>
   COACH_HIRING.coachingByBudget.find((t) => budget >= t.minBudget)?.coaching ?? [40, 50];
@@ -163,7 +202,7 @@ const byCoaching = (/** @type {Player} */ a, /** @type {Player} */ b) => (b.stat
 export function coachCandidates(rng, team, budget, nextId, world, count = 3) {
   const [lo, hi] = coachingRange(budget);
   const taken = takenCoachKeys(world);
-  const free = (world.coachPool ?? []).filter((c) => c.region === team.region).sort(byCoaching).slice(0, COACH_HIRING.poolCandidates);
+  const free = (world.coachPool ?? []).filter((c) => c.region === team.region && !isTrainee(c)).sort(byCoaching).slice(0, COACH_HIRING.poolCandidates);
   const generated = Array.from({ length: count }, () => createCoach(rng, nextId(), team.region, randInt(rng, lo, hi), taken));
   return [...free, ...generated].sort(byCoaching);
 }
@@ -188,7 +227,7 @@ export function freeCoach(/** @type {World} */ world, /** @type {Team} */ team) 
   if (!coach) return;
   delete world.players[coach.id];
   team.coachId = null;
-  (world.coachPool ??= []).push({ ...coach, teamId: null, teamName: "", contract: { teamId: null, salary: coachSalary(coachingOfCoach(coach)), seasonsLeft: 0 } });
+  (world.coachPool ??= []).push({ ...coach, teamId: null, teamName: "", contract: { teamId: null, salary: coachPay(coach), seasonsLeft: 0 } });
 }
 
 const coachingOfCoach = (/** @type {Player} */ c) => c.stats.coaching ?? c.stats.mental;
@@ -199,14 +238,16 @@ const coachingOfCoach = (/** @type {Player} */ c) => c.stats.coaching ?? c.stats
  * avec son potentiel (declineCoach). Retourne la variation de coaching.
  * @param {Player} coach
  * @param {number | null} worldsPlace
+ * @param {number} [share] part de la progression (aspirant sans académie)
  */
-export function progressCoach(coach, worldsPlace) {
+export function progressCoach(coach, worldsPlace, share = 1) {
+  ageCoachTitles(coach);
   const coaching = coachingOfCoach(coach);
   coach.coachPotential ??= Math.min(COACH_GROWTH.max, coaching + COACH_GROWTH.potentialMargin[0]);
   const bonus = worldsPlace != null && worldsPlace <= 4 ? COACH_GROWTH.goodResultsBonus : 0;
   if (coachLoss(coach.age) > 0) return declineCoach(coach, bonus);
   const base = COACH_GROWTH.perSeason.find((r) => coach.age <= r.maxAge)?.gain ?? 0;
-  const gain = Math.max(0, Math.min(coach.coachPotential, coaching + base + bonus) - coaching);
+  const gain = Math.max(0, Math.min(coach.coachPotential, coaching + Math.floor((base + bonus) * share)) - coaching);
   coach.stats.coaching = coaching + gain;
   coach.stats.mental = Math.min(99, coach.stats.mental + gain);
   return gain;
@@ -232,7 +273,7 @@ export function declineCoach(coach, bonus = 0) {
   coach.stats.coaching = after;
   coach.coachPotential = Math.max(after, (coach.coachPotential ?? before) - loss - unusedPotentialLoss);
   // Sans club, son prix suit sa note ; en poste, son contrat court jusqu'au prochain renouvellement.
-  if (!coach.contract.teamId) coach.contract.salary = coachSalary(after);
+  if (!coach.contract.teamId) coach.contract.salary = coachPay(coach);
   return after - before;
 }
 
@@ -241,7 +282,7 @@ export const coachingCareerChance = (/** @type {Player} */ p) =>
   RETIRED_TO_COACH.chance.find((r) => ovrOf(p) >= r.minOvr)?.chance ?? 0;
 
 /**
- * Le joueur retraité devient un coach libre (même id : c'est la même personne).
+ * Le joueur retraité devient un aspirant (même id : c'est la même personne) : il doit passer son diplôme avant de prendre une équipe première.
  * @param {Rng} rng
  * @param {Player} p
  */
@@ -253,6 +294,7 @@ export function coachFromRetired(rng, p) {
   return {
     ...p,
     role: "coach",
+    trainee: { seasons: 0, alone: 0 },
     teamId: null,
     teamName: "",
     stats: { ...p.stats, coaching },
@@ -277,9 +319,11 @@ export function ageCoachPool(world, rng, season = 0) {
   const pool = (world.coachPool ??= []);
   /** @type {string[]} */
   const retiredIds = [];
-  for (const c of pool) {
-    progressCoach(c, null);
+  for (const c of /** @type {Coach[]} */ (pool)) {
+    progressCoach(c, null, isTrainee(c) ? 0.5 : 1);
     c.age++;
+    if (c.trainee && ++c.trainee.alone >= ACADEMY.trainee.alone) delete c.trainee; // diplôme passé seul
+    if (c.contract && !c.contract.teamId) c.contract.salary = coachPay(c);
   }
   world.coachPool = pool
     .filter((c) => {
@@ -293,7 +337,11 @@ export function ageCoachPool(world, rng, season = 0) {
     })
     .sort(byCoaching);
   // Trop de coachs libres : les moins bons quittent la scène. Leur fiche est gardée pour le palmarès.
-  for (const c of world.coachPool.splice(RETIRED_TO_COACH.poolMax)) {
+  const trainees = world.coachPool.filter(isTrainee);
+  world.coachPool = world.coachPool.filter((c) => !isTrainee(c));
+  const surplus = [...world.coachPool.splice(RETIRED_TO_COACH.poolMax), ...trainees.splice(RETIRED_TO_COACH.poolMax)];
+  world.coachPool.push(...trainees);
+  for (const c of surplus) {
     world.retired[c.id] ??= { name: c.name, age: c.age, teamName: "", teamId: null, region: c.region, season, role: "coach", coachRetired: true, proYears: c.proYears, nationality: c.nationality, coaching: Math.round(coachingOfCoach(c)) };
   }
   return retiredIds;
@@ -326,7 +374,7 @@ export function hireMissingCoaches(world, budgets, { season, skipTeamIds = [], o
     const market = Array.from({ length: 3 }, () =>
       createCoach(rng, `coach-${season}-${team.id}`, team.region, randInt(rng, lo - COACH_HIRING.marketSpread, hi), taken)
     );
-    const free = (world.coachPool ?? []).filter((c) => c.region === team.region);
+    const free = readyCoaches(world).filter((c) => c.region === team.region);
     const pick = [...free, ...market]
       .filter((c) => coachingOfCoach(c) >= minCoachingFor(budget) && budget - c.contract.salary >= COACH_HIRING.reserve)
       .sort(byCoaching)[0];
@@ -352,7 +400,7 @@ export function upgradeCoaches(world, budgets, { skipTeamIds = [] }, rng = Math.
     const current = team.coachId ? world.players[team.coachId] : null;
     if (!current || skipTeamIds.includes(team.id) || !isOrg(team) || rng() >= COACH_HIRING.upgradeChance) continue;
     const budget = budgets[team.id] ?? 0;
-    const better = (world.coachPool ?? [])
+    const better = readyCoaches(world)
       .filter((c) => c.region === team.region && coachingOfCoach(c) >= coachingOfCoach(current) + COACH_HIRING.upgradeGap)
       .filter((c) => budget - c.contract.salary >= COACH_HIRING.reserve)
       .sort(byCoaching)[0];

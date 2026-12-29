@@ -9,6 +9,7 @@ import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { IN_SEASON_GROWTH, MISSED_EVENT_NOTE } from "../domain/rules/playerRules.js";
 import { progressPlayer, seasonNote } from "../domain/players/progression.js";
 import { computeAwards, worldsStats } from "../domain/players/awards.js";
+import { noteCoachTitle } from "../domain/clubs/coaches.js";
 import { coachingOf } from "../domain/clubs/coachInfluence.js";
 import { lineupIds, rewardedIds, squadOf, teamRating } from "../domain/clubs/lineup.js";
 import { officeOf } from "../domain/clubs/clubOffice.js";
@@ -123,6 +124,7 @@ function addSportMoney(teamId, amount) {
 function payEvent(event, kind) {
   if (!event?.ranking?.length || event.prizePaid) return;
   event.coach = state.teams.find((t) => t.id === event.ranking[0])?.coachId ?? null; // coach du vainqueur, pour le palmarès des coachs (domain/history/coachTitles.js)
+  if (event.coach) noteCoachTitle(state.players[event.coach], kind); // son prochain salaire en tient compte
   event.ranking.forEach((teamId, place) => {
     const team = state.teams.find((t) => t.id === teamId);
     const prize = eventPrize(kind, place, event.region ?? team?.region);

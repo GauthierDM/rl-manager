@@ -9,7 +9,7 @@ import { t, getLang } from "../../shared/i18n/i18n.js";
 import { STATS, REACTIVITY_STAT } from "../../domain/rules/constants.js";
 import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { PLAYER_PHOTOS } from "../components/playerPhotos.js";
-import { ageNow, findPerson } from "../../domain/history/people.js";
+import { academyTeamIdOf, ageNow, findPerson } from "../../domain/history/people.js";
 import { realMajorTitles, realWorldTitles, seasonYear } from "../../domain/history/honours.js";
 import { overall } from "../../infra/persistence/loader.js";
 import { titlesOf, awardsOf, windowIsOpen } from "../../app/career.js";
@@ -38,6 +38,7 @@ import { TRIAL } from "../../domain/rules/dealRules.js";
 import { traitHTML, canTarget, focusMarketOn, focusRenewal } from "../market/marketView.js";
 import { faceHTML } from "../components/face.js";
 import { miniTabsHTML, pickTab } from "../components/miniTabs.js";
+import { notebookPagesHTML } from "../academy/notebookView.js";
 import { isPc, isPhone } from "../components/fit.js";
 
 /** Libellés des stats (mêmes clés que data/constants.js). */
@@ -65,6 +66,13 @@ const teamOfPerson = (/** @type {string} */ id) =>
 
 const inAcademy = (/** @type {string} */ id) =>
   Boolean(/** @type {any} */ (state.career)?.academy?.players?.some((/** @type {any} */ x) => x.id === id));
+
+/** Sans équipe pro : son académie (la vôtre ou celle d'un club IA), sinon agent libre. */
+function withoutTeamHTML(/** @type {string} */ id) {
+  const teamId = academyTeamIdOf(id);
+  if (!teamId) return esc(t("Free agent"));
+  return teamId === state.career.userTeamId ? esc(t("Your academy")) : t("{team} academy", { team: teamLinkHTML(teamId) });
+}
 
 // ---------- Photo ----------
 
@@ -115,7 +123,7 @@ function adaptationText(p, team) {
 function contractHTML(/** @type {any} */ p, /** @type {any} */ team) {
   const c = p.contract;
   const rows = [
-    [t("Club"), team ? teamLinkHTML(team) : inAcademy(p.id) ? esc(t("Your academy")) : esc(t("Free agent"))],
+    [t("Club"), team ? teamLinkHTML(team) : withoutTeamHTML(p.id)],
     ...(c && team ? [
       [t("Salary per season ($K)"), String(c.salary ?? 0)],
       [t("Seasons left"), String(c.seasonsLeft ?? 0)],
@@ -317,7 +325,7 @@ export function playerSheetHTML(/** @type {string} */ id) {
   const coach = p.role === "coach";
   const hurt = injuryEventsLeft(p);
   const sub = [
-    team ? teamLinkHTML(team) : retired ? esc(t("Retired (last club: {team})", { team: p.teamName ?? "-" })) : inAcademy(id) ? esc(t("Your academy")) : esc(t("Free agent")),
+    team ? teamLinkHTML(team) : retired ? esc(t("Retired (last club: {team})", { team: p.teamName ?? "-" })) : withoutTeamHTML(id),
     esc(p.region ?? ""),
     esc(t("{age} y.o.", { age: ageNow(p) ?? "-" })),
   ].filter(Boolean).join(" · ");
@@ -333,7 +341,7 @@ export function playerSheetHTML(/** @type {string} */ id) {
   // Un retraité n'a plus que sa carrière.
   const body = retired
     ? `<div class="ps-past">${trophiesHTML(p)}${historyHTML(p)}</div>`
-    : miniTabsHTML("player", [{ key: "now", label: t("Now"), html: now }, { key: "career", label: t("Career"), html: `<div class="ps-past">${historyHTML(p)}</div>` }]);
+    : miniTabsHTML("player", [{ key: "now", label: t("Now"), html: now }, { key: "career", label: t("Career"), html: `<div class="ps-past">${historyHTML(p)}</div>` }, ...(p.academyLog?.length ? [{ key: "training", label: t("Training years"), html: notebookPagesHTML(p) }] : [])]);
   return `<div class="ps-sheet">
     <header class="ps-who">
       ${photoHTML(p)}

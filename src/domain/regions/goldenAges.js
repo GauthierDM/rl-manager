@@ -109,7 +109,7 @@ function createWave(/** @type {World} */ world, /** @type {any} */ career, /** @
 
 /** Amène chaque joueur de la génération à son niveau de la saison qui vient, puis le fait baisser après l'âge d'or. */
 function growGeneration(/** @type {World} */ world, /** @type {any} */ career, /** @type {number} */ season) {
-  const everyone = [...Object.values(world.players), ...world.prospects, ...(career.academy?.players ?? [])];
+  const everyone = [...Object.values(world.players), ...world.prospects, ...(career.academy?.players ?? []), ...(career.outpost?.players ?? [])];
   for (const p of /** @type {GoldenPlayer[]} */ (everyone)) {
     const wave = p.golden && /** @type {Wave[]} */ (career.goldenAges.waves).find((w) => w.id === p.golden?.wave);
     if (!p.golden || !wave || p.role === "coach") continue;

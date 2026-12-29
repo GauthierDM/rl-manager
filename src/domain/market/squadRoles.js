@@ -4,7 +4,8 @@
 import { ovrOf } from "../players/players.js";
 import { ROSTER, SQUAD_ROLES } from "../rules/playerRules.js";
 import { teamRating, squadOf } from "../clubs/lineup.js";
-import { isOnLoan, loanRefusal, startLoan } from "./loans.js";
+import { LOANS } from "../rules/economy.js";
+import { isOnLoan, loanRefusal, startLoan, weakestStarter } from "./loans.js";
 import { closePlayerTalks, isCoach, refreshCandidates, teamOf } from "./marketShared.js";
 
 /** @typedef {import("./transfers.js").LoanOffer} LoanOffer */
@@ -83,20 +84,28 @@ export function loanOut(world, market, playerId, hostId, budgets) {
 export const isLoanListed = (/** @type {Player | null | undefined} */ p) => Boolean(p && /** @type {any} */ (p).loanListed);
 
 /**
- * Demande de prêt du club le plus intéressé pour un joueur listé de l'utilisateur, ou null :
- * contrat en cours, pas déjà prêté, sans demande en attente, et un club qui l'accepterait (loanHosts).
+ * Demandes de prêt pour un joueur listé de l'utilisateur (contrat en cours, pas déjà prêté), jusqu'à LOANS.listRequests en attente
+ * (Gauthier, 28/12/2026 : une seule demande avant, toujours du club le plus faible de sa région). Les clubs à qui il apporte le plus
+ * demandent d'abord, un par région, puis les suivants. Un club ne demande qu'une fois par fenêtre.
  * @param {World} world
  * @param {Market} market
  * @param {string} playerId
  * @param {Record<string, number>} budgets
- * @returns {LoanOffer | null}
+ * @returns {LoanOffer[]}
  */
-export function loanRequestFor(world, market, playerId, budgets) {
+export function loanRequestsFor(world, market, playerId, budgets) {
   const p = world.players[playerId];
-  if (!isLoanListed(p) || isOnLoan(p) || isCoach(p) || p.contract.seasonsLeft <= 0) return null;
-  if (market.loanOffers?.some((o) => o.playerId === playerId && o.status === "pending")) return null;
-  const host = loanHosts(world, market, p, budgets)[0];
-  return host ? { id: `loan-${market.season}-${market.window}-${++market.seq}`, playerId, hostId: host.id, status: "pending" } : null;
+  if (!isLoanListed(p) || isOnLoan(p) || isCoach(p) || p.contract.seasonsLeft <= 0) return [];
+  const known = market.loanOffers?.filter((o) => o.playerId === playerId) ?? [];
+  const free = LOANS.listRequests - known.filter((o) => o.status === "pending").length;
+  if (free <= 0) return [];
+  const asked = new Set(known.map((o) => o.hostId));
+  const hosts = loanHosts(world, market, p, budgets)
+    .filter((t) => !asked.has(t.id))
+    .sort((a, b) => weakestStarter(a, world.players) - weakestStarter(b, world.players));
+  const firstOfRegion = hosts.filter((t, i) => hosts.findIndex((x) => x.region === t.region) === i);
+  return [...new Set([...firstOfRegion, ...hosts])].slice(0, free)
+    .map((host) => ({ id: `loan-${market.season}-${market.window}-${++market.seq}`, playerId, hostId: host.id, status: "pending" }));
 }
 
 /** Demandes de prêt encore sans réponse pour des joueurs toujours dans l'équipe de l'utilisateur. */
@@ -111,8 +120,8 @@ export function dropLoanRequests(/** @type {Market} */ market, /** @type {string
 }
 
 /**
- * Place ou retire un joueur de l'utilisateur de la liste des prêts. Pendant une fenêtre ouverte, un club intéressé
- * envoie aussitôt sa demande ; hors fenêtre, les demandes arrivent à l'ouverture de la suivante.
+ * Place ou retire un joueur de l'utilisateur de la liste des prêts. Pendant une fenêtre ouverte, les clubs intéressés
+ * envoient aussitôt leur demande ; hors fenêtre, les demandes arrivent à l'ouverture de la suivante.
  * @param {World} world
  * @param {string} userTeamId
  * @param {string} playerId
@@ -131,8 +140,7 @@ export function toggleLoanList(world, userTeamId, playerId, { market = null, bud
     dropLoanRequests(market, playerId);
     return null;
   }
-  const request = loanRequestFor(world, market, playerId, budgets);
-  if (request) (market.loanOffers ??= []).push(request);
+  (market.loanOffers ??= []).push(...loanRequestsFor(world, market, playerId, budgets));
   return null;
 }
 
@@ -163,8 +171,10 @@ export function acceptLoanOffer(world, market, offerId, budgets) {
   return null;
 }
 
-/** Refuse une demande de prêt : le joueur reste listé, d'autres clubs pourront demander à la fenêtre suivante. */
-export function refuseLoanOffer(/** @type {Market} */ market, /** @type {string} */ offerId) {
+/** Refuse une demande de prêt : le joueur reste listé, et un autre club peut aussitôt demander à son tour. */
+export function refuseLoanOffer(/** @type {World} */ world, /** @type {Market} */ market, /** @type {string} */ offerId, /** @type {Record<string, number>} */ budgets) {
   const offer = market.loanOffers?.find((o) => o.id === offerId && o.status === "pending");
-  if (offer) offer.status = "refused";
+  if (!offer) return;
+  offer.status = "refused";
+  market.loanOffers?.push(...loanRequestsFor(world, market, offer.playerId, budgets));
 }

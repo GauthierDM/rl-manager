@@ -56,3 +56,6 @@ export function withRandom(rng, fn) {
     Math.random = previous;
   }
 }
+
+/** Tirage normal centré réduit (Box-Muller). */
+export const normalDraw = (/** @type {Rng} */ rng) => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());

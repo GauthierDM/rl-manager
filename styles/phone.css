@@ -118,7 +118,7 @@
 .phone .kids { grid-auto-rows: auto; }
 .phone .kid { grid-template-columns: 5rem minmax(0, 1fr); gap: 0.7rem 0.9rem; padding: 0 0.9rem 0.9rem 0; }
 .phone .kid > .fx { height: 5.4rem; }
-.phone .kid > :is(.kid-bar, .kid-acts) { grid-column: 1 / -1; width: auto; margin-left: 0.9rem; }
+.phone .kid > :is(.kid-bar, .kid-form, .kid-acts) { grid-column: 1 / -1; width: auto; margin-left: 0.9rem; }
 .phone .kid-bar { height: 2rem; }
 .phone .kid--free { min-height: 4rem; padding: 0; }
 

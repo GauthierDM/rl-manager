@@ -3,6 +3,7 @@
 // archivé, pour l'utilisateur et les IA ; récap avec club actuel ; HTML sans trou.
 // Lancer depuis la racine du projet : node sim/testAcademyRecap.js
 import assert from "node:assert/strict";
+import { statsForOvr } from "../../src/domain/players/players.js";
 import { readFileSync } from "node:fs";
 import { state } from "../../src/app/state.js";
 import { buildBaseData } from "../../src/infra/persistence/loader.js";
@@ -78,6 +79,7 @@ for (let s = 0; s < 6; s++) {
   while (a && a.players.length < 3) {
     const p = createNormalRegen(Math.random, `recap-${s}-${a.players.length}`, "EU");
     p.contract = { teamId: null, salary: 5, seasonsLeft: 0 };
+    p.stats = statsForOvr(Math.random, 65, p.age); // assez forts pour battre les équipes amateurs, sans palmarès
     a.players.push(p);
   }
   const result = runSeason(state.career.season);

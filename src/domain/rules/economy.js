@@ -244,8 +244,10 @@ export const PRIZE_SHARES = 5;
  * (ou si son roster est incomplet) et s'il peut payer sa part. Le prêté ne touche ni titres ni cash prizes chez l'hôte.
  * IA : une org garde au plus aiReserveMax joueurs en réserve et prête sa réserve (aiChance par fenêtre)
  * à une équipe plus pauvre de sa région.
+ * Liste des prêts : au plus listRequests demandes en attente par joueur ; un refus laisse la place au club suivant.
+ * Jeune d'académie prêté (domain/academy/academyLoans.js) : l'hôte paie tout son salaire.
  */
-export const LOANS = { ownerShare: 0.6, hostShare: 0.4, maxPerHost: 1, aiReserveMax: 1, aiChance: 0.5 };
+export const LOANS = { ownerShare: 0.6, hostShare: 0.4, maxPerHost: 1, aiReserveMax: 1, aiChance: 0.5, listRequests: 3 };
 
 /**
  * Indemnité de transfert par valeur (docs/design.md, section 3).
@@ -287,6 +289,16 @@ export const COACH_HIRING = {
     { minCoaching: 60, salary: 60 },
     { minCoaching: -Infinity, salary: 35 },
   ],
+  /**
+   * Titres récents (Gauthier, 28/12/2026) : chaque titre des `seasons` dernières saisons ajoute sa part au salaire de base, à la signature
+   * ou au renouvellement seulement. first : gagné avec une équipe première ; academy : avec une académie. Plafonds en $K.
+   */
+  titles: {
+    seasons: 3,
+    first: /** @type {Record<string, number>} */ ({ open: 0.1, major: 0.25, worlds: 0.5 }),
+    academy: /** @type {Record<string, number>} */ ({ open: 0.05, major: 0.1, worlds: 0.2 }),
+    max: 250, traineeMax: 60,
+  },
   ages: [26, 36],
   playerOvr: [40, 55], // OVR de joueur du coach (s'il doit remplacer un titulaire)
   /** L'équipe garde au moins ce montant après une saison de salaire du coach. */
@@ -563,12 +575,6 @@ export const ACADEMY = {
   salary: 15, // jeune de 13 ans et plus signé sans concurrence (par saison)
   maxPlayers: 6,
   maxAge: 18, // 18 ans maximum (avant : 21) : à 19 ans, l'utilisateur le signe ou valide sa sortie (sinon il part en fin de mercato)
-  /**
-   * Jeune à l'âge limite (Gauthier 04/12/2026) : son moral (p.morale) dépend de son temps de jeu sur le circuit
-   * pendant sa dernière saison (base + play × part des matchs joués, + loyalBonus s'il est fidèle). Sous calmMorale,
-   * il peut refuser de signer et partir : chance cachée = maxRefusal × (calmMorale − moral) / calmMorale.
-   */
-  agedExit: { baseMorale: 35, play: 40, loyalBonus: 10, calmMorale: 60, maxRefusal: 0.9 },
   scoutChoices: 6, // jeunes de 13 ans et plus de la région proposés à chaque fenêtre (les plus gros potentiels)
   /** Liste des prospects : jeunes du ranked de moins de underAge ans, signés avec un petit contrat d'attente. */
   prospects: { underAge: 13, choices: 8 },
@@ -588,12 +594,14 @@ export const ACADEMY = {
   richTreasury: 2500, // 3000 avant la règle des réserves (RESERVES)
   trainingBonus: 1,
   /**
-   * Sortie de l'académie (Gauthier 03/12/2026) : un jeune de 13 ans et plus qui atteint graduateOvr d'OVR doit la quitter.
-   * L'utilisateur le promeut, le prête ou le vend pendant la fenêtre ; une pop-up l'exige avant la fin
-   * du mercato (ui/academy/youngExitModal.js). Indemnité : transferFee × saleFactor.
-   * Les académies IA le promeuvent (réserve comprise), sinon il part libre. On ne peut plus signer un jeune à ce niveau.
+   * Jeune fort (Gauthier, 28/12/2026, remplace la sortie obligatoire à 75) : de graduateOvr à leaveOvr − 1, il peut rester jusqu'à
+   * maxAge ans si son club lui paie keepSalaries ($K par saison, selon son OVR). À leaveOvr, il quitte l'académie. Il peut être promu,
+   * prêté (academyLoans.js) ou vendu (transferFee × graduateSaleFactor). Une pop-up demande le choix avant la fin du mercato
+   * (ui/academy/youngExitModal.js). Les académies IA suivent la même règle. On ne signe pas un jeune déjà à graduateOvr.
    */
   graduateOvr: 75,
+  leaveOvr: 80,
+  keepSalaries: /** @type {Record<number, number>} */ ({ 75: 40, 76: 55, 77: 70, 78: 90, 79: 110 }),
   graduateSaleFactor: 1,
   /**
    * Déménagement de l'académie vers une autre région (Gauthier 03/12/2026) : costShare × prix de fondation de la région
@@ -615,10 +623,32 @@ export const ACADEMY = {
    */
   counterOffer: { factors: [1.5, 2, 3], baseChance: 0.05, perExtra: 0.05, maxChance: 0.15 },
   youngPros: { choices: 8, feeFactor: 1.2, salaryShare: 0.5, baseChance: 0.55, bigPotential: 88, potentialPenalty: 0.15, abroadPenalty: 0.15, minChance: 0.15 },
+  /**
+   * Antenne (Gauthier, 28/12/2026 ; academy/outpost.js) : une seule deuxième académie, dans une des régions les plus faibles, hors de la
+   * sienne, à plein tarif (foundingCost et upkeep, $K, sans réduction). Il faut une académie ouverte depuis `after` saisons.
+   */
+  outpost: { foundingCost: 1000, upkeep: 200, maxPlayers: 4, after: 3 },
+  /**
+   * Gros chèques pour un crack d'académie (Gauthier, 28/12/2026 ; academy/youthOffers.js) : à chaque mercato, avec la chance `chance`, un
+   * club qui a minTreasury ($K) et une place dans son académie offre factor × son prix pour un jeune d'au moins minPotential.
+   * Son prix : l'indemnité normale, ou basePrice + perPotential par point de potentiel au-dessus de minPotential si c'est plus.
+   * L'utilisateur peut demander plus une fois (× raise, raiseChance de réussir). Dans l'autre sens, il fait une offre par mercato (bids).
+   */
+  youthOffers: {
+    minPotential: 85, basePrice: 40, perPotential: 15, chance: 0.4, minTreasury: 1000, factor: [1.5, 3], raise: 1.25, raiseChance: 0.5,
+    bids: [{ factor: 1.5, chance: 0.3 }, { factor: 2, chance: 0.5 }, { factor: 3, chance: 0.75 }],
+    richPenalty: 0.2, poorTreasury: 300, poorBonus: 0.2, minChance: 0.1,
+  },
   /** Jeunes du ranked repérés quand la région n'a pas assez de prospects : âge, OVR sous le niveau régional, potentiel minimum (OVR + minGrowth). */
   trialists: { ages: [13, 17], ovrGap: [-22, -12], minGrowth: 6 },
   /** Coach d'académie : coachs libres proposés (les meilleurs), plus un coach généré bon marché (coaching tiré dans generated). */
   coach: { choices: 4, generated: [45, 60] },
+  /**
+   * Aspirants (Gauthier, 28/12/2026 ; academy/coachTraining.js) : un pro à la retraite qui veut coacher passe d'abord son diplôme dans une
+   * académie, en `seasons` saisons, ou `fast` s'il y gagne un Major ou le Mondial. Sans académie pendant `alone` saisons, il le passe
+   * seul et progresse deux fois moins. Il reste toujours au moins `perRegion` aspirants libres par région : le jeu en crée au besoin.
+   */
+  trainee: { seasons: 3, fast: 2, alone: 2, perRegion: 2, coaching: [40, 55], ages: [23, 30] },
   /**
    * Académies des orgs IA (Gauthier, 28/12/2026) : à l'intersaison, une org qui peut payer la fondation, garder `reserve` ($K, × facteur de
    * prix de sa région) et tenir sustainSeasons saisons avec ses revenus en ouvre une. Ses revenus : ceux de structure, et sportShare de
@@ -636,6 +666,11 @@ export const ACADEMY = {
     promoteMargin: 2, reserveGap: 12, promotionsPerSeason: 2,
     reopen: { wait: 2, reserveFactor: 2, saving: { buyChance: 0.3, spendShare: 0.3 } },
   },
+  /**
+   * Classement des meilleures académies (Gauthier, 28/12/2026 ; academyHonours.js) : points par titre du circuit, et par joueur formé
+   * devenu titulaire en RLCS (au moins starterGames matchs dans une saison). noteGames : manches qu'il faut pour le record de la meilleure note.
+   */
+  ranking: { points: { worlds: 10, major: 4, open: 1, trained: 2 }, starterGames: 30, noteGames: 20 },
   /**
    * Prix selon la force de la région de l'académie (02/12/2026, demande de Gauthier : laisser les régions faibles
    * rattraper l'Europe). Vaut pour l'utilisateur et les orgs IA ; calculé une fois par saison (domain/academy/academyPricing.js).
@@ -657,21 +692,27 @@ export const ACADEMY = {
   },
   /**
    * Circuit académique parallèle (Opens, Majors, Worlds académiques), joué en même temps que les RLCS.
-   * Toutes les académies jouent les Opens ; les majorField meilleures du split jouent le Major, les worldsField
-   * meilleures de la saison les Worlds. Équipe : les 3 meilleurs jeunes, complétés par le coach d'académie
-   * (son OVR de joueur), sinon emptySlotOvr. Note de match = moyenne + aléa (± noise).
+   * Refait le 28/12/2026 (Gauthier) : Opens en ligne dans chaque zone, Majors et Mondial tous ensemble, vrais matchs. Il faut 3 jeunes pour
+   * s'inscrire, le coach ne joue pas. Une zone de moins de zoneSize académies est complétée par des équipes amateurs (note entre
+   * amateurs.min et max). À chaque événement, une équipe joue à son niveau ± formSd (écart type).
    * Aucun gain d'OVR : chaque jeune aligné a une chance de +1 de potentiel selon sa place (potentialChance[kind][place-1]).
    */
   circuit: {
-    majorField: 8,
-    worldsField: 8,
-    noise: 6,
-    emptySlotOvr: 30,
-    minSquads: 2,
+    zones: [
+      { id: "EU", name: "Europe", regions: ["EU"] },
+      { id: "AM", name: "Americas", regions: ["NA", "SAM"] },
+      { id: "ME", name: "MENA and Africa", regions: ["MENA", "SSA"] },
+      { id: "AP", name: "Asia-Pacific", regions: ["APAC", "OCE"] },
+    ],
+    zoneSize: 8,
+    /** Qualifiées d'office par zone, au Major (points du split) et au Mondial (points de la saison) ; les 8 autres places du Mondial vont aux points. */
+    perZone: 2,
+    amateurs: { min: 30, max: 50 },
+    formSd: 7,
     /** Petite prime ($K) versée au club dont l'académie gagne les Worlds académiques (utilisateur et IA, Gauthier 02/12/2026). */
     worldsPrize: 100,
     potentialChance: {
-      open: [0.15, 0.08, 0.04, 0.04],
+      open: [0.06, 0.03, 0.01, 0.01], // 4 vainqueurs par Open, un par zone
       major: [0.35, 0.2, 0.1, 0.1],
       worlds: [0.6, 0.3, 0.15, 0.15],
     },

@@ -27,7 +27,7 @@ const RESERVE_RANK = ROLE_RANK.reserve;
 
 /** Rang du rôle choisi : un joueur prêté joue toujours en automatique chez son hôte. */
 const roleRank = (/** @type {any} */ p) =>
-  p?.loan ? AUTO_RANK : ROLE_RANK[/** @type {keyof typeof ROLE_RANK} */ (p?.contract?.role)] ?? AUTO_RANK;
+  p?.loan ? (p.loan.academy ? ROLE_RANK.starter : AUTO_RANK) : ROLE_RANK[/** @type {keyof typeof ROLE_RANK} */ (p?.contract?.role)] ?? AUTO_RANK;
 
 /**
  * Score de sélection en rôle automatique : OVR + bonus du titulaire en place + bonus d'une recrue payée cher par ce club.

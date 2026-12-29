@@ -11,8 +11,46 @@ import { academyPriceFactors, foundingCostIn, regionStrength, upkeepIn } from ".
 /** @typedef {import("../players/players.js").Player} Player */
 /** @typedef {import("./academyShared.js").Academy} Academy */
 
+/**
+ * L'utilisateur peut avoir deux académies : la principale (career.academy) et son antenne (career.outpost, outpost.js). Toutes les
+ * règles travaillent sur celle du contexte, la principale par défaut ; inAcademy change le contexte le temps d'une fonction.
+ * @typedef {"main" | "outpost"} AcademyKind
+ */
+/** @type {AcademyKind} */
+let context = "main";
+
+/** Lance fn (synchrone) sur l'académie demandée. @template T @param {AcademyKind} kind @param {() => T} fn @returns {T} */
+export function inAcademy(kind, fn) {
+  const before = context;
+  context = kind;
+  try {
+    return fn();
+  } finally {
+    context = before;
+  }
+}
+
+export const inOutpost = () => context === "outpost";
+
+/** Lance fn sur chaque académie ouverte de l'utilisateur, la principale d'abord. @template T @param {() => T} fn @returns {T[]} */
+export const eachAcademy = (fn) => ACADEMY_KINDS.filter((kind) => inAcademy(kind, academyOf)).map((kind) => inAcademy(kind, fn));
+const ACADEMY_KINDS = /** @type {AcademyKind[]} */ (["main", "outpost"]);
+
+/** Académie du contexte où se trouve ce jeune, sinon celle par défaut. @param {string} id @param {AcademyKind} [fallback] */
+export const academyKindOf = (id, fallback = "main") => ACADEMY_KINDS.find((kind) => inAcademy(kind, academyOf)?.players.some((p) => p.id === id)) ?? fallback;
+
 /** Académie de la carrière, ou null si elle n'est pas fondée. */
-export const academyOf = () => /** @type {Academy | null} */ (state.career?.academy ?? null);
+export const academyOf = () => /** @type {Academy | null} */ ((inOutpost() ? state.career?.outpost : state.career?.academy) ?? null);
+
+/** Nom de l'académie dans le circuit et les bilans : l'id du club, ou celui de son antenne, qui a ses propres points. */
+const OUTPOST_SUFFIX = "+outpost";
+export const outpostIdOf = (/** @type {string} */ teamId) => `${teamId}${OUTPOST_SUFFIX}`;
+export const academyTeamId = () => (inOutpost() ? outpostIdOf(state.career.userTeamId) : state.career.userTeamId);
+/** Club d'une académie du circuit (l'antenne d'un club est à lui). */
+export const academyClubId = (/** @type {string} */ id) => id.replace(OUTPOST_SUFFIX, "");
+
+/** Places de l'académie du contexte. */
+export const academySize = () => (inOutpost() ? ACADEMY.outpost.maxPlayers : ACADEMY.maxPlayers);
 
 /** Académies des orgs IA, par id d'équipe. */
 export const aiAcademies = () => /** @type {Record<string, Academy>} */ ((state.career.aiAcademies ??= {}));
@@ -35,7 +73,11 @@ export const keepLists = (/** @type {ReturnType<typeof liveWorld>} */ world) => 
 
 export const academyOfTeam = (/** @type {string} */ teamId) => (teamId === state.career.userTeamId ? academyOf() : aiAcademies()[teamId]);
 
-export const teamName = (/** @type {string} */ teamId) => state.teams.find((t) => t.id === teamId)?.name ?? teamId;
+/** Nom d'un club ; une antenne porte celui de son club et sa région. */
+export function teamName(/** @type {string} */ teamId) {
+  const club = academyClubId(teamId), name = state.teams.find((t) => t.id === club)?.name ?? club;
+  return club === teamId ? name : `${name} ${state.career.outpost?.region ?? state.career.outpostRegion ?? "2"}`;
+}
 
 /** Région où l'académie recrute : celle choisie à la fondation, sinon celle de l'équipe. */
 export const academyRegion = () => academyOf()?.region ?? userTeam()?.region ?? null;
@@ -65,7 +107,7 @@ export function academyPrices() {
 export const academyFoundingCost = (/** @type {string | undefined} */ region = undefined) => foundingCostIn(region ?? userTeam()?.region, academyPrices());
 
 /** Entretien par saison dans une région (par défaut celle de l'académie, sinon de l'équipe), hors salaires, en $K. */
-export const academyUpkeep = (/** @type {string | undefined} */ region = undefined) => upkeepIn(region ?? academyRegion(), academyPrices());
+export const academyUpkeep = (/** @type {string | undefined} */ region = undefined) => (inOutpost() ? ACADEMY.outpost.upkeep : upkeepIn(region ?? academyRegion(), academyPrices()));
 
 /** Fondation la moins chère, toutes régions confondues : seuil d'argent affiché par le tuto. */
 export const cheapestFoundingCost = () => Math.min(...REGIONS.map((r) => academyFoundingCost(r)));
@@ -76,6 +118,9 @@ export const cheapestFoundingCost = () => Math.min(...REGIONS.map((r) => academy
  */
 export const canFoundAcademy = (/** @type {string | undefined} */ region = undefined) =>
   Boolean(state.career) && !academyOf() && isOrg(userTeam()) && budgetOf() >= (region ? academyFoundingCost(region) : cheapestFoundingCost());
+
+/** Coût d'une saison des académies de l'utilisateur, antenne comprise. */
+export const allAcademiesCost = () => eachAcademy(academyCost).reduce((sum, cost) => sum + cost, 0);
 
 /** Coût d'une saison de l'académie : fonctionnement (selon sa région), salaires des jeunes et du coach d'académie. */
 export const academyCost = () => academyCostOf(academyOf(), academyUpkeep());
@@ -111,6 +156,7 @@ export const academyMoveCost = (/** @type {string} */ region) => Math.round(acad
 export function moveRefusal(/** @type {string} */ region) {
   const academy = academyOf();
   if (!academy) return "Found the academy first.";
+  if (inOutpost()) return "This academy cannot move.";
   if (!REGIONS.includes(region)) return "Unknown region.";
   if (region === academyRegion()) return "Your academy is already there.";
   if (academy.movedSeason === state.career.season) return "Your academy already moved this season.";

@@ -29,6 +29,7 @@ import { injuryEventsLeft, absenceLabel } from "../../domain/players/injuries.js
 import { showOutbids } from "../market/outbidModal.js";
 import { showClubEvents } from "../club/clubEventModal.js";
 import { confirmFinishMarket } from "../market/finishMarketDialog.js";
+import { showAcademySeason } from "../academy/academyView.js";
 import { settleYoungExits } from "../academy/youngExitModal.js";
 import { askSurpriseOffer } from "../market/surpriseModal.js";
 import { showMarketRecap } from "../market/transferBoard.js";
@@ -41,6 +42,7 @@ import { lifeReportHTML } from "../club/teamLifeView.js";
 import { selectTab } from "../components/tabs.js";
 import { waitingPlayers } from "../../domain/career/inbox.js";
 import { betweenHTML } from "./betweenView.js";
+import { academyEventOf, mondayHTML, mondayTitle } from "./mondayView.js";
 import { openWrapped } from "./wrappedView.js";
 import { lastSeason } from "../../app/world.js";
 import { assignedPosition } from "../../domain/players/positions.js";
@@ -59,6 +61,7 @@ import { worldsBonusRegion, kickoffTeam, majorRace, worldsRace, qualifyingZone }
 let live = null; // LiveSeriesView en cours
 let shownLast = null; // dernier résultat déjà montré en premier (matchup.js)
 let lastSeen = null; // dernière série terminée, rappelée en haut de l'écran suivant
+let showResults = false; // lundi quitté pour le classement et le bracket de l'événement
 let exitFlow = () => {};
 let seasonEnd = () => {};
 let busy = false;
@@ -167,6 +170,7 @@ const ACTIONS = {
   async playStep() {
     if (await waitForMarket() || waiting()) return;
     lastSeen = null;
+    showResults = false;
     playNext();
     await showMarketRecap(); // fenêtre des Worlds : elle se ferme d'elle-même ici
     saveCareer();
@@ -213,6 +217,20 @@ const ACTIONS = {
     leaveFlow();
   },
   club() {
+    leaveFlow();
+  },
+  // Le lundi : aller voir le tournoi et en revenir, ou la saison des jeunes.
+  results() {
+    showResults = !showResults;
+    renderFlow();
+  },
+  academySeason() {
+    selectTab("academy");
+    leaveFlow();
+    showAcademySeason();
+  },
+  roster() {
+    selectTab("roster");
     leaveFlow();
   },
   preContracts() {
@@ -468,9 +486,16 @@ function renderEventEnd(view) {
       $("f-content").innerHTML = cupEndHTML({ data: eventData(view), lines: view.log, uid, title: esc(tr(view.title)), actions: `<div class="actions">${actions}</div>`, news: end.news, bracket: bracketPanelHTML(view, playedLines(view), [], uid), last: view.series.at(-1) });
       return;
     }
+    const academy = academyEventOf(view);
+    if (academy && !showResults) {
+      const after = `<p><b>${t(finished ? "The season is over" : "Next event")}</b><span>${finished ? t("The recap comes next.") : esc(stepLabel(next))}</span></p><div class="actions">${button("results", t("See the event"), "btn--quiet")}${button("roster", t("Prepare the team"), "btn--quiet")}</div>`;
+      $("f-content").innerHTML = mondayHTML({ view, team: userTeam(), event: academy, title: esc(mondayTitle(view)), actions: `<div class="actions">${actions}</div>`, next: after });
+      return;
+    }
+    const back = academy ? button("results", t("Back to Monday"), "btn--quiet") : "";
     pickTab("eventEnd", lastSeen ? "last" : "news");
     $("f-content").innerHTML = eventEndHTML({
-      title: placedNameHTML(view.eventName ?? view.title), actions: `<div class="actions">${actions}</div>`, ranking: end.ranking,
+      title: placedNameHTML(view.eventName ?? view.title), actions: `<div class="actions">${back}${actions}</div>`, ranking: end.ranking,
       bracket: bracketPanelHTML(view, playedLines(view), [], uid),
       tabs: [
         { key: "last", label: t("Last match"), html: lastSeenHTML() }, { key: "news", label: t("This week"), html: end.news },

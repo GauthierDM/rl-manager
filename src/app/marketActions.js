@@ -45,7 +45,7 @@ export function drawSurpriseOffer() {
 // Demandes de prêt reçues pour les joueurs listés : accepter (il part jusqu'à la fin de la saison) ou refuser.
 export const acceptLoan = (offerId) => guarded((w, m) => acceptLoanOffer(w, m, offerId, budgets()));
 
-export const refuseLoan = (offerId) => guarded((_, m) => refuseLoanOffer(m, offerId));
+export const refuseLoan = (offerId) => guarded((w, m) => refuseLoanOffer(w, m, offerId, budgets()));
 
 export const answerExit = (playerId, accept) => guarded((w) => answerExitRequest(w, state.career.userTeamId, playerId, accept));
 

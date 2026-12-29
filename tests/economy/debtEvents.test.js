@@ -87,9 +87,9 @@ for (const r of draws) {
     { id: other.id, name: other.name, players: kids.slice(3, 6) },
   ];
   const circuit = newCircuit(3);
-  const open = playCircuitStep(circuit, { id: "o1", kind: "open", split: 1, title: "Open" }, squads, () => 0.5);
+  const [open] = playCircuitStep(circuit, { id: "o1", kind: "open", split: 1, title: "Open" }, squads, () => 0.5);
   assert.ok(!open?.prize, "pas de prime pour un Open");
-  const worlds = playCircuitStep(circuit, { id: "w", kind: "worlds", split: 2, title: "Worlds" }, squads, () => 0.5);
+  const [worlds] = playCircuitStep(circuit, { id: "w", kind: "worlds", split: 2, title: "Worlds" }, squads, () => 0.5);
   assert.deepEqual(worlds?.prize, { teamId: worlds?.ranking[0], amount: ACADEMY.circuit.worldsPrize }, "prime au vainqueur des Worlds académiques");
   assert.ok(ACADEMY.circuit.worldsPrize > 0 && ACADEMY.circuit.worldsPrize <= 200, "petite prime");
 }

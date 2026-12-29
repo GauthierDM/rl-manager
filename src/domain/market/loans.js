@@ -6,10 +6,14 @@ import { state } from "../../app/state.js";
 import { refusesAbroad } from "../regions/goldenAges.js";
 import { ovrOf, isOrg } from "../players/players.js";
 import { LOANS } from "../rules/economy.js";
+import { notebookYear } from "../academy/academyNotebook.js";
 import { lineupIds, rosterTarget, squadOf, teamRating } from "../clubs/lineup.js";
 
 /** @typedef {import("../players/players.js").Player & { loan?: Loan }} LoanablePlayer */
-/** @typedef {{ fromTeamId: string, toTeamId: string, season: number }} Loan */
+/**
+ * @typedef {{ fromTeamId: string, toTeamId: string, season: number, academy?: { salary: number, outpost?: boolean } }} Loan
+ *   academy : jeune prêté par une académie (academy/academyLoans.js) ; salary : son salaire d'académie, repris à son retour.
+ */
 /** @typedef {import("./offseason.js").World} World */
 /** @typedef {import("./offseason.js").Team} Team */
 
@@ -26,11 +30,14 @@ export const loaneeOf = (/** @type {Team} */ team, /** @type {Record<string, Loa
 export const loanedOut = (/** @type {Record<string, LoanablePlayer>} */ players, /** @type {string} */ teamId) =>
   Object.values(players).filter((p) => p.loan?.fromTeamId === teamId);
 
-/** Part du salaire d'un joueur payée par une équipe : 100 % chez lui, 60 % pour le prêteur, 40 % pour l'hôte. */
+/** Part du salaire payée par l'hôte d'un prêt : tout pour un jeune d'académie, LOANS.hostShare pour un pro. */
+const hostShareOf = (/** @type {LoanablePlayer} */ p) => (p.loan?.academy ? 1 : LOANS.hostShare);
+
+/** Part du salaire d'un joueur payée par une équipe : 100 % chez lui ; en prêt, 60 % pour le prêteur et 40 % pour l'hôte (jeune d'académie : 0 et 100 %). */
 export function salaryShare(/** @type {LoanablePlayer} */ p, /** @type {string} */ teamId) {
   if (!p.loan) return p.teamId === teamId ? p.contract.salary : 0;
-  if (p.loan.fromTeamId === teamId) return p.contract.salary * LOANS.ownerShare;
-  if (p.loan.toTeamId === teamId) return p.contract.salary * LOANS.hostShare;
+  if (p.loan.fromTeamId === teamId) return p.contract.salary * (1 - hostShareOf(p));
+  if (p.loan.toTeamId === teamId) return p.contract.salary * hostShareOf(p);
   return 0;
 }
 
@@ -48,7 +55,7 @@ export function payrollOf(players, team) {
 }
 
 /** OVR du plus faible titulaire (aucun titulaire : 0). */
-const weakestStarter = (/** @type {Team} */ team, /** @type {Record<string, LoanablePlayer>} */ players) => {
+export const weakestStarter = (/** @type {Team} */ team, /** @type {Record<string, LoanablePlayer>} */ players) => {
   const ovrs = lineupIds(team, players).map((id) => ovrOf(players[id]));
   return ovrs.length ? Math.min(...ovrs) : 0;
 };
@@ -60,14 +67,15 @@ const weakestStarter = (/** @type {Team} */ team, /** @type {Record<string, Loan
  * @param {LoanablePlayer} p
  * @param {Team} host
  * @param {Record<string, number>} budgets
+ * @param {number} [hostPays] part du salaire payée par l'hôte ($K)
  * @returns {string | null}
  */
-export function loanRefusal(world, p, host, budgets) {
+export function loanRefusal(world, p, host, budgets, hostPays = p.contract.salary * LOANS.hostShare) {
   if (host.id === ownerTeamId(p)) return "This is his own club.";
   if (refusesAbroad(p, host.region, state.career?.season ?? 0)) return "He is part of a golden generation: he does not want to leave his region for now.";
   if (!isOrg(host)) return "A team without an org pays no salary: it cannot take a loan.";
   if (loaneeOf(host, world.players)) return "This club already has a player on loan.";
-  if ((budgets[host.id] ?? 0) < p.contract.salary * LOANS.hostShare) return "This club cannot pay its share of the salary.";
+  if ((budgets[host.id] ?? 0) < hostPays) return "This club cannot pay its share of the salary.";
   const short = host.playerIds.length < rosterTarget(host);
   if (!short && ovrOf(p) <= weakestStarter(host, world.players)) return "He would not play there: the club is not interested.";
   return null;
@@ -95,7 +103,23 @@ export function startLoan(world, p, host, season) {
 }
 
 /**
- * Fin d'un prêt : le joueur revient dans la réserve de son club (rôle automatique) ;
+ * Retour d'un jeune prêté par son académie : ses matchs entrent dans son carnet, et il retrouve sa place (en plus des autres
+ * s'il le faut). Académie fermée entre-temps : il part libre.
+ */
+function returnToAcademy(/** @type {World} */ world, /** @type {LoanablePlayer} */ p, /** @type {Loan} */ loan) {
+  const { career, seasonStats } = state;
+  const academy = loan.fromTeamId === career.userTeamId ? (loan.academy?.outpost ? career.outpost : career.academy) : career.aiAcademies?.[loan.fromTeamId];
+  const { games = 0, goals = 0, saves = 0, mvps = 0, score = 0 } = seasonStats?.[p.id] ?? {};
+  const note = games ? score / games : null;
+  notebookYear(p, loan.season, loan.fromTeamId, ovrOf(p)).loan = { teamId: loan.toTeamId, games, goals, saves, mvps, note };
+  p.loanReturn = { note, share: Math.max(0, 1 - (career.seasonGrowth ?? 0)) };
+  delete world.players[p.id];
+  Object.assign(p, { teamId: null, teamName: "", contract: { teamId: null, salary: academy ? loan.academy?.salary ?? 0 : 0, seasonsLeft: 0 } });
+  (academy ? academy.players : world.prospects).push(p);
+}
+
+/**
+ * Fin d'un prêt : le joueur revient dans la réserve de son club (rôle automatique), un jeune d'académie dans son académie ;
  * si son club n'existe plus, il devient agent libre.
  * @param {World} world
  * @param {LoanablePlayer} p
@@ -104,9 +128,11 @@ export function endLoan(world, p) {
   if (!p.loan) return;
   const host = world.teams.find((t) => t.id === p.loan?.toTeamId);
   if (host) host.playerIds = host.playerIds.filter((id) => id !== p.id);
-  const owner = world.teams.find((t) => t.id === p.loan?.fromTeamId);
+  const { loan } = p;
+  const owner = world.teams.find((t) => t.id === loan.fromTeamId);
   delete p.loan;
   if (host) host.rating = teamRating(host, world.players);
+  if (loan.academy) return returnToAcademy(world, p, loan);
   if (!owner) {
     delete world.players[p.id];
     world.prospects.push({ ...p, teamId: null, teamName: "", contract: { teamId: null, salary: 0, seasonsLeft: 0 } });

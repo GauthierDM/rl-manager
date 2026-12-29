@@ -7,7 +7,7 @@ import { teamRating, rosterTarget, squadOf } from "../clubs/lineup.js";
 import { progressPlayer, raiseOvr, raisePotential, seasonNote } from "../players/progression.js";
 import { retirementChance } from "../players/retirementChance.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
-import { progressCoach, coachingCareerChance, coachFromRetired, ageCoachPool, coachSalary, coachRetirementChance } from "../clubs/coaches.js";
+import { progressCoach, coachingCareerChance, coachFromRetired, ageCoachPool, coachPay, coachRetirementChance } from "../clubs/coaches.js";
 import { createNormalRegen, createCrack, crackAppears, createReplacement, createRankedPool, isContestedPepite, waitsForWave } from "../players/regens.js";
 import { RANKED_POOL } from "../rules/playerRules.js";
 import { styleKeyOf, recruitValue } from "./recruiting.js";
@@ -143,7 +143,7 @@ export function runOffseason(world, { season, seasonStats, worldsRanking, protec
       continue;
     }
     const paid = isOrg(teamById[p.teamId ?? ""]);
-    if (p.role === "coach") p.contract = { teamId: p.teamId, salary: paid ? coachSalary(coachingOf(p)) : 0, seasonsLeft: 2 };
+    if (p.role === "coach") p.contract = { teamId: p.teamId, salary: paid ? coachPay(p) : 0, seasonsLeft: 2 };
     else {
       const contract = newContract(rng, p, p.teamId, paid);
       // Loin de sa région, dans une région moins attractive : il redemande son surcoût.

@@ -1,18 +1,17 @@
 // @ts-check
-// Sorties de l'académie : promotion, vente, prêt, limite d'âge, et coach d'académie.
+// Sorties de l'académie : promotion, vente, départ libre, limite d'âge, et coach d'académie. Prêts : academyLoans.js.
 import { state } from "../../app/state.js";
 import { ACADEMY, LOANS } from "../rules/economy.js";
 import { PERSONALITY, PRO_MIN_AGE } from "../rules/playerRules.js";
-import { academyLoyalRoll, markFirstClub, traitOf } from "../players/personality.js";
-import { moraleOf } from "../players/morale.js";
+import { academyLoyalRoll, markFirstClub } from "../players/personality.js";
 import { homegrownDemand } from "./homegrownPay.js";
 import { isOrg, newContract, ovrOf } from "../players/players.js";
-import { lineupIds, rosterTarget, teamRating } from "../clubs/lineup.js";
-import { academyCoachChoices, addAlumnus, asFreeProspect, freeAcademyCoach, hireAcademyCoachFrom, isGraduate } from "./academyShared.js";
+import { rosterTarget, teamRating } from "../clubs/lineup.js";
+import { academyCoachChoices, addAlumnus, asFreeProspect, freeAcademyCoach, hireAcademyCoachFrom, isGraduate, keepSalaryOf, mustLeave, needsDecision } from "./academyShared.js";
 import { transferFee } from "../market/marketShared.js";
-import { loanRefusal, startLoan } from "../market/loans.js";
-import { academyRecordsOf, recordPromotion } from "./academyRecords.js";
-import { academyOf, keepLists, liveWorld, userTeam } from "./academyCore.js";
+import { weakestStarter } from "../market/loans.js";
+import { academyRecordsOf, recordExit, recordFormerCoach, recordPromotion } from "./academyRecords.js";
+import { academyOf, academyTeamId, eachAcademy, inAcademy, inOutpost, keepLists, liveWorld, userTeam } from "./academyCore.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
 /** @typedef {import("./academyShared.js").Academy} Academy */
@@ -20,40 +19,26 @@ import { academyOf, keepLists, liveWorld, userTeam } from "./academyCore.js";
 /** Jeunes qui ont dépassé l'âge de l'académie (ACADEMY.maxAge) : à signer ou à laisser partir pendant le mercato. */
 export const agedOutKids = () => academyOf()?.players.filter((p) => p.age > ACADEMY.maxAge) ?? [];
 
-/** Jeunes sur le point de quitter l'académie, trop âgés ou trop forts : l'utilisateur décide avant la fin du mercato. */
-export const academyLeavers = () => academyOf()?.players.filter((p) => p.age > ACADEMY.maxAge || isGraduate(p)) ?? [];
+/** Jeunes pour qui l'utilisateur doit décider avant la fin du mercato : trop âgés, trop forts, ou plus chers à garder. */
+export const academyLeavers = () => academyOf()?.players.filter(needsDecision) ?? [];
 
-/**
- * Moral d'un jeune à l'âge limite : temps de jeu sur le circuit pendant sa dernière saison (comparé au jeune
- * qui a le plus joué), et fidélité. Posé sur p.morale (fiche joueur, choix de le signer).
- * @param {Player[]} aged
- * @param {Player[]} squad toute l'académie (référence de temps de jeu)
- */
-export function setAgedExitMorale(aged, squad) {
-  const logs = squad.flatMap((p) => /** @type {any} */ (p).academyLog ?? []);
-  const last = Math.max(0, ...logs.map((l) => l.season));
-  const played = (/** @type {any} */ p) => (p.academyLog ?? []).filter((/** @type {any} */ l) => l.season === last).length;
-  const most = Math.max(1, ...squad.map(played));
-  const { baseMorale, play, loyalBonus } = ACADEMY.agedExit;
-  for (const p of aged) {
-    const loyal = traitOf(p) === "loyal" ? loyalBonus : 0;
-    /** @type {any} */ (p).morale = Math.max(0, Math.min(100, Math.round(baseMorale + (play * played(p)) / most + loyal)));
-  }
-}
+/** Les mêmes, antenne comprise. */
+export const everyLeaver = () => eachAcademy(academyLeavers).flat();
 
-/** Chance cachée qu'un jeune à l'âge limite refuse de signer, selon son moral (nulle à partir de calmMorale). */
-export function agedRefusalChance(/** @type {Player} */ p) {
-  const { calmMorale, maxRefusal } = ACADEMY.agedExit;
-  return Math.max(0, Math.min(1, (calmMorale - moraleOf(p)) / calmMorale)) * maxRefusal;
+/** Note le départ d'un jeune de l'utilisateur : ancien de l'académie (carnet complet) et bilan du club. */
+export function noteExit(/** @type {Academy} */ academy, /** @type {Player} */ p, /** @type {import("./academyRecords.js").ExitKind} */ kind, /** @type {{ toTeamId?: string, fee?: number }} */ deal = {}) {
+  const { season } = state.career;
+  addAlumnus(academy, p, season, kind);
+  recordExit(academyRecordsOf(state.career), academyTeamId(), p, { season, kind, ovr: ovrOf(p), ...deal });
 }
 
 /** Libère un jeune de l'académie : il redevient un prospect libre (sortie validée s'il a passé l'âge limite). */
-export function releaseFromAcademy(/** @type {string} */ id) {
+export function releaseFromAcademy(/** @type {string} */ id, /** @type {{ closing?: boolean }} */ { closing = false } = {}) {
   const academy = academyOf();
   const p = academy?.players.find((/** @type {Player} */ x) => x.id === id);
   if (!academy || !p) return { error: "Unknown academy player." };
   academy.players = academy.players.filter((x) => x !== p);
-  addAlumnus(academy, p, state.career.season, p.age > ACADEMY.maxAge ? "aged" : "released");
+  noteExit(academy, p, closing ? "closed" : p.age > ACADEMY.maxAge ? "aged" : "released");
   (state.career.prospects ??= []).push(asFreeProspect(p));
   return {};
 }
@@ -68,15 +53,10 @@ export function promoteFromAcademy(/** @type {string} */ id, rng = Math.random) 
   const p = academy?.players.find((/** @type {Player} */ x) => x.id === id);
   if (!academy || !team || !p) return { error: "Unknown academy player." };
   if (p.age < PRO_MIN_AGE) return { error: `Too young to sign a pro contract (${PRO_MIN_AGE} minimum).` };
-  // À l'âge limite, son moral décide : malheureux à l'académie, il peut refuser et partir (Gauthier 04/12/2026).
-  if (p.age > ACADEMY.maxAge && rng() < agedRefusalChance(p)) {
-    releaseFromAcademy(p.id);
-    return { error: `${p.name} refuses to sign: unhappy with his time at the academy, he leaves as a free agent.` };
-  }
   // Effectif illimité : au-delà des 3 titulaires et du remplaçant, il commence en réserve (sim/lineup.js).
   academy.players = academy.players.filter((x) => x !== p);
   addAlumnus(academy, p, state.career.season, "promoted");
-  recordPromotion(academyRecordsOf(state.career), team.id, p, state.career.season, ovrOf(p)); // bilan de l'académie (fiche équipe)
+  recordPromotion(academyRecordsOf(state.career), academyTeamId(), p, state.career.season, ovrOf(p)); // bilan de l'académie (fiche équipe)
   p.teamId = team.id;
   p.teamName = team.name;
   // Prétentions alignées sur les finances du club et sa mentalité (homegrownPay.js), calculées avant qu'il devienne pro.
@@ -90,16 +70,7 @@ export function promoteFromAcademy(/** @type {string} */ id, rng = Math.random) 
   return {};
 }
 
-// ---------- Sortie à 75 d'OVR : promu, prêté ou vendu (Gauthier 03/12/2026) ----------
-
-/** Jeunes de l'utilisateur trop forts pour l'académie (ACADEMY.graduateOvr) : ils doivent la quitter pendant la fenêtre. */
-export const academyGraduates = () => academyOf()?.players.filter(isGraduate) ?? [];
-
-/** OVR du plus faible titulaire d'une équipe (0 sans titulaire). */
-const weakestStarterOvr = (/** @type {any} */ team) => {
-  const ovrs = lineupIds(team, state.players).map((id) => ovrOf(state.players[id]));
-  return ovrs.length ? Math.min(...ovrs) : 0;
-};
+// ---------- Jeune fort : gardé plus cher, vendu ou promu (Gauthier, 28/12/2026) ; prêté : academyLoans.js ----------
 
 /**
  * Clubs IA prêts à acheter un jeune diplômé, le plus intéressé d'abord : une org qui peut payer l'indemnité et une saison
@@ -108,6 +79,7 @@ const weakestStarterOvr = (/** @type {any} */ team) => {
  * @returns {{ teamId: string, name: string, region: string, fee: number, salary: number, starter: boolean }[]}
  */
 export function graduateBuyers(p) {
+  if (inOutpost()) return []; // l'antenne forme pour le club ou pour sa région : pas de vente
   const userId = state.career.userTeamId;
   const budgets = state.career.budgets ?? {};
   const fee = Math.round(transferFee(p) * ACADEMY.graduateSaleFactor);
@@ -115,25 +87,11 @@ export function graduateBuyers(p) {
     .filter((t) => t.id !== userId && isOrg(t) && t.playerIds.length < rosterTarget(t) + LOANS.aiReserveMax)
     .map((t) => ({
       teamId: t.id, name: t.name, region: t.region, fee, salary: newContract(() => 0, p, t.id, true, t.region).salary,
-      starter: t.playerIds.length < rosterTarget(t) || ovrOf(p) > weakestStarterOvr(t), budget: budgets[t.id] ?? 0,
+      starter: t.playerIds.length < rosterTarget(t) || ovrOf(p) > weakestStarter(/** @type {any} */ (t), state.players), budget: budgets[t.id] ?? 0,
     }))
     .filter((b) => b.budget >= b.fee + b.salary)
     .sort((a, b) => Number(b.starter) - Number(a.starter) || b.budget - a.budget)
     .map(({ budget, ...b }) => b);
-}
-
-/** Contrat pro que le jeune signerait chez l'utilisateur (prêt), sans toucher au joueur. */
-const userProContract = (/** @type {Player} */ p, rng = Math.random) => newContract(rng, p, state.career.userTeamId, true, userTeam()?.region);
-
-/** Clubs qui accepteraient le jeune en prêt une fois passé pro (mêmes règles qu'un prêt de la réserve, loans.js). */
-export function graduateLoanHosts(/** @type {Player} */ p) {
-  const userId = state.career.userTeamId;
-  const kid = { ...p, teamId: userId, contract: userProContract(p, () => 0) };
-  const world = { players: state.players, teams: state.teams, prospects: [] };
-  return state.teams
-    .filter((t) => t.id !== userId && !loanRefusal(/** @type {any} */ (world), kid, /** @type {any} */ (t), state.career.budgets ?? {}))
-    .sort((a, b) => (a.region === p.region ? 0 : 1) - (b.region === p.region ? 0 : 1) || teamRating(a, state.players) - teamRating(b, state.players))
-    .map((t) => ({ teamId: t.id, name: t.name, region: t.region }));
 }
 
 /**
@@ -152,7 +110,7 @@ export function sellGraduate(/** @type {string} */ id, /** @type {string} */ buy
   budgets[buyer.id] -= offer.fee;
   budgets[state.career.userTeamId] += offer.fee;
   academy.players = academy.players.filter((x) => x !== p);
-  addAlumnus(academy, p, state.career.season, "sold");
+  noteExit(academy, p, "sold", { toTeamId: buyer.id, fee: offer.fee });
   p.teamId = buyer.id;
   p.teamName = buyer.name;
   p.contract = newContract(rng, p, buyer.id, true, buyer.region);
@@ -163,33 +121,31 @@ export function sellGraduate(/** @type {string} */ id, /** @type {string} */ buy
 }
 
 /**
- * Prête un jeune diplômé : il passe pro chez l'utilisateur (contrat au prix du marché du club) et part aussitôt
- * jusqu'à la fin de la saison chez hostId (sinon le club le plus intéressé), comme un prêt de la réserve.
+ * Garde à l'académie un jeune fort en lui payant ACADEMY.keepSalaries, jusqu'à ce qu'il progresse encore ou doive partir.
+ * @param {string} id
  */
-export function loanGraduate(/** @type {string} */ id, /** @type {string} */ hostId = "", rng = Math.random) {
-  const academy = academyOf();
-  const p = academy?.players.find((/** @type {Player} */ x) => x.id === id);
-  if (!academy || !p) return { error: "Unknown academy player." };
-  if (!isGraduate(p)) return { error: `Only a young player with ${ACADEMY.graduateOvr} OVR or more can be loaned from the academy.` };
-  const pick = graduateLoanHosts(p).find((h) => !hostId || h.teamId === hostId);
-  const host = pick && state.teams.find((t) => t.id === pick.teamId);
-  if (!host) return { error: "No club would take him on loan right now." };
-  const res = promoteFromAcademy(id, rng);
-  if (res.error) return res;
-  const alumnus = academy.alumni?.[0];
-  if (alumnus?.id === p.id) alumnus.kind = "loaned"; // parcours : prêté plutôt que promu
-  startLoan(/** @type {any} */ ({ players: state.players, teams: state.teams, prospects: state.career.prospects ?? [] }), p, /** @type {any} */ (host), state.career.season);
-  return { hostName: host.name };
+export function keepInAcademy(id) {
+  const p = academyOf()?.players.find((x) => x.id === id);
+  if (!p) return { error: "Unknown academy player." };
+  if (mustLeave(p)) return { error: "He can no longer stay in the academy." };
+  const salary = keepSalaryOf(p);
+  if ((state.career.budgets?.[state.career.userTeamId] ?? 0) < salary) return { error: "Your club cannot afford this salary." };
+  p.contract = { ...p.contract, salary: Math.max(p.contract.salary, salary) };
+  return {};
 }
 
 /**
- * Fin du mercato (app/career.js finishUserWindow) : les jeunes diplômés encore à l'académie sont vendus au club
- * le plus intéressé, ou promus dans le roster (réserve) si personne n'en veut. Renvoie ce qui s'est passé.
+ * Fin du mercato (app/career.js finishUserWindow), pour les jeunes forts sans décision : gardés au salaire demandé s'ils peuvent
+ * l'être, sinon vendus au club le plus intéressé, ou promus dans le roster (réserve) si personne n'en veut.
  */
 export function resolveGraduates(rng = Math.random) {
-  /** @type {{ id: string, name: string, kind: "sold" | "promoted", team: string, fee: number }[]} */
+  /** @type {{ id: string, name: string, kind: "kept" | "sold" | "promoted", team: string, fee: number }[]} */
   const done = [];
-  for (const p of academyGraduates()) {
+  for (const p of academyLeavers().filter(isGraduate)) {
+    if (!("error" in keepInAcademy(p.id))) {
+      done.push({ id: p.id, name: p.name, kind: "kept", team: userTeam()?.name ?? "", fee: 0 });
+      continue;
+    }
     const sold = sellGraduate(p.id, "", rng);
     if (!("error" in sold)) {
       done.push({ id: p.id, name: p.name, kind: "sold", team: sold.buyerName ?? "", fee: sold.fee ?? 0 });
@@ -219,6 +175,7 @@ export const closingFates = (/** @type {Player} */ p) => /** @type {KidFate[]} *
 /** Pourquoi l'académie ne peut pas fermer, ou null : seulement entre deux saisons, pour ne pas casser le circuit. */
 export function closingRefusal() {
   if (!academyOf()) return "Your team has no academy.";
+  if (!inOutpost() && state.career.outpost) return "Close your second academy first.";
   return state.career.currentRun || !["preseason", "postWorlds"].includes(state.career.market?.window) ? "The academy can only close between two seasons." : null;
 }
 
@@ -226,10 +183,19 @@ export function closingRefusal() {
 export function shutAcademy() {
   const { career } = state, academy = academyOf();
   if (!academy) return;
-  for (const p of [...academy.players]) releaseFromAcademy(p.id);
+  for (const p of [...academy.players]) releaseFromAcademy(p.id, { closing: true });
   const world = liveWorld();
+  noteCoachExit(academy);
   freeAcademyCoach(world, academy);
   keepLists(world);
+  if (inOutpost()) {
+    // Ses anciens rejoignent ceux de l'académie principale ; son palmarès garde sa ligne (academyTeamId).
+    const main = inAcademy("main", academyOf);
+    if (main && academy.alumni) main.alumni = [...(main.alumni ?? []), ...academy.alumni];
+    career.outpostRegion = academy.region;
+    career.outpost = null;
+    return;
+  }
   career.academyPast = { left: academy.left ?? [], ...(academy.alumni ? { alumni: academy.alumni } : {}) };
   career.academy = null;
 }
@@ -252,7 +218,7 @@ export function closeAcademy(fates = {}, rng = Math.random) {
 
 // ---------- Coach d'académie (2e coach de la structure) ----------
 
-/** Coachs libres proposés pour l'académie (les meilleurs et le moins cher). */
+/** Aspirants proposés pour l'académie (les meilleurs et le moins cher). */
 export const academyCoachCandidates = () => (academyOf() && !academyOf()?.coach ? academyCoachChoices(state.career.coachPool ?? []) : []);
 
 /** Engage un coach libre comme coach d'académie. */
@@ -264,15 +230,27 @@ export function hireAcademyCoach(/** @type {string} */ id) {
   if (!coach) return { error: "This coach is no longer available." };
   const world = liveWorld();
   hireAcademyCoachFrom(world, academy, coach);
+  academy.coachSince = state.career.season;
   keepLists(world);
   return {};
 }
+
+/** Garde la trace du coach qui s'en va (palmarès de l'académie). */
+function noteCoachExit(/** @type {Academy} */ academy) {
+  const { season } = state.career;
+  const same = academy.coachSince === season; // engagé puis libéré pendant le même mercato : rien à retenir
+  if (academy.coach && !same) recordFormerCoach(academyRecordsOf(state.career), academyTeamId(), academy.coach, { from: academy.coachSince ?? 1, to: season, kind: "left" });
+}
+
+/** Diplômé formé ici, que le club peut engager avant les autres jusqu'à la fin de son mercato. */
+export const ownGraduate = () => /** @type {any[]} */ (state.career?.coachPool ?? []).find((c) => c.reservedFor === state.career.userTeamId) ?? null;
 
 /** Le coach d'académie s'en va (il redevient un coach libre). */
 export function releaseAcademyCoach() {
   const academy = academyOf();
   if (!academy?.coach) return { error: "Your academy has no coach." };
   const world = liveWorld();
+  noteCoachExit(academy);
   freeAcademyCoach(world, academy);
   keepLists(world);
   return {};

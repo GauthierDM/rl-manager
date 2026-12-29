@@ -19,6 +19,7 @@ import { t, tr } from "../../shared/i18n/i18n.js";
 import { faceHTML } from "../components/face.js";
 import { playerNameHTML } from "../components/flag.js";
 import { injuryBadge } from "./homeView.js";
+import { academyCircuit, academyOf } from "../../domain/academy/academy.js";
 import { newsHTML } from "./newsView.js";
 import { todos } from "./todoView.js";
 import { tierClass } from "../components/teamLink.js";
@@ -80,8 +81,14 @@ function rankHTML(team) {
   return `<button type="button" class="btn btn--quiet" data-goto-tab="qualification">${t("{rank} in {region}", { rank: ordinal(rank), region: team.region })}</button>`;
 }
 
+/** Dernière place de l'académie cette saison : elle mène à sa page. */
+function academyHTML(team) {
+  const e = academyOf() && academyCircuit().events.findLast((x) => x.ranking.includes(team.id));
+  return e ? `<button type="button" class="btn btn--quiet" data-goto-tab="academy">${t("Academy: {rank}, {event}", { rank: ordinal(e.ranking.indexOf(team.id) + 1), event: tr(e.title) })}</button>` : "";
+}
+
 function roadHTML(team, figures) {
-  return `<section><header><h2>${t("Your {year} season", { year: seasonYear(state.career.season) })}</h2>${rankHTML(team)}</header>${seasonRoadHTML(team)}<dl class="club-figures">${figures}</dl></section>`;
+  return `<section><header><h2>${t("Your {year} season", { year: seasonYear(state.career.season) })}</h2><div class="room-links">${rankHTML(team)}${academyHTML(team)}</div></header>${seasonRoadHTML(team)}<dl class="club-figures">${figures}</dl></section>`;
 }
 
 /** figures : chiffres du club (homeView.js) ; guide : première saison (todoView.js), s'il est encore ouvert. */

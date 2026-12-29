@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { state } from "../../src/app/state.js";
 import { buildBaseData } from "../../src/infra/persistence/loader.js";
 import { snapshotWorld } from "../../src/infra/persistence/careerStore.js";
-import { ovrOf } from "../../src/domain/players/players.js";
+import { ovrOf, statsForOvr } from "../../src/domain/players/players.js";
 import { ACADEMY } from "../../src/domain/rules/economy.js";
 import { REGEN_NORMAL, PRO_MIN_AGE, RANKED_GAIN } from "../../src/domain/rules/playerRules.js";
 import { createNormalRegen, startingProspects } from "../../src/domain/players/regens.js";
@@ -17,7 +17,7 @@ import {
   foundAcademy, canFoundAcademy, academyOf, academyCost, prospectList, bidForYoung, rivalFor, promoteFromAcademy,
   counterTargets, counterOfferYoung, counterChance,
   callUpFromAcademy, callUpNeeds, endAcademyCallUps, hireAcademyCoach, academyCoachCandidates, aiAcademies, academyAfterStep,
-  academyCircuit, circuitOverview, academyUpkeep,
+  academyCircuit, circuitEntrants, circuitSteps, academyUpkeep,
 } from "../../src/domain/academy/academy.js";
 import { lineupIds } from "../../src/domain/clubs/lineup.js";
 import { rivalMaxBid, trainAcademy } from "../../src/domain/academy/academyShared.js";
@@ -76,8 +76,8 @@ assert.ok(academyUpkeep() > ACADEMY.upkeep, "entretien majoré en Europe");
 assert.equal(academyCost(), academyUpkeep(), "entretien seul sans jeune ni coach");
 assert.equal(ACADEMY.maxAge, 18, "18 ans maximum en académie");
 
-// 3. Coach d'académie : un coach libre, en plus du coach de l'équipe première.
-state.career.coachPool = [{ id: "c-free", name: "Free coach", role: "coach", region: "EU", age: 30, stats: { coaching: 60, mental: 60 }, contract: { teamId: null, salary: 60, seasonsLeft: 0 } }];
+// 3. Coach d'académie : un aspirant, en plus du coach de l'équipe première.
+state.career.coachPool = [{ id: "c-free", name: "Free coach", role: "coach", region: "EU", age: 30, stats: { coaching: 60, mental: 60 }, trainee: { seasons: 0, alone: 0 }, contract: { teamId: null, salary: 60, seasonsLeft: 0 } }];
 const [candidate] = academyCoachCandidates();
 assert.deepEqual(hireAcademyCoach(candidate.id), {});
 assert.equal(academyOf()?.coach?.id, "c-free");
@@ -185,17 +185,20 @@ assert.equal(solo.alumni?.[0]?.kind, "aged", "parti à 19 ans : gardé dans les 
 
 // 8. Circuit académique : potentiel seulement, jamais d'OVR.
 const squads = [0, 1, 2].map((i) => ({ id: `s${i}`, name: `S${i}`, players: [regen(14, 80), regen(15, 80), regen(16, 80)], coach: null }));
+for (const p of squads.flatMap((s) => s.players)) p.stats = statsForOvr(Math.random, 65, p.age); // devant les équipes amateurs : elles jouent aussi Majors et Worlds
 const ovrs = squads.flatMap((s) => s.players.map(ovrOf));
 const circuit = newCircuit(1);
 const always = () => 0; // aléa minimal : chaque jeune aligné tente sa chance de potentiel
 for (const step of SEASON_STEPS) playCircuitStep(circuit, step, squads, always);
-assert.equal(circuit.events.length, 9, "6 Opens, 2 Majors et les Worlds académiques");
+assert.equal(circuit.events.length, 6 * ACADEMY.circuit.zones.length + 3, "6 Opens par zone, 2 Majors et les Worlds académiques");
 assert.deepEqual(squads.flatMap((s) => s.players.map(ovrOf)), ovrs, "aucun gain d'OVR au circuit");
 assert.ok(circuit.events.some((e) => e.boosted.length), "léger boost de potentiel");
 const kidLog = /** @type {any} */ (squads[0].players[0]).academyLog;
-assert.equal(kidLog.length, 9, "parcours : chaque événement du circuit noté pour le jeune aligné");
-assert.ok(kidLog.every((/** @type {any} */ e) => e.place >= 1 && e.place <= e.of && e.season === 1));
-assert.equal(playCircuitStep(circuit, SEASON_STEPS[0], squads, always), null, "un événement ne se joue qu'une fois");
+assert.equal(kidLog.length, 1, "carnet : une ligne pour la saison");
+const kidPlaces = [...kidLog[0].opens, ...kidLog[0].majors, kidLog[0].worlds];
+assert.equal(kidPlaces.length, 9, "carnet : chaque événement du circuit noté pour le jeune aligné");
+assert.ok(kidLog[0].season === 1 && kidPlaces.every((place) => place >= 1 && place <= 16));
+assert.equal(playCircuitStep(circuit, SEASON_STEPS[0], squads, always).length, 0, "un événement ne se joue qu'une fois");
 
 // 9. Simulation de 12 saisons : académies IA, circuit, régens, jeunes jamais au-delà de 18 ans.
 let maxAiAcademies = 0;
@@ -220,19 +223,16 @@ for (let s = 0; s < 12; s++) {
 assert.ok(maxAiAcademies >= 3, `des orgs IA riches fondent une académie (${maxAiAcademies})`);
 assert.ok(circuitEvents >= 12 * 8, `circuit joué chaque saison (${circuitEvents} événements)`);
 assert.equal(academyCircuit().season, state.career.season);
-// 10. Onglet Circuit : vue d'ensemble lisible sans académie, un seul circuit toutes régions confondues.
+// 10. Page « La saison » : lisible sans académie, une ligne par équipe engagée, un Open par zone.
 {
-  const overview = circuitOverview();
-  assert.equal(overview.season, state.career.season);
-  assert.equal(overview.running, overview.entrants.length >= ACADEMY.circuit.minSquads);
-  assert.ok(overview.entrants.every((e) => e.region && e.players > 0), "académies engagées : région et jeunes");
-  assert.ok(overview.regions.length >= 2, `circuit commun à plusieurs régions (${overview.regions.join(", ")})`);
-  assert.ok(overview.entrants.every((e, i, all) => i === 0 || all[i - 1].points >= e.points), "classement aux points");
-  assert.ok(overview.previous && overview.previous.season === state.career.season - 1 && overview.previous.events.length >= 8, "saison précédente gardée");
+  assert.ok(circuitEntrants().every((e) => e.zone && e.players > 0 && !e.amateur), "avant le premier Open : seulement les académies");
   for (const step of SEASON_STEPS.slice(0, 3)) academyAfterStep(step);
-  const after = circuitOverview();
-  assert.equal(after.events.length, after.running ? 2 : 0, "événements joués de la saison");
-  assert.ok(after.upcoming.every((u) => !after.events.some((e) => e.id === u.id)), "à venir = pas encore joué");
+  const steps = circuitSteps();
+  assert.equal(steps.length, 9);
+  assert.deepEqual(steps.map((s) => s.events.length), [4, 4, 0, 0, 0, 0, 0, 0, 0], "2 Opens joués, un par zone");
+  const entrants = circuitEntrants();
+  assert.ok(entrants.every((e, i, all) => i === 0 || all[i - 1].points >= e.points), "classement aux points");
+  for (const zone of ACADEMY.circuit.zones) assert.ok(entrants.filter((e) => e.zone === zone.id && (e.amateur || e.players >= 3)).length >= ACADEMY.circuit.zoneSize, `zone ${zone.id} complétée`);
 }
 const ages = state.career.prospects.map((p) => p.age);
 assert.ok(Math.min(...ages) === 11, "des prospects de 11 ans en ranked");

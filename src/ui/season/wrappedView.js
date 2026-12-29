@@ -1,7 +1,7 @@
 // Fin de saison en plein écran, une image à la fois (Gauthier, 26/12/2026 : « une espèce de Spotify Wrapped »).
 // Clic, espace, Entrée ou flèches pour avancer. Les chiffres viennent de domain/history/seasonRecap.js.
 import { t, tr } from "../../shared/i18n/i18n.js";
-import { esc, formatMoney, topText } from "../../shared/format.js";
+import { esc, formatMoney, ordinal, topText } from "../../shared/format.js";
 import { state, teamById } from "../../app/state.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { findPerson } from "../../domain/history/people.js";
@@ -13,6 +13,10 @@ import { faceHTML, faceThen } from "../components/face.js";
 import { logoHTML } from "../components/logo.js";
 import { ACCOUNT_LABEL } from "../club/officeView.js";
 import { AWARD_LABELS } from "../club/homeView.js";
+import { everyLeaver } from "../../domain/academy/academy.js";
+import { academyYear } from "../../domain/academy/academyHonours.js";
+import { academyRecordsOf } from "../../domain/academy/academyRecords.js";
+import { academyCupSvg } from "../components/academyCup.js";
 import { downloadSeasonCard, drawSeasonCard } from "./seasonCard.js";
 
 const person = (id) => findPerson(id)?.person;
@@ -53,6 +57,19 @@ function duelHTML(r) {
   return html ? { tone: "red", cls: "wr-duel", html } : null;
 }
 
+/** L'académie (Gauthier, 28/12/2026) : ses titres, la progression de chaque jeune et ceux dont l'avenir est à décider. */
+function academySlideHTML(season) {
+  const { career } = state, team = season.userTeamId ?? career.userTeamId;
+  const year = career.academy && team === career.userTeamId ? academyYear(academyRecordsOf(career)[team], season.season, career.academy.players, team) : null;
+  if (!year?.kids.length) return null;
+  const leaving = new Set(everyLeaver().map((p) => p.id));
+  const cups = ["worlds", "major", "open"].filter((k) => year.titles[k]).map((k) => `<span>${academyCupSvg(k, 4)}<b>${year.titles[k] > 1 ? `×${year.titles[k]}` : ""}</b></span>`).join("");
+  const cards = year.kids.map(({ kid, from, to, goals, note }) => `<article><span class="fx">${faceHTML(kid, "xl")}</span><div><header><h3>${esc(kid.name)}</h3><b>${from && from !== to ? `<small>${from}</small> ` : ""}${to}</b></header>
+      <p>${note == null ? t("On the bench") : t("note {note}, {goals} goals", { note: note.toFixed(2), goals })}</p>${leaving.has(kid.id) ? `<p class="is-warn">${t("His future is to decide")}</p>` : ""}</div></article>`).join("");
+  const title = cups ? t("Your academy wins {n} titles", { n: year.titles.open + year.titles.major + year.titles.worlds }) : t("Your academy finishes {place} in the world", { place: ordinal(year.place) });
+  return { tone: "blue", cls: "wr-mates wr-academy", html: `<h2>${title}${cups}</h2><div class="wr-cards">${cards}</div>` };
+}
+
 function moneyHTML(season) {
   const year = state.career.office?.accounts?.find((a) => a.season === season.season);
   if (!year) return null;
@@ -91,7 +108,7 @@ export function openWrapped(season) {
   const team = teamById(season.userTeamId ?? state.career.userTeamId);
   if (!team || !season.splits) return Promise.resolve();
   const recap = seasonRecap(season, team, state.teams);
-  const slides = [coverHTML(season, recap), trioHTML(season, recap), roadHTML(recap), duelHTML(recap), moneyHTML(season), boardHTML(recap), awardsHTML(season), cardHTML(season)].filter(Boolean);
+  const slides = [coverHTML(season, recap), trioHTML(season, recap), roadHTML(recap), duelHTML(recap), academySlideHTML(season), moneyHTML(season), boardHTML(recap), awardsHTML(season), cardHTML(season)].filter(Boolean);
   let at = 0;
   dialog ??= document.body.appendChild(Object.assign(document.createElement("dialog"), { className: "wrapped" }));
   const d = dialog;

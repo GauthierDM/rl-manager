@@ -8,7 +8,7 @@ import { ACHIEVEMENTS } from "../rules/careerRules.js";
 import { isOrg } from "../players/players.js";
 
 /** @typedef {"unhappy" | "tired" | "injured" | "betrayed" | "thanks" | "debut" | "contract" | "wanted" | "boardHappy" | "boardAngry"} Topic sujet d'un message auquel on peut répondre (freeReplies.js) */
-/** @typedef {"board" | "player" | "press" | "sponsor" | "club" | "award"} Sender */
+/** @typedef {"board" | "player" | "press" | "sponsor" | "club" | "award" | "academy"} Sender */
 /** @typedef {{ id: string, from: Sender, season: number, step: string, key: string, params: Record<string, string | number>, read: boolean, playerId?: string, tab?: string, topic?: Topic, open?: boolean, dilemma?: import("./dilemmas.js").DilemmaKind, otherId?: string, clubId?: string, choice?: string, outcome?: any, question?: string, mood?: string, answer?: string, said?: import("./freeReplies.js").FreeReply }} Message tab : onglet où agir ; question : conférence de presse ; mood : before, win ou bad ; said : réponse écrite (freeReplies.js), sinon answer d'une ancienne sauvegarde */
 /** @typedef {{ author: string, key: string, params: Record<string, string | number>, likes: number, season: number, id?: string, mood?: import("./freeReplies.js").Mood, open?: boolean, reply?: import("./freeReplies.js").FreeReply }} Post open : réponse encore possible (dernier événement) */
 

@@ -20,7 +20,7 @@ import { drawJobOffers, drawRestartOffers, restartOffers, takeJob } from "../dom
 import { localSponsor } from "../domain/clubs/proPath.js";
 import { managerReputation, recordManagedLevels, recordManagedPlayers } from "../domain/clubs/reputation.js";
 import { openOffCircuit } from "../domain/competition/offCircuit.js";
-import { seasonNews } from "../domain/career/inbox.js";
+import { seasonNews, sendMessage } from "../domain/career/inbox.js";
 import { checkSeasonEnd } from "../domain/career/challenges.js";
 import { clubLegends } from "../domain/history/clubLegends.js";
 import { clubRevenue, expireClubEffects } from "../domain/clubs/clubs.js";
@@ -38,7 +38,7 @@ import { teamNationality } from "../domain/players/nationality.js";
 import { computeAppeal } from "../domain/regions/attractiveness.js";
 import { rollGoldenRetirement } from "../domain/regions/goldenRetirement.js";
 import { goldenOffseason } from "../domain/regions/goldenAges.js";
-import { academyCost, academyOffseason, finishAcademySeason, handOverAcademy, paySponsors, shutAcademy, sponsoringCost } from "../domain/academy/academy.js";
+import { allAcademiesCost, academyOffseason, finishAcademySeason, handOverAcademy, inAcademy, paySponsors, shutAcademy, sponsoringCost } from "../domain/academy/academy.js";
 // Primes de performance retirées (Gauthier 08/12/2026) : expireBonuses efface encore celles des anciennes sauvegardes.
 import { expireBonuses } from "../domain/economy/bonuses.js";
 import { advanceAdaptation } from "../domain/players/adaptation.js";
@@ -76,6 +76,7 @@ function runRegionReview(career) {
 function closeUserAcademy(career, world) {
   if (!career.academy) return;
   keepLists(world);
+  inAcademy("outpost", shutAcademy);
   shutAcademy();
   Object.assign(world, { prospects: career.prospects, coachPool: career.coachPool });
 }
@@ -136,14 +137,14 @@ export function applySeason(result) {
   const academyCircuit = finishAcademySeason();
 
   const userTeam = state.teams.find((t) => t.id === career.userTeamId);
-  const userMoney = { structure: clubRevenue(userTeam), salaries: -salaryCost(userTeam), academy: -academyCost() - sponsoringCost(), sponsor: localSponsor(career) }; // comptes de la saison
+  const userMoney = { structure: clubRevenue(userTeam), salaries: -salaryCost(userTeam), academy: -allAcademiesCost() - sponsoringCost(), sponsor: localSponsor(career) }; // comptes de la saison
   // Budgets : revenus de structure (événements financiers compris) moins salaires, cash prizes pas encore versés,
   // prime des sponsors. Une org en pause revient ensuite, en petit poucet.
   for (const t of state.teams) {
     career.budgets[t.id] += clubRevenue(t) - salaryCost(t);
   }
   career.budgets[career.userTeamId] += userMoney.sponsor; // sponsor local d'une équipe semi-pro (domain/clubs/proPath.js)
-  career.budgets[career.userTeamId] -= academyCost(); // fonctionnement, salaires des jeunes et du coach d'académie
+  career.budgets[career.userTeamId] -= allAcademiesCost(); // fonctionnement, salaires des jeunes et du coach d'académie
   paySponsors(); // académies de petites équipes payées par un autre club
   // Objectifs de saison de toutes les équipes, mesurés avant que les rosters ne bougent (sim/objectives.js).
   const objectives = evaluateGoals(seasonGoals(career, state.teams, state.players), result, state.teams);
@@ -243,7 +244,7 @@ export function applySeason(result) {
   }
   // Académies (utilisateur et IA) : entraînement, départs à 19 ans, fondations et recrutement des orgs IA.
   // Après les événements des clubs : une org qui se retire ou fait faillite ferme son académie dès cette intersaison.
-  const { left: academyLeft, ai: aiAcademies } = academyOffseason(world, clubRevenue);
+  const { left: academyLeft, ai: aiAcademies, graduate } = academyOffseason(world, clubRevenue);
   for (const [list, kind] of /** @type {const} */ ([[aiAcademies.forced, "academyClosed"], [aiAcademies.reopened, "academyReopened"]])) for (const teamId of list) clubEvents.push({ teamId, kind });
   keepLists(world);
 
@@ -321,6 +322,7 @@ export function applySeason(result) {
   openOffCircuit(career, result.worlds.ranking);
   seasonNews(career, { team: state.teams.find((t) => t.id === career.userTeamId), goalMet: objectives.met[career.userTeamId], players: state.players,
     worldsPlace: result.worlds.ranking.indexOf(career.userTeamId) + 1, clubName: (id) => state.teams.find((t) => t.id === id)?.name ?? id });
+  if (graduate) sendMessage(career, { from: "academy", step: "End of season", key: "{coach} has his coaching diploma and leaves the academy. You can hire him for your first team before anyone else, until the end of the transfer window.", params: { coach: graduate.name }, tab: "academy" });
   career.market.aiTransfers.unshift(...preMoves.map((m) => ({ ...m, phase: 1 })));
   snapshotWorld(career);
   // Une nouvelle saison ne se simule qu'après avoir été regardée.

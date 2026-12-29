@@ -10,7 +10,7 @@ import { esc, formatMoney } from "../../shared/format.js";
 import { t } from "../../shared/i18n/i18n.js";
 import { state, teamById } from "../../app/state.js";
 import { pendingOutbids, clearOutbids } from "../../domain/market/outbids.js";
-import { counterTargets } from "../../domain/academy/academy.js";
+import { counterTargets, eachAcademy } from "../../domain/academy/academy.js";
 import { windowIsOpen } from "../../app/career.js";
 import { playerNameHTML } from "../components/flag.js";
 import { logoHTML } from "../components/logo.js";
@@ -29,7 +29,7 @@ export const initOutbidCounter = (/** @type {NonNullable<typeof onCounter>} */ f
 
 /** Montants de contre-proposition encore possibles pour ce jeune (fenêtre ouverte, pas encore tenté), sinon []. */
 const counterAmounts = (/** @type {Outbid} */ o) =>
-  o.kind === "academy" && onCounter && windowIsOpen() ? counterTargets().find((b) => b.playerId === o.playerId)?.offers ?? [] : [];
+  o.kind === "academy" && onCounter && windowIsOpen() ? eachAcademy(counterTargets).flat().find((b) => b.playerId === o.playerId)?.offers ?? [] : [];
 
 /** Largeur des barres d'offres, en % de la plus haute. Offre secrète : barre pleine (au moins égale à la vôtre). */
 export function offerWidths(/** @type {Outbid} */ o) {

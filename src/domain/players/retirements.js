@@ -14,7 +14,8 @@ import { RETIRED_TO_COACH } from "../rules/playerRules.js";
  * - "coachHired" : reconverti coach et engagé par un club (fateTeamId) ;
  * - "coachFree" : reconverti coach, libre (recrutable dans le mercato) ;
  * - "coach" : reconverti coach, sorti des coachs libres gardés en mémoire.
- * @typedef {"retired" | "coachHired" | "coachFree" | "coach"} RetireeFate
+ * - "trainee" : aspirant, il passe son diplôme dans une académie avant de pouvoir prendre une équipe première.
+ * @typedef {"retired" | "coachHired" | "coachFree" | "coach" | "trainee"} RetireeFate
  */
 
 /**
@@ -49,7 +50,8 @@ export function playerFate(id, entry, { becameCoach, players, coachPool }) {
   if (!becameCoach) return { fate: "retired", fateTeamId: null };
   const active = players[id];
   if (active?.role === "coach" && active.teamId) return { fate: "coachHired", fateTeamId: active.teamId };
-  if (coachPool.some((c) => c.id === id)) return { fate: "coachFree", fateTeamId: null };
+  const free = coachPool.find((c) => c.id === id);
+  if (free) return { fate: /** @type {any} */ (free).trainee ? "trainee" : "coachFree", fateTeamId: null };
   // Reconverti puis retiré une seconde fois (coach âgé) : retraite complète.
   if (entry.coachRetired && !active) return { fate: "retired", fateTeamId: null };
   return { fate: "coach", fateTeamId: null };

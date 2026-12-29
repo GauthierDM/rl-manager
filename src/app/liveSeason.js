@@ -17,7 +17,7 @@ import { payPrizes } from "./seasonRewards.js";
 import { trackAmateurTeam } from "../domain/clubs/myTeam.js";
 import { officeAfterEvent, trainingEffects, hasStaff } from "../domain/clubs/clubOffice.js";
 import { OFFICE } from "../domain/rules/officeRules.js";
-import { eventNews, pressEffect } from "../domain/career/inbox.js";
+import { eventNews, pressEffect, sendMessage } from "../domain/career/inbox.js";
 import { drawDilemma } from "../domain/career/dilemmas.js";
 import { recordSeries } from "../domain/history/clubRecords.js";
 import { checkAfterEvent } from "../domain/career/challenges.js";
@@ -25,7 +25,9 @@ import { isComeback } from "../domain/competition/match/seriesStats.js";
 import { refreshScouts } from "../domain/market/scouting.js";
 import { afterEvent, fatigueMalus, recordForm, restEveryone } from "../domain/clubs/teamLife.js";
 import { advanceInjuries, healAll, isInjured } from "../domain/players/injuries.js";
-import { academyAfterStep, endAcademyCallUps } from "../domain/academy/academy.js";
+import { academyAfterStep, academyCircuit, endAcademyCallUps } from "../domain/academy/academy.js";
+import { academyMessages } from "../domain/academy/academyNews.js";
+import { academyRecordsOf } from "../domain/academy/academyRecords.js";
 import { seasonGoals } from "../domain/clubs/objectives.js";
 import { advanceAdaptation } from "../domain/players/adaptation.js";
 import { ADAPTATION } from "../domain/players/languages.js";
@@ -272,11 +274,21 @@ function completeStep() {
   if (step.kind !== "window" && step.kind !== "worlds") drawDilemma(state.career, team, { teams: state.teams, players: state.players }, step.title);
   // Académies : retour des jeunes appelés si le blessé est guéri, appels des équipes IA, événement du circuit académique.
   academyAfterStep(step);
+  tellAcademy(step.id);
   rememberStarters(state.teams, state.players); // titulaires de l'événement suivant (après blessures et mercato)
   for (const t of state.teams) t.rating = teamRating(t, state.players);
   updatePreContracts(outOfWorlds(live.run, state.teams), step.kind);
   snapshotWorld(state.career);
   if (step.kind === "worlds") openWorldsWindow(live.run.worlds.field); // équipe non qualifiée : mercato pendant les Worlds
+}
+
+/** Grands moments de l'académie, dans les messages (academy/academyNews.js). stepId : étape jouée ; vide en fin de saison. */
+export function tellAcademy(stepId = "") {
+  const { career } = state;
+  if (!career.academy) return;
+  const event = academyCircuit().events.find((e) => (e.step ?? e.id) === stepId && e.ranking.includes(career.userTeamId));
+  const messages = academyMessages({ event, titles: academyRecordsOf(career)[career.userTeamId]?.titles ?? [], season: career.season, kids: career.academy.players, teamId: career.userTeamId });
+  for (const m of messages) sendMessage(career, { ...m, from: "academy", step: event?.title ?? "End of season", tab: "academy" });
 }
 
 /** Effets du Kick-Off et de l'Utopia Cup : forme, rivalités et réactions, si le club y était. */
@@ -495,6 +507,7 @@ export function finishSeason() {
   restEveryone(state.players);
   healAll(state.players); // intersaison : tout le monde revient en forme
   applySeason(seasonResult(live.run));
+  tellAcademy(); // après l'entraînement de l'intersaison : un jeune peut être prêt pour les pros
   state.career.currentRun = null;
   state.career.seenSeason = true;
 }

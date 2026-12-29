@@ -590,9 +590,7 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 .academy-journey { margin: 0.25rem 0 0.5rem; padding-left: 1.25rem; line-height: 1.6; }
 .sheet tr.is-user td { background: var(--color-accent-wash); }
 
-/* Onglet Académie : récap de l'année (circuit académique) dans une colonne à gauche (03/12/2026, avant : à droite),
-   jeunes au centre, recrutement en dessous en 3 tableaux côte à côte ; empilé sous 60rem. */
-.academy-grid { display: grid; grid-template-columns: minmax(16rem, 21rem) minmax(0, 1fr); gap: var(--space-lg); align-items: start; }
+/* Onglet Académie, recrutement : 3 tableaux côte à côte. */
 .academy-section { margin: var(--space-lg) 0 var(--space-xs); font-size: var(--text-lg); }
 .academy-recruit { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: var(--space-md); align-items: start; }
 .academy-recruit-box {
@@ -605,19 +603,6 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 .academy-recruit-box .sheet td small { font-size: 0.85em; }
 .academy-bids { white-space: nowrap; }
 .academy-bids .btn { padding-inline: 0.45em; }
-.academy-main { min-width: 0; }
-.academy-side {
-  position: sticky; top: var(--space-md); min-width: 0;
-  padding: var(--space-md); border: var(--rule-hair) solid var(--color-rule-2);
-  border-radius: var(--radius-card); background: var(--color-paper);
-}
-.academy-side h3 { margin-top: 0; }
-.academy-side h4 { margin: var(--space-md) 0 var(--space-2xs); color: var(--color-muted); font-size: var(--text-sm); font-weight: 600; }
-.academy-side .sheet { font-size: var(--text-sm); }
-@media (max-width: 60rem) {
-  .academy-grid { grid-template-columns: minmax(0, 1fr); }
-  .academy-side { position: static; }
-}
 /* Mode dette (sim/debt.js) : bandeau rouge en tête de la fenêtre de transferts. */
 .debt-banner { margin-block: var(--space-sm) var(--space-md); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-card); background: var(--color-error-wash); color: var(--color-ink); }
 .debt-banner strong { color: var(--color-error); font-family: var(--font-display); font-size: var(--text-lg); letter-spacing: var(--tracking-display); }
@@ -626,11 +611,15 @@ details.open details > summary:hover, details.open > summary:hover { color: var(
 /* Onglet Transferts académiques (Gauthier 04/12/2026) : les listes de recrutement l'une sous l'autre, pleine largeur. */
 .academy-transfers .academy-recruit { grid-template-columns: minmax(0, 1fr); }
 .academy-transfers .academy-recruit-box .sheet { font-size: var(--text-base, 1rem); }
-.academy-circuit-full { margin-top: var(--space-lg); }
-.academy-circuit-full > summary { cursor: pointer; font-weight: 600; padding: var(--space-xs) 0; }
 /* Pop-up de tous les jeunes des académies (ui/academy/allAcademiesModal.js). */
-.all-academies-dialog { width: min(53.75rem, calc(100vw - 2rem)); }
+/* .pc .bracket-dialog (bracket.css) est plein écran : cette liste garde une taille de pop-up. */
+dialog.all-academies-dialog.bracket-dialog { width: min(72rem, calc(100vw - 2rem)); height: auto; max-height: calc(100vh - 3rem); border-radius: var(--radius-card); }
+.all-academies-dialog .bd-head { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-lg) var(--space-lg) 0; }
+.all-academies-dialog .bd-head > .btn { margin-left: auto; }
+.all-academies-dialog .bd-head :is(h2, p) { margin: 0; }
 .all-academies-dialog > .actions, .all-academies-dialog > p { margin: var(--space-sm) var(--space-lg); }
+.academy-bid-choices { display: inline-flex; gap: 0.4rem; }
+.academy-bid-choices small { margin-left: 0.4rem; opacity: 0.75; }
 .all-academies-dialog > .scroll { flex: 1; min-height: 0; overflow: auto; margin: 0 var(--space-lg) var(--space-lg); }
 
 /* Nouvelle carrière : pseudo de l'utilisateur et, pour un roster sans org, nom de l'org fondée (Gauthier 04/12/2026). */

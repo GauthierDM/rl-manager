@@ -7,7 +7,7 @@ import { renameTeam } from "../clubs/clubs.js";
 import { teamRating } from "../clubs/lineup.js";
 import { useInventedNames } from "../competition/season/amateurs.js";
 import { ovrOf, shiftOvr, isOrg, salaryFor } from "../players/players.js";
-import { coachSalary } from "../clubs/coaches.js";
+import { coachPay } from "../clubs/coaches.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
 import { FILL_AMATEUR_NAMES } from "../competition/season/amateurNames.js";
 import { MAX_RATING } from "../rules/playerRules.js";
@@ -103,7 +103,7 @@ export function inventEverything(career, rng = Math.random) {
         const p = state.players[id ?? ""];
         if (!p) continue;
         p.teamId = t.id;
-        const salary = !isOrg(t) ? 0 : p.role === "coach" ? coachSalary(coachingOf(p)) : salaryFor(ovrOf(p), t.region);
+        const salary = !isOrg(t) ? 0 : p.role === "coach" ? coachPay(p) : salaryFor(ovrOf(p), t.region);
         p.contract = { ...p.contract, teamId: t.id, salary };
       }
     });

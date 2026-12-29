@@ -11,7 +11,7 @@ import { CLUB_EVENTS, OTHER_GAMES, PRIVATE_LEAGUES, CONTENDER_REVENUE, DEFAULT_O
 import { PRO_MIN_AGE } from "../rules/playerRules.js";
 import { ovrOf, structureRevenue, salaryFor, isOrg } from "../players/players.js";
 import { clubOf, clubRevenue, existingClub, renameTeam } from "../clubs/clubs.js";
-import { freeCoach, coachSalary } from "../clubs/coaches.js";
+import { freeCoach, coachPay } from "../clubs/coaches.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
 import { fillRoster } from "../market/offseason.js";
 import { releaseSurplus } from "../market/transferWindow.js";
@@ -173,7 +173,7 @@ function buyBackRoster(world, team, userTeamId) {
 function payCoachAgain(/** @type {World} */ world, /** @type {Team} */ team) {
   const coach = team.coachId ? world.players[team.coachId] : null;
   if (!coach) return;
-  coach.contract.salary = coachSalary(coachingOf(coach));
+  coach.contract.salary = coachPay(coach);
   coach.contract.seasonsLeft = Math.max(coach.contract.seasonsLeft, 1);
 }
 

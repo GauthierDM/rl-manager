@@ -8,12 +8,13 @@ import { randInt } from "../../shared/random.js";
 import { createReplacement, drawNormalPotential } from "../players/regens.js";
 import { lineupIds, teamRating } from "../clubs/lineup.js";
 import { isOrg } from "../players/players.js";
+import { academyRoom } from "./academyLoans.js";
 import { academyContract, fitsAcademy, markJoined, rivalMaxBid } from "./academyShared.js";
 import { transferFee } from "../market/marketShared.js";
 import { aiSignProspect, rivalAcademyFor, signableProspects } from "./aiAcademies.js";
 import { recordOutbid } from "../market/outbids.js";
 import { dealFor, recordDeal } from "../market/deals.js";
-import { academyOf, academyRegion, aiAcademies, budgetOf, keepLists, liveWorld, teamName, userTeam } from "./academyCore.js";
+import { academyOf, academyRegion, inOutpost, aiAcademies, budgetOf, keepLists, liveWorld, teamName, userTeam } from "./academyCore.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
 /** @typedef {import("./academyShared.js").Academy} Academy */
@@ -95,12 +96,12 @@ export function youngProTargets() {
   const tried = academy.youngProTries?.key === windowKey() ? academy.youngProTries.ids : [];
   const region = academyRegion();
   return state.teams
-    .filter((t) => t.id !== userId)
+    .filter((t) => t.id !== userId && (!inOutpost() || t.region === region))
     .flatMap((t) => {
       const starters = new Set(lineupIds(t, state.players));
       return t.playerIds
         .map((id) => state.players[id])
-        .filter((/** @type {any} */ p) => p && !starters.has(p.id) && p.role !== "coach" && !p.loan && !p.callUp && p.age >= PRO_MIN_AGE && p.age <= ACADEMY.maxAge && fitsAcademy(p))
+        .filter((/** @type {any} */ p) => p && !starters.has(p.id) && p.role !== "coach" && !p.loan && !p.callUp && p.age >= PRO_MIN_AGE && p.age <= ACADEMY.maxAge && fitsAcademy(p) && (!inOutpost() || p.region === region))
         .map((p) => ({ p, teamId: t.id, teamName: t.name, ...youngProTerms(p), refused: tried.includes(p.id) }));
     })
     .sort((a, b) => b.p.potential - a.p.potential || Number(b.p.region === region) - Number(a.p.region === region) || ovrOf(b.p) - ovrOf(a.p))
@@ -116,7 +117,7 @@ export function youngProTargets() {
 export function signYoungPro(/** @type {string} */ id, rng = Math.random) {
   const academy = academyOf();
   if (!academy) return { error: "Found the academy first." };
-  if (academy.players.length >= ACADEMY.maxPlayers) return { error: "The academy is full." };
+  if (!academyRoom()) return { error: "The academy is full." };
   const target = youngProTargets().find((x) => x.p.id === id);
   if (!target) return { error: "This player is no longer available." };
   if (target.refused) return { error: "He already said no during this transfer window." };
@@ -166,7 +167,7 @@ export function rivalFor(/** @type {Player} */ p) {
 export function bidForYoung(id, salary) {
   const academy = academyOf();
   if (!academy) return { error: "Found the academy first." };
-  if (academy.players.length >= ACADEMY.maxPlayers) return { error: "The academy is full." };
+  if (!academyRoom()) return { error: "The academy is full." };
   if (!ACADEMY.bids.includes(salary)) return { error: "Unknown offer." };
   const prospect = (state.career.prospects ?? []).find((/** @type {Player} */ x) => x.id === id);
   const trialist = academy.trialists?.players.find((/** @type {Player} */ x) => x.id === id);
@@ -244,7 +245,7 @@ export function counterOfferYoung(id, amount, rng = Math.random) {
   const target = counterTargets().find((b) => b.playerId === id);
   if (!target || !target.p) return { error: "This player is no longer available." };
   if (!target.offers.includes(amount)) return { error: "Unknown offer." };
-  if (academy.players.length >= ACADEMY.maxPlayers) return { error: "The academy is full." };
+  if (!academyRoom()) return { error: "The academy is full." };
   const lost = (academy.lostBids ?? []).find((b) => b.playerId === id && b.key === target.key);
   if (lost) lost.tried = true;
   if (rng() >= counterChance(target.theirOffer, amount)) return { signed: false };

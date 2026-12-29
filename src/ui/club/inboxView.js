@@ -16,7 +16,7 @@ import { liveRun } from "../../app/liveSeason.js";
 import { listenReplies, replyFormHTML, replySaidHTML } from "./freeReply.js";
 import { seasonYear } from "../../domain/history/honours.js";
 
-const FROM_LABEL = { board: "Board", player: "Dressing room", press: "Press", sponsor: "Sponsor", club: "Another club", award: "Achievement" };
+const FROM_LABEL = { board: "Board", player: "Dressing room", press: "Press", sponsor: "Sponsor", club: "Another club", award: "Achievement", academy: "Academy" };
 /** Réponses à choix des anciennes sauvegardes. */
 const ANSWER_LABEL = {
   humble: "We stay humble and work.",

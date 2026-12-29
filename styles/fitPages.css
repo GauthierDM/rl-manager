@@ -109,7 +109,7 @@
 .pc .kids-side li { min-height: 2.5rem; }
 .pc .kids-side .btn { min-height: 2.1rem; padding: 0 0.8rem; font-size: 0.8rem; }
 .kids { flex: 1; display: grid; grid-auto-rows: minmax(0, 7.6rem); gap: 0.6rem; min-height: 0; margin: 0; padding: 0; list-style: none; }
-.kid { display: grid; grid-template-columns: 7.4rem 11.5rem minmax(0, 1fr) auto; align-items: center; gap: 1.2rem; min-height: 0; padding-right: 1.2rem; overflow: hidden; background: var(--color-paper-2); border-radius: var(--radius-l); }
+.kid { display: grid; grid-template-columns: 7.4rem 10.5rem minmax(0, 1fr) 12rem auto; align-items: center; gap: 1.2rem; min-height: 0; padding-right: 1.2rem; overflow: hidden; background: var(--color-paper-2); border-radius: var(--radius-l); }
 .kid > .fx { height: 100%; }
 .kid-who h3 { margin: 0; font-size: 1.35rem; }
 .kid-who p { margin: 0; font-size: 0.78rem; line-height: 1.35; color: var(--color-muted); }
@@ -118,13 +118,17 @@
 .kid-bar i { position: absolute; inset: 0 auto 0 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 0.6rem; border-radius: inherit; background: color-mix(in oklab, var(--tier) 26%, var(--color-paper)); color: var(--tier); }
 .kid-bar i + i { background: var(--tier); color: var(--color-accent-ink); }
 .kid-bar b { color: inherit; font: 800 1rem/1 var(--font-display); font-style: normal; }
+.kid-form p { margin: 0; font-size: 0.78rem; line-height: 1.5; color: var(--color-muted); }
+.kid-form strong { color: var(--color-ink); font: 800 1rem/1 var(--font-display); }
+.kid-form .kid-scores { display: flex; gap: 0.25rem; margin-block: 0.2rem; }
+.kid-scores b { padding: 0.1rem 0.35rem; border-radius: 0.35rem; background: var(--color-paper-3); color: var(--color-ink-2); font-size: 0.75rem; }
+.kid-scores .is-won { background: var(--color-accent-wash); color: var(--color-accent); }
 .kid-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; width: 13.5rem; }
 .kid-acts select, .kid-acts [data-club="callUp"] { grid-column: 1 / -1; width: 100% !important; min-height: 2rem; font-size: 0.8rem; }
 .pc .kid-acts .btn { min-height: 2rem; padding: 0 0.5rem; font-size: 0.8rem; }
 .kid--free { display: grid; grid-template-columns: 1fr; place-items: center; background: none; border: 0.125rem dashed var(--color-rule); color: var(--color-muted); }
 .kids-none { justify-content: center; }
 .kids-none h2 { font-size: 2.6rem; }
-.pc #academy-circuit-fold[open] summary { display: none; }
 
 /* Monde */
 .world-tools { display: flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; }
@@ -331,3 +335,11 @@
 .phone .stand .fx { height: 100%; min-height: 8rem; }
 .phone .stand > div { height: auto; padding: 0.8rem 1rem; border-radius: 0; text-align: left; }
 .phone .stand.is-1 strong { font-size: 2.6rem; }
+/* Deuxième académie (antenne) : le choix de l'académie affichée, à droite des vues. */
+#academy-view:has(.academy-kind) { display: flex; width: 100%; }
+#academy-view[hidden] { display: none; }
+.academy-kind { display: flex; gap: 0.3rem; margin-left: auto; }
+.outpost-rules { padding-left: 1.2rem; }
+.outpost-rules li { margin-block: 0.4rem; }
+.outpost-regions { display: flex; flex-wrap: wrap; gap: var(--space-md); border: 0; padding: 0; margin-block: var(--space-md); }
+.outpost-regions legend { margin-bottom: 0.5rem; font-weight: 600; }

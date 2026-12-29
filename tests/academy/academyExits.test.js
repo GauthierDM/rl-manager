@@ -1,6 +1,6 @@
 // @ts-check
 // Académie (Gauthier 03/12/2026) : déménagement payant vers une autre région, salaire pro au prix du marché du club
-// pour un jeune formé en académie venu d'une région faible, sortie obligatoire à 75 d'OVR (promu, prêté ou vendu).
+// pour un jeune formé en académie venu d'une région faible, jeune fort gardé plus cher ou vendu, sortie obligatoire à 80 d'OVR.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { state } from "../../src/app/state.js";
@@ -11,9 +11,9 @@ import { ACADEMY } from "../../src/domain/rules/economy.js";
 import { createNormalRegen } from "../../src/domain/players/regens.js";
 import {
   foundAcademy, academyOf, academyRegion, academyMoveCost, moveAcademy, moveRefusal, bidForYoung, promoteFromAcademy,
-  academyGraduates, graduateBuyers, sellGraduate, resolveGraduates, academyScouting, youngProTargets, signYoungPro,
+  academyLeavers, graduateBuyers, keepInAcademy, sellGraduate, resolveGraduates, academyScouting, youngProTargets, signYoungPro,
 } from "../../src/domain/academy/academy.js";
-import { isGraduate, markJoined, academyContract } from "../../src/domain/academy/academyShared.js";
+import { isGraduate, keepSalaryOf, markJoined, mustLeave, academyContract } from "../../src/domain/academy/academyShared.js";
 import { signableProspects } from "../../src/domain/academy/aiAcademies.js";
 import { homegrownDemand } from "../../src/domain/academy/homegrownPay.js";
 
@@ -83,7 +83,7 @@ assert.match(String(bidForYoung(strong.id, ACADEMY.bids[0]).error), /no longer a
 const grad = kidAt(76);
 const small = kidAt(60);
 assert.ok(isGraduate(grad) && !isGraduate(small));
-assert.deepEqual(academyGraduates().map((p) => p.id), [grad.id]);
+assert.deepEqual(academyLeavers().map((p) => p.id), [grad.id]);
 const buyers = graduateBuyers(grad);
 assert.ok(buyers.length > 0, "des clubs veulent l'acheter");
 assert.ok(buyers.every((b) => b.teamId !== userId && b.fee > 0));
@@ -98,13 +98,28 @@ assert.ok(state.teams.find((t) => t.id === buyer.teamId)?.playerIds.includes(gra
 assert.equal(academyOf()?.alumni?.[0]?.kind, "sold");
 assert.match(String(sellGraduate(small.id).error), /75|Unknown/, "un jeune sous 75 ne se vend pas depuis l'académie");
 
-// 4. Fin du mercato : le diplômé encore là part quand même (vendu, sinon promu).
+// 4. De 75 à 79, il peut rester si on le paie (Gauthier, 28/12/2026) ; la question revient quand il progresse encore.
+const kept = kidAt(76);
+assert.ok(academyLeavers().includes(kept), "son salaire doit monter : une décision est attendue");
+state.career.budgets[userId] = 10;
+assert.match(String(keepInAcademy(kept.id).error), /afford/);
+state.career.budgets[userId] = 5000;
+assert.deepEqual(keepInAcademy(kept.id), {});
+assert.equal(kept.contract.salary, keepSalaryOf(kept));
+assert.ok(kept.contract.salary >= 40 && !academyLeavers().length, "payé : plus rien à décider");
+kept.stats = statsForOvr(Math.random, 79.5, 16);
+assert.ok(academyLeavers().includes(kept), "plus fort : nouveau salaire à accepter");
+kept.stats = statsForOvr(Math.random, 82, 16);
+assert.ok(mustLeave(kept));
+assert.match(String(keepInAcademy(kept.id).error), /no longer/, "à 80, il ne peut plus rester");
+
+// Fin du mercato sans décision : à 80 il part (vendu, sinon promu) ; à 77 il est gardé si le club peut payer.
 const late = kidAt(77);
 const exits = resolveGraduates();
-assert.equal(exits.length, 1);
-assert.ok(["sold", "promoted"].includes(exits[0].kind));
-assert.ok(!academyOf()?.players.some((p) => p.id === late.id), "plus à l'académie");
-assert.ok(academyOf()?.players.some((p) => p.id === small.id), "les autres restent");
+assert.deepEqual(exits.map((e) => e.id).sort(), [kept.id, late.id].sort());
+assert.ok(["sold", "promoted"].includes(String(exits.find((e) => e.id === kept.id)?.kind)));
+assert.equal(exits.find((e) => e.id === late.id)?.kind, "kept");
+assert.ok(academyOf()?.players.some((p) => p.id === late.id) && academyOf()?.players.some((p) => p.id === small.id));
 
 // 5. Jeunes pros d'autres clubs : remplaçant ou réserve, 13-18 ans, sous 75 ; une tentative par fenêtre.
 const host = /** @type {any} */ (state.teams.find((t) => t.id !== userId && t.playerIds.length >= 3));

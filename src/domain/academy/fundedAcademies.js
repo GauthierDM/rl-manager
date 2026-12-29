@@ -6,7 +6,7 @@ import { state } from "../../app/state.js";
 import { ACADEMY } from "../rules/economy.js";
 import { isOrg } from "../players/players.js";
 import { clubRevenue } from "../clubs/clubs.js";
-import { coachSalary } from "../clubs/coaches.js";
+import { coachPay, coachSalary } from "../clubs/coaches.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
 import { academyFoundingCost, academyUpkeep, aiAcademies, budgetOf, keepLists, liveWorld, userTeam } from "./academyCore.js";
 import { academyRunningCost } from "./academyShared.js";
@@ -55,7 +55,7 @@ export function fundableClubs() {
 export function yearlyCostFor(/** @type {Team} */ team) {
   if (!isSmallTeam(team)) return 0;
   const coach = aiCoachPick(liveWorld(), team.region);
-  return academyUpkeep(team.region) + (coach ? coachSalary(coachingOf(coach)) : 0);
+  return academyUpkeep(team.region) + (coach ? coachPay(coach) : coachSalary(ACADEMY.trainee.coaching[1]));
 }
 
 /** Paie l'académie d'une équipe de la région, une fois par saison. Renvoie { error } si ce n'est pas possible. */

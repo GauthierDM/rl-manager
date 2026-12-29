@@ -47,7 +47,6 @@ import { renderAcademy, renderAcademyTransfers, initAcademy, academyAlertCount }
 import { initAcademyGuide } from "./ui/academy/academyGuide.js";
 import { initFundModal } from "./ui/academy/fundModal.js";
 import { initAmbassadorModal } from "./ui/academy/ambassadorModal.js";
-import { renderCircuit } from "./ui/academy/circuitView.js";
 import * as clubProjects from "./app/career.js";
 import { startingProspects, createRankedPool } from "./domain/players/regens.js";
 import { RANKED_POOL } from "./domain/rules/playerRules.js";
@@ -192,7 +191,6 @@ const PANELS = {
   academy: () => {
     renderAcademy();
     renderAcademyTransfers();
-    renderCircuit();
   },
   players: drawPlayers,
   rosters: (team) => ($("all-rosters").innerHTML = allRostersHTML(team)),
@@ -457,7 +455,7 @@ const MARKET_ACTIONS = {
   letGo,
   exitAccept: (id) => answerExit(id, true),
   exitRefuse: (id) => answerExit(id, false),
-  youngWaiting: () => "A young player is about to leave your academy: decide before you finish your transfer window.",
+  youngWaiting: () => "A young player of your academy is waiting for your decision: settle it before you finish your transfer window.",
   finish: () => (finishUserWindow() ? null : "Answer every offer, settle ending contracts and complete your roster before the next matches."),
 };
 initMarket(async (kind, id, value) => {
@@ -660,8 +658,6 @@ const CLUB_ACTIONS = {
     const [id, salary] = value.split("|");
     return clubProjects.bidAcademyPlayer(id, Number(salary));
   },
-  promote: clubProjects.promoteAcademyPlayer,
-  releaseYoung: clubProjects.releaseAcademyPlayer,
   hireAcademyCoach: clubProjects.hireAcademyCoachAction,
   releaseAcademyCoach: clubProjects.releaseAcademyCoachAction,
   callUp: clubProjects.callUpAcademyPlayer,
@@ -669,6 +665,7 @@ const CLUB_ACTIONS = {
   academyRole: clubProjects.setAcademyRoleAction,
   resetAcademyRoles: clubProjects.resetAcademyRolesAction,
   moveAcademy: clubProjects.moveAcademyAction, // région d'arrivée
+  openOutpost: clubProjects.openOutpostAction, // région à développer
   closeAcademy: clubProjects.closeAcademyAction, // sort de chaque jeune
   fundAcademy: clubProjects.fundAcademyAction, // équipe de la région
   sendAmbassador: clubProjects.sendAmbassadorAction, // pays
@@ -679,7 +676,11 @@ const CLUB_ACTIONS = {
     const res = clubProjects.counterYoungAction(value);
     return "error" in res ? res.error : res.signed ? null : "He turned down your counter-offer and stays in his academy.";
   },
-  academyExit: clubProjects.academyExitAction, // "id|sell|club" ou "id|loan|club" (jeune à 75 d'OVR)
+  bidAcademyKid: (value) => {
+    const res = clubProjects.bidAcademyKidAction(value);
+    return "error" in res ? res.error : res.signed ? null : "His club turns down your offer: he stays in his academy.";
+  },
+  academyExit: clubProjects.academyExitAction, // "id|promote", "id|keep", "id|loan|club", "id|sell|club" ou "id|release"
 };
 /** Action de club (académie ou primes) : sauvegarde puis réaffichage ; renvoie le message d'erreur éventuel. */
 const runClubAction = async (/** @type {string} */ kind, /** @type {string} */ id) => {

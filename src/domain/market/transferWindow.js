@@ -20,7 +20,7 @@ import { isGolden } from "../regions/goldenAges.js";
 import { acceptsRegion } from "../regions/attractiveness.js";
 import { isFarewell } from "../regions/goldenRetirement.js";
 import { expiredContracts } from "./renewals.js";
-import { loanRequestFor } from "./squadRoles.js";
+import { loanRequestsFor } from "./squadRoles.js";
 
 /** @typedef {import("./transfers.js").Market} Market */
 /** @typedef {import("./transfers.js").Offer} Offer */
@@ -178,7 +178,7 @@ export function openTransferWindow(world, ctx, rng = Math.random) {
   };
   refreshCandidates(world, market, rng);
   const user = teamOf(world, ctx.userTeamId);
-  market.loanOffers = user.playerIds.flatMap((id) => loanRequestFor(world, market, id, ctx.budgets) ?? []);
+  market.loanOffers = user.playerIds.flatMap((id) => loanRequestsFor(world, market, id, ctx.budgets));
   if (!user.coachId) market.coachCandidates = coachCandidates(rng, user, ctx.budgets[user.id] ?? 0, () => `staff-${ctx.season}-${ctx.window}-${++market.seq}`, world);
   return market;
 }

@@ -120,7 +120,7 @@ try {
     if (s.career.currentRun?.view || s.career.market.phase === 3) throw new Error("la saison continue sans décision");
     $('[data-act="playStep"]').click(); (await until(() => $("dialog.finish-market-dialog[open]"), "fin de mercato")).querySelector('[value="cancel"]').click(); await wait(100);
     $('#season-flow [data-act="club"], #f-back')?.click(); await wait(200);
-    $('#sub-nav [data-tab="market"]').click(); $('[data-market="finish"]').click(); await answer("release"); await ask();
+    $('#sub-nav [data-tab="market"]').click(); $('[data-market="finish"]').click(); await answer("release"); await answer("release"); await ask(); /* libérer demande un deuxième clic */
     if (s.career.academy.players.some((p) => p.id === "smoke-aged")) throw new Error("le jeune trop âgé est resté");
     $("dialog.young-exit-dialog").querySelector('[value="later"]').click(); await wait(150); s.career.academy = before;`);
   await run("récapitulatif des transferts en fin de mercato", `const s = (await import("/src/app/state.js")).state, c = await import("/src/app/career.js");

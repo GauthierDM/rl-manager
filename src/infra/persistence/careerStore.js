@@ -1,13 +1,16 @@
 // @ts-check
 // Sauvegarde des joueurs dans la carrière. Les joueurs évoluent (âge, OVR, retraites),
 // donc l'état vivant est stocké dans career, pas relu depuis teams.json.
+import { convertNotebook } from "../../domain/academy/academyNotebook.js";
+import { backfillExits } from "../../domain/academy/academyRecords.js";
 import { orgTeamFrom } from "../../domain/economy/clubEvents.js";
 import { state } from "../../app/state.js";
 import { INJURY } from "../../domain/rules/playerRules.js";
 import { teamRating } from "../../domain/clubs/lineup.js";
 import { ensureReactivity } from "../../domain/players/players.js";
 import { ensureNationality } from "../../domain/players/nationality.js";
-import { dedupeCoaches } from "../../domain/clubs/coaches.js";
+import { fillTrainees } from "../../domain/academy/coachTraining.js";
+import { dedupeCoaches, isTrainee } from "../../domain/clubs/coaches.js";
 import { archiveOldSeasons } from "./historyArchive.js";
 import { backfillSeasonClubs, estimateClubParts } from "../../domain/clubs/seasonClubs.js";
 import { adaptEveryoneInPlace } from "../../domain/players/adaptation.js";
@@ -65,6 +68,23 @@ function dropMorbidRules(/** @type {any} */ career) {
   }
 }
 
+/** Sauvegarde d'avant le 28/12/2026 : carnets des jeunes regroupés par saison, et anciens départs repris au bilan. */
+function upgradeAcademyMemory(/** @type {any} */ career) {
+  const convert = (/** @type {any} */ p, /** @type {string | null} */ teamId) => convertNotebook(p, teamId, career.season);
+  const { userTeamId, academy, academyPast } = career;
+  for (const p of academy?.players ?? []) convert(p, userTeamId);
+  for (const [teamId, a] of Object.entries(career.aiAcademies ?? {})) for (const p of a.players) convert(p, teamId);
+  for (const p of [...Object.values(state.players), ...(career.prospects ?? [])]) convert(p, /** @type {any} */ (p).homeClubId ?? null);
+  for (const a of [...(academy?.alumni ?? []), ...(academyPast?.alumni ?? [])]) {
+    const kid = { id: a.id, age: a.age, potential: a.potential, academyLog: a.log };
+    convert(kid, userTeamId);
+    a.log = kid.academyLog;
+  }
+  backfillExits(career);
+  // Avant les aspirants (28/12/2026) : les coachs déjà là gardent leur statut, de nouveaux aspirants arrivent.
+  if (!(career.coachPool ?? []).some(isTrainee)) fillTrainees({ players: state.players, coachPool: (career.coachPool ??= []), retired: career.retired ?? {} });
+}
+
 /** Copie l'état vivant (joueurs, rosters) dans la carrière avant sauvegarde. */
 export function snapshotWorld(/** @type {any} */ career) {
   career.players = clone(state.players);
@@ -100,12 +120,12 @@ export function restoreWorld(/** @type {any} */ career) {
   // Sauvegarde d'avant la réactivité (29/11/2026) : on l'ajoute sans changer les OVR.
   const everyone = [
     ...Object.values(state.players), ...(career.prospects ?? []), ...(career.coachPool ?? []),
-    ...(career.academy?.players ?? []), ...(career.academy?.trialists?.players ?? []),
+    ...[career.academy, career.outpost].flatMap((a) => [...(a?.players ?? []), ...(a?.trialists?.players ?? []), ...(a?.coach ? [a.coach] : [])]),
     // Académies IA et coachs d'académie (section 5 du cahier, 29/11/2026).
     ...Object.values(career.aiAcademies ?? {}).flatMap((a) => [...a.players, ...(a.coach ? [a.coach] : [])]),
-    ...(career.academy?.coach ? [career.academy.coach] : []),
   ];
   ensureReactivity(everyone);
+  upgradeAcademyMemory(career);
   // Sauvegarde d'avant les drapeaux (29/11/2026) : nationalité réelle ou plausible de la région, fixée une fois.
   ensureNationality(everyone);
   // Pseudos de la sauvegarde (joueurs, jeunes, retraités) : un nouveau régen ne les reprend pas.

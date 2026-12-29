@@ -12,7 +12,7 @@ import { USER_BIDS, COACH_HIRING, TRANSFER_FEE_CAP } from "../rules/economy.js";
 import { lineupIds, teamRating, recordSigningFee } from "../clubs/lineup.js";
 import { isOnLoan } from "./loans.js";
 import { fillRoster } from "./offseason.js";
-import { coachCandidates, installCoach, freeCoach, coachSalary, teamOfCoach } from "../clubs/coaches.js";
+import { coachCandidates, installCoach, freeCoach, coachPay, isTrainee, teamOfCoach } from "../clubs/coaches.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
 import { positionOf, assignedPosition } from "../players/positions.js";
 import { talksFactor, pitchModifier, markFirstClub } from "../players/personality.js";
@@ -121,7 +121,7 @@ export function searchTargets(world, market, { region = "", query = "", kind = "
   const rankedOnly = isRankedTeam(market.userTeamId);
   const pool =
     kind === "coach"
-      ? [...others.filter((t) => t.coachId && world.players[t.coachId]).map((t) => world.players[/** @type {string} */ (t.coachId)]), ...(world.coachPool ?? [])]
+      ? [...others.filter((t) => t.coachId && world.players[t.coachId]).map((t) => world.players[/** @type {string} */ (t.coachId)]), ...(world.coachPool ?? []).filter((c) => !isTrainee(c))]
       : rankedOnly
         ? world.prospects.filter((p) => p.age >= PRO_MIN_AGE && isRankedPlayer(p))
         : [
@@ -153,7 +153,7 @@ export function bidBlocker(/** @type {World} */ world, /** @type {Market} */ mar
 // Verrou d'âge (Gauthier, 30/11/2026) : un prospect de moins de 13 ans ne peut pas signer en pro, même par son id ;
 // seule une académie peut le recruter (contrat d'attente, sim/academy.js).
 const findTarget = (/** @type {World} */ world, /** @type {string} */ id) =>
-  world.players[id] ?? world.prospects.find((p) => p.id === id && p.age >= PRO_MIN_AGE) ?? world.coachPool?.find((c) => c.id === id) ?? null;
+  world.players[id] ?? world.prospects.find((p) => p.id === id && p.age >= PRO_MIN_AGE) ?? world.coachPool?.find((c) => c.id === id && !isTrainee(c)) ?? null; // un aspirant ne signe que dans une académie
 
 /**
  * Salaire annuel demandé par le joueur (ou le coach) pour ces conditions.
@@ -171,7 +171,7 @@ export function contractDemand(world, p, team, terms) {
   const T = CONTRACT_TALKS;
   const current = teamOfPlayer(world, p);
   const weaker = current && teamRating(current, world.players) - teamRating(team, world.players) >= T.weakerTeamGap;
-  if (isCoach(p)) return Math.round(coachSalary(coachingOf(p)) * (weaker ? T.weakerTeamFactor : 1));
+  if (isCoach(p)) return Math.round(coachPay(p) * (weaker ? T.weakerTeamFactor : 1));
   if (wantsFarewell(p, team)) return Math.max(farewellSalary(p, team.region), Math.round(p.contract.salary * GOLDEN_RETIREMENT.salaryFactor)); // retraite dorée : pas d'autre condition
   let demand = proSalaryFor(p, team.region); // jeune formé en académie : prix du marché du club (players.js)
   if (terms.position && terms.position !== positionOf(p)) demand *= T.wrongPositionFactor;

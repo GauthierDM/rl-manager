@@ -4,6 +4,7 @@
 // 02/12/2026 : promotions plus fréquentes (titulaire, réserve, dernière chance avant 19 ans).
 // Rangées dans career.aiAcademies[teamId]. Fonctions pures sur le monde : rng injectable. Réglages : ACADEMY.ai.
 import { ACADEMY, LOANS } from "../rules/economy.js";
+import { ACADEMY_STARTERS } from "./academyCircuit.js";
 import { foundingCostIn, upkeepIn } from "./academyPricing.js";
 import { PRO_MIN_AGE, PROSPECT_READY_GAP, PERSONALITY, REGEN_NORMAL, REGEN_CRACK, ROSTER } from "../rules/playerRules.js";
 import { isInjured } from "../players/injuries.js";
@@ -13,10 +14,11 @@ import { markFirstClub, academyLoyalRoll } from "../players/personality.js";
 import { homegrownDemand } from "./homegrownPay.js";
 import { rosterTarget, teamRating } from "../clubs/lineup.js";
 import { payrollOf } from "../market/loans.js";
-import { coachSalary } from "../clubs/coaches.js";
+import { coachPay } from "../clubs/coaches.js";
+import { createTrainee } from "./coachTraining.js";
 import {
-  academyCostOf, academyRunningCost, trainAcademy, asFreeProspect, academyContract, hireAcademyCoachFrom, freeAcademyCoach,
-  academyCoachChoices, injuredStartersWithoutCover, callUp, markJoined, isGraduate, fitsAcademy, addAlumnus,
+  academyCostOf, academyRunningCost, trainAcademy, asFreeProspect, academyContract, hireAcademyCoachFrom, freeAcademyCoach, releaseGraduate,
+  academyCoachChoices, injuredStartersWithoutCover, callUp, markJoined, isGraduate, keepSalaryOf, mustLeave, fitsAcademy, addAlumnus,
 } from "./academyShared.js";
 
 /** @typedef {import("../players/players.js").Player} Player */
@@ -59,15 +61,14 @@ export function aiSignProspect(/** @type {World} */ world, /** @type {Academy} *
   academy.players.push(p);
 }
 
-/** Coach libre qu'une académie IA de cette région engagerait : le moins cher des proposés. */
+/** Aspirant libre qu'une académie IA de cette région engagerait : le meilleur. */
 export const aiCoachPick = (/** @type {{ coachPool?: Player[] }} */ world, /** @type {string | undefined} */ region) =>
-  academyCoachChoices((world.coachPool ?? []).filter((c) => c.region === region)).at(-1);
+  academyCoachChoices((world.coachPool ?? []).filter((c) => c.region === region))[0];
 
 /** Donne un coach d'académie (coach libre) à une académie qui n'en a pas. */
 function staffAcademy(/** @type {World} */ world, /** @type {Academy} */ academy) {
   if (academy.coach) return;
-  const pick = aiCoachPick(world, academy.region);
-  if (pick) hireAcademyCoachFrom(world, academy, pick);
+  hireAcademyCoachFrom(world, academy, aiCoachPick(world, academy.region) ?? createTrainee(world, /** @type {string} */ (academy.region), Math.random));
 }
 
 /** Ouvre une académie d'org IA dans sa région, avec un coach libre s'il y en a un. */
@@ -75,6 +76,8 @@ export function openAcademy(/** @type {World} */ world, /** @type {Record<string
   academies[team.id] = { founded: season, region: team.region, players: [], coach: null, left: [] };
   staffAcademy(world, academies[team.id]);
 }
+
+/** @typedef {{ teamId: string, p: Player, kind: import("./academyRecords.js").ExitKind }} KidExit Jeune parti sans être promu (bilan) */
 
 /** Ferme une académie : les jeunes redeviennent des prospects, le coach un coach libre. */
 function closeAcademy(/** @type {World} */ world, /** @type {Record<string, Academy>} */ academies, /** @type {string} */ teamId) {
@@ -148,25 +151,37 @@ export function promoteReady(/** @type {World} */ world, /** @type {Team} */ tea
 }
 
 /**
- * Jeunes qui ont atteint ACADEMY.graduateOvr : ils quittent l'académie. Promus s'il y a une place (réserve comprise),
- * sinon ils partent libres (les équipes IA peuvent les signer au mercato).
- * @returns {string[]} ids des jeunes promus
+ * Jeunes forts (ACADEMY.graduateOvr) : gardés si le club peut payer leur salaire (ACADEMY.keepSalaries), même règle que l'utilisateur.
+ * Sinon, ou s'ils doivent partir : promus s'il y a une place (réserve comprise), ou libres (les équipes IA peuvent les signer au mercato).
+ * @param {number} purse argent disponible
+ * @returns {{ promoted: string[], released: Player[] }}
  */
-function graduate(/** @type {World} */ world, /** @type {Team} */ team, /** @type {Academy} */ academy, /** @type {number} */ season, /** @type {Rng} */ rng) {
-  const ids = [];
+function graduate(/** @type {World} */ world, /** @type {Team} */ team, /** @type {Academy} */ academy, /** @type {number} */ season, /** @type {Rng} */ rng, purse = 0) {
+  const promoted = [], released = [];
   for (const kid of academy.players.filter(isGraduate).sort((a, b) => ovrOf(b) - ovrOf(a))) {
+    const salary = keepSalaryOf(kid);
+    if (!mustLeave(kid) && purse >= salary) {
+      kid.contract = academyContract(Math.max(kid.contract.salary, salary));
+      purse -= salary;
+      continue;
+    }
     const slot = promotionSlot(world, team, kid, true);
     if (slot) {
       promoteKid(world, team, academy, kid, slot.release, rng);
-      ids.push(kid.id);
+      promoted.push(kid.id);
       continue;
     }
     academy.players = academy.players.filter((p) => p !== kid);
     addAlumnus(academy, kid, season, "released");
+    released.push(kid);
     world.prospects.push(asFreeProspect(kid));
   }
-  return ids;
+  return { promoted, released };
 }
+
+/** Ce qu'une org peut mettre de plus dans son académie sans finir la saison prochaine sous sa réserve ; rien pour une équipe sans org. */
+const sparePurse = (/** @type {World} */ world, /** @type {Team} */ team, /** @type {Academy} */ academy, /** @type {number} */ budget, /** @type {number} */ income) =>
+  isOrg(team) ? budget + Math.min(0, income - payrollOf(world.players, team) - academyCostOf(academy)) - ACADEMY.ai.reserve : 0;
 
 /** Revenus sur lesquels une org peut compter : structure, et une part de ses gains sportifs de la saison passée. */
 const incomeOf = (/** @type {Team} */ team, /** @type {(team: Team) => number} */ revenueOf, /** @type {Record<string, number>} */ sportIncome) => revenueOf(team) + ACADEMY.ai.sportShare * (sportIncome[team.id] ?? 0);
@@ -178,7 +193,7 @@ const incomeOf = (/** @type {Team} */ team, /** @type {(team: Team) => number} *
 function canAfford(/** @type {World} */ world, /** @type {Team} */ team, /** @type {number} */ budget, /** @type {number} */ income, /** @type {AcademyPrices | undefined} */ prices, reopening = false) {
   const A = ACADEMY.ai;
   const coach = aiCoachPick(world, team.region);
-  const yearly = upkeepIn(team.region, prices) + (coach ? coachSalary(coachingOf(coach)) : 0) + (ACADEMY.salary * (A.signsPerSeason + A.maxPlayers)) / 2; // elle se remplit peu à peu
+  const yearly = upkeepIn(team.region, prices) + (coach ? coachPay(coach) : 0) + (ACADEMY.salary * (A.signsPerSeason + A.maxPlayers)) / 2; // elle se remplit peu à peu
   const result = income - payrollOf(world.players, team) - yearly;
   const reserve = A.reserve * (prices?.[team.region]?.founding ?? 1) * (reopening ? A.reopen.reserveFactor : 1);
   return budget - foundingCostIn(team.region, prices) - reserve + A.sustainSeasons * Math.min(0, result) >= 0;
@@ -237,7 +252,8 @@ export function aiAcademyCost(/** @type {any} */ career, /** @type {Team} */ tea
  * @param {Rng} [rng]
  */
 export function aiAcademiesOffseason(world, academies, budgets, { season, userTeamId, revenueOf, prices, closures = {}, sportIncome = {} }, rng = Math.random) {
-  const report = { founded: /** @type {string[]} */ ([]), reopened: /** @type {string[]} */ ([]), closed: /** @type {string[]} */ ([]), forced: /** @type {string[]} */ ([]), promoted: /** @type {string[]} */ ([]), signed: /** @type {string[]} */ ([]) };
+  const report = { founded: /** @type {string[]} */ ([]), reopened: /** @type {string[]} */ ([]), closed: /** @type {string[]} */ ([]), forced: /** @type {string[]} */ ([]), promoted: /** @type {string[]} */ ([]), signed: /** @type {string[]} */ ([]), exits: /** @type {KidExit[]} */ ([]), diplomas: /** @type {{ teamId: string, coach: any }[]} */ ([]) };
+  const noteExits = (/** @type {string} */ teamId, /** @type {Player[]} */ kids, /** @type {KidExit["kind"]} */ kind) => void report.exits.push(...kids.map((p) => ({ teamId, p, kind })));
   const teamById = Object.fromEntries(world.teams.map((t) => [t.id, t]));
 
   for (const teamId of Object.keys(academies)) {
@@ -246,6 +262,7 @@ export function aiAcademiesOffseason(world, academies, budgets, { season, userTe
     checkSponsor(academy, teamById[academy.sponsor ?? ""], budgets);
     const canKeep = team && (isOrg(team) ? academy.sponsor || (budgets[teamId] ?? 0) + Math.min(0, incomeOf(team, revenueOf, sportIncome) - payrollOf(world.players, team) - academyCostOf(academy, upkeepIn(academy.region ?? team.region, prices))) >= 0 : Boolean(academy.sponsor));
     if (!canKeep || teamId === userTeamId) {
+      noteExits(teamId, academy.players, "closed");
       closeAcademy(world, academies, teamId);
       report.closed.push(teamId);
       if (team && isOrg(team) && teamId !== userTeamId) {
@@ -261,19 +278,26 @@ export function aiAcademiesOffseason(world, academies, budgets, { season, userTe
     // Dernière chance avant l'entraînement : à 19 ans, un jeune de 18 ans prêt partirait libre.
     const lastChance = promoteReady(world, team, academy, rng, { lastChance: true });
     const fallback = team.coachId ? coachingOf(world.players[team.coachId]) : null;
-    world.prospects.push(...trainAcademy(academy, fallback, season, rng).map(asFreeProspect));
+    const aged = trainAcademy(academy, fallback, season, rng);
+    noteExits(teamId, aged, "aged");
+    world.prospects.push(...aged.map(asFreeProspect));
+    const diploma = releaseGraduate(world, academy);
+    if (diploma) report.diplomas.push({ teamId, coach: diploma });
     staffAcademy(world, academy);
     const promoted = promoteReady(world, team, academy, rng, { max: ACADEMY.ai.promotionsPerSeason - lastChance.length });
-    report.promoted.push(...lastChance, ...promoted, ...graduate(world, team, academy, season, rng));
+    const grads = graduate(world, team, academy, season, rng, sparePurse(world, team, academy, budgets[teamId] ?? 0, incomeOf(team, revenueOf, sportIncome)));
+    noteExits(teamId, grads.released, "released");
+    report.promoted.push(...lastChance, ...promoted, ...grads.promoted);
   }
 
   Object.assign(report, foundAiAcademies(world, academies, budgets, { season, userTeamId, revenueOf, prices, closures, sportIncome }));
 
-  // Recrutement : les académies les plus riches choisissent d'abord, au plus signsPerSeason jeunes chacune.
+  // Recrutement : les académies les plus riches choisissent d'abord, au plus signsPerSeason jeunes chacune, ou assez pour en avoir 3.
   const byBudget = Object.keys(academies).sort((a, b) => (budgets[b] ?? 0) - (budgets[a] ?? 0));
   for (const teamId of byBudget) {
     const academy = academies[teamId];
-    for (let n = 0; n < ACADEMY.ai.signsPerSeason && academy.players.length < ACADEMY.ai.maxPlayers; n++) {
+    const needed = ACADEMY_STARTERS - academy.players.length; // il faut 3 jeunes pour jouer le circuit
+    for (let n = 0; n < Math.max(ACADEMY.ai.signsPerSeason, needed) && academy.players.length < ACADEMY.ai.maxPlayers; n++) {
       // Pépites de ranked : disputées en fin de fenêtre (pepiteContest.js), l'utilisateur a sa chance avant.
       const pick = signableProspects(world.prospects, /** @type {string} */ (academy.region))
         .filter((p) => !p.pepite)

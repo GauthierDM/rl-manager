@@ -32,7 +32,7 @@ export function knownPotential(career, p, region = null) {
   const pot = Math.round(p.potential ?? 0);
   const exact = { lo: pot, hi: pot, exact: true };
   if (!career || p.role === "coach" || p.potential == null) return exact;
-  const own = p.teamId === career.userTeamId || p.contract?.teamId === career.userTeamId || career.academy?.players.some((/** @type {Player} */ x) => x.id === p.id);
+  const own = p.teamId === career.userTeamId || p.contract?.teamId === career.userTeamId || [career.academy, career.outpost].some((a) => a?.players.some((/** @type {Player} */ x) => x.id === p.id));
   const reports = career.scouting?.reports[p.id] ?? 0;
   if (own || (p.proYears ?? 0) >= SCOUTING.knownAfter || reports >= SCOUTING.exactAfter) return exact;
   const S = SCOUTING;

@@ -11,7 +11,7 @@ import { renameTeam, clubRevenue } from "./clubs.js";
 import { teamRating, squadOf, lineupIds } from "./lineup.js";
 import { applyUserOrgLogo, cleanName, orgNameRefusal } from "./userOrg.js";
 import { asFreeProspect } from "../academy/academyShared.js";
-import { freeCoach, coachSalary } from "./coaches.js";
+import { freeCoach, coachPay } from "./coaches.js";
 import { coachingOf } from "./coachInfluence.js";
 import { ovrOf, salaryFor, isOrg, regionLevel } from "../players/players.js";
 import { MY_TEAM_PRO, AMATEUR_TEAM, SALARY_TIERS } from "../rules/economy.js";
@@ -154,7 +154,7 @@ export function turnPro({ orgName = null } = {}) {
     if (!p) continue;
     // Objectif promis à un joueur de ranked (amateurTalks.js) : remplacé par le vrai contrat.
     const { amateur, promise, ...contract } = /** @type {any} */ (p.contract ?? {});
-    p.contract = { ...contract, teamId: team.id, salary: p.role === "coach" ? coachSalary(coachingOf(p)) : salaryFor(ovrOf(p), p.region), seasonsLeft: Math.max(contract.seasonsLeft ?? 0, 1) };
+    p.contract = { ...contract, teamId: team.id, salary: p.role === "coach" ? coachPay(p) : salaryFor(ovrOf(p), p.region), seasonsLeft: Math.max(contract.seasonsLeft ?? 0, 1) };
   }
   career.budgets[team.id] = (career.budgets[team.id] ?? 0) + clubRevenue(team);
   // Org fondée par l'utilisateur : CEO et GM, org réappliquée au chargement (careerStore.js).

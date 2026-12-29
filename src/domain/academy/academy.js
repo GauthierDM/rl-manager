@@ -9,6 +9,8 @@
 export {
   academyOf, aiAcademies, academyRegion, academyPrices, academyFoundingCost, academyUpkeep, cheapestFoundingCost, canFoundAcademy, academyCost, foundAcademy, academyMoveCost, moveRefusal, moveAcademy,
 } from "./academyCore.js";
+export { academyClubId, academyKindOf, academySize, academyTeamId, allAcademiesCost, eachAcademy, inAcademy, inOutpost, teamName } from "./academyCore.js";
+export { openOutpost, outpostRefusal, outpostRegions } from "./outpost.js";
 export {
   fundableClubs, fundingCost, fundingState, fundAcademy, handOverAcademy, isSmallTeam, paySponsors, sponsoredAcademies, sponsoringCost, stopSponsoring, yearlyCostFor,
 } from "./fundedAcademies.js";
@@ -16,8 +18,10 @@ export {
   academyScouting, prospectList, youngProTerms, youngProTargets, signYoungPro, rivalFor, bidForYoung, counterOffers, counterChance, counterTargets, counterOfferYoung,
 } from "./academyRecruiting.js";
 export {
-  agedOutKids, academyLeavers, setAgedExitMorale, agedRefusalChance, releaseFromAcademy, closeAcademy, closingFates, closingRefusal, shutAcademy, promoteFromAcademy, academyGraduates, graduateBuyers, graduateLoanHosts, sellGraduate, loanGraduate, resolveGraduates, resolveAgedOut, academyCoachCandidates, hireAcademyCoach, releaseAcademyCoach,
+  agedOutKids, academyLeavers, everyLeaver, keepInAcademy, releaseFromAcademy, closeAcademy, closingFates, closingRefusal, shutAcademy, promoteFromAcademy, graduateBuyers, sellGraduate, resolveGraduates, resolveAgedOut, academyCoachCandidates, hireAcademyCoach, ownGraduate, releaseAcademyCoach,
 } from "./academyExits.js";
+export { acceptYouthOffer, bidForAcademyKid, drawYouthOffer, pendingYouthOffer, raiseYouthOffer, refuseYouthOffer, youthBidRefusal, youthBidsFor } from "./youthOffers.js";
+export { academyRoom, loanedKids, loanKid, youthLoanBlocker, youthLoanHosts, youthLoanSalary } from "./academyLoans.js";
 export {
-  callUpNeeds, calledUpPlayers, callUpFromAcademy, sendBackToAcademy, endAcademyCallUps, academyRoles, userAcademyLineup, setAcademyRole, resetAcademyRoles, academyCircuit, circuitOverview, academyAfterStep, finishAcademySeason, academyOffseason,
+  callUpNeeds, calledUpPlayers, callUpFromAcademy, sendBackToAcademy, endAcademyCallUps, academyRoles, userAcademyLineup, setAcademyRole, resetAcademyRoles, academyCircuit, circuitEntrants, circuitSteps, academyAfterStep, finishAcademySeason, academyOffseason,
 } from "./academySeason.js";
