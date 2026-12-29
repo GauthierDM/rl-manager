@@ -126,9 +126,11 @@ export function restoreWorld(/** @type {any} */ career) {
     team.playerIds = career.rosters[team.id] ?? team.playerIds;
     if (career.coaches && team.id in career.coaches) team.coachId = career.coaches[team.id];
     // Roster sans org professionnalisé par l'utilisateur (domain/clubs/userOrg.js) : c'est une org (sauf pause ou retrait ci-dessous).
-    if (career.userOrg?.teamId === team.id) {
+    // Celles qu'il a fondées avant de changer de club aussi (career.pastOrgs).
+    const founded = [...(career.pastOrgs ?? []), career.userOrg].find((/** @type {any} */ org) => org?.teamId === team.id);
+    if (founded) {
       team.org = true;
-      applyUserOrgLogo(team, career.userOrg);
+      applyUserOrgLogo(team, founded);
     }
     // Équipe My Team (domain/clubs/myTeam.js) : son logo, et sans org tant qu'elle est en ranked.
     // Équipe redevenue amateur après le retrait de son org : drapeau neutre (retrait ci-dessous), pas de logo.

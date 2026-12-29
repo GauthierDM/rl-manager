@@ -1,0 +1,39 @@
+// Bulle d'un trophée du Panthéon : le nom de chaque titre, sa ville et son année (Gauthier, 28/12/2026).
+import { state } from "../../app/state.js";
+import { CUP_NAME } from "../../domain/rules/cupName.js";
+import { majorCity } from "../../domain/regions/majorCities.js";
+import { seasonYear } from "../../domain/history/honours.js";
+import { esc } from "../../shared/format.js";
+import { t, tr } from "../../shared/i18n/i18n.js";
+import { tipHTML } from "../components/tip.js";
+import { orgLogo } from "./historyView.js";
+
+const MAX_LINES = 8;
+
+/** « Major Shanghai » ; sans ville connue (ancienne sauvegarde), « Major 1 ». */
+function titleName({ kind, season, split, city, opens }) {
+  if (kind === "opens") return opens.length ? t("Open {list}", { list: opens.join(", ") }) : t("Opens");
+  if (kind === "challengers") return CUP_NAME.short;
+  if (kind === "worlds") return t("Worlds");
+  const place = city ?? majorCity(state.career, season, split)?.city;
+  return place ? t("{city} Major", { city: tr(place) }) : tr(`Major ${split}`);
+}
+
+/** Titres d'une sorte, du plus récent au plus ancien ; les Opens d'une même année sur une seule ligne. */
+function lines(wins, kind) {
+  const list = [];
+  for (const w of wins.filter((x) => x.kind === kind)) {
+    const same = kind === "opens" && list.find((x) => x.season === w.season && x.team === w.team);
+    const opens = w.open ? [w.open] : [];
+    if (same) same.opens.push(...opens);
+    else list.push({ ...w, opens });
+  }
+  return list.sort((a, b) => b.season - a.season || (b.split ?? 0) - (a.split ?? 0));
+}
+
+/** html (le trophée et son nombre), avec la bulle qui nomme chaque titre. */
+export function trophyTip(html, wins, kind, className = "") {
+  const all = lines(wins, kind), more = all.length - MAX_LINES;
+  const rows = all.slice(0, MAX_LINES).map((w) => `<span>${orgLogo(w.team)}<b>${esc(titleName(w))}</b><i>${seasonYear(w.season)}</i></span>`).join("");
+  return tipHTML(html, rows && `${rows}${more > 0 ? `<small>${t("and {n} more", { n: more })}</small>` : ""}`, className);
+}

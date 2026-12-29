@@ -50,4 +50,9 @@ export const OFFICE = {
   bootcamp: { cost: 60, rating: 0.8, fatigue: 10 },
   /** Offres d'autres clubs au manager, à l'intersaison : une org par palier de réputation. */
   jobs: { perSeason: 2, chance: 0.5, ratingPerReputation: 0.22, baseRating: 68 },
+  /**
+   * Trop longtemps au sommet (Gauthier 28/12/2026) : après titles titres mondiaux avec le même club, puis toutes les every
+   * saisons, des petites équipes écrivent au manager. home : de sa région, away : une par autre région ; struggling : orgs en difficulté parmi elles.
+   */
+  restart: { titles: 5, every: 3, home: 2, away: 4, struggling: 1 },
 };

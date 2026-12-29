@@ -4,11 +4,11 @@
 // le club de ces Majors et les Opens sont retrouvés quand on sait qui coachait l'équipe cette saison-là.
 import { seasonYear } from "./honours.js";
 import { REAL_MAJOR_CHAMPIONS } from "./majorChampions.js";
-import { playerTitles } from "./titles.js";
+import { openNumber, playerTitles } from "./titles.js";
 import { REAL_WORLD_CHAMPIONS } from "./worldChampions.js";
 
-/** @typedef {"worlds" | "majors" | "opens" | "challengers"} TitleKind */
-/** @typedef {{ kind: TitleKind, team: string, season: number }} CoachWin team : id, ou nom d'org avant la carrière ; season : 0 ou moins avant la carrière */
+/** @typedef {import("./titles.js").TitleKind} TitleKind */
+/** @typedef {import("./titles.js").Win} Win */
 /**
  * @typedef {object} CoachTitles
  * @property {string | null} id   null : coach réel absent du jeu, connu par son pseudo.
@@ -17,7 +17,7 @@ import { REAL_WORLD_CHAMPIONS } from "./worldChampions.js";
  * @property {number} majors      Tous ses Majors, y compris ceux dont le club n'est plus connu (absents de wins).
  * @property {number} opens
  * @property {number} challengers Coupes Challengers
- * @property {CoachWin[]} wins    Du plus ancien au plus récent.
+ * @property {Win[]} wins    Du plus ancien au plus récent.
  */
 
 const ORDER = { opens: 0, majors: 1, challengers: 2, worlds: 3 };
@@ -46,9 +46,9 @@ function pastCoaches(career) {
   };
 }
 
-/** Opens, Majors et Utopia Cup joués d'une saison. @returns {{ kind: "opens" | "majors" | "challengers", event: any }[]} */
+/** Opens, Majors et Utopia Cup joués d'une saison. @returns {{ kind: "opens" | "majors" | "challengers", event: any, detail?: Partial<Win> }[]} */
 const eventsOf = (/** @type {any} */ run) => [...(run?.splits ?? []).flatMap((/** @type {any} */ s) => [
-  ...(s.opens ?? []).map((/** @type {any} */ event) => ({ kind: "opens", event })), { kind: "majors", event: s.major },
+  ...(s.opens ?? []).map((/** @type {any} */ event) => ({ kind: "opens", event, detail: { open: openNumber(event) } })), { kind: "majors", event: s.major, detail: { split: s.split } },
 ]), { kind: "challengers", event: run?.challengers }].filter((/** @type {any} */ e) => e.event?.ranking?.length);
 
 /**
@@ -66,23 +66,23 @@ export function coachTitles(career, { withReal = true, idOf = () => null } = {})
     all.set(key, x);
     return x;
   };
-  const add = (/** @type {CoachTitles} */ x, /** @type {TitleKind} */ kind, /** @type {string} */ team, /** @type {number} */ season) => {
+  const add = (/** @type {CoachTitles} */ x, /** @type {TitleKind} */ kind, /** @type {string} */ team, /** @type {number} */ season, /** @type {Partial<Win>} */ detail = {}) => {
     x[kind]++;
-    x.wins.push({ kind, team, season });
+    x.wins.push({ kind, team, season, ...detail });
   };
   if (withReal) {
     for (const [kind, list] of /** @type {const} */ ([["majors", REAL_MAJOR_CHAMPIONS], ["worlds", REAL_WORLD_CHAMPIONS]])) {
-      for (const c of list) if (c.coach) add(of(idOf(c.coach), c.coach), kind, c.org, c.year - seasonYear(0));
+      for (const c of list) if (c.coach) add(of(idOf(c.coach), c.coach), kind, c.org, c.year - seasonYear(0), { city: c.location });
     }
   }
   const history = career.history ?? [], coachThen = pastCoaches(career);
   /** @type {Record<string, number>} Majors de carrière déjà rattachés à un club */
   const placed = {};
   for (const run of [...history, career.currentRun?.run]) {
-    for (const { kind, event } of eventsOf(run)) {
+    for (const { kind, event, detail } of eventsOf(run)) {
       const team = event.ranking[0], coach = event.coach === undefined ? coachThen(team, run.season) : event.coach;
       if (!coach) continue;
-      add(of(coach), kind, team, run.season);
+      add(of(coach), kind, team, run.season, detail);
       if (kind === "majors") placed[coach] = (placed[coach] ?? 0) + 1;
     }
     if (run?.championSquad?.coach) add(of(run.championSquad.coach), "worlds", run.champion, run.season);

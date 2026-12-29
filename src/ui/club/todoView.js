@@ -8,6 +8,7 @@ import { unreadCount, waitingPlayers } from "../../domain/career/inbox.js";
 import { fatigueOf } from "../../domain/clubs/teamLife.js";
 import { bossOf } from "../../app/liveSeason.js";
 import { TEAM_LIFE } from "../../domain/rules/teamLifeRules.js";
+import { proProgress } from "../../domain/clubs/myTeam.js";
 import { academyLeavers } from "../../domain/academy/academy.js";
 import { preContractAlertCount } from "../market/preContractView.js";
 import { watchAlertCount } from "../market/marketExtras.js";
@@ -32,6 +33,7 @@ export function todos(team) {
   add(press, t("The press is waiting for your answer."), "inbox");
   add(preContractAlertCount(), t("Extend your players in their last season before they sign elsewhere."), "market");
   add(isOrg(team) && !career.office?.sponsor && career.office?.sponsorOffers?.length, t("Choose your main sponsor."), "office");
+  add(proProgress()?.ready, t("Your team can become an org."), "office");
   const tired = team.playerIds.filter((id) => fatigueOf(state.players[id] ?? {}) > TEAM_LIFE.fatigue.from).length;
   add(tired && !bossOf("training"), t("Rest your tired players ({n}).", { n: tired }), "roster");
   add(watchAlertCount(), t("News about players you follow."), "market");

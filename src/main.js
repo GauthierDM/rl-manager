@@ -28,7 +28,7 @@ import { t, tr, translatePage, mountLanguageSelect } from "./shared/i18n/i18n.js
 import { styleOf } from "./domain/market/recruiting.js";
 import { teamGoal } from "./domain/clubs/objectives.js";
 import { initFit, isTabbed } from "./ui/components/fit.js";
-import { initTabs, placeSubNav, selectTab, setTabBadge, onTabSelect, currentTab } from "./ui/components/tabs.js";
+import { initTabs, placeSubNav, selectTab, setTabBadge, setTabLabel, onTabSelect, currentTab } from "./ui/components/tabs.js";
 import { showTransferBoard } from "./ui/market/transferBoard.js";
 import { lockerRoomHTML } from "./ui/club/lockerRoom.js";
 import { tutorialHTML } from "./ui/club/todoView.js";
@@ -42,7 +42,7 @@ import { allRostersHTML, initRostersFilter } from "./ui/club/rostersView.js";
 import { rosterHTML, rosterOffersHTML, rosterAlertCount, setSquadPage } from "./ui/club/rosterView.js";
 import { renderOffice, initOffice, officeAlert, openJobs } from "./ui/club/officeView.js";
 import { renderTeamLife, initTeamLife } from "./ui/club/teamLifeView.js";
-import { renderClubProjects, initClubProjects } from "./ui/club/clubProjectsView.js";
+import { initRestart } from "./ui/club/restartView.js";
 import { renderAcademy, renderAcademyTransfers, initAcademy, academyAlertCount } from "./ui/academy/academyView.js";
 import { initAcademyGuide } from "./ui/academy/academyGuide.js";
 import { initFundModal } from "./ui/academy/fundModal.js";
@@ -52,7 +52,7 @@ import * as clubProjects from "./app/career.js";
 import { startingProspects, createRankedPool } from "./domain/players/regens.js";
 import { RANKED_POOL } from "./domain/rules/playerRules.js";
 import { REGIONS } from "./domain/rules/constants.js";
-import { startMyTeam } from "./domain/clubs/myTeam.js";
+import { proProgress, startMyTeam } from "./domain/clubs/myTeam.js";
 import { initTeamLinks } from "./ui/club/teamSheet.js";
 import { initPlayerLinks, initSheetActions } from "./ui/players/playerSheet.js";
 import { showClubEvents } from "./ui/club/clubEventModal.js";
@@ -159,6 +159,7 @@ function render() {
   setTabBadge("roster", rosterAlertCount() > 0);
   setTabBadge("academy", academyAlertCount() > 0);
   setTabBadge("office", officeAlert());
+  setTabLabel("office", t(proProgress() ? "Turning pro" : "Office"));
   setTabBadge("inbox", unreadCount(state.career) > 0);
   if (state.career.fired) openJobs(chooseJob); // remercié : il faut un nouveau club avant toute chose
   // Seul l'onglet affiché est redessiné ; les autres le seront à leur ouverture.
@@ -183,7 +184,6 @@ const PANELS = {
   roster: (team) => {
     $("roster-offers").innerHTML = rosterOffersHTML();
     drawSquad(team);
-    renderClubProjects();
   },
   // Académie (circuit complet en bas de l'onglet)  et recrutement (Gauthier, 26/12/2026).
   office: () => renderOffice(),
@@ -479,11 +479,13 @@ initOffice((kind, id) => {
     openJobs(chooseJob);
     return null;
   }
-  const error = officeAction(kind, id);
+  const error = kind === "turnPro" ? clubProjects.turnProAction(id) : officeAction(kind, id);
   saveCareer();
   render();
   return error;
 });
+
+initRestart(chooseJob);
 
 initPreContracts(async (id, terms) => {
   const message = proposePreContract(id, terms);
@@ -659,7 +661,6 @@ const CLUB_ACTIONS = {
     return clubProjects.bidAcademyPlayer(id, Number(salary));
   },
   promote: clubProjects.promoteAcademyPlayer,
-  turnPro: () => clubProjects.turnProAction(),
   releaseYoung: clubProjects.releaseAcademyPlayer,
   hireAcademyCoach: clubProjects.hireAcademyCoachAction,
   releaseAcademyCoach: clubProjects.releaseAcademyCoachAction,
@@ -687,7 +688,6 @@ const runClubAction = async (/** @type {string} */ kind, /** @type {string} */ i
   render();
   return error;
 };
-initClubProjects(runClubAction);
 initAcademy(runClubAction);
 initFundModal((teamId) => runClubAction("fundAcademy", teamId));
 initAmbassadorModal((country) => runClubAction("sendAmbassador", country));

@@ -4,7 +4,7 @@ import { isOrg, ovrOf } from "../domain/players/players.js";
 import { newLegends } from "../domain/players/legends.js";
 import { realWorldTitles, seasonYear } from "../domain/history/honours.js";
 import { checkPromises, amateurGoalText } from "../domain/clubs/amateurTalks.js";
-import { goAmateur, isRankedTeam, leaveAmateur } from "../domain/clubs/myTeam.js";
+import { goAmateur, isRankedTeam, leaveAmateur, trackAmateurTeam } from "../domain/clubs/myTeam.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { archiveOldSeasons } from "../infra/persistence/historyArchive.js";
 import { MISSED_EVENT_NOTE } from "../domain/rules/playerRules.js";
@@ -16,8 +16,9 @@ import { evaluateGoals, seasonGoals, teamGoal } from "../domain/clubs/objectives
 import {
   boardFires, bookBootcamp, closeAccounts, closeOfficeSeason, drawSponsorOffers, officeOf, openOffice, signSponsor, toggleStaff, upgradeFacility,
 } from "../domain/clubs/clubOffice.js";
-import { drawJobOffers, takeJob } from "../domain/clubs/managerJobs.js";
-import { managerReputation, recordManagedPlayers } from "../domain/clubs/reputation.js";
+import { drawJobOffers, drawRestartOffers, restartOffers, takeJob } from "../domain/clubs/managerJobs.js";
+import { localSponsor } from "../domain/clubs/proPath.js";
+import { managerReputation, recordManagedLevels, recordManagedPlayers } from "../domain/clubs/reputation.js";
 import { openOffCircuit } from "../domain/competition/offCircuit.js";
 import { seasonNews } from "../domain/career/inbox.js";
 import { checkSeasonEnd } from "../domain/career/challenges.js";
@@ -90,6 +91,8 @@ function renewOfficeOffers(career) {
   const fired = boardFires(career, team);
   if (fired) career.fired = { teamId: team.id, season: career.season - 1 };
   career.jobOffers = drawJobOffers(career, liveWorld(), managerReputation().total, { fired });
+  const writers = drawRestartOffers(career, liveWorld());
+  if (writers.length) career.restart = { season: career.season, teamIds: writers };
 }
 
 /** Accepte le poste d'un autre club : la fenêtre d'après-Worlds se rouvre pour lui. */
@@ -97,7 +100,7 @@ export function acceptJob(teamId) {
   if (!windowIsOpen() || state.career.market.window !== "postWorlds") return "You can only change clubs during the post-Worlds window.";
   const career = state.career;
   const world = liveWorld();
-  if (career.jobOffers?.includes(teamId)) settleDues(career, false); // l'ancien club solde ses transferts
+  if (career.jobOffers?.includes(teamId) || restartOffers(career).includes(teamId)) settleDues(career, false); // l'ancien club solde ses transferts
   const error = takeJob(career, world, teamId)?.error ?? null;
   if (error) return error;
   const { aiTransfers, losses } = career.market;
@@ -106,7 +109,7 @@ export function acceptJob(teamId) {
   keepLists(world);
   const team = state.teams.find((t) => t.id === teamId);
   openOffice(career, team).seasonStart = Math.round(career.budgets[teamId] ?? 0);
-  drawSponsorOffers(career, team);
+  if (isOrg(team)) drawSponsorOffers(career, team);
   snapshotWorld(career);
   return null;
 }
@@ -132,12 +135,13 @@ export function applySeason(result) {
   const academyCircuit = finishAcademySeason();
 
   const userTeam = state.teams.find((t) => t.id === career.userTeamId);
-  const userMoney = { structure: clubRevenue(userTeam), salaries: -salaryCost(userTeam), academy: -academyCost() - sponsoringCost() }; // comptes de la saison
+  const userMoney = { structure: clubRevenue(userTeam), salaries: -salaryCost(userTeam), academy: -academyCost() - sponsoringCost(), sponsor: localSponsor(career) }; // comptes de la saison
   // Budgets : revenus de structure (événements financiers compris) moins salaires, cash prizes pas encore versés,
   // prime des sponsors. Une org en pause revient ensuite, en petit poucet.
   for (const t of state.teams) {
     career.budgets[t.id] += clubRevenue(t) - salaryCost(t);
   }
+  career.budgets[career.userTeamId] += userMoney.sponsor; // sponsor local d'une équipe semi-pro (domain/clubs/proPath.js)
   career.budgets[career.userTeamId] -= academyCost(); // fonctionnement, salaires des jeunes et du coach d'académie
   paySponsors(); // académies de petites équipes payées par un autre club
   // Objectifs de saison de toutes les équipes, mesurés avant que les rosters ne bougent (sim/objectives.js).
@@ -180,6 +184,7 @@ export function applySeason(result) {
   const championSquad = squadAtWorlds(result.worlds.ranking[0]);
   // Réputation du manager : une saison de plus pour ses joueurs, meilleur OVR de ceux passés chez lui (domain/clubs/reputation.js).
   recordManagedPlayers(career, liveWorld());
+  trackAmateurTeam({ ended: true });
 
   // Trophées individuels (MVP, meilleur attaquant...) : avant l'intersaison, rosters des Worlds intacts.
   const awards = seasonAwards(result);
@@ -304,6 +309,7 @@ export function applySeason(result) {
   archiveOldSeasons(career.history);
   // Niveau de chaque joueur à la fin de la saison : courbe d'évolution de sa fiche.
   for (const p of Object.values(state.players)) if (p.role !== "coach") p.track = [...(p.track ?? []), [career.season, Math.round(ovrOf(p))]].slice(-15);
+  recordManagedLevels(career, state.players);
   career.season++;
   delete career.sportIncome; // gains sportifs de la saison finie, lus par les académies IA
   expireClubEffects(career.season);

@@ -155,6 +155,19 @@ export const ORG_PRIZE_SHARE = 0.2;
 export const MY_TEAM_PRO = { openPlayoffs: 3, salarySeasons: 3, prizeShare: 1 };
 
 /**
+ * Le chemin du passage pro (Gauthier 28/12/2026, clubs/proPath.js) : tous les objectifs required, et need objectifs parmi choices.
+ * L'étape semi-pro rapporte un sponsor local par saison (K$). savings : K$ de côté ; prosBehind : clubs pros de la région derrière
+ * l'équipe en fin de saison ; growth : niveaux gagnés par un joueur depuis son arrivée. Le reste vient de MY_TEAM_PRO.
+ */
+export const PRO_PATH = {
+  sponsor: 40, opensPlayed: 2, savings: 15, prosBehind: 3, growth: 4,
+  stages: {
+    amateur: { required: ["opensPlayed"], choices: ["beatPro", "sameTrio", "bestOrgless", "savings"], need: 2 },
+    semiPro: { required: ["openTop8", "cash"], choices: ["openTop4", "majorPlayed", "aheadOfPros", "growth", "rankedToPro", "keptWanted", "beatFormer"], need: 3 },
+  },
+};
+
+/**
  * Équipe amateur de l'utilisateur (Gauthier 04/12/2026) : quand son org se retire (org vendue), l'équipe repasse
  * en amateur comme une équipe My Team en ranked. Les titulaires restent sans salaire mais sont listés comme libres : à
  * chaque fenêtre, un joueur qu'une org IA veut (attractiveGap points sous le niveau de la région ou mieux, et meilleur

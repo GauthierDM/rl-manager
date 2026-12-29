@@ -10,6 +10,7 @@ import { faceHTML } from "../components/face.js";
 import { personRefHTML, playerNameByIdHTML } from "../components/flag.js";
 import { bracketColors } from "../components/teamColor.js";
 import { teamLinkHTML } from "../components/teamLink.js";
+import { trophyTip } from "./trophyTip.js";
 import { cup, LABEL, orgLogo, pager, teamOf, view, withReal } from "./historyView.js";
 
 const COACHES_PER_PAGE = 8, MAX_COLUMNS = 43;
@@ -60,7 +61,7 @@ export function coachesView() {
   const played = all.flatMap((x) => x.wins.map((w) => w.season));
   const last = Math.max(career.season - 1, ...played), first = Math.max(Math.min(last, ...played), last - MAX_COLUMNS + 1);
   const years = Array.from({ length: last - first + 1 }, (_, i) => `<b>${String(seasonYear(first + i)).slice(2)}</b>`).join("");
-  const rows = shown.map((x, i) => `<li>${rowHeadHTML(x, from + i + 1)}${eraHTML(x, first)}<span class="nums">${KINDS.map((k) => `<b>${x[k]}</b>${cup(k)}`).join("")}</span></li>`).join("");
+  const rows = shown.map((x, i) => `<li>${rowHeadHTML(x, from + i + 1)}${eraHTML(x, first)}<span class="nums">${KINDS.map((k) => trophyTip(`<b>${x[k]}</b>${cup(k)}`, x.wins, k, "num-cup")).join("")}</span></li>`).join("");
   const recorded = firstRecordedSeason(career);
   const tools = `${recorded ? `<p class="eras-note">${t("Before {year}, some Opens are missing: the game did not note the coach.", { year: seasonYear(recorded) })}</p>` : ""}<p class="cup-legend">${KINDS.map((k) => `<span>${cup(k)}${t(LABEL[k])}</span>`).join("")}</p>${pager("coachPage", view.coachPage, COACHES_PER_PAGE, all.length)}`;
   return { tools, html: `<section class="tile eras" style="--n:${last - first + 1}"><ol><li class="th" aria-hidden="true"><em></em><span></span><span></span><div class="era">${years}</div><span></span></li>${rows}</ol></section>` };

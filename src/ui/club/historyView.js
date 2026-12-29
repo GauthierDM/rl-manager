@@ -18,6 +18,7 @@ import { personRefHTML, playerNameByIdHTML } from "../components/flag.js";
 import { faceHTML } from "../components/face.js";
 import { trophySvg } from "../components/cupTrophy.js";
 import { bracketColors } from "../components/teamColor.js";
+import { trophyTip } from "./trophyTip.js";
 import { optionHTML } from "../components/dropdown.js";
 
 const nameOfTeam = (id) => teamById(id)?.name ?? id;
@@ -49,8 +50,8 @@ const cups = (kind, n) => `<span class="cups" role="img" aria-label="${n} ${t(LA
 const legend = () => `<p class="cup-legend">${[1, 10, 100].map((n) => `<span>${cup("worlds", n)}${t(n === 1 ? "1 title" : "{n} titles", { n })}</span>`).join("")}</p>`;
 
 // ---------- État des vues, gardé tant que le jeu est ouvert ----------
-export const view = { legendPage: 0, org: "all", orgPage: 0, who: "all", playerPage: 0, season: "", from: null, coachPage: 0 };
-const pills = (attr, list, on) => `<div class="seg-pills">${list.map(([k, label]) => `<button type="button" data-hx="${attr}:${k}" aria-pressed="${k === on}">${label}</button>`).join("")}</div>`;
+export const view = { legendPage: 0, org: "all", orgPage: 0, who: "all", playerPage: 0, season: "", from: null, coachPage: 0, trainedSort: "level", trainedPage: 0 };
+export const pills = (attr, list, on) => `<div class="seg-pills">${list.map(([k, label]) => `<button type="button" data-hx="${attr}:${k}" aria-pressed="${k === on}">${label}</button>`).join("")}</div>`;
 const ARROW = { [-1]: "m10 3-5 5 5 5", 1: "m6 3 5 5-5 5" };
 const arrow = (attr, to, dir, off) => `<button type="button" class="hx-arrow" data-hx="${attr}:${to}"${off ? " disabled" : ""} aria-label="${t(dir < 0 ? "Previous" : "Next")}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ARROW[dir]}"/></svg></button>`;
 /** first : lignes déjà montrées avant la première page (le podium). */
@@ -86,7 +87,7 @@ export function honoursView() {
 }
 
 // ---------- Joueurs les plus titrés ----------
-const LOCKERS = 5, PLAYERS_PER_PAGE = 15;
+export const LOCKERS = 5, PLAYERS_PER_PAGE = 15;
 /** Personne d'une ligne : fiche du jeu, ou pseudo seul pour un champion réel absent du jeu. */
 const personOf = (x) => (x.id ? findPerson(x.id)?.person : { id: `real-${x.name}`, name: x.name, age: 21 + state.career.season - x.last.season });
 const faceOf = (x) => faceHTML(personOf(x), "xl", { team: teamOf(x.last.team) ?? undefined, yearsAgo: Math.max(0, state.career.season - x.last.season) });
@@ -110,8 +111,8 @@ export function playersView() {
   const from = view.playerPage * PLAYERS_PER_PAGE, shown = list.slice(from, from + PLAYERS_PER_PAGE);
   const refOf = (x) => teamOf(x.last.team)?.id ?? x.last.team;
   const colors = bracketColors(shown.slice(0, LOCKERS).map(refOf), career.userTeamId);
-  const lockers = shown.slice(0, LOCKERS).map((x, i) => `<li style="--c:${colors[refOf(x)]}"><em>${from + i + 1}</em>${faceOf(x)}<div><h3>${nameOf(x)}</h3>${clubsHTML(x)}<dl>${Object.keys(LABEL).map((k) => `<div>${cup(k)}<dd>${x[k]}</dd><dt>${t(LABEL[k])}</dt></div>`).join("")}</dl></div></li>`).join("");
-  const rows = shown.slice(LOCKERS).map((x, i) => `<li><em>${from + LOCKERS + i + 1}</em><span class="fx">${faceOf(x)}</span><b>${nameOf(x)}</b>${clubsHTML(x)}<span class="nums">${Object.keys(LABEL).map((k) => `<b>${x[k]}</b>${cup(k)}`).join("")}</span></li>`).join("");
+  const lockers = shown.slice(0, LOCKERS).map((x, i) => `<li style="--c:${colors[refOf(x)]}"><em>${from + i + 1}</em>${faceOf(x)}<div><h3>${nameOf(x)}</h3>${clubsHTML(x)}<dl>${Object.keys(LABEL).map((k) => `<div>${trophyTip(cup(k), x.wins, k)}<dd>${x[k]}</dd><dt>${t(LABEL[k])}</dt></div>`).join("")}</dl></div></li>`).join("");
+  const rows = shown.slice(LOCKERS).map((x, i) => `<li><em>${from + LOCKERS + i + 1}</em><span class="fx">${faceOf(x)}</span><b>${nameOf(x)}</b>${clubsHTML(x)}<span class="nums">${Object.keys(LABEL).map((k) => trophyTip(`<b>${x[k]}</b>${cup(k)}`, x.wins, k, "num-cup")).join("")}</span></li>`).join("");
   const tools = `${pills("who", [["all", t("All players")], ["here", t("Played for you")]], view.who)}${pager("playerPage", view.playerPage, PLAYERS_PER_PAGE, list.length)}`;
   const html = list.length
     ? `<ol class="stars">${lockers}</ol>${rows ? `<ol class="tile stars-list">${rows}</ol>` : ""}`
@@ -198,6 +199,7 @@ export function initHistory(/** @type {HTMLElement} */ el, /** @type {() => void
     if (key === "season") view.season = value;
     else if (key === "org") Object.assign(view, { org: value, orgPage: 0 });
     else if (key === "who") Object.assign(view, { who: value, playerPage: 0 });
+    else if (key === "trainedSort") Object.assign(view, { trainedSort: value, trainedPage: 0 });
     else view[key] = Number(value);
     onChange();
   };

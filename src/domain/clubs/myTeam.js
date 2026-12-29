@@ -9,21 +9,23 @@
 import { state } from "../../app/state.js";
 import { renameTeam, clubRevenue } from "./clubs.js";
 import { teamRating, squadOf, lineupIds } from "./lineup.js";
-import { cleanName, orgNameRefusal } from "./userOrg.js";
+import { applyUserOrgLogo, cleanName, orgNameRefusal } from "./userOrg.js";
 import { asFreeProspect } from "../academy/academyShared.js";
 import { freeCoach, coachSalary } from "./coaches.js";
 import { coachingOf } from "./coachInfluence.js";
 import { ovrOf, salaryFor, isOrg, regionLevel } from "../players/players.js";
 import { MY_TEAM_PRO, AMATEUR_TEAM, SALARY_TIERS } from "../rules/economy.js";
-import { managerReputation, playedRuns } from "./reputation.js";
+import { managerReputation } from "./reputation.js";
+import { noteKeptPlayer, proPath, trackProPath } from "./proPath.js";
 import { releaseSurplus } from "../market/transferWindow.js";
 import { rollDonation } from "../economy/donation.js";
 
 /** @typedef {import("../market/offseason.js").Team} Team */
 /** @typedef {import("../players/players.js").Player} Player */
 /**
- * @typedef {{ teamId: string, season: number, formerName: string, status: "ranked" | "pro", proSeason?: number, cause?: "orgSold", wasMyTeam?: boolean }} MyTeam
- *   cause "orgSold" : équipe redevenue amateur après le retrait de son org (wasMyTeam : c'était déjà une équipe My Team)
+ * @typedef {{ teamId: string, season: number, formerName: string, status: "ranked" | "pro", proSeason?: number, cause?: "orgSold" | "restart", wasMyTeam?: boolean, path?: import("./proPath.js").ProPath }} MyTeam
+ *   cause "orgSold" : équipe redevenue amateur après le retrait de son org (wasMyTeam : c'était déjà une équipe My Team) ;
+ *   cause "restart" : équipe sans org reprise par un manager trop longtemps au sommet (managerJobs.js)
  */
 
 /** Joueurs de ranked à choisir au départ. */
@@ -101,19 +103,6 @@ export function startMyTeam(team, { name, playerIds }) {
 
 // ---------- Passage pro ----------
 
-/** Tournois d'une saison (archivée ou en cours) : Opens où l'équipe a fini dans le Top 8 (playoffs). */
-const openPlayoffsIn = (/** @type {any} */ run, /** @type {string} */ teamId) =>
-  (run?.splits ?? []).flatMap((/** @type {any} */ s) => s.opens ?? []).filter((/** @type {any} */ o) => {
-    const i = (o.ranking ?? []).indexOf(teamId);
-    return i >= 0 && i < 8;
-  }).length;
-
-/** Top 8 d'Open de l'équipe My Team depuis sa création (saisons passées et saison en cours). */
-export function openPlayoffsOf(/** @type {string} */ teamId) {
-  const career = state.career;
-  return playedRuns(career, career?.myTeam?.season ?? 1).reduce((n, run) => n + openPlayoffsIn(run, teamId), 0);
-}
-
 /** Salaire annuel d'un joueur à bas salaire de la région (plus bas palier du barème). */
 export const lowSalary = (/** @type {string} */ region) => salaryFor(SALARY_TIERS.at(-1)?.minOvr ?? 0, region);
 
@@ -122,36 +111,43 @@ export function lowSalaryPayroll(/** @type {Team} */ team) {
   return Math.max(MY_TEAM_SIZE, team.playerIds.length) * lowSalary(team.region);
 }
 
+const cashNeeded = (/** @type {Team} */ team) => Math.ceil(lowSalaryPayroll(team) * MY_TEAM_PRO.salarySeasons);
+/** Équipe amateur de l'utilisateur, ou null. */
+const amateurTeam = () => (isRankedTeam() ? /** @type {Team | undefined} */ (state.teams.find((t) => t.id === state.career?.userTeamId)) ?? null : null);
+
 /**
- * Où en est l'équipe My Team sur la route du passage pro.
- * @returns {{ playoffs: number, playoffsNeeded: number, cash: number, cashNeeded: number, ready: boolean } | null}
+ * Où en est l'équipe amateur de l'utilisateur sur le chemin du passage pro (proPath.js), ou null.
+ * @returns {ReturnType<typeof proPath> | null}
  */
 export function proProgress() {
-  const career = state.career;
-  const myTeam = career?.myTeam;
-  if (!career || !myTeam || myTeam.status !== "ranked") return null;
-  const team = /** @type {Team} */ (state.teams.find((t) => t.id === myTeam.teamId));
-  if (!team) return null;
-  const playoffs = openPlayoffsOf(team.id);
-  const cash = Math.round(career.budgets[team.id] ?? 0);
-  const cashNeeded = Math.ceil(lowSalaryPayroll(team) * MY_TEAM_PRO.salarySeasons);
-  return { playoffs, playoffsNeeded: MY_TEAM_PRO.openPlayoffs, cash, cashNeeded, ready: playoffs >= MY_TEAM_PRO.openPlayoffs && cash >= cashNeeded };
+  const team = amateurTeam();
+  return team && proPath(state.career, team, state, cashNeeded(team));
+}
+
+/** Après un tournoi ou en fin de saison : objectifs atteints par l'équipe amateur de l'utilisateur. */
+export function trackAmateurTeam(/** @type {{ lineup?: string[], ended?: boolean }} */ step) {
+  const team = amateurTeam();
+  if (team) trackProPath(state.career, team, state, { ...step, cashNeeded: cashNeeded(team) });
 }
 
 /**
  * L'équipe My Team passe pro : elle devient une org (l'utilisateur en est le CEO et le GM), ses joueurs et son coach
  * touchent le salaire du barème (au moins une saison de contrat), les sponsors ajoutent une saison de revenus à sa caisse,
  * et le mercato s'ouvre à tous les joueurs.
+ * @param {{ orgName?: string | null }} [opts] nouveau nom (absent ou identique : l'équipe garde son nom)
  * @returns {{ error?: string }}
  */
-export function turnPro() {
+export function turnPro({ orgName = null } = {}) {
   const career = state.career;
   const progress = proProgress();
   if (!career || !progress) return { error: "Your team is already pro." };
-  if (progress.playoffs < progress.playoffsNeeded) return { error: "Reach the playoffs (Top 8) of more Opens first." };
-  if (progress.cash < progress.cashNeeded) return { error: "Not enough money to pay the salaries yet." };
+  if (!progress.ready) return { error: "You have not reached every goal to become an org yet." };
   const myTeam = /** @type {MyTeam} */ (career.myTeam);
   const team = /** @type {Team} */ (state.teams.find((t) => t.id === myTeam.teamId));
+  const name = cleanName(orgName), renamed = Boolean(name) && name !== team.name;
+  const refusal = renamed ? orgNameRefusal(team, name) : null;
+  if (refusal) return { error: refusal };
+  if (renamed) renameTeam(team, name, state.players);
   leaveAmateur(team);
   for (const id of [...team.playerIds, team.coachId].filter(Boolean)) {
     const p = state.players[id ?? ""];
@@ -162,7 +158,10 @@ export function turnPro() {
   }
   career.budgets[team.id] = (career.budgets[team.id] ?? 0) + clubRevenue(team);
   // Org fondée par l'utilisateur : CEO et GM, org réappliquée au chargement (careerStore.js).
-  career.userOrg = { teamId: team.id, season: career.season, formerName: myTeam.formerName, renamed: true };
+  // Une équipe reprise en cours de carrière garde son logo si elle garde son nom. L'org fondée avant celle-ci en reste une.
+  if (career.userOrg && career.userOrg.teamId !== team.id) (career.pastOrgs ??= []).push(career.userOrg);
+  career.userOrg = { teamId: team.id, season: career.season, formerName: myTeam.formerName, renamed: renamed || myTeam.cause !== "restart" };
+  applyUserOrgLogo(team, career.userOrg);
   team.rating = teamRating(team, state.players);
   return {};
 }
@@ -194,14 +193,15 @@ export function leaveAmateur(team) {
 // ---------- Équipe amateur (org retirée) ----------
 
 /**
- * L'org de l'utilisateur se retire (org vendue, clubEvents.js) : l'équipe repasse en amateur. Les titulaires restent
+ * L'org de l'utilisateur se retire (org vendue, clubEvents.js), ou il reprend une équipe sans org : l'équipe est amateur. Les titulaires restent
  * sans salaire ; le remplaçant et la réserve deviennent libres, liés au roster (ils reviennent sans salaire si on les rappelle).
  * @param {{ players: Record<string, Player>, prospects: Player[], teams: Team[] }} world
  * @param {Team} team
  * @param {number} season saison qui commence (première saison amateur)
+ * @param {"orgSold" | "restart"} [cause]
  * @returns {string[]} joueurs libérés
  */
-export function goAmateur(world, team, season) {
+export function goAmateur(world, team, season, cause = "orgSold") {
   const career = /** @type {any} */ (state.career);
   const starters = new Set(lineupIds(team, world.players).filter((id) => world.players[id]?.role !== "coach"));
   const released = team.playerIds.filter((id) => !starters.has(id) && world.players[id]);
@@ -218,7 +218,7 @@ export function goAmateur(world, team, season) {
   }
   const previous = /** @type {MyTeam | undefined} */ (career.myTeam);
   /** @type {MyTeam} */
-  const myTeam = { teamId: team.id, season, formerName: previous?.formerName ?? team.name, status: "ranked", cause: "orgSold", wasMyTeam: previous?.teamId === team.id };
+  const myTeam = { teamId: team.id, season, formerName: previous?.teamId === team.id ? previous.formerName : team.name, status: "ranked", cause, wasMyTeam: previous?.teamId === team.id };
   career.myTeam = myTeam;
   team.rating = teamRating(team, world.players);
   return released;
@@ -239,7 +239,7 @@ export function stayChance(p, reputation) {
 /**
  * Fenêtre de transferts : chaque joueur de l'équipe amateur de l'utilisateur (sans salaire, listé comme libre) qu'une org IA
  * de sa région veut peut partir pour un vrai contrat, s'il n'est pas retenu (stayChance). Seulement une équipe redevenue
- * amateur après le retrait de son org : les joueurs de ranked d'une équipe My Team l'ont rejointe pour ce projet.
+ * amateur après le retrait de son org ou reprise en cours de carrière : les joueurs de ranked d'une équipe My Team l'ont rejointe pour ce projet.
  * @param {{ players: Record<string, Player>, prospects: Player[], teams: Team[], coachPool?: any[] }} world
  * @param {Record<string, number>} budgets
  * @param {() => number} [rng]
@@ -255,7 +255,11 @@ export function amateurDepartures(world, budgets, rng = Math.random) {
     const p = world.players[id];
     if (!p || p.role === "coach" || ovrOf(p) < regionLevel(team.region) - AMATEUR_TEAM.attractiveGap) continue;
     const buyer = buyerFor(world, budgets, team, p);
-    if (!buyer || rng() < stayChance(p, reputation)) continue;
+    if (!buyer) continue;
+    if (rng() < stayChance(p, reputation)) {
+      noteKeptPlayer(career);
+      continue;
+    }
     const salary = salaryFor(ovrOf(p), buyer.region);
     // Don éventuel à l'équipe amateur (roulette, economy/donation.js) : il va dans la caisse de l'utilisateur.
     const gift = rollDonation(p, (budgets[buyer.id] ?? 0) - salary, rng);

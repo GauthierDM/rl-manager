@@ -15,6 +15,8 @@ import { logoHTML } from "../components/logo.js";
 import { teamLinkHTML } from "../components/teamLink.js";
 import { faceHTML } from "../components/face.js";
 import { isTabbed, foldButton } from "../components/fit.js";
+import { proProgress } from "../../domain/clubs/myTeam.js";
+import { openFounding, proPathHTML } from "./proPathView.js";
 import { styleOf } from "../../domain/market/recruiting.js";
 
 const FACILITY_LABEL = { house: "Gaming house", training: "Training room", mental: "Mental care" };
@@ -175,7 +177,7 @@ function jobsHTML() {
 export function renderOffice() {
   const team = teamById(state.career.userTeamId);
   const el = $("office");
-  if (!isOrg(team)) return (el.innerHTML = `<p class="hint">${t("Your team has no org: no board, no sponsors, no staff. Turn pro first.")}</p>`);
+  if (!isOrg(team)) return (el.innerHTML = proPathHTML() || `<p class="hint">${t("Your team has no org: no board, no sponsors, no staff. Turn pro first.")}</p>`);
   const office = officeOf(state.career);
   const budget = state.career.budgets[team.id] ?? 0;
   const said = notice ? `<p class="summary-why" role="status">${esc(tr(notice))}</p>` : "";
@@ -184,8 +186,8 @@ export function renderOffice() {
     <div class="office-grid">${boardHTML(office, team)}${fansHTML(office)}${jobsHTML()}${sponsorHTML(office)}${facilitiesHTML(office, budget)}${staffHTML(office, budget)}${bootcampHTML(office, budget)}${accountsHTML(office)}</div>`;
 }
 
-/** Pastille de l'onglet : sponsor à choisir ou poste proposé. */
-export const officeAlert = () => Boolean(state.career?.office && ((!state.career.office.sponsor && state.career.office.sponsorOffers.length) || state.career.jobOffers?.length));
+/** Pastille de l'onglet : sponsor à choisir, poste proposé ou org prête à être fondée. */
+export const officeAlert = () => Boolean(proProgress()?.ready || state.career?.office && ((!state.career.office.sponsor && state.career.office.sponsorOffers.length) || state.career.jobOffers?.length));
 
 // ---------- Changer de club ----------
 
@@ -220,6 +222,7 @@ export function initOffice(onAction) {
   $("office").addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-office]");
     if (!btn) return;
+    if (btn.dataset.office === "turnPro") return openFounding((name) => act("turnPro", name));
     notice = act(btn.dataset.office, btn.dataset.id) ?? "";
     renderOffice();
   });

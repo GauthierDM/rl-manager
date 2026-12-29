@@ -1,12 +1,19 @@
 // @ts-check
 // Réputation du manager (Gauthier 04/12/2026) : son palmarès avec son équipe et les joueurs passés sous ses ordres.
 // Elle convainc les joueurs de son équipe amateur de rester sans salaire le temps de regagner assez d'argent
-// (domain/clubs/myTeam.js, amateurDepartures). Joueurs suivis dans career.managed[id] = { seasons, best }.
+// (domain/clubs/myTeam.js, amateurDepartures). Joueurs suivis dans career.managed[id] : voir Managed.
 import { state } from "../../app/state.js";
 import { ovrOf } from "../players/players.js";
 import { REPUTATION } from "../rules/economy.js";
 
-/** @typedef {{ seasons: number, best: number }} Managed saisons jouées chez l'utilisateur, meilleur OVR connu */
+/**
+ * @typedef {object} Managed
+ * @property {number} seasons  Saisons jouées chez l'utilisateur.
+ * @property {number} best     Meilleur OVR connu, même après son départ.
+ * @property {number} [from]   Niveau à son arrivée ; absent d'une ancienne sauvegarde qui ne permet pas de le retrouver.
+ * @property {number} [level]  Meilleur niveau atteint sous ses ordres.
+ * @property {number} [last]   Dernière saison sous ses ordres.
+ */
 
 /**
  * Saisons jouées (archivées ou non) puis la saison en cours, chacune une seule fois : en fin de saison, la saison qui vient
@@ -40,6 +47,13 @@ function seasonTitlePoints(/** @type {any} */ run, /** @type {string} */ teamId)
   return points;
 }
 
+/**
+ * Club dirigé par le manager pendant une saison : il peut en changer (managerJobs.js).
+ * @param {any} career
+ * @returns {(run: any) => string}
+ */
+export const managedClub = (career) => (run) => (run === career.currentRun?.run ? career.userTeamId : run.userTeamId ?? career.jobs?.[0]?.teamId ?? career.userTeamId);
+
 /** Points d'un joueur selon son meilleur OVR. */
 const playerPoints = (/** @type {number} */ best) => REPUTATION.players.find((r) => best >= r.minOvr)?.points ?? 0;
 
@@ -51,9 +65,8 @@ const playerPoints = (/** @type {number} */ best) => REPUTATION.players.find((r)
 export function managerReputation() {
   const career = state.career;
   if (!career) return { total: 0, titles: 0, players: 0, developed: 0 };
-  // Le club dirigé cette saison-là : le manager peut en changer (managerJobs.js).
-  const clubOf = (/** @type {any} */ run) => run.userTeamId ?? career.jobs?.[0]?.teamId ?? career.userTeamId;
-  const titles = Math.min(REPUTATION.titlesMax, playedRuns(career).reduce((sum, run) => sum + seasonTitlePoints(run, run === career.currentRun?.run ? career.userTeamId : clubOf(run)), 0));
+  const clubOf = managedClub(career);
+  const titles = Math.min(REPUTATION.titlesMax, playedRuns(career).reduce((sum, run) => sum + seasonTitlePoints(run, clubOf(run)), 0));
   const scored = Object.values(/** @type {Record<string, Managed>} */ (career.managed ?? {})).map((m) => playerPoints(m.best));
   const players = Math.min(REPUTATION.playersMax, scored.reduce((a, b) => a + b, 0));
   return { total: Math.round(titles + players), titles, players, developed: scored.filter((x) => x > 0).length };
@@ -71,12 +84,26 @@ export function recordManagedPlayers(career, world) {
   for (const id of team?.playerIds ?? []) {
     const p = world.players[id];
     if (!p || p.role === "coach") continue;
-    managed[id] ??= { seasons: 0, best: 0 };
+    // Première saison ensemble : son niveau d'arrivée est celui de la fin de saison précédente (en début de carrière, celui du moment).
+    managed[id] ??= { seasons: 0, best: 0, from: p.track?.at(-1)?.[1] ?? Math.round(ovrOf(p)) };
     managed[id].seasons++;
+    managed[id].last = career.season;
   }
   const free = new Map((world.prospects ?? []).map((p) => [p.id, p]));
   for (const [id, m] of Object.entries(managed)) {
     const p = world.players[id] ?? free.get(id);
     if (p) m.best = Math.max(m.best, Math.round(ovrOf(p)));
+  }
+}
+
+/**
+ * Après l'intersaison, une fois la courbe des joueurs à jour (p.track) : niveau atteint par ceux qui viennent de jouer pour l'utilisateur.
+ * @param {any} career
+ * @param {Record<string, any>} players
+ */
+export function recordManagedLevels(career, players) {
+  for (const [id, m] of Object.entries(/** @type {Record<string, Managed>} */ (career.managed ?? {}))) {
+    const ovr = players[id] ? ovrOf(players[id]) : career.retired?.[id]?.ovr;
+    if (m.last === career.season && ovr) m.level = Math.max(m.level ?? 0, Math.round(ovr));
   }
 }

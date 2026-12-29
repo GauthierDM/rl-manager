@@ -19,6 +19,7 @@ import { findPerson } from "../../domain/history/people.js";
 import { rosterGroups } from "./teamSheet.js";
 import { honoursView, initHistory, pager, playersView, timelineView, view } from "./historyView.js";
 import { coachesView } from "./coachesView.js";
+import { trainedView } from "./trainedView.js";
 import { clubTotalsHTML, initClubTotals } from "./clubTotals.js";
 import { downloadSeasonCard, drawSeasonCard } from "../season/seasonCard.js";
 
@@ -105,11 +106,11 @@ function legendPager(career, team) {
   return arrows && `<span>${t("Club legends")}</span>${arrows}`;
 }
 
-/** Onglets du Panthéon : le club, puis les joueurs et les orgs titrés, puis la frise. */
-const VIEWS = { players: playersView, coaches: coachesView, honours: honoursView, timeline: timelineView };
+/** Onglets du Panthéon : le club, les joueurs titrés, ceux du manager, les coachs et les orgs, puis la frise. */
+const VIEWS = { players: playersView, trained: trainedView, coaches: coachesView, honours: honoursView, timeline: timelineView };
 let shown = "club";
 function barHTML(tools) {
-  const tabs = [["club", t("The club")], ["players", t("Players")], ["coaches", t("Coaches")], ["honours", t("Titles")], ["timeline", t("Timeline")]];
+  const tabs = [["club", t("The club")], ["players", t("Players")], ["trained", t("Your players")], ["coaches", t("Coaches")], ["honours", t("Titles")], ["timeline", t("Timeline")]];
   return `<header class="pantheon-bar"><div class="seg-pills">${tabs.map(([k, label]) => `<button type="button" data-pantheon="${k}" aria-pressed="${k === shown}">${label}</button>`).join("")}</div><div class="pantheon-tools">${tools}</div></header>`;
 }
 

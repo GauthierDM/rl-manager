@@ -19,6 +19,15 @@ export function trophies(/** @type {number} */ n) {
   }).filter((x) => x.count);
 }
 
+/** @typedef {"worlds" | "majors" | "opens" | "challengers"} TitleKind */
+/**
+ * Un titre gagné. team : id, ou nom d'org avant la carrière ; season : 0 ou moins avant la carrière ; split : Major d'une saison
+ * de carrière ; open : numéro de l'Open ; city : ville d'un titre réel.
+ * @typedef {{ kind: TitleKind, team: string, season: number, split?: number, open?: number, city?: string }} Win
+ */
+/** Numéro d'un Open dans la saison : « Open 4 (EU) » -> 4. */
+export const openNumber = (/** @type {any} */ event) => Number(/^Open (\d)/.exec(event.name)?.[1]) || undefined;
+
 /**
  * @typedef {object} PlayerTitles
  * @property {string | null} id   null : champion réel absent du jeu, connu par son pseudo.
@@ -28,6 +37,7 @@ export function trophies(/** @type {number} */ n) {
  * @property {number} opens       Opens gagnés en carrière (les joueurs des Régionales réelles ne sont pas connus).
  * @property {number} challengers Coupes Challengers
  * @property {Record<string, number>} clubs  Clubs de ses titres (id, ou nom d'org pour un titre réel) et leur poids.
+ * @property {Win[]} wins        Chaque titre, pour en donner le nom.
  * @property {{ team: string, season: number }} last  Dernier titre : saison de carrière, 0 ou moins avant la carrière.
  */
 
@@ -37,46 +47,50 @@ const WEIGHT = { worlds: 100, majors: 10, opens: 1, challengers: 0.5 };
  * Joueurs les plus titrés : Worlds (tout l'effectif sacré), puis Majors, puis Opens, puis Coupes Challengers (le club du joueur à ce moment de la saison).
  * @param {any[]} history
  * @param {any} live  career.currentRun, facultatif : ses Opens et Majors comptent dès qu'ils sont joués.
- * @param {{ withReal?: boolean, idOf?: (name: string) => string | null }} [opts] idOf : id d'un champion réel présent dans le jeu
+ * @param {{ withReal?: boolean, idOf?: (name: string) => string | null, clubOf?: (run: any) => string }} [opts]
+ *   idOf : id d'un champion réel présent dans le jeu ; clubOf : ne compte que les titres de ce club, saison par saison
  * @returns {PlayerTitles[]}
  */
-export function playerTitles(history, live, { withReal = true, idOf = () => null } = {}) {
+export function playerTitles(history, live, { withReal = true, idOf = () => null, clubOf } = {}) {
+  const counts = (/** @type {any} */ run, /** @type {string | undefined} */ club) => !clubOf || clubOf(run) === club;
   /** @type {Map<string, PlayerTitles>} */
   const all = new Map();
-  const add = (/** @type {string | null} */ id, /** @type {string} */ name, /** @type {"worlds" | "majors" | "opens" | "challengers"} */ kind, /** @type {string} */ team, /** @type {number} */ season, n = 1) => {
+  const add = (/** @type {string | null} */ id, /** @type {string} */ name, /** @type {TitleKind} */ kind, /** @type {string} */ team, /** @type {number} */ season, /** @type {Partial<Win>} */ detail = {}) => {
     const key = id ?? `name:${name.toLowerCase()}`;
-    const x = all.get(key) ?? { id, name, worlds: 0, majors: 0, opens: 0, challengers: 0, clubs: {}, last: { team, season } };
+    const x = all.get(key) ?? { id, name, worlds: 0, majors: 0, opens: 0, challengers: 0, clubs: {}, wins: [], last: { team, season } };
     all.set(key, x);
-    x[kind] += n;
-    x.clubs[team] = (x.clubs[team] ?? 0) + WEIGHT[kind] * n;
+    x[kind]++;
+    x.wins.push({ kind, team, season, ...detail });
+    x.clubs[team] = (x.clubs[team] ?? 0) + WEIGHT[kind];
     if (season >= x.last.season) x.last = { team, season };
   };
   if (withReal) {
     const past = [...REAL_MAJOR_CHAMPIONS.map((c) => ({ c, kind: /** @type {const} */ ("majors") })), ...REAL_WORLD_CHAMPIONS.map((c) => ({ c, kind: /** @type {const} */ ("worlds") }))];
-    for (const { c, kind } of past) for (const name of c.players) add(idOf(name), name, kind, c.org, c.year - seasonYear(0));
+    for (const { c, kind } of past) for (const name of c.players) add(idOf(name), name, kind, c.org, c.year - seasonYear(0), { city: c.location });
   }
   const addSplits = (/** @type {any} */ run, /** @type {Record<string, any>} */ stats) => {
     // Vainqueurs de chaque split, comptés une fois : ensuite, un seul passage sur les joueurs.
     const won = (run.splits ?? []).map((/** @type {any} */ split) => {
-      /** @type {Record<string, number>} */
+      /** @type {Record<string, (number | undefined)[]>} */
       const opens = {};
-      for (const o of split.opens ?? []) if (o.ranking?.[0]) opens[o.ranking[0]] = (opens[o.ranking[0]] ?? 0) + 1;
+      for (const o of split.opens ?? []) if (o.ranking?.[0]) (opens[o.ranking[0]] ??= []).push(openNumber(o));
       return { opens, major: split.major?.ranking?.[0] };
     });
     for (const [id, s] of Object.entries(stats)) {
       const clubs = clubsOf(s);
       if (!s.games || !clubs.length) continue;
-      won.forEach((/** @type {{ opens: Record<string, number>, major?: string }} */ w, /** @type {number} */ i) => {
+      won.forEach((/** @type {{ opens: Record<string, (number | undefined)[]>, major?: string }} */ w, /** @type {number} */ i) => {
         const club = /** @type {string} */ (i ? clubs.at(-1) : clubs[0]);
-        if (w.major === club) add(id, "", "majors", club, run.season);
-        if (w.opens[club]) add(id, "", "opens", club, run.season, w.opens[club]);
+        if (!counts(run, club)) return;
+        if (w.major === club) add(id, "", "majors", club, run.season, { split: i + 1 });
+        for (const open of w.opens[club] ?? []) add(id, "", "opens", club, run.season, { open });
       });
-      if (run.challengers?.ranking?.[0] === clubs.at(-1)) add(id, "", "challengers", /** @type {string} */ (clubs.at(-1)), run.season);
+      if (run.challengers?.ranking?.[0] === clubs.at(-1) && counts(run, clubs.at(-1))) add(id, "", "challengers", /** @type {string} */ (clubs.at(-1)), run.season);
     }
   };
   for (const h of history ?? []) {
     addSplits(h, h.players ?? {});
-    if (!h.champion) continue;
+    if (!h.champion || !counts(h, h.champion)) continue;
     const squad = h.championSquad;
     for (const id of new Set(squad ? [...squad.starters, ...(squad.subbedIn ?? []), ...(squad.bench ?? [])] : h.championRoster ?? [])) add(id, "", "worlds", h.champion, h.season);
   }

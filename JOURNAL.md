@@ -1,5 +1,20 @@
 # Journal
 
+## 29/12/2026 — Repartir avec une petite équipe, et le passage pro en étapes
+
+- Demande de Gauthier : après 5 titres mondiaux avec le même club, des équipes sans org ou en difficulté écrivent au manager. On passe de l'une à l'autre, puis le grand écart, puis la confirmation.
+- Une équipe sans org ne devient une org qu'après le passage pro : amateur, semi-pro avec un sponsor local, puis org. Écran complet dans l'onglet Bureau, qui remplace la fenêtre « Passer pro » de l'Effectif (docs/design.md, section 16).
+- Le nouveau chemin vaut aussi pour My Team et pour une équipe dont l'org s'est retirée. Les résultats déjà obtenus comptent.
+- Tests : tests/clubs/proPath.test.js et tests/clubs/myTeam.test.js.
+
+## 28/12/2026 — Panthéon : l'onglet « Vos joueurs »
+
+- Demande de Gauthier : voir le top des joueurs qu'il a entraînés, avec la même disposition que les joueurs les plus titrés.
+- Cinq affiches aux couleurs du club, avec le logo entier, puis une liste. Tri par niveau, titres, progression ou saisons (docs/design.md, section 13).
+- En passant la souris sur un trophée, une bulle donne son nom : « Major Shanghai », « Open 1, 3 », avec le club et l'année. Aussi dans Joueurs et Coachs.
+- Le niveau à l'arrivée d'un joueur est maintenant gardé, pour mesurer ce qu'il a gagné avec le manager.
+- Test : tests/history/trainedPlayers.test.js.
+
 ## 28/12/2026 — La Coupe Challengers devient l'Utopia Cup, avec ses écrans
 
 - Nom choisi par Gauthier : Utopia est un stade de Rocket League. Les parties en cours l'affichent aussi, éditions passées comprises.

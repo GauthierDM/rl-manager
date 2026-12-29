@@ -14,6 +14,7 @@ import { coachModifier } from "../domain/clubs/coachInfluence.js";
 import { lineupIds, teamRating, rememberStarters } from "../domain/clubs/lineup.js";
 import { snapshotWorld } from "../infra/persistence/careerStore.js";
 import { payPrizes } from "./seasonRewards.js";
+import { trackAmateurTeam } from "../domain/clubs/myTeam.js";
 import { officeAfterEvent, trainingEffects, hasStaff } from "../domain/clubs/clubOffice.js";
 import { OFFICE } from "../domain/rules/officeRules.js";
 import { eventNews, pressEffect } from "../domain/career/inbox.js";
@@ -246,6 +247,7 @@ function completeStep() {
   // Rivalités, succès et défi (domain/history/clubRecords.js, domain/career/challenges.js).
   const wonSeries = view.series.filter((s) => s.winnerId === team.id);
   for (const s of view.series) recordSeries(state.career, s.a === team.id ? s.b : s.a, s.winnerId === team.id);
+  if (step.kind !== "window") trackAmateurTeam({ lineup });
   // Supporters, conseil et sponsor de l'org de l'utilisateur.
   if (step.kind !== "window" && isOrg(team)) {
     const event = eventData(view);

@@ -25,7 +25,6 @@ import { statBarsHTML } from "../components/statBars.js";
 import { playerLifeHTML, teamStripHTML } from "./teamLifeView.js";
 import { coachAllButton } from "./coachCharge.js";
 import { foldButton } from "../components/fit.js";
-import { proProgress } from "../../domain/clubs/myTeam.js";
 import { optionHTML, positionOptions } from "../components/dropdown.js";
 
 /** Bouton d'action du Roster ; app.js lit data-roster et data-id. */
@@ -146,7 +145,7 @@ function stripHTML(team, coach, plays) {
   const pager = pages > 1 ? `<div class="pager" role="group" aria-label="${t("Players")}">${Array.from({ length: pages }, (_, i) => `<button type="button" data-squad-page="${i}" aria-pressed="${i === page}">${i + 1}</button>`).join("")}</div>` : "";
   return `<div class="squad-strip">${coach ? `<span class="fx">${faceHTML(coach, "xl")}</span><div><h3>${playerNameHTML(coach)}</h3><p>${t(plays ? "Coach (plays)" : "Coach")}, ${t("{n} coaching", { n: Math.round(coachingOf(coach)) })}, ${formatMoney(coach.contract.salary)}</p></div>${releaseButton(coach.id, true)}` : `<p>${t("No coach")}</p><button type="button" class="btn btn--secondary" data-goto-tab="market">${t("Recruit")}</button>`}
     ${teamStripHTML(team, players, Math.round(teamRating(team, state.players)))}<span class="grow"></span>${pager}
-    ${foldButton("squad-offers", offers ? `${t("Offers")}<span class="count">${offers}</span>` : t("Offers and loans"), offers ? "btn--primary" : "btn--quiet")}${foldButton("squad-life", proProgress() ? t("Turn pro") : t("Team life"))}${coach ? coachAllButton() : ""}</div>`;
+    ${foldButton("squad-offers", offers ? `${t("Offers")}<span class="count">${offers}</span>` : t("Offers and loans"), offers ? "btn--primary" : "btn--quiet")}${foldButton("squad-life", t("Team life"))}${coach ? coachAllButton() : ""}</div>`;
 }
 
 /** Contenu de #roster : une carte par joueur (titulaires d'abord, dans l'ordre des postes), le coach, les joueurs prêtés. */

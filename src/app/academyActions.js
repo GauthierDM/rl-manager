@@ -22,7 +22,7 @@ const clubAction = (action) => {
 export const createAcademy = (region) => clubAction(() => foundAcademy(region));
 
 // Passage pro de l'équipe My Team (domain/clubs/myTeam.js).
-export const turnProAction = () => clubAction(() => turnPro());
+export const turnProAction = (orgName) => clubAction(() => turnPro({ orgName }));
 
 // Recruter ou promouvoir change l'effectif : seulement pendant une fenêtre de transferts. Libérer un jeune, tout le temps.
 // Offre pour un jeune (prospect de moins de 13 ans ou jeune de 13 ans et plus) : contrat d'attente de `salary` par saison.

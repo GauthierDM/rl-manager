@@ -95,6 +95,12 @@ export function placeSubNav() {
   else nav.closest("header")?.after(subNav);
 }
 
+/** Nom d'un onglet qui change selon l'équipe (le Bureau d'une équipe sans org est son passage pro). */
+export function setTabLabel(/** @type {TabId} */ id, /** @type {string} */ label) {
+  const tab = subNav?.querySelector(`[data-tab="${id}"]`);
+  if (tab) tab.textContent = label;
+}
+
 /**
  * Pastille sur un onglet et sur son groupe (ex. fenêtre de transferts ouverte).
  * @param {TabId} id

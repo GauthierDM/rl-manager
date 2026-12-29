@@ -23,6 +23,7 @@ import { rosterGroups } from "./teamSheet.js";
 import { summaryHTML } from "./homeView.js";
 import { mailText, senderName } from "./inboxView.js";
 import { newsLineHTML, newsList, postLineHTML } from "./newsView.js";
+import { restartButtonHTML } from "./restartView.js";
 import { todos } from "./todoView.js";
 
 /** Entre deux saisons : la dernière est finie, la suivante n'a pas commencé. */
@@ -50,7 +51,7 @@ function squadHTML(result, team) {
     const level = now == null ? "" : `<p>${t("Level")} ${before != null && before !== now ? `${before} → ` : ""}<b class="${before != null && now < before ? "is-down" : "is-up"}">${now}</b>${!team.playerIds.includes(id) ? `, ${t("left the club")}` : ""}</p>`;
     return `<li><span class="fx">${faceHTML(p, "xl", faceThen(result, id))}</span><div><header><h3>${playerNameHTML(p)}</h3><b>${noteOf(s)}</b></header><p>${t("{goals} goals, {saves} saves", { goals: s?.goals ?? 0, saves: s?.saves ?? 0 })}</p>${level}</div></li>`;
   }).join("");
-  return `<section class="off-squad"><header><b>${ordinal(rank)}</b><div><h2>${t("in {region}, {n} points in {year}", { region: esc(team.region), n: result.totals[team.id] ?? 0, year: seasonYear(result.season) })}</h2><p>${feats(result, team)}</p></div></header><ul>${rows}</ul></section>`;
+  return `<section class="off-squad"><header><b>${ordinal(rank)}</b><div><h2>${t("in {region}, {n} points in {year}", { region: esc(team.region), n: result.totals[team.id] ?? 0, year: seasonYear(result.season) })}</h2><p>${feats(result, team)}</p></div>${restartButtonHTML()}</header><ul>${rows}</ul></section>`;
 }
 
 function dealsHTML(market) {

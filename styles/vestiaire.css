@@ -61,7 +61,7 @@
 
 /* Fenêtres et encadrés : mêmes coins que le reste, sans liseré en haut. */
 dialog { border-radius: var(--radius-l) !important; }
-.manager-setup, .pro-path { border-radius: var(--radius-l); }
+.manager-setup { border-radius: var(--radius-l); }
 .rn-card, .dl-card, .ob-card, .rm-card, .event-card, .tac-prep { border-radius: var(--radius-l); }
 .rn-player, .rn-trait, .rn-tag, .rn-counter, .dl-figures div, .dl-terms, .ob-figures div, .ob-duel, .rm-figures div, .rm-next { border-radius: var(--radius-s); }
 input[type="radio"], input[type="checkbox"] { accent-color: var(--color-accent); }
