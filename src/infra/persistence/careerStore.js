@@ -139,12 +139,14 @@ export function restoreWorld(/** @type {any} */ career) {
   keepNamesBeforeDecember(career);
   state.teams.forEach((base, i) => {
     // Nouvelle structure arrivée en cours de carrière : elle prend la place de l'équipe dont elle a repris le roster.
-    const newOrg = career.newOrgs?.[base.id];
-    const team = newOrg ? orgTeamFrom(base, newOrg) : base;
-    if (newOrg) {
-      if (!state.formerTeams.some((t) => t.id === base.id)) state.formerTeams.push({ ...base, playerIds: [], coachId: null });
-      state.teams[i] = team;
+    // Elle a pu se retirer à son tour et être reprise par une autre : on suit la chaîne jusqu'à la dernière.
+    let team = base;
+    for (let org = career.newOrgs?.[base.id]; org; org = career.newOrgs[team.id]) {
+      const former = team;
+      if (!state.formerTeams.some((t) => t.id === former.id)) state.formerTeams.push({ ...former, playerIds: [], coachId: null });
+      team = orgTeamFrom(former, org);
     }
+    state.teams[i] = team;
     team.playerIds = career.rosters[team.id] ?? team.playerIds;
     if (career.coaches && team.id in career.coaches) team.coachId = career.coaches[team.id];
     // Roster sans org professionnalisé par l'utilisateur (domain/clubs/userOrg.js) : c'est une org (sauf pause ou retrait ci-dessous).

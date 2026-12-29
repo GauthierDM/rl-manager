@@ -343,6 +343,7 @@ Avant ces règles, deux clubs gagnaient 56 Worlds sur 74 et l'argent des clubs t
 - **Usure des champions** : à chaque titre mondial, les titulaires d'un club IA sont augmentés de 20 %. Le club de l'utilisateur paie à la prolongation : +5 % demandés par titre des 5 dernières saisons (15 % au plus ; 20 % et 60 % avant le 27/12/2026).
 - **Nouveau défi** : 30 % de chances par titre récent (75 % au plus) qu'un titulaire champion demande à partir, même vers un club plus faible. Jamais un fidèle dans son club formateur.
 - **Réserves** : en fin de saison, une org dépense 60 % de sa trésorerie au-dessus de 1 500 K$, utilisateur compris (ligne dans le bilan de saison).
+- **Antenne obligatoire** (Gauthier, 29/12/2026 ; academy/richOutposts.js, `RICH_OUTPOST`) : une org IA encore au-dessus de 1 500 K$ après cette dépense ouvre une antenne dans une des 3 régions les plus faibles. Elle paie 1 000 K$, puis 200 K$ par saison pendant 2 saisons. La moitié va aux orgs de la région qui ont moins de 1 000 K$, celle de l'utilisateur comprise. Seul l'argent est simulé, sans jeunes ni coach. L'utilisateur n'est jamais obligé d'en ouvrir une. Mesuré (12 carrières de 14 saisons) : les 5 orgs les plus riches passent de 1 199 à 909 K$ en moyenne, les orgs OCE, APAC et SSA de 223 à 295 K$ ; les titres et les top 8 des Worlds ne changent pas au-delà du hasard.
 - **Ordre du mercato IA** : tiré au sort, pondéré par le budget, au lieu du plus riche au plus pauvre.
 - Mesure : `node tools/measureBalance.js [saisons] [graines]`.
 

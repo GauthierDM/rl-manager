@@ -249,6 +249,9 @@ export const FR = {
   "{name} lands in {region} with a huge investment (${cash}K): it takes over {roster} and will rebuild with top players.": "{name} débarque en {region} avec un énorme investissement ({cash} K$) : l'org reprend {roster} et va se reconstruire avec des joueurs de premier plan.",
   "{team} is short of money and closes its academy. Reopening it is now its main goal: it will buy fewer players until then.": "{team} manque d'argent et ferme son académie. La rouvrir devient son objectif principal : le club achètera moins de joueurs d'ici là.",
   "{team} has saved enough: its academy is open again.": "{team} a mis assez d'argent de côté : son académie est de nouveau ouverte.",
+  "{team} is too rich for its rivals: it has to open a second academy in {region} for {seasons} seasons (${cost}K). {n} clubs of the region receive ${cash}K each.": "{team} a beaucoup plus d'argent que ses rivaux : le club doit ouvrir une antenne en {region} pendant {seasons} saisons ({cost} K$). {n} clubs de la région reçoivent {cash} K$ chacun.",
+  "{team} opens an academy in {region}": "{team} ouvre une antenne en {region}",
+  "Help from rich clubs": "Aide des clubs riches",
   "{team} closes its academy": "{team} ferme son académie",
   "{team} reopens its academy": "{team} rouvre son académie",
   "Academy closed": "Académie fermée",
@@ -264,6 +267,7 @@ export const FR = {
   "Your team has no academy.": "Ton équipe n'a pas d'académie.",
   "No young player in the academy.": "Aucun jeune dans l'académie.",
   "The academy is back!": "L'académie est de retour !",
+  "A giant invests in {region}!": "Un géant investit en {region} !",
   // Nom de la coupe (domain/rules/cupName.js) : complet, court, puis les titres sur la fiche d'un club.
   "Utopia Cup": "Utopia Cup",
   "Utopia": "Utopia",

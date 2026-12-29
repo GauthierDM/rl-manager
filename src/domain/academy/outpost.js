@@ -8,10 +8,16 @@ import { REGIONS } from "../rules/constants.js";
 import { isOrg } from "../players/players.js";
 import { academyPrices, budgetOf, userTeam } from "./academyCore.js";
 
-/** Régions où une antenne peut ouvrir : les plus faibles de la saison (celles à prix réduit), hors de la sienne et de celle de l'académie. */
+/** Régions à développer : les plus faibles de la saison, celles à prix réduit. */
+export function weakRegions() {
+  const prices = academyPrices();
+  return REGIONS.filter((r) => (prices[r]?.founding ?? 1) < 1);
+}
+
+/** Régions où une antenne peut ouvrir : à développer, hors de la sienne et de celle de l'académie. */
 export function outpostRegions() {
-  const prices = academyPrices(), home = userTeam()?.region;
-  return REGIONS.filter((r) => (prices[r]?.founding ?? 1) < 1 && r !== home && r !== (state.career.academy?.region ?? home));
+  const home = userTeam()?.region;
+  return weakRegions().filter((r) => r !== home && r !== (state.career.academy?.region ?? home));
 }
 
 /** Pourquoi l'antenne ne peut pas ouvrir, ou null. Une fois ouverte, elle le reste même si sa région progresse. */

@@ -1,5 +1,12 @@
 # Journal
 
+## 29/12/2026 — Antenne obligatoire des clubs trop riches
+
+- Demande de Gauthier : un club comme Gentle Mates, trop riche, doit ouvrir une antenne un an ou deux pour que les autres rattrapent.
+- Au-dessus de 1,5 M$ en fin de saison, un club IA paie 1 M$, puis 200 K$ pendant 2 saisons ; la moitié va aux petits clubs de la région. Annonce dans les événements de club, ligne « Aide des clubs riches » dans les comptes.
+- Mesuré : l'argent des plus riches baisse, celui des petites régions monte, mais les titres ne changent pas (docs/design.md). Test : tests/academy/richOutposts.test.js.
+- Corrigé : une nouvelle org reprise à son tour par une autre perdait son effectif au rechargement de la partie. Test : tests/infra/newOrgChain.test.js.
+
 ## 29/12/2026 — Majors et Worlds : seulement dans de grandes salles
 
 - Demande de Gauthier : une ville n'accueille un Major ou des Worlds que si elle a une salle couverte de la taille de la LDLC Arena, de l'Accor Arena ou de celle de Fort Worth (12 000 places au moins). 55 villes, la même liste pour les deux tournois, et la salle s'affiche aussi pour les Majors.

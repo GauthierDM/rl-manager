@@ -14,7 +14,7 @@ import { trophySvg } from "../components/cupTrophy.js";
 /** Nombre maximal d'événements dans la file (les autres restent dans le mercato). */
 const MAX_QUEUE = 6;
 /** Gros événements des autres clubs de la région qui méritent la fenêtre. */
-const REGION_HEADLINES = new Set(["bankruptcy", "megaSponsor", "pause", "withdrawal", "comeback", "comebackRoster", "orgSold", "ceoReturn", "worldsPlace", "regionBoost", "goldenStart", "goldenEnd", "farewell"]);
+const REGION_HEADLINES = new Set(["bankruptcy", "megaSponsor", "pause", "withdrawal", "comeback", "comebackRoster", "orgSold", "ceoReturn", "worldsPlace", "regionBoost", "richOutpost", "goldenStart", "goldenEnd", "farewell"]);
 /** Déclic d'un âge d'or dans la région : même fenêtre, sans club. */
 const isSpark = (/** @type {{ kind: string }} */ e) => e.kind.startsWith("golden_");
 
@@ -43,6 +43,7 @@ const LOOK = {
   cupSponsor: { tone: "new", icon: "coin", title: "Big money for the {cup}!" },
   academyClosed: { tone: "bad", icon: "drain", title: "Academy closed" },
   academyReopened: { tone: "good", icon: "return", title: "The academy is back!" },
+  richOutpost: { tone: "new", icon: "coin", title: "A giant invests in {region}!" },
   goldenSpark: { tone: "new", icon: "bolt", title: "Something is starting" },
   farewell: { tone: "new", icon: "star", title: "One last dance!" },
   goldenStart: { tone: "new", icon: "crown", title: "A golden age begins!" },
@@ -152,7 +153,7 @@ function cardHTML(e, index, count, rest) {
   const tone = toneOf(e);
   const mine = e.teamId === state.career.userTeamId;
   const team = teamById(e.teamId);
-  const kicker = mine ? t("Your club") : e.kind.startsWith("newOrg") ? t("New org on the scene") : team || e.params?.region ? t("News from {region}", { region: esc(team?.region ?? e.params.region) }) : t("Rocket League news");
+  const kicker = mine ? t("Your club") : e.kind.startsWith("newOrg") ? t("New org on the scene") : team || e.params?.region ? t("News from {region}", { region: esc(e.kind === "richOutpost" ? e.params.region : team?.region ?? e.params.region) }) : t("Rocket League news");
   const last = index === count - 1;
   const restNote = last && rest > 0 ? `<p class="event-rest">${t("{n} more club news in the transfer window.", { n: rest })}</p>` : "";
   const foot = `${restNote}
@@ -167,7 +168,7 @@ function cardHTML(e, index, count, rest) {
     <p class="event-tag"><span>${t(TONE_LABEL[tone])}</span>${count > 1 ? `<span class="event-count">${index + 1} / ${count}</span>` : ""}</p>
     <div class="event-icon" aria-hidden="true">${sparks}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[look.icon]}</svg></div>
     <p class="event-kicker">${kicker}</p>
-    <h2 class="event-title">${t(look.title)}</h2>
+    <h2 class="event-title">${t(look.title, clubEventParams(e))}</h2>
     <p class="event-text">${eventTextHTML(e)}</p>
     ${foot}
   </form>`;

@@ -28,7 +28,7 @@ import { clubRevenue, expireClubEffects } from "../domain/clubs/clubs.js";
 import { reinvested, wearChampions } from "../domain/clubs/dynasty.js";
 import { resumePausedClubs, returnWithdrawnOrgs, rollClubEvents, rollNewOrgs, rollOrgSales } from "../domain/economy/clubEvents.js";
 import { computeRegionReview, isReviewSeason, regionIn } from "../domain/competition/season/regionReview.js";
-import { ACADEMY } from "../domain/rules/economy.js";
+import { ACADEMY, RICH_OUTPOST } from "../domain/rules/economy.js";
 import { REGION_REVIEW } from "../domain/competition/season/config.js";
 import { resolveSlots, resolveWorldsQuota } from "../domain/competition/season/slots.js";
 import { drawCupSponsor } from "../domain/competition/season/cupMoney.js";
@@ -39,6 +39,8 @@ import { teamNationality } from "../domain/players/nationality.js";
 import { computeAppeal } from "../domain/regions/attractiveness.js";
 import { rollGoldenRetirement } from "../domain/regions/goldenRetirement.js";
 import { goldenOffseason } from "../domain/regions/goldenAges.js";
+import { runRichOutposts } from "../domain/academy/richOutposts.js";
+import { weakRegions } from "../domain/academy/outpost.js";
 import { allAcademiesCost, academyOffseason, finishAcademySeason, handOverAcademy, inAcademy, paySponsors, shutAcademy, sponsoringCost } from "../domain/academy/academy.js";
 // Primes de performance retirées (Gauthier 08/12/2026) : expireBonuses efface encore celles des anciennes sauvegardes.
 import { expireBonuses } from "../domain/economy/bonuses.js";
@@ -164,8 +166,10 @@ export function applySeason(result) {
     career.budgets[t.id] -= amount;
     if (t.id === career.userTeamId) userReinvested = amount;
   }
+  // Un club IA encore trop riche doit ouvrir une antenne, qui aide les clubs d'une région à développer (academy/richOutposts.js).
+  const { openings, userHelp } = runRichOutposts({ teams: state.teams, budgets: career.budgets, outposts: (career.richOutposts ??= {}), weakRegions: weakRegions(), userTeamId: career.userTeamId });
   settleDues(career, Boolean(result.worlds?.field?.includes(career.userTeamId))); // transferts payés en deux fois, primes promises
-  closeAccounts(career, { ...userMoney, reinvested: -userReinvested });
+  closeAccounts(career, { ...userMoney, reinvested: -userReinvested, outposts: userHelp });
   // Org vendue et retirée de l'esport : un Major ou les Worlds gagnés sans org la font revenir (cash prizes déjà versés).
   const ceoReturns = returnWithdrawnOrgs(liveWorld(), career.budgets, { result, withdrawn: (career.withdrawnOrgs ??= {}), userTeamId: career.userTeamId });
   // L'org de l'utilisateur revient : son équipe n'est plus amateur.
@@ -231,6 +235,7 @@ export function applySeason(result) {
   // Événements financiers des clubs (sponsors, slot de ligue, banqueroute...), affichés à la fenêtre d'après-Worlds.
   const clubEvents = [...comebacks, ...rollClubEvents(world, career.budgets, { season: career.season, userTeamId: career.userTeamId })];
   clubEvents.push(...promiseEvents, ...orgSales);
+  for (const o of openings) clubEvents.push({ teamId: o.teamId, kind: "richOutpost", params: { region: o.region, seasons: RICH_OUTPOST.seasons, cost: RICH_OUTPOST.foundingCost, n: o.helped, cash: o.share } });
   // Arrivée éventuelle d'une nouvelle structure (Solary, BIG, BLG...), qui reprend une équipe sans org.
   clubEvents.push(...rollNewOrgs(world, career.budgets, { season: career.season, userTeamId: career.userTeamId, arrived: (career.newOrgs ??= {}), formerTeams: (state.formerTeams ??= []) }));
   for (const [oldId, org] of Object.entries(career.newOrgs)) handOverAcademy(oldId, org.id); // académie d'une équipe reprise

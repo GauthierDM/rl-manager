@@ -555,6 +555,12 @@ export const PRE_CONTRACTS = { aiChance: 0.3, maxPerRegion: 2 };
 export const RESERVES = { above: 1500, share: 0.6 };
 
 /**
+ * Antenne obligatoire (Gauthier, 29/12/2026 ; academy/richOutposts.js) : une org IA qui finit la saison au-dessus de above ($K) paie
+ * foundingCost, puis upkeep pendant `seasons` saisons. localShare de l'argent va aux clubs de la région qui ont moins de helpBelow.
+ */
+export const RICH_OUTPOST = { above: 1500, foundingCost: 1000, upkeep: 200, seasons: 2, localShare: 0.5, helpBelow: 1000 };
+
+/**
  * Équipe académique (cahier des charges, points 13 et 5). Montants en $K.
  * 29/11/2026 (section 5 du cahier) : plus de seuil de trésorerie (ancien 5 M) ; il suffit de pouvoir payer
  * foundingCost (500 000), puis upkeep (100 000) par saison, plus les salaires des jeunes et du coach d'académie.
