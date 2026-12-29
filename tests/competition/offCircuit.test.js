@@ -101,7 +101,7 @@ assert.ok(outsider, "un pays du jeu passe par les qualifications");
 career.nation = outsider;
 assert.equal(answerOffer(career, world, 100, true), null);
 assert.equal(startNationalCup(career, world, nationPool(world, outsider).slice(0, squadSize(world, outsider)).map((/** @type {any} */ p) => p.id)), null);
-for (let step = 0; step < 4; step++) assert.equal(playNationalRound(career, world), null);
+for (let step = 0; step < 4 && !q.field; step++) assert.equal(playNationalRound(career, world), null);
 assert.equal(q.field.length, 48);
 assert.equal(career.national.place === 49, !q.field.includes(outsider));
 console.log("OK : qualifications.");

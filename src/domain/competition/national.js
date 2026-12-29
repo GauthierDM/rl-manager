@@ -8,7 +8,7 @@ import { nationalityOf } from "../players/nationality.js";
 import { isInjured } from "../players/injuries.js";
 import { NATIONAL } from "../rules/officeRules.js";
 import { finishCup, nationEntries } from "./offCircuit.js";
-import { GROUP_DAYS, inQualifiers, mean, nationTeams, openQualification, playKnockout, playMatchday, playQualification, startFinals } from "./nationsCup.js";
+import { GROUP_DAYS, decidersOf, inQualifiers, mean, nationTeams, openQualification, playKnockout, playMatchday, playQualification, startFinals } from "./nationsCup.js";
 
 /** @typedef {{ season: number, nation: string, status: "accepted" | "declined", objective: number, picks: string[], place: number }} Campaign
  *  season : saison de la Coupe ; picks : titulaires puis remplaçant ; place : 49 si le pays ne se qualifie pas */
@@ -45,6 +45,14 @@ export function closeQualification(/** @type {any} */ career, /** @type {{ playe
   while (!q.field) playQualification(q, rng);
   if (run?.status === "accepted" && !run.place && !q.field.includes(run.nation)) fail(career, run);
   return q.field;
+}
+
+function settled(/** @type {import("./nationsCup.js").Qualification} */ q, /** @type {string} */ nation) {
+  const [name, region] = /** @type {[string, any]} */ (Object.entries(q.regions).find(([, r]) => r.seeds.includes(nation)));
+  const deciders = decidersOf(name);
+  const mine = region.matches.filter((/** @type {any} */ m) => m.a === nation || m.b === nation);
+  const won = (/** @type {any} */ m) => (m.sa > m.sb) === (m.a === nation);
+  return mine.some((/** @type {any} */ m) => won(m) && deciders.includes(m.id)) || mine.filter((/** @type {any} */ m) => !won(m)).length >= 2;
 }
 
 /** Pas qualifié : la campagne s'arrête là. */
@@ -138,6 +146,8 @@ export function playNationalRound(career, world, rng = Math.random) {
     const q = qualificationOf(career, world);
     if (!q || q.field || !run?.picks.length || !inQualifiers(q, run.nation)) return { error: "This tournament is over." };
     playQualification(q, rng);
+    // Sort du pays fixé (qualifié, ou battu deux fois) : le reste des qualifications se joue tout de suite.
+    while (!q.field && settled(q, run.nation)) playQualification(q, rng);
     if (q.field && !(/** @type {string[]} */ (q.field)).includes(run.nation)) fail(career, run);
     return null;
   }

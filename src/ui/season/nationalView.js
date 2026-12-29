@@ -9,7 +9,7 @@ import { managerReputation } from "../../domain/clubs/reputation.js";
 import { ovrOf } from "../../domain/players/players.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { liveRun } from "../../app/liveSeason.js";
-import { DECIDERS, GROUP_DAYS, QUALIFIER_STEPS, groupTable, qualifierSides, regionOf } from "../../domain/competition/nationsCup.js";
+import { GROUP_DAYS, QUALIFIER_STEPS, decidersOf, groupTable, qualifierSides, regionOf } from "../../domain/competition/nationsCup.js";
 import { ratingPill } from "../components/teamLink.js";
 import { faceHTML } from "../components/face.js";
 import { nationName } from "../components/flag.js";
@@ -19,7 +19,7 @@ const PER_PAGE = 12;
 // Maillots de sélection (maillot, bandes) ; les autres pays jouent en bleu.
 const KITS = { fr: "#1f4fd6 #ffffff", "gb-eng": "#f2f2f2 #c8102e", us: "#14295c #c8102e", br: "#f4d13d #12803a", de: "#f2f2f2 #111111", es: "#c8102e #f4d13d", au: "#f4c12d #12603a", ca: "#c8102e #ffffff", sa: "#12803a #ffffff", za: "#12603a #f4c12d", be: "#c8102e #111111", nl: "#f2720c #ffffff", jp: "#1d2f6f #ffffff", ar: "#7cc4ee #ffffff" };
 const OBJECTIVES = { 2: "Reach the final", 4: "Reach the semi-finals", 8: "Reach the quarter-finals", 16: "Get out of the group", 48: "Qualify for the Cup" };
-const REGION_NAMES = { EU: "Europe", NA: "North America", SAM: "South America", MENA: "Middle East and North Africa", AF: "Africa", ASIA: "Asia", SEAOCE: "Southeast Asia and Oceania" };
+const REGION_NAMES = { EU: "Europe", NA: "North America", SAM: "South America", MENA: "Middle East and North Africa", AF: "Africa", APAC: "Asia-Pacific" };
 const ROUNDS = { 8: "Round of 16", 4: "Quarter-finals", 2: "Semi-finals", 1: "Final" };
 
 // En français, le titre de l'affiche prend l'article du pays ; les autres langues et pays s'en passent.
@@ -86,7 +86,7 @@ function offerHTML() {
   const fact = (label, value) => `<li><span>${label}</span><b>${value}</b></li>`;
   return `<div class="nat-offer"><div class="nat-text">${flag(offer.nation, "nat-bigflag")}<h1>${esc(callTitle(offer.nation))}</h1>
     <ul class="nat-facts">${fact(t("Competition"), t("Nations Cup {year}, 48 countries", { year: year() }))}
-      ${fact(t("Road to the finals"), t(invited ? "Invited by ranking" : "Regional qualifiers, three places"))}
+      ${fact(t("Road to the finals"), t(invited ? "Invited by ranking" : "Regional qualifiers"))}
       ${fact(t("Federation goal"), t(OBJECTIVES[offer.objective]))}
       ${fact(t("Contract"), t(offer.renewed ? "Renewed after your last Cup" : "One edition, renewed if you reach the goal"))}
       ${fact(t("Your job at {team}", { team: esc(teamById(state.career.userTeamId).name) }), t("Kept"))}</ul>
@@ -215,22 +215,23 @@ const Q_W = 17, Q_STEP = 24.6;
 
 function qualifierTree(q, nation) {
   const region = q.regions[regionOf(nation)];
+  const deciders = decidersOf(regionOf(nation)), four = deciders.length === 4;
   const x = (col) => col * Q_STEP, cy = (top) => top + H / 2;
   let boxes = "";
   const paths = [];
   const line = (col, top, toCol, toTop, key) => paths.push(`<g transform="translate(${x(col) + Q_W} 0)">${elbow(0, cy(top), (Q_STEP - Q_W) / 2, cy(toTop), x(toCol) - x(col) - Q_W, key ? "is-run" : "", key ? `stroke:${colorOf(key)}` : "")}</g>`);
-  for (const [id, a, b] of QUALIFIER_STEPS.flat()) {
+  for (const [id, a, b] of QUALIFIER_STEPS.flat().filter(([id]) => !four || id !== "l5")) {
     const [col, top] = Q_AT[id], m = region.matches.find((y) => y.id === id);
     const sides = m ? [[m.a, m.sa, m.sa > m.sb], [m.b, m.sb, m.sb > m.sa]] : [a, b].map((from) => [qualifierSides(region, from), "", false]);
     boxes += `<div class="bk-match" style="left:${x(col)}em;top:${top}em;width:${Q_W}em;height:${H}em">${sides.map(([key, score, won]) => rowHTML(key, score, won, key === nation)).join("")}</div>`;
     const winner = qualifierSides(region, `W${id}`);
-    if (Q_NEXT[id]) line(col, top, ...Q_AT[Q_NEXT[id]], winner);
-    if (DECIDERS.includes(id)) {
+    if (Q_NEXT[id] && !deciders.includes(id)) line(col, top, ...Q_AT[Q_NEXT[id]], winner);
+    if (deciders.includes(id)) {
       line(col, top, 3, top, winner);
       boxes += `<div class="bk-match nat-slot" style="left:${x(3)}em;top:${top + H / 4}em;width:${Q_W}em;height:${H / 2}em">${rowHTML(winner, "", Boolean(winner), winner === nation)}</div>`;
     }
   }
-  const heads = [["Upper quarterfinals", 0, 0], ["Qualification matches", 1, 3], ["Lower round 1", 0, 25.6], ["Lower round 2", 1, 25.6], ["Lower final", 2, 28.8], ["Qualified", 3, 4.2]]
+  const heads = [["Upper quarterfinals", 0, 0], ["Qualification matches", 1, 3], ["Lower round 1", 0, 25.6], ["Lower round 2", 1, 25.6], ...(four ? [] : [["Lower final", 2, 28.8]]), ["Qualified", 3, 4.2]]
     .map(([title, col, top]) => `<div class="bk-head" style="left:${x(col)}em;top:${top}em;width:${Q_W}em">${t(title)}</div>`).join("");
   return `<div class="nat-tree"><div class="bk" style="width:91em;height:39em;--rows:39"><svg viewBox="0 0 91 39" aria-hidden="true">${paths.join("")}</svg>${heads}${boxes}</div></div>`;
 }
@@ -239,7 +240,7 @@ function qualifyHTML() {
   const run = campaignOf(state.career), q = state.career.nations;
   const out = run.place === 49, done = Boolean(q.field) || out;
   const verdict = out ? t("{country} did not qualify. Goal missed.", { country: nationName(run.nation) }) : q.field ? t("{country} is going to the finals, after the Worlds.", { country: nationName(run.nation) })
-    : t("Qualifiers in {region}: three places for eight countries.", { region: t(REGION_NAMES[regionOf(run.nation)]) });
+    : t("Qualifiers in {region}: {n} places for eight countries.", { region: t(REGION_NAMES[regionOf(run.nation)]), n: decidersOf(regionOf(run.nation)).length });
   return `${headHTML(run, done, t("Play the next round"))}<p class="nat-verdict" role="status">${esc(verdict)}</p>${qualifierTree(q, run.nation)}${squadCards(run, !done)}`;
 }
 

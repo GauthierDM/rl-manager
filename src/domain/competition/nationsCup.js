@@ -1,6 +1,6 @@
 // @ts-check
 // Coupe des nations au format de l'Esports Nations Cup (Gauthier, 29/12/2026 ; docs/design.md, section 21) :
-// 48 pays, dont 24 invités au classement, 21 issus de qualifications régionales à double élimination (entre le Major 1
+// 48 pays, dont 24 invités au classement, 21 issus de qualifications dans 6 régions à double élimination (entre le Major 1
 // et l'Open 4) et 3 invitations ; phase finale en 8 groupes de 6, puis tableau à 16. Fonctions sur des données.
 import { ovrOf } from "../players/players.js";
 import { nationalityOf } from "../players/nationality.js";
@@ -9,18 +9,17 @@ import { winChance } from "./season/series.js";
 
 export const SPREAD = 6;
 export const GROUP_DAYS = 5;
-/** Les sept régions de qualification (3 places chacune). */
+/** Les six régions de qualification, comme en juillet 2026 : 4 places pour EU, MENA et AF, 3 pour NA, SAM et APAC. */
 export const NATION_REGIONS = /** @type {Record<string, string[]>} */ ({
   EU: ["gb-eng", "fr", "es", "de", "nl", "fi", "se", "be", "dk", "hu", "it", "pt", "ie", "pl", "no", "tr", "ro", "by", "ru", "cz", "at", "ch", "gb-sct", "gb-wls", "gr", "sk"],
   NA: ["us", "ca", "mx", "pr", "tt", "do", "gt", "jm", "sv", "cr", "pa", "cu"],
   SAM: ["br", "ar", "cl", "py", "uy", "co", "pe", "ec", "bo", "ve", "gy", "sr"],
   MENA: ["sa", "kw", "ma", "ye", "iq", "jo", "om", "bh", "eg", "qa", "ae", "dz", "tn", "lb"],
   AF: ["za", "re", "na", "gh", "ly", "ke", "sn", "mu", "tz", "ng", "ci", "cm"],
-  ASIA: ["jp", "in", "kr", "cn", "pk", "hk", "mv", "kz", "uz", "mn", "lk", "np"],
-  SEAOCE: ["au", "nz", "sg", "my", "th", "id", "ph", "vn", "kh", "mm", "fj", "la"],
+  APAC: ["au", "nz", "sg", "my", "jp", "in", "kr", "cn", "pk", "th", "id", "ph", "hk", "mv", "vn", "kz", "uz", "mn", "lk", "np", "kh", "mm", "fj", "la"],
 });
 // Niveau des joueurs inconnus d'un pays qui n'en a pas trois dans le jeu.
-const FILLER = /** @type {Record<string, number>} */ ({ EU: 68, NA: 66, SAM: 65, MENA: 65, AF: 59, ASIA: 58, SEAOCE: 62 });
+const FILLER = /** @type {Record<string, number>} */ ({ EU: 68, NA: 66, SAM: 65, MENA: 65, AF: 59, APAC: 60 });
 const HOSTS = ["sa", "ae", "qa", "kw", "bh", "om"];
 const hash = (/** @type {string} */ s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 export const regionOf = (/** @type {string} */ code) => Object.keys(NATION_REGIONS).find((r) => NATION_REGIONS[r].includes(code)) ?? "EU";
@@ -54,7 +53,8 @@ export function playSeries(/** @type {number} */ a, /** @type {number} */ b, /**
 /** @typedef {{ id: string, a: string, b: string, sa: number, sb: number }} QualifierMatch */
 /** @typedef {{ season: number, ratings: Record<string, number>, direct: string[], regions: Record<string, { seeds: string[], matches: QualifierMatch[] }>, step: number, field: string[] | null }} Qualification */
 
-// Double élimination à 8, trois places : les deux finales du haut (u5, u6) et la finale du bas (l5).
+// Double élimination à 8 : les deux finales du haut (u5, u6), puis la finale du bas (l5) pour trois places,
+// ou les deux matchs du tour 2 du bas (l3, l4) pour quatre.
 // "Wx" : vainqueur du match x, "Lx" : son perdant, un nombre : tête de série de la région.
 export const QUALIFIER_STEPS = /** @type {[string, string | number, string | number][][]} */ ([
   [["u1", 0, 7], ["u2", 3, 4], ["u3", 1, 6], ["u4", 2, 5]],
@@ -62,7 +62,9 @@ export const QUALIFIER_STEPS = /** @type {[string, string | number, string | num
   [["l3", "Wl1", "Lu6"], ["l4", "Wl2", "Lu5"]],
   [["l5", "Wl3", "Wl4"]],
 ]);
-export const DECIDERS = ["u5", "u6", "l5"];
+const FOUR_PLACES = ["EU", "MENA", "AF"];
+/** Matchs d'une région dont le vainqueur se qualifie. */
+export const decidersOf = (/** @type {string} */ region) => (FOUR_PLACES.includes(region) ? ["u5", "u6", "l3", "l4"] : ["u5", "u6", "l5"]);
 
 /** Affiches d'une région : connues dès que les matchs d'avant sont joués, null sinon. */
 export function qualifierSides(/** @type {{ seeds: string[], matches: QualifierMatch[] }} */ region, /** @type {string | number} */ from) {
@@ -85,18 +87,21 @@ export const inQualifiers = (/** @type {Qualification} */ q, /** @type {string} 
 /** Joue le tour suivant dans les sept régions ; au dernier, les 48 sont connus. */
 export function playQualification(/** @type {Qualification} */ q, rng = Math.random) {
   if (q.field) return;
-  for (const region of Object.values(q.regions)) {
+  for (const [name, region] of Object.entries(q.regions)) {
+    const deciders = decidersOf(name);
     for (const [id, x, y] of QUALIFIER_STEPS[q.step]) {
+      if (id === "l5" && !deciders.includes(id)) continue;
       const a = /** @type {string} */ (qualifierSides(region, x)), b = /** @type {string} */ (qualifierSides(region, y));
-      const [sa, sb] = playSeries(q.ratings[a], q.ratings[b], DECIDERS.includes(id) ? 7 : 5, SPREAD, rng);
+      const [sa, sb] = playSeries(q.ratings[a], q.ratings[b], deciders.includes(id) ? 7 : 5, SPREAD, rng);
       region.matches.push({ id, a, b, sa, sb });
     }
   }
+  // Les régions à quatre places ont fini au troisième tour.
   if (++q.step < QUALIFIER_STEPS.length) return;
-  const field = [...q.direct, ...Object.values(q.regions).flatMap((r) => DECIDERS.map((id) => /** @type {string} */ (qualifierSides(r, `W${id}`))))];
-  // Trois invitations : le pays du Golfe le mieux placé (pays hôte), puis un d'Afrique et un d'Asie.
+  const field = [...q.direct, ...Object.entries(q.regions).flatMap(([name, r]) => decidersOf(name).map((id) => /** @type {string} */ (qualifierSides(r, `W${id}`))))];
+  // Trois invitations : le pays du Golfe le mieux placé (pays hôte), puis un d'Afrique et un d'Asie-Pacifique.
   const rest = Object.keys(q.ratings).filter((c) => !field.includes(c)).sort((a, b) => q.ratings[b] - q.ratings[a]);
-  for (const wanted of [(/** @type {string} */ c) => HOSTS.includes(c), (/** @type {string} */ c) => regionOf(c) === "AF", (/** @type {string} */ c) => regionOf(c) === "ASIA"]) {
+  for (const wanted of [(/** @type {string} */ c) => HOSTS.includes(c), (/** @type {string} */ c) => regionOf(c) === "AF", (/** @type {string} */ c) => regionOf(c) === "APAC"]) {
     const pick = rest.find((c) => wanted(c) && !field.includes(c)) ?? rest.find((c) => !field.includes(c));
     if (pick) field.push(pick);
   }
