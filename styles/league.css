@@ -79,3 +79,16 @@
 .phone .lg-versus { gap: 0.5rem; }
 .phone .lg-versus .logo { width: 3.4rem; height: 3.4rem; }
 .phone .lg-gap { max-width: 6.5rem; }
+/* Dès deux barrages : un en grand, la liste de tous à côté ; la course se tasse pour tout garder à l'écran. */
+.lg-duels.is-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.league:has(.is-split) .lg-lanes { height: 14rem; }
+.lg-duels.is-split .lg-duel { padding-block: 0.6rem; }
+.lg-all ul { display: grid; gap: 0.15rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.lg-all button { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) 2.4rem 3.4rem 2.4rem minmax(0, 1fr) 1.6rem; align-items: center; gap: 0.5rem; width: 100%; min-height: 1.9rem; padding: 0 0.6rem; border: 0; border-radius: var(--radius-s); background: var(--color-paper-3); color: var(--color-ink); font: 700 0.85rem/1.1 var(--font-body); text-align: center; font-variant-numeric: tabular-nums; cursor: pointer; }
+.lg-all button[aria-pressed="true"] { outline: 0.12rem solid var(--color-accent); outline-offset: -0.12rem; }
+.lg-all .logo { width: 1.5rem; height: 1.5rem; }
+.lg-all span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lg-all .is-left { text-align: right; }
+.lg-all .is-right { text-align: left; }
+.lg-all .is-mine { color: var(--color-accent); }
+.lg-all em { color: var(--color-error); font-style: normal; }

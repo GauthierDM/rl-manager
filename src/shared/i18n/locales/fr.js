@@ -3127,6 +3127,7 @@ export const FR = {
   "in Sub-Saharan Africa": "en Afrique subsaharienne",
   "A play-off in sight {where}": "Un barrage en vue {where}",
   "{n} play-offs in sight {where}": "{n} barrages en vue {where}",
+  "All play-offs {where}": "Tous les barrages {where}",
   "No play-off in sight {where}": "Pas de barrage en vue {where}",
   "No play-off {where}": "Pas de barrage {where}",
   "The play-off {where}": "Le barrage {where}",

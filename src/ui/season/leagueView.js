@@ -1,5 +1,5 @@
 // @ts-check
-// Onglet Ligue (maquette 1, Gauthier 29/12/2026) : la course d'une région avec sa ligne de relégation, ses deux premiers duels en grand,
+// Onglet Ligue (maquette 1, Gauthier 29/12/2026) : la course d'une région avec sa ligne de relégation, deux duels en grand (dès deux barrages : un grand et la liste de tous),
 // les barrages des autres régions et le cachet du club. Règles : domain/competition/season/partnerLeague.js.
 import { state, teamById } from "../../app/state.js";
 import { leagueOf, leagueOrgs } from "../../app/league.js";
@@ -17,6 +17,7 @@ import { teamLinkHTML } from "../components/teamLink.js";
 /** @typedef {import("../../domain/competition/season/partnerLeague.js").LeagueRow} LeagueRow */
 /** @typedef {import("../../domain/competition/season/partnerLeague.js").RegionTable} RegionTable */
 /** @typedef {import("../../domain/competition/season/partnerLeague.js").PlayedTie} PlayedTie */
+/** @typedef {import("../../domain/competition/season/partnerLeague.js").Tie} Tie */
 /** @typedef {import("../../domain/competition/season/partnerLeague.js").Fee} Fee */
 /** @typedef {{ season: any, partners: string[], ties: PlayedTie[], fees: Record<string, Fee>, live: boolean }} Shown saison affichée : en cours (live), ou la dernière terminée */
 /** @typedef {{ title: string, partner: LeagueRow, other: LeagueRow, mark: string, note: string, hot: boolean }} Duel partner : club de gauche */
@@ -28,6 +29,8 @@ const TRACK = { left: 4, right: 96 };
 
 /** Région affichée ("" = celle du club). */
 let shownRegion = "";
+/** Barrage choisi dans la liste (son partenaire) ; "" = celui du club, sinon le premier. */
+let shownTie = "";
 
 /** @returns {Shown | null} */
 function shownSeason() {
@@ -103,6 +106,23 @@ function duelHTML(/** @type {Duel} */ d) {
   return `<section class="lg-duel"><header><h3>${d.title}</h3></header><div class="lg-versus">${side(d.partner)}<p class="lg-gap${d.hot ? " is-hot" : ""}"><b>${d.mark}</b><span>${d.note}</span></p>${side(d.other)}</div></section>`;
 }
 
+/** Dès deux barrages : celui qu'on a choisi en grand, et la liste de tous à côté. */
+function splitHTML(/** @type {Tie[]} */ ties, /** @type {RegionTable} */ table, /** @type {Shown} */ shown, /** @type {string} */ where) {
+  const rows = Object.fromEntries([...table.partners, ...table.others].map((r) => [r.id, r])), uid = state.career.userTeamId;
+  const tie = ties.find((x) => x.partner === shownTie) ?? ties.find((x) => x.partner === uid || x.challenger === uid) ?? ties[0];
+  const played = shown.ties.find((x) => x.partner === tie.partner);
+  const name = (/** @type {string} */ id) => esc(teamById(id)?.name ?? id);
+  const big = { title: t(played ? "Play-off played" : tie.partner === uid || tie.challenger === uid ? "Your place" : "Play-off in sight"), partner: rows[tie.partner], other: rows[tie.challenger], hot: true,
+    mark: played ? `${played.scoreA} - ${played.scoreB}` : t("BO7"),
+    note: played ? t(played.winnerId === played.partner ? "{team} keep their licence" : "{team} take the licence", { team: name(played.winnerId) }) : t("{team} have more points", { team: name(tie.challenger) }) };
+  const side = (/** @type {string} */ id, /** @type {string} */ cls) => `<span class="${cls}${id === uid ? " is-mine" : ""}">${name(id)}</span>`;
+  const item = (/** @type {Tie} */ x) => {
+    const done = shown.ties.find((p) => p.partner === x.partner);
+    return `<li><button type="button" data-league-tie="${esc(x.partner)}" aria-pressed="${x === tie}">${logoHTML(teamById(x.partner))}${side(x.partner, "is-left")}<b>${points(rows[x.partner].points)}</b><em>${done ? `${done.scoreA} - ${done.scoreB}` : t("BO7")}</em><b>${points(rows[x.challenger].points)}</b>${side(x.challenger, "is-right")}${logoHTML(teamById(x.challenger))}</button></li>`;
+  };
+  return `<div class="lg-duels is-split">${duelHTML(big)}<section class="lg-duel lg-all"><header><h3>${t("All play-offs {where}", { where })}</h3></header><ul>${ties.map(item).join("")}</ul></section></div>`;
+}
+
 /** Une ligne par région : sa dernière licence contre son meilleur club sans licence. Un clic l'affiche en grand. */
 function regionRowHTML(/** @type {string} */ region, /** @type {RegionTable} */ table, /** @type {Shown} */ shown) {
   const tie = shown.ties.find((x) => x.region === region) ?? null;
@@ -152,10 +172,11 @@ export function leagueHTML(/** @type {any} */ team) {
   const done = shown.ties.filter((x) => x.region === region).length, ahead = seasonOver(shown) ? 0 : table.ties.length;
   const title = done ? t(done > 1 ? "The play-offs {where}" : "The play-off {where}", { where }) : seasonOver(shown) ? t("No play-off {where}", { where })
     : t(ahead > 1 ? "{n} play-offs in sight {where}" : ahead ? "A play-off in sight {where}" : "No play-off in sight {where}", { n: ahead, where });
+  const ties = seasonOver(shown) ? shown.ties.filter((x) => x.region === region) : table.ties;
   const duels = duelsOf(table, shown);
   return `<div class="league"><header><h2>${title}</h2><p>${stillToPlay(shown)}</p><div class="seg-pills">${regions.map((r) => `<button type="button" data-league-region="${r}" aria-pressed="${r === region}">${r}</button>`).join("")}</div></header>
       ${trackHTML(table)}
-      <div class="lg-duels${duels.length < 2 ? " is-single" : ""}">${duels.map(duelHTML).join("")}</div>
+      ${ties.length > 1 ? splitHTML(ties, table, shown, where) : `<div class="lg-duels${duels.length < 2 ? " is-single" : ""}">${duels.map(duelHTML).join("")}</div>`}
       <aside class="lg-side"><h3>${t("Play-offs of the other regions")}</h3><p class="lg-key"><span>${t("Partner")}</span><span>${t("Without a licence")}</span></p><ul class="lg-regions">${regions.filter((r) => r !== region).map((r) => regionRowHTML(r, tables[r], shown)).join("")}</ul>
         ${feeHTML(team, shown)}${foldButton("league-rules", t("How the league works"))}</aside></div>${rulesHTML()}`;
 }
@@ -166,9 +187,10 @@ export const isPartner = (/** @type {string} */ teamId) => (state.career?.curren
 /** Choix de la région, par les pastilles ou par une ligne de la liste. */
 export function initLeague(/** @type {HTMLElement} */ el, /** @type {() => void} */ onChange) {
   el.addEventListener("click", (e) => {
-    const b = /** @type {HTMLElement} */ (e.target).closest?.("[data-league-region]");
+    const b = /** @type {HTMLElement} */ (e.target).closest?.("[data-league-region], [data-league-tie]");
     if (!b) return;
-    shownRegion = b.getAttribute("data-league-region") ?? "";
+    if (b.hasAttribute("data-league-tie")) shownTie = b.getAttribute("data-league-tie") ?? "";
+    else shownRegion = b.getAttribute("data-league-region") ?? "";
     onChange();
   });
 }
