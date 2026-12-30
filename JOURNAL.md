@@ -1,5 +1,11 @@
 # Journal
 
+## 30/12/2026 — Panthéon, « Vos joueurs » : un coach est classé sur son coaching
+
+- Gauthier : Zen, devenu coach, sortait meilleur joueur avec le général de son prime.
+- Un ancien joueur devenu coach reste dans la liste, avec sa note de coaching du jour et la mention « Coach ». Ses saisons, titres et sa progression de joueur ne changent pas.
+- Code : domain/history/trainedPlayers.js, ui/club/trainedView.js.
+
 ## 30/12/2026 — Orgs les plus titrées : affichage, tri et détail au survol
 
 - Gauthier : la ligne Utopia du podium était coupée et les médailles du tableau se chevauchaient. Les trophées passent à la ligne, les marches sont plus hautes, les colonnes revues.

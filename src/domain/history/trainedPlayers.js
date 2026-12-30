@@ -10,7 +10,8 @@ import { playerTitles } from "./titles.js";
  * @typedef {object} TrainedPlayer
  * @property {string} id
  * @property {number} seasons
- * @property {number} level           Meilleur niveau atteint sous ses ordres ; 0 : inconnu (parti en cours de saison dans une ancienne sauvegarde).
+ * @property {number} level           Meilleur niveau atteint sous ses ordres ; 0 : inconnu (parti en cours de saison dans une ancienne sauvegarde). Devenu coach : sa note de coaching d'aujourd'hui.
+ * @property {boolean} coach          Devenu coach : il est classé sur son coaching, plus sur son niveau de joueur.
  * @property {number | null} growth   Niveaux gagnés depuis son arrivée ; null : arrivée inconnue.
  * @property {number} worlds
  * @property {number} majors
@@ -36,12 +37,12 @@ const SORTS = {
 
 /**
  * @param {any} career
- * @param {{ levelNow: (id: string) => number | null, trackOf: (id: string) => [number, number][] }} world
- *   levelNow : niveau d'un joueur encore dans le club du manager, null sinon
+ * @param {{ levelNow: (id: string) => number | null, coachingNow?: (id: string) => number | null, trackOf: (id: string) => [number, number][] }} world
+ *   levelNow : niveau d'un joueur encore dans le club du manager, null sinon ; coachingNow : note d'un ancien joueur devenu coach, null sinon
  * @param {TrainedSort} [sort]
  * @returns {TrainedPlayer[]} les meilleurs d'abord, à égalité le niveau puis les titres
  */
-export function trainedPlayers(career, { levelNow, trackOf }, sort = "level") {
+export function trainedPlayers(career, { levelNow, coachingNow = () => null, trackOf }, sort = "level") {
   const clubOf = managedClub(career), run = career.currentRun?.run;
   /** @type {Map<string, { runs: number[], clubs: string[] }>} */
   const seen = new Map();
@@ -59,8 +60,8 @@ export function trainedPlayers(career, { levelNow, trackOf }, sort = "level") {
   const list = [...seen].map(([id, { runs, clubs }]) => {
     const m = career.managed?.[id], last = /** @type {number} */ (runs.at(-1)), old = levelsFromTrack(trackOf(id), runs[0], last), now = levelNow(id);
     const level = Math.round(Math.max(m?.level ?? old.level ?? m?.best ?? career.retired?.[id]?.ovr ?? 0, now ?? 0));
-    const from = m?.from ?? old.from, won = titles.get(id);
-    return { id, seasons: runs.length, level, growth: from == null || !level ? null : level - from, worlds: won?.worlds ?? 0, majors: won?.majors ?? 0, opens: won?.opens ?? 0, wins: won?.wins ?? [], clubs, last };
+    const from = m?.from ?? old.from, coaching = coachingNow(id), won = titles.get(id);
+    return { id, seasons: runs.length, level: coaching == null ? level : Math.round(coaching), coach: coaching != null, growth: from == null || !level ? null : level - from, worlds: won?.worlds ?? 0, majors: won?.majors ?? 0, opens: won?.opens ?? 0, wins: won?.wins ?? [], clubs, last };
   });
   return list.sort((a, b) => SORTS[sort](b) - SORTS[sort](a) || b.level - a.level || SORTS.titles(b) - SORTS.titles(a));
 }
