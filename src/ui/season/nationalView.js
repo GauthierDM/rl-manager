@@ -8,9 +8,11 @@ import { continentalBusy, fifaeOf, fifaeOffer, isContinental } from "../../domai
 import { placeRange } from "../../domain/competition/placeRange.js";
 import { managerReputation } from "../../domain/clubs/reputation.js";
 import { ovrOf } from "../../domain/players/players.js";
+import { positionMalus, positionOf } from "../../domain/players/positions.js";
+import { POSITIONS } from "../../domain/rules/playerRules.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { liveRun } from "../../app/liveSeason.js";
-import { GROUP_DAYS, QUALIFIER_STEPS, decidersOf, groupTable, qualifierSides, regionOf } from "../../domain/competition/nationsCup.js";
+import { GROUP_DAYS, QUALIFIER_STEPS, arranged, decidersOf, groupTable, qualifierSides, regionOf } from "../../domain/competition/nationsCup.js";
 import { ratingPill } from "../components/teamLink.js";
 import { faceHTML } from "../components/face.js";
 import { nationName } from "../components/flag.js";
@@ -30,7 +32,7 @@ const ROUNDS = { 8: "Round of 16", 4: "Quarter-finals", 2: "Semi-finals", 1: "Fi
 const FRENCH = { fr: "La France", be: "La Belgique", ch: "La Suisse", ca: "Le Canada", br: "Le Brésil", us: "Les États-Unis", de: "L'Allemagne", es: "L'Espagne", it: "L'Italie", nl: "Les Pays-Bas", au: "L'Australie", za: "L'Afrique du Sud", sa: "L'Arabie saoudite", jp: "Le Japon", ar: "L'Argentine", cl: "Le Chili", "gb-eng": "L'Angleterre", ma: "Le Maroc", pt: "Le Portugal", dk: "Le Danemark", se: "La Suède", fi: "La Finlande" };
 const callTitle = (code) => (getLang() === "fr" && FRENCH[code] ? `${FRENCH[code]} ${code === "us" || code === "nl" ? "t'appellent" : "t'appelle"}` : t("{country} is calling you", { country: nationName(code) }));
 
-let dialog = null, act = null, picks = [], page = 0, notice = "", full = false; // full : le tableau complet au lieu de l'affiche
+let dialog = null, act = null, picks = [], page = 0, notice = "", slot = 0, full = false; // full : le tableau complet au lieu de l'affiche
 
 // Titre de la liste : « Ta liste pour la France ».
 const squadTitle = (code) => (getLang() === "fr" && FRENCH[code] ? `Ta liste pour ${FRENCH[code].replace(/^(La|Le|Les) /, (a) => a.toLowerCase()).replace(/^L'/, "l'")}` : t("Your squad for {country}", { country: nationName(code) }));
@@ -38,6 +40,7 @@ const squadTitle = (code) => (getLang() === "fr" && FRENCH[code] ? `Ta liste pou
 const flag = (code, cls = "flag") => `<img class="${cls}" src="assets/flags/${esc(code)}.svg" alt="" onerror="this.remove()">`;
 const face = (p, nation, away) => faceHTML(p, "xl", { kit: KITS[nation] ?? (away ? "#f2f2f2 #33415c" : KITS.fr) });
 const ovr = (p) => Math.round(ovrOf(p));
+const postOf = (i) => (i < 3 ? t(POSITIONS.label[POSITIONS.list[i]]) : t("Substitute"));
 const event = () => state.career?.offCircuit?.events.find((e) => e.id === "nations");
 
 const world = () => ({ teams: state.teams, players: state.players });
@@ -132,17 +135,23 @@ function squadHTML(fifae = false) {
   const now = fifae ? (isContinental(state.career) ? "continental" : "world") : isQualifying(state.career) ? "july" : "enc";
   const pool = nationPool(world(), run.nation, busy), size = squadSize(world(), run.nation, busy);
   if (!picks.length && (!fifae || isContinental(state.career))) picks = [...run.picks]; // World Cup : liste vierge, les stars sont revenues
-  picks = picks.filter((id) => pool.some((p) => p.id === id));
+  picks = Array.from({ length: size }, (_, i) => (pool.some((p) => p.id === picks[i]) ? picks[i] : null));
+  if (slot >= size) slot = 0;
+  const chosen = picks.filter(Boolean).length;
+  const slots = picks.map((id, i) => {
+    const p = id && nationPlayer(state.players, id), malus = p && i < 3 ? Math.round(positionMalus(p, POSITIONS.list[i])) : 0;
+    return `<button type="button" class="nat-post" data-nat="slot" data-id="${i}" aria-pressed="${i === slot}"><small>${postOf(i)}</small><b>${p ? esc(p.name) : t("Choose a player")}</b>${p ? `<strong>${ovr(p) - malus}</strong>` : ""}${malus ? `<em>${t("Out of position: -{n}", { n: malus })}</em>` : ""}</button>`;
+  }).join("");
   const pages = Math.ceil(pool.length / PER_PAGE);
   page = Math.min(page, pages - 1);
   const cards = pool.slice(page * PER_PAGE, (page + 1) * PER_PAGE).map((p) => {
     const at = picks.indexOf(p.id);
-    return `<button type="button" class="nat-card${at >= 0 ? " is-on" : picks.length === size ? " is-full" : ""}" data-nat="pick" data-id="${esc(p.id)}" aria-pressed="${at >= 0}">${at >= 0 ? `<em>${t(at < 3 ? "Starter" : "Substitute")}</em>` : ""}${face(p, run.nation)}<span><b>${esc(p.name)}</b><strong>${ovr(p)}</strong></span><small>${t("{age} y.o.", { age: p.age })}${p.teamId === state.career.userTeamId ? ` · ${t("your club")}` : ""}</small></button>`;
+    return `<button type="button" class="nat-card${at >= 0 ? " is-on" : ""}" data-nat="pick" data-id="${esc(p.id)}" aria-pressed="${at >= 0}">${at >= 0 ? `<em>${postOf(at)}</em>` : ""}${face(p, run.nation)}<span><b>${esc(p.name)}</b><strong>${ovr(p)}</strong></span><small>${t(POSITIONS.label[positionOf(p)])} · ${t("{age} y.o.", { age: p.age })}${p.teamId === state.career.userTeamId ? ` · ${t("your club")}` : ""}</small></button>`;
   }).join("");
   const pager = pages > 1 ? `<button type="button" class="btn btn--quiet" data-nat="page" data-id="-1"${page ? "" : " disabled"}>${t("Previous")}</button><span>${page + 1} / ${pages}</span><button type="button" class="btn btn--quiet" data-nat="page" data-id="1"${page < pages - 1 ? "" : " disabled"}>${t("Next")}</button>` : "";
   return `${calendarHTML(now)}<header class="nat-head">${flag(run.nation)}<h1>${esc(squadTitle(run.nation))}</h1>
-    <p>${t("{n} of {size} chosen", { n: picks.length, size })}${busy.length ? `. ${t("Players whose team is going to the Worlds are not available.")}` : ""}</p>${pager}<button type="button" class="btn btn--quiet" data-nat="close">${t("Later")}</button><button type="button" class="btn btn--primary" data-nat="${fifae ? "f-start" : "start"}"${picks.length === size ? "" : " disabled"}>${t("Confirm the squad")}</button></header>
-    <div class="nat-grid">${cards}</div>`;
+    <p>${t("{n} of {size} chosen", { n: chosen, size })}${busy.length ? `. ${t("Players whose team is going to the Worlds are not available.")}` : ""}</p>${pager}<button type="button" class="btn btn--quiet" data-nat="close">${t("Later")}</button><button type="button" class="btn btn--primary" data-nat="${fifae ? "f-start" : "start"}"${chosen === size ? "" : " disabled"}>${t("Confirm the squad")}</button></header>
+    <div class="nat-posts">${slots}</div><div class="nat-grid">${cards}</div>`;
 }
 
 // Couleur de chaque pays dans l'arbre : ses cases gagnées et le trait qu'il suit.
@@ -247,7 +256,7 @@ function squadCards(run, canSwap) {
   const cards = run.picks.map((id, i) => {
     const p = nationPlayer(state.players, id);
     const swap = canSwap && run.picks.length > 3 && i < 3 ? `<button type="button" class="btn btn--quiet" data-nat="swap" data-id="${esc(id)}" aria-label="${esc(t("Take off {name}", { name: p?.name ?? "" }))}">${t("Take off")}</button>` : "";
-    return p ? `<li class="${i < 3 ? "is-starter" : "is-sub"}">${face(p, run.nation)}<div><b>${esc(p.name)}</b><small>${t(i < 3 ? "Starter" : "Substitute")}</small>${swap}</div>${ratingPill(ovr(p))}</li>` : "";
+    return p ? `<li class="${i < 3 ? "is-starter" : "is-sub"}">${face(p, run.nation)}<div><b>${esc(p.name)}</b><small>${postOf(i)}</small>${swap}</div>${ratingPill(ovr(p))}</li>` : "";
   }).join("");
   return `<ul class="nat-squad" aria-label="${esc(t("Your national team"))}">${cards}</ul>`;
 }
@@ -325,11 +334,11 @@ function directHTML() {
 function withPoster(tableHTML, { run, fixture, competition, goals, action, view, calendar, busy = [] }) {
   if (!fixture || !run.ready && !run.picks.length) return tableHTML();
   if (full) return `<div class="nat-back"><button type="button" class="btn btn--quiet" data-nat="view">${t("Back to the match")}</button></div>${tableHTML()}`;
-  const card = (id, nation) => { const p = nationPlayer(state.players, id); return { face: face(p, nation, nation !== run.nation), name: p.name, ovr: ovr(p) }; };
-  const theirs = fixture.ids ?? nationPool(world(), fixture.opp, busy).slice(0, 3).map((p) => p.id);
+  const card = (id, nation) => { const p = nationPlayer(state.players, id); return { face: face(p, nation, nation !== run.nation), name: p.name, ovr: ovr(p), post: "" }; };
+  const theirs = fixture.ids ?? arranged(nationPool(world(), fixture.opp, busy).slice(0, 3)).map((p) => p.id);
   const mine = run.picks.length ? run.picks.slice(0, 3) : nationPool(world(), run.nation, busy).slice(0, 3).map((p) => p.id);
   return posterHTML({ fixture, nation: run.nation, competition, goal: goals[run.objective], reached: fixture.size != null && fixture.size <= run.objective,
-    mine: mine.map((id) => card(id, run.nation)), theirs: theirs.map((id) => card(id, fixture.opp)), colors: [colorOf(run.nation), colorOf(fixture.opp)], flag, action, view, calendar });
+    mine: mine.map((id, i) => ({ ...card(id, run.nation), post: postOf(i) })), theirs: theirs.map((id, i) => ({ ...card(id, fixture.opp), post: postOf(i) })), colors: [colorOf(run.nation), colorOf(fixture.opp)], flag, action, view, calendar });
 }
 
 const fifaePoster = (qualif) => {
@@ -390,13 +399,20 @@ export function initNational(onAction) {
     if (nat === "pick") {
       const fifae = nationalStep()[0] === "f";
       const size = fifae ? squadSize(world(), fifaeOf(state.career).nation, continentalBusy(state.career)) : squadSize(world(), campaignOf(state.career).nation, busyTeams(state.career));
-      picks = picks.includes(id) ? picks.filter((x) => x !== id) : picks.length < size ? [...picks, id] : picks;
-    } else if (nat === "page") page += Number(id);
+      const at = picks.indexOf(id);
+      if (at >= 0) { picks[at] = null; slot = at; }
+      else {
+        picks[slot] = id;
+        const free = picks.findIndex((x, i) => !x && i < size);
+        if (free >= 0) slot = free;
+      }
+    } else if (nat === "slot") slot = Number(id);
+    else if (nat === "page") page += Number(id);
     else {
       const value = nat === "nation" ? dialog.querySelector("[data-nat-code]").value : nat === "start" || nat === "f-start" ? picks : id;
       notice = act(nat, value) ?? "";
       if (nat === "refuse" || nat === "f-refuse") return dialog.close();
-      if (nat.endsWith("start") && !notice) picks = [];
+      if (nat.endsWith("start") && !notice) { picks = []; slot = 0; }
     }
     draw();
   });

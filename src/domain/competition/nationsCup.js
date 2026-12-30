@@ -7,6 +7,8 @@ import { nationalityOf } from "../players/nationality.js";
 import { isInjured } from "../players/injuries.js";
 import { winChance } from "./season/series.js";
 import { filled } from "./nationFillers.js";
+import { positionMalus } from "../players/positions.js";
+import { POSITIONS } from "../rules/playerRules.js";
 
 export const SPREAD = 6;
 export const GROUP_DAYS = 5;
@@ -24,6 +26,13 @@ const HOSTS = ["sa", "ae", "qa", "kw", "bh", "om"];
 export const regionOf = (/** @type {string} */ code) => Object.keys(NATION_REGIONS).find((r) => NATION_REGIONS[r].includes(code)) ?? "EU";
 export const mean = (/** @type {number[]} */ l) => l.reduce((s, x) => s + x, 0) / Math.max(1, l.length);
 
+const ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+/** Trois joueurs rangés aux postes (1er, 2e, 3e homme) où ils perdent le moins : les pays dirigés par l'IA. */
+export function arranged(/** @type {any[]} */ trio) {
+  const cost = (/** @type {number[]} */ o) => o.reduce((s, x, i) => s + positionMalus(trio[x], /** @type {any} */ (POSITIONS.list[i])), 0);
+  return ORDERS.reduce((best, o) => (cost(o) < cost(best) ? o : best)).map((x) => trio[x]);
+}
+
 /** Tous les pays, les plus forts d'abord ; playerIds : leurs 3 meilleurs joueurs du jeu (moins s'il n'y en a pas assez). */
 export function nationTeams(/** @type {{ players: Record<string, any> }} */ { players }, /** @type {string[]} */ busy = []) {
   /** @type {Record<string, any[]>} */
@@ -31,14 +40,14 @@ export function nationTeams(/** @type {{ players: Record<string, any> }} */ { pl
   for (const p of Object.values(players)) if (p.role !== "coach" && p.teamId && !busy.includes(p.teamId) && !isInjured(p)) (by[nationalityOf(p) ?? ""] ??= []).push(p);
   const codes = new Set([...Object.values(NATION_REGIONS).flat(), ...Object.keys(by).filter(Boolean)]);
   return [...codes].map((code) => {
-    const trio = filled(code, (by[code] ?? []).sort((a, b) => ovrOf(b) - ovrOf(a)).slice(0, 3), 3);
+    const trio = arranged(filled(code, (by[code] ?? []).sort((a, b) => ovrOf(b) - ovrOf(a)).slice(0, 3), 3));
     return { key: code, name: code, playerIds: trio.map((p) => p.id), teamId: null, rating: trioRating(code, trio), mine: false };
   }).sort((a, b) => b.rating - a.rating || (a.key < b.key ? -1 : 1));
 }
 
 /** Note d'un pays avec ce trio : les places vides sont tenues par des joueurs anonymes. */
 export function trioRating(/** @type {string} */ code, /** @type {any[]} */ trio) {
-  return mean(filled(code, trio.slice(0, 3), 3).map(ovrOf));
+  return mean(filled(code, trio.slice(0, 3), 3).map((p, i) => ovrOf(p) - positionMalus(p, /** @type {any} */ (POSITIONS.list[i]))));
 }
 
 /** Une série : score des deux équipes. */

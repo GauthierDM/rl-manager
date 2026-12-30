@@ -4,6 +4,7 @@
 // Le joueur "nat-<pays>-<n>" est toujours le même, recalculé à la demande.
 import { createPseudoGenerator, seededRng } from "../../lib/pseudoGenerator/index.js";
 import { STATS, REACTIVITY_STAT } from "../rules/constants.js";
+import { POSITIONS } from "../rules/playerRules.js";
 import { regionOf } from "./nationsCup.js";
 
 const LEVEL = /** @type {Record<string, number>} */ ({ EU: 50, NA: 42, SAM: 42, MENA: 40, APAC: 38, AF: 32 });
@@ -17,7 +18,7 @@ export function fillerPlayer(/** @type {string} */ code, /** @type {number} */ n
     const seed = hash(id), rng = seededRng(seed), region = regionOf(code);
     const level = LEVEL[region] + (seed % 9) - 4;
     const name = createPseudoGenerator({ rng }).next({ nationality: code, profile: "pro" });
-    made.set(id, { id, name, nationality: code, region, teamId: null, role: "player", age: 16 + (seed % 8), stats: Object.fromEntries([...STATS, REACTIVITY_STAT].map((s) => [s, level])) });
+    made.set(id, { id, name, nationality: code, region, teamId: null, role: "player", position: POSITIONS.list[n % 3], age: 16 + (seed % 8), stats: Object.fromEntries([...STATS, REACTIVITY_STAT].map((s) => [s, level])) });
   }
   return made.get(id);
 }

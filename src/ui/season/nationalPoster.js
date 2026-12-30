@@ -49,7 +49,7 @@ const cupDrawing = `<svg class="nat-cup" viewBox="0 0 120 150" aria-hidden="true
 export function posterHTML(d) {
   const { fixture, nation } = d;
   const side = (code, players, color) => `<section style="--team:${color}"><h2>${d.flag(code)}<span>${esc(nationName(code))}</span></h2>
-    <div>${players.length ? players.map((p) => `<figure>${p.face}<figcaption>${esc(p.name)} <b>${p.ovr}</b></figcaption></figure>`).join("") : d.flag(code, "nat-emptyflag")}</div></section>`;
+    <div>${players.length ? players.map((p) => `<figure>${p.face}<figcaption>${esc(p.name)} <b>${p.ovr}</b><small>${p.post}</small></figcaption></figure>`).join("") : d.flag(code, "nat-emptyflag")}</div></section>`;
   const past = fixture.road.slice(-3).map((m) => `<li><span>${t(m.us > m.them ? "{round}, won" : "{round}, lost", { round: m.round })}</span><b>${m.us} – ${m.them} ${d.flag(m.opp)} ${esc(nationName(m.opp))}</b></li>`).join("");
   const next = fixture.next.length ? `<li><span>${t("Then")}</span><b>${esc(t("{a} or {b}", { a: nationName(fixture.next[0]), b: nationName(fixture.next[1]) }))}</b></li>` : "";
   const line = `${d.competition}. ${t("{a} against {b}, best of {n}.", { a: nationName(nation), b: nationName(fixture.opp), n: fixture.bestOf })} ${t("Federation goal")} : ${t(d.goal)}${d.reached ? `, ${t("already reached")}` : ""}.`;

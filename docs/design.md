@@ -661,6 +661,8 @@ Onglet Compétitions, puis Hors circuit, à l'intersaison (domain/competition/of
 
 **Petits pays** (Gauthier, 29/12/2026 ; domain/competition/nationFillers.js) : un pays qui n'a pas assez de joueurs libres est complété par des amateurs très faibles (32 à 50 d'OVR selon la région), réservés aux sélections : ni au mercato, ni en RLCS, ni dans la sauvegarde. Tous les pays peuvent donc être dirigés.
 
+**Postes** (Gauthier, 30/12/2026) : la liste se fait poste par poste (1er, 2e, 3e homme et un remplaçant). Un joueur hors de son poste préféré perd le même malus qu'en club ; les pays de l'IA rangent leurs trois meilleurs au mieux.
+
 Le manager choisit sa nationalité à la création (une carrière déjà commencée la demande à la première Coupe). La fédération de son pays lui propose l'équipe avant le LCQ s'il a assez de réputation (10 à 40 selon la force du pays), sans quitter son club. Il retient 3 titulaires et 1 remplaçant, joue les qualifications tour par tour si le pays n'est pas invité, puis refait sa liste avant la phase finale, qu'il joue journée par journée puis tour par tour ; le remplaçant peut entrer entre deux. Objectif selon la force du pays : finale, demi-finales, quarts, sortir du groupe ou se qualifier ; atteint, il est reconduit sans condition de réputation. Un bon résultat ajoute à la réputation (8, 5, 3, 3 pour les quatre premiers). Les joueurs de son club sélectionnés commencent la saison plus fatigués.
 
 ## 22. Technique (25/12/2026)

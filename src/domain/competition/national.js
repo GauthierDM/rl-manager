@@ -13,7 +13,7 @@ import { currentStep, worldsTeamIds } from "./season/seasonRunner.js";
 import { GROUP_DAYS, decidersOf, inQualifiers, nationTeams, openQualification, playKnockout, playMatchday, playQualification, startFinals, trioRating } from "./nationsCup.js";
 
 /** @typedef {{ season: number, nation: string, status: "accepted" | "declined", objective: number, picks: string[], place: number }} Campaign
- *  season : saison de la Coupe ; picks : titulaires puis remplaçant ; place : 49 si le pays ne se qualifie pas */
+ *  season : saison de la Coupe ; picks : 1er, 2e, 3e homme puis remplaçant ; place : 49 si le pays ne se qualifie pas */
 
 /** Saison de la prochaine phase finale : en cours de saison, c'est celle de l'intersaison qui suit. */
 export const cupSeasonOf = (/** @type {any} */ career) => (career.currentRun ? career.season + 1 : career.season);
@@ -106,7 +106,7 @@ const rate = (/** @type {{ players: Record<string, any> }} */ world, /** @type {
  * Liste validée. Avant le LCQ, elle joue les qualifications ; à l'intersaison, la phase finale commence.
  * @param {any} career
  * @param {{ players: Record<string, any> }} world
- * @param {string[]} picks titulaires puis remplaçant
+ * @param {string[]} picks 1er, 2e et 3e homme puis remplaçant
  */
 export function startNationalCup(career, world, picks) {
   const run = campaignOf(career), event = nationsEvent(career), qualifying = isQualifying(career);

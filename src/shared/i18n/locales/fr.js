@@ -3209,6 +3209,8 @@ export const FR = {
   "Continue the Nations Cup": "Continuer la Coupe des nations",
   "Your Nations Cup": "Ta Coupe des nations",
   "Your national team": "Ta sélection",
+  "Choose a player": "Choisis un joueur",
+  "Out of position: -{n}": "Hors poste : -{n}",
   "Qualification match": "Match de qualification",
   "{round}, won": "{round}, gagné",
   "{round}, lost": "{round}, perdu",
