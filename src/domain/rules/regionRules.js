@@ -30,8 +30,8 @@ export const BASE_DECAY = 0.5;
 
 /** Âges d'or (regions/goldenAges.js). Durées en saisons, niveaux en OVR. */
 export const GOLDEN = {
-  /** Une vague démarre `gap[0]` à `gap[1]` saisons après la précédente, dans le monde entier : 3 en moyenne. */
-  gap: [2, 4],
+  /** Une vague démarre `gap[0]` à `gap[1]` saisons après la précédente, dans le monde entier : 4 en moyenne (Gauthier, 30/12/2026 ; avant : [2, 4]), pour 2 à 3 effectifs au-dessus de 90. */
+  gap: [3, 5],
   /** Une région attend son tour : sa chance est multipliée par 1 + saisons depuis sa dernière vague / waitSeasons. */
   waitSeasons: 4,
   /** Une région qui a gagné au moins `titles` des `seasons` derniers Worlds a sa chance multipliée par `factor`. */
