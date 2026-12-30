@@ -43,6 +43,7 @@ assert.equal(trainedPlayers(career, { ...world, levelNow: (id) => (id === "kid" 
 const coached = trainedPlayers(career, { ...world, coachingNow: (id) => (id === "rival" ? 55 : null) });
 assert.deepEqual(coached.map((x) => [x.id, x.level, x.coach]), [["star", 90, false], ["kid", 78, false], ["rival", 55, true]]);
 assert.deepEqual([coached[2].growth, coached[2].opens], [11, 1]);
+assert.ok(!trainedPlayers(career, { ...world, coachingNow: (id) => (id === "kid" ? 55 : null) }).some((x) => x.id === "kid"), "coach jamais joueur chez lui : absent");
 
 // 3. Fin de saison : le niveau d'arrivée est noté une fois, le meilleur niveau s'arrête à son départ.
 const player = (/** @type {number} */ ovr) => ({ id: "p", role: "player", age: 20, stats: statsForOvr(Math.random, ovr, 20), track: /** @type {[number, number][]} */ ([[4, 75]]) });

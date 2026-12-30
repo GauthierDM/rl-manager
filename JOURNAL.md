@@ -4,6 +4,7 @@
 
 - Gauthier : Zen, devenu coach, sortait meilleur joueur avec le général de son prime.
 - Un ancien joueur devenu coach reste dans la liste, avec sa note de coaching du jour et la mention « Coach ». Ses saisons, titres et sa progression de joueur ne changent pas.
+- Un coach qui n'a jamais été son joueur, et a seulement dépanné (cas de Zen), n'y est plus.
 - Code : domain/history/trainedPlayers.js, ui/club/trainedView.js.
 
 ## 30/12/2026 — Orgs les plus titrées : affichage, tri et détail au survol

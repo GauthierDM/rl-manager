@@ -57,7 +57,8 @@ export function trainedPlayers(career, { levelNow, coachingNow = () => null, tra
     }
   }
   const titles = new Map(playerTitles(career.history, career.currentRun, { withReal: false, clubOf }).map((x) => [x.id, x]));
-  const list = [...seen].map(([id, { runs, clubs }]) => {
+  // Un coach qui n'a fait que dépanner n'a jamais été son joueur : career.managed ne note que les joueurs.
+  const list = [...seen].filter(([id]) => coachingNow(id) == null || career.managed?.[id]).map(([id, { runs, clubs }]) => {
     const m = career.managed?.[id], last = /** @type {number} */ (runs.at(-1)), old = levelsFromTrack(trackOf(id), runs[0], last), now = levelNow(id);
     const level = Math.round(Math.max(m?.level ?? old.level ?? m?.best ?? career.retired?.[id]?.ovr ?? 0, now ?? 0));
     const from = m?.from ?? old.from, coaching = coachingNow(id), won = titles.get(id);
