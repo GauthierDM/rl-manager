@@ -1,6 +1,7 @@
 // @ts-check
 // Bureau du club : sponsors, installations, staff, stage, conseil, comptes, et changement de club.
 // Lancer : node tests/clubs/clubOffice.test.js
+import { CLUB_EVENTS } from "../../src/domain/rules/economy.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { state } from "../../src/app/state.js";
@@ -69,6 +70,8 @@ const play = () => {
   }
   finishSeason();
 };
+// Sans vente de l'org au hasard : la suite a besoin d'un club qui en a toujours une.
+CLUB_EVENTS.orgSold.chance = 0;
 for (const o of career.market.offers) refuseTransfer(o.id);
 play();
 const account = officeOf(career).accounts.at(-1);

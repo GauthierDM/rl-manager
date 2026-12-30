@@ -46,14 +46,10 @@ export const LCQ_REGIONS = ["EU", "NA", "MENA", "SAM"]; // ordre de départage �
 export const EWC = { perRegion: /** @type {Record<string, number>} */ ({ EU: 3, NA: 3, MENA: 3, SAM: 2, OCE: 1, APAC: 1, SSA: 1 }) };
 /** Utopia Cup (season/challengers.js, Gauthier 28/12/2026) : 32 équipes non qualifiées aux Worlds. */
 export const CHALLENGERS = {
-  /** Places garanties par région au classement Worlds, puis invitations au niveau. */
-  perRegion: 2,
-  /** Équipes d'une même région au plus, garanties comprises : les autres régions ont leur chance de gagner. */
-  maxPerRegion: 7,
-  /** Niveau : note de l'équipe + ce nombre de points pour la meilleure équipe de la saison, en proportion pour les autres. */
+  /** Places par région (32), prises dans l'ordre du classement Worlds (Gauthier, 30/12/2026). */
+  places: /** @type {Record<string, number>} */ ({ EU: 7, NA: 7, MENA: 6, SAM: 6, OCE: 2, APAC: 2, SSA: 2 }),
+  /** Têtes de série seulement. Niveau : note de l'équipe + ce nombre de points pour la meilleure équipe de la saison, en proportion pour les autres. */
   pointsWeight: 3,
-  /** L'invitation d'un vainqueur de LCQ reste dans sa région si la suivante est au plus à cet écart de la plus faible invitée. */
-  levelMargin: 3,
   /** Points pour le bilan des régions, jamais pour la qualification aux Worlds. Assez hauts pour qu'une équipe forte sans
    * place aux Worlds compte à son vrai niveau : le vainqueur vaut une finale des Worlds (12 points avant le 28/12/2026). */
   points: [36, 27, 20, 20, 15, 15, 15, 15, ...Array(8).fill(8), ...Array(16).fill(3)],

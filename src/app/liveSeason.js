@@ -156,7 +156,9 @@ function simulateStep() {
   // De même pour un Major ou un LCQ commencé avant l'arrivée des équipes amateurs.
   const { run } = live;
   const prosOnly = (step.kind === "major" && !run.splits[step.split - 1].major?.openToAmateurs) || (step.kind === "lcq" && !run.worldsPrep?.openToAmateurs);
-  if (previous && (pending.rules !== RULES || prosOnly)) return;
+  // Et une Utopia Cup commencée avec les invitations au niveau : la rejouer changerait les équipes engagées.
+  const oldCup = step.kind === "challengers" && !run.challengers?.byPoints;
+  if (previous && (pending.rules !== RULES || prosOnly || oldCup)) return;
   const cursor = previous?.cursor ?? 0;
   if (previous) rewindStep(live, step);
 
