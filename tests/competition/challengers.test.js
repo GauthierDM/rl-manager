@@ -43,6 +43,11 @@ for (const list of [early, places]) {
 }
 const going = new Set([...run.worldsPrep.qualifiedIds, ...run.worldsPrep.lcqWinners]);
 assert.ok(ids.every((id) => !going.has(id)), "aucune équipe des Worlds");
+// Au mérite : hors plafond de sa région, aucune équipe laissée dehors n'a plus de points qu'une invitée.
+const pts = (/** @type {string} */ id) => run.totals[id] ?? 0;
+const worst = Math.min(...places.filter((x) => x.invited).map((x) => pts(x.team.id)));
+const full = new Set(regions.filter((r) => places.filter((x) => x.team.region === r).length >= CHALLENGERS.maxPerRegion));
+assert.deepEqual(state.teams.filter((t) => !going.has(t.id) && !ids.includes(t.id) && !full.has(t.region) && pts(t.id) > worst).map((t) => t.id), [], "invitations aux points");
 const total = structuredClone(run.totals);
 playNextStep(run, state.teams);
 const cup = run.challengers;

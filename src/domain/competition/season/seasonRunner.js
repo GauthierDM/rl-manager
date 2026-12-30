@@ -358,6 +358,7 @@ function playChallengers({ run, teams, everyone, teamById, resolver }) {
   const stage = new ChallengersStage(CHALLENGERS_NAME, field.map((t) => t.id), regionsOf(everyone)).play(resolver(PRESSURE.challengers, CHALLENGERS_NAME, field));
   run.challengers = {
     name: CHALLENGERS_NAME,
+    byPoints: true, // places aux points ; absent : liste faite avec l'ancienne règle (liveSeason.js)
     field: field.map((t) => t.id),
     invited: places.filter((x) => x.invited).map((x) => x.team.id),
     ranking: stage.ranking,

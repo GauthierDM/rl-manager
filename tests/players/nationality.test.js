@@ -1,6 +1,8 @@
 // @ts-check
 // Run with: & "C:\Program Files\nodejs\node.exe" sim/testNationality.js
 // Drapeaux : nationalités réelles des joueurs de teams.json, régens plausibles, orgs, anciennes sauvegardes.
+import { amateurIds, amateurTeam } from "../../src/domain/competition/season/amateurs.js";
+import { REAL_AMATEUR_NAMES } from "../../src/domain/competition/season/amateurNames.js";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { state } from "../../src/app/state.js";
@@ -100,5 +102,14 @@ for (const c of titles) {
 }
 assert.equal(orgNationalityByName("Team BDS"), "ch", "Team BDS : siège en Suisse");
 assert.equal(nationalityByName("Kaydop", state.players), "fr");
+
+// Équipes amateurs : toutes ont un drapeau, le vrai quand on le connaît.
+for (const region of Object.keys(REAL_AMATEUR_NAMES)) {
+  for (const team of amateurIds(region).map((id) => /** @type {any} */ (amateurTeam(id)))) {
+    assert.ok(hasFlag(/** @type {string} */ (teamNationality(team, state.players))), `drapeau de ${team.name}`);
+  }
+}
+const amateur = (/** @type {string} */ name, /** @type {string} */ region) => teamNationality(/** @type {any} */ ({ id: "am-x", name, region, amateur: true }), {});
+assert.deepEqual([amateur("UCAM", "EU"), amateur("Ungentium", "EU")], ["es", "eu"]);
 
 console.log("OK nationalités");

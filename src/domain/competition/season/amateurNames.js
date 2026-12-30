@@ -25,3 +25,30 @@ export const FILL_AMATEUR_NAMES = {
   OCE: ["Drop Bears","Bunyip","Yowie","Box Jellies","Blue Ringers","Saltwater Crocs","Cassowary","Kookaburra","Galah Gang","Wombat Patrol","Quokka Squad","Platypus Posse","Dingo Den","Magpie Swoop","Southerly Buster","Servo Pies","Ute Gang","Snag Kings","Riptide","Taniwha","Kea Chaos","Tuatara","Pavlova Club","Long White Cloud","Bogan Brigade","Mozzie Swarm","Emu War","Barramundi","Redback","Funnel Web"],
   MENA: ["Simoom","Qamar","Najm","Shams","Khamsin","Djinn Circle","Ifrit","Roc Wings","Dune Riders","Babylon Gate","Kasbah","Souk Squad","Zellige","Saffron","Majlis","Saqr","Nile Crocodiles","Scarab","Sphinx Riddle","Fennec Squad","Oryx","Caracal","Fanous","Hilal","Tifinagh"],
 };
+
+/** Pays des vraies équipes dont on le connaît (code de assets/flags, noms séparés par |). Les autres : voir teamNationality. */
+/** @type {Record<string, string>} */
+export const AMATEUR_COUNTRIES = {
+  fr: "Exalty|Joblife|IziDream|Lille Esport|Oplon",
+  es: "UCAM|Ramboot",
+  de: "Alternate aTTaX|Penta",
+  be: "EC Brugge|KV Mechelen|Sector One",
+  dk: "Singularity|Tricked",
+  no: "Nordavind",
+  pl: "Anonymo|Illuminar",
+  cz: "Esuba|Sampi",
+  by: "Nemiga",
+  ru: "Forze",
+  nl: "LowLandLions",
+  at: "Austrian Force",
+  gb: "Into The Breach",
+  us: "Winthrop University|Maryville University|Fisher College|Northwood|Illini|Kansas City Pioneers",
+  br: "KaBuM!|Vorax|Rensga|Havan Liberty|Miners|Netshoes Miners|ODDIK|Paquetá|Santos|Cruzeiro|Flamengo|Black Dragons",
+  ar: "Boca Juniors|River Plate|Coscu Army",
+  jp: "Sengoku Gaming|Crest Gaming|Burning Core|Rascal Jester|V3 Esports|AXIZ|Fukuoka SoftBank HAWKS|IGZIST|Murash Gaming|NORTHEPTION|FAV gaming|Good 8 Squad|Saishunkan Sol|Nagoya OJA",
+  kr: "Liiv SANDBOX|Freecs|Nongshim|OK BRION",
+  ph: "Bren Esports",
+  id: "RRQ|EVOS|ONIC|Bigetron",
+  my: "Geek Fam",
+  cn: "CDEC|EHOME|Vici|Newbee|LGD.Forever Young|iG.Vitality|Azure Ray|Xtreme|Team Aster",
+};

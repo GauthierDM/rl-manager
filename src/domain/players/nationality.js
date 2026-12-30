@@ -1,6 +1,9 @@
 // @ts-check
 // Nationalité des joueurs, coachs et organisations (drapeaux affichés à côté des pseudos). Fonctions pures.
 import { PLAYER_NATIONALITY, ORG_NATIONALITY, REGION_NATIONALITIES, HISTORIC_ORG_NATIONALITY, HISTORIC_PLAYER_NATIONALITY } from "./nationalities.js";
+import { AMATEUR_COUNTRIES } from "../competition/season/amateurNames.js";
+
+const AMATEUR_NATIONALITY = Object.fromEntries(Object.entries(AMATEUR_COUNTRIES).flatMap(([code, names]) => names.split("|").map((n) => [n, code])));
 
 /** Hash déterministe : même id, même nationalité tirée, sans consommer le générateur aléatoire de la simulation. */
 export function hashId(/** @type {string} */ str) {
@@ -46,11 +49,13 @@ export function ensureNationality(/** @type {Array<{ id: string, region?: string
 /**
  * Drapeau d'une équipe : pays du siège de l'org ; pour une équipe sans org, la nationalité partagée
  * par au moins deux de ses joueurs (la plus fréquente), sinon le drapeau européen en EU et aucun ailleurs (null).
- * @param {{ id: string, region?: string, logo?: string, playerIds?: string[] }} team
+ * Équipe amateur : son vrai pays s'il est connu, sinon le drapeau européen en EU, sinon un pays plausible de sa région.
+ * @param {{ id: string, name?: string, amateur?: boolean, region?: string, logo?: string, playerIds?: string[] }} team
  * @param {Record<string, { id: string, region?: string, nationality?: string }>} players
  * @returns {string | null}
  */
 export function teamNationality(team, players) {
+  if (team.amateur) return AMATEUR_NATIONALITY[team.name ?? ""] ?? (team.region === "EU" ? "eu" : drawNationality(team.id, team.region ?? "EU"));
   // Org en retrait d'un an (sim/clubEvents.js) : l'équipe joue sans org, drapeau neutre (EU) ou celui de ses joueurs.
   const withdrawn = /** @type {{ withdrawn?: boolean, region?: string }} */ (team).withdrawn;
   if (withdrawn && /** @type {{ region?: string }} */ (team).region === "EU") return "eu";
