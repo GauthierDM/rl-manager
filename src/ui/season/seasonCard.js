@@ -5,7 +5,7 @@ import { state, teamById } from "../../app/state.js";
 import { seasonYear } from "../../domain/history/honours.js";
 import { findPerson } from "../../domain/history/people.js";
 import { seasonRecap } from "../../domain/history/seasonRecap.js";
-import { generatedLogoSrc, hasLogoImage } from "../components/logo.js";
+import { generatedLogoSrc, logoFileOf, hasLogoImage } from "../components/logo.js";
 import { faceSource, faceThen } from "../components/face.js";
 
 const W = 1080, H = 1512;
@@ -21,8 +21,8 @@ const image = (src) => new Promise((ok) => {
 });
 
 async function logoOf(team) {
-  const file = team.logo ?? team.id;
-  const real = !team.withdrawn && !state.career.invented && hasLogoImage(file);
+  const file = logoFileOf(team);
+  const real = !state.career.invented && hasLogoImage(file);
   return (await image(team.customLogo ?? (real ? `assets/logos/${file}.png` : generatedLogoSrc(team)))) ?? image(generatedLogoSrc(team));
 }
 

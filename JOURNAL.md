@@ -1,5 +1,14 @@
 # Journal
 
+## 30/12/2026 — Une équipe laissée par une org reprend son ancien nom
+
+- Signalé par Gauthier : la Radosin Corp s'appelait « Yanis Esport », avec le logo de la KDC. Une org de retour avait racheté son roster, et l'équipe prenait le nom d'un joueur en gardant son logo.
+- La Radosin Corp devient alors la Kaydop Corp, elle seule. Les autres équipes gardent ou reprennent leur ancien nom.
+- Pareil quand une org arrivée en cours de carrière repart (retrait d'un an ou vente) : l'équipe retrouve le nom, le logo et le maillot d'avant cette org.
+- Une org présente depuis le début et qui part laisse toujours un nom provisoire (« Lefty Esport ») et un logo généré : il n'y a pas d'ancien nom.
+- Carrière en cours : corrigée au chargement. Un nom choisi par l'utilisateur ne change pas.
+- Code : domain/clubs/formerIdentity.js. Test : tests/clubs/formerIdentity.test.js.
+
 ## 29/12/2026 — Un diplômé ne revient pas en académie
 
 - Gauthier : pas de recrutement d'un coach en équipe première avant son diplôme (déjà le cas), ni d'un diplômé en académie. « Les retraités » proposait encore les coachs libres diplômés : retirés.

@@ -39,7 +39,10 @@ export const hasLogoImage = (teamId) => LOGO_IDS.has(teamId);
  * Une org retirée pour un an joue sous un nom généré : ce nom entre dans la graine,
  * donc l'équipe porte un autre logo pendant le retrait, puis retrouve le sien.
  */
-export const generatedLogoSeed = (team) => (team.withdrawn || state.career?.invented ? `${team.id}:${team.name}` : (team.logo ?? team.id));
+export const generatedLogoSeed = (team) => (state.career?.invented ? null : logoFileOf(team)) ?? `${team.id}:${team.name}`;
+
+/** Fichier du logo d'une équipe ; org retirée : celui d'avant elle (clubs/formerIdentity.js), ou null. */
+export const logoFileOf = (team) => (team.withdrawn ? team.formerLogo ?? null : team.logo ?? team.id);
 
 /** Logos choisis par Gauthier sur la planche du 25/12/2026 ; les autres équipes gardent le tirage de leur graine. */
 const LOGO_CHOICES = {
@@ -78,16 +81,16 @@ export const generatedLogoColors = (team) => generatedLogo(team).colors;
 // Logo réel absent du disque (dépôt cloné sans le dossier logos/) : bascule sur le logo généré.
 // team.logo : fichier du logo quand il diffère de l'id (nouvelle structure, ex. BIG arrivé en NA).
 // team.withdrawn : org retirée pour un an (pause) ou vendue : son vrai logo part avec l'org et revient avec elle ;
-// en attendant, l'équipe porte un logo généré pour son nom de remplacement.
+// en attendant, l'équipe porte le logo d'avant cette org (team.formerLogo), sinon un logo généré pour son nom de remplacement.
 export function logoHTML(team) {
   if (!team) return "";
-  const file = team.logo ?? team.id;
+  const file = logoFileOf(team);
   const bg = team.color ?? `hsl(${hash(team.id) % 360} 55% 40%)`;
   const fg = team.color ? textOn(team.color) : "#fff";
   const label = `<b>${esc(initials(team.name))}</b>`;
   const generated = generatedLogoSrc(team);
   if (team.customLogo) return `<span class="logo logo--image" style="--logo-bg:${bg};color:${fg}">${label}<img src="${esc(team.customLogo)}" alt=""></span>`;
-  if (team.withdrawn || state.career?.invented || !hasLogoImage(file)) {
+  if (state.career?.invented || !hasLogoImage(file)) {
     return `<span class="logo logo--image logo--generated" style="--logo-bg:${bg};color:${fg}">${label}<img src="${esc(generated)}" alt="" onerror="this.parentElement.classList.add('logo--broken');this.remove()"></span>`;
   }
   const fallback = `this.onerror=function(){this.parentElement.classList.add('logo--broken');this.remove()};this.src=this.dataset.fallback`;

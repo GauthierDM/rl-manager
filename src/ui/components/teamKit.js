@@ -2,7 +2,7 @@
 // Couleurs du maillot de chaque club, portées par les portraits (ui/components/face.js) : [maillot, bandes et col].
 // Clubs avec un vrai logo : couleurs relevées sur ce logo. Les autres prennent celles de leur logo généré.
 import { state } from "../../app/state.js";
-import { generatedLogoColors } from "./logo.js";
+import { generatedLogoColors, logoFileOf } from "./logo.js";
 
 /** @type {Record<string, [string, string]>} clé : fichier du logo (team.logo, sinon id de l'équipe) */
 const KITS = {
@@ -39,7 +39,7 @@ const KITS = {
  * @returns {{ primary: string, secondary: string }}
  */
 export function kitOf(team) {
-  const real = team.withdrawn || state.career?.invented || team.customLogo ? null : KITS[team.logo ?? team.id];
+  const real = state.career?.invented || team.customLogo ? null : KITS[logoFileOf(team) ?? ""];
   const [primary, secondary] = real ?? generatedLogoColors(team);
   return { primary: team.customLogo && team.color ? team.color : primary, secondary };
 }

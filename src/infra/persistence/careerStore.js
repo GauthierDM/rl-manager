@@ -6,7 +6,7 @@ import { backfillExits } from "../../domain/academy/academyRecords.js";
 import { orgTeamFrom } from "../../domain/economy/clubEvents.js";
 import { state } from "../../app/state.js";
 import { INJURY } from "../../domain/rules/playerRules.js";
-import { WITHDRAWAL } from "../../domain/rules/economy.js";
+import { formerIdentity, nameAfterOrg, provisionalNames } from "../../domain/clubs/formerIdentity.js";
 import { teamRating } from "../../domain/clubs/lineup.js";
 import { ensureReactivity, isOrg, ovrOf, salaryFor, startingTreasury } from "../../domain/players/players.js";
 import { ensureNationality } from "../../domain/players/nationality.js";
@@ -92,22 +92,38 @@ function payLateOrgs(/** @type {any} */ career) {
 }
 
 /**
- * Une org qui revient peut racheter le roster d'un trio sans org : le trio joue alors sous un nom provisoire, tiré du pseudo d'un
- * joueur (« Lefty Esport », clubEvents.js). Devenue une org, l'équipe reprend son vrai nom. Un nom choisi par l'utilisateur reste.
+ * Équipes laissées par une org avant le 30/12/2026 : elles jouaient sous un nom provisoire (« Lefty Esport »). Elles reprennent
+ * leur ancien nom, et la Radosin Corp devient la Kaydop Corp (clubs/formerIdentity.js). Rend aussi leur ancien logo aux équipes
+ * qu'une nouvelle org a quittées. Une org retirée présente depuis le début garde son nom provisoire ; un nom choisi par l'utilisateur reste.
  * @param {any} career
  * @param {Map<string, string>} realNames noms de teams.json, par id
  */
-function nameLateOrgs(career, realNames) {
+function dropProvisionalNames(career, realNames) {
   if (career.invented) return;
+  const names = /** @type {Record<string, string>} */ (career.teamNames ??= {});
   const founded = [...(career.pastOrgs ?? []), career.userOrg].map((org) => org?.teamId);
-  const pseudos = new Set([...Object.values(state.players), ...(career.prospects ?? []), ...(career.coachPool ?? []), ...Object.values(career.retired ?? {})].map((p) => p?.name));
-  for (const team of state.teams) {
-    const real = realNames.get(team.id), end = team.name.lastIndexOf(` ${WITHDRAWAL.suffix}`);
-    if (!LATE_ORGS.includes(team.id) || !isOrg(team) || founded.includes(team.id) || !real || end < 0 || !pseudos.has(team.name.slice(0, end))) continue;
-    if (state.teams.some((t) => t !== team && t.name === real)) continue;
-    team.name = real;
-    delete career.teamNames?.[team.id];
-    for (const id of [...team.playerIds, team.coachId]) if (id && state.players[id]) state.players[id].teamName = real;
+  const provisional = provisionalNames([...Object.values(state.players), ...(career.prospects ?? []), ...(career.coachPool ?? []), ...Object.values(career.retired ?? {})]);
+  const rename = (/** @type {any} */ team, /** @type {string} */ name) => {
+    team.name = name;
+    for (const id of [...team.playerIds, team.coachId]) if (id && state.players[id]) state.players[id].teamName = name;
+  };
+  const taken = (/** @type {string} */ id, /** @type {string} */ name) => state.teams.some((t) => t.id !== id && t.name === name);
+  // Roster racheté par une org de retour (équipe encore en jeu, ou reprise depuis par une nouvelle org).
+  for (const [id, old] of Object.entries(names)) {
+    const real = realNames.get(id);
+    if (!real || !provisional(old) || founded.includes(id) || career.clubs?.[id]?.withdrawal) continue;
+    const name = nameAfterOrg(real), team = state.teams.find((t) => t.id === id);
+    if (taken(id, name)) continue;
+    if (name === real) delete names[id];
+    else names[id] = name;
+    if (team) rename(team, name);
+  }
+  // Org retirée ou vendue.
+  for (const team of /** @type {any[]} */ (state.teams)) {
+    const former = team.withdrawn ? formerIdentity(team) : null;
+    if (!former) continue;
+    if (provisional(team.name) && !taken(team.id, former.name)) rename(team, (names[team.id] = former.name));
+    if (team.name === former.name) team.formerLogo = former.logo;
   }
 }
 
@@ -249,7 +265,7 @@ export function restoreWorld(/** @type {any} */ career) {
     team.rating = teamRating(team, state.players);
   });
   payLateOrgs(career);
-  nameLateOrgs(career, realNames);
+  dropProvisionalNames(career, realNames);
   // Sauvegarde d'avant l'attractivité des régions (27/12/2026).
   career.regionAppeal ??= computeAppeal(career.history ?? [], Object.fromEntries([...state.formerTeams, ...state.teams].map((t) => [t.id, t.region])));
   applyLogos(career); // logos choisis dans l'éditeur

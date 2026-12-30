@@ -11,6 +11,7 @@ import { CLUB_EVENTS, OTHER_GAMES, PRIVATE_LEAGUES, CONTENDER_REVENUE, DEFAULT_O
 import { PRO_MIN_AGE } from "../rules/playerRules.js";
 import { ovrOf, structureRevenue, salaryFor, isOrg } from "../players/players.js";
 import { clubOf, clubRevenue, existingClub, renameTeam } from "../clubs/clubs.js";
+import { formerIdentity, nameAfterOrg } from "../clubs/formerIdentity.js";
 import { freeCoach, coachPay } from "../clubs/coaches.js";
 import { coachingOf } from "../clubs/coachInfluence.js";
 import { fillRoster } from "../market/offseason.js";
@@ -125,6 +126,7 @@ export function orglessName(world, team) {
 /**
  * Pause d'un an : l'org se retire, l'équipe joue la saison suivante sans org (pas de salaires, cash prizes aux joueurs),
  * sous un nom généré par ses joueurs et avec un drapeau neutre (team.withdrawn). Le nom de l'org est gardé dans club.withdrawal.
+ * Org arrivée en cours de carrière : l'équipe reprend le nom et le logo qu'elle avait avant elle (formerIdentity.js).
  * Sans org, une équipe IA ne peut plus payer de réserve : les joueurs en trop (hors titulaires) deviennent libres.
  * @param {World} world
  * @param {Team} team
@@ -137,12 +139,14 @@ function pauseStructure(world, team, isUser = false) {
   /** @type {any} */ (team).withdrawn = true;
   if (!isUser) releaseSurplus(world, team);
   for (const id of [...team.playerIds, team.coachId].filter(Boolean)) world.players[id ?? ""].contract.salary = 0;
-  renameTeam(team, orglessName(world, team), world.players);
+  const former = formerIdentity(team), free = former && !world.teams.some((t) => t !== team && t.name === former.name);
+  /** @type {any} */ (team).formerLogo = free ? former.logo : undefined;
+  renameTeam(team, free ? former.name : orglessName(world, team), world.players);
 }
 
 /**
  * Retour de l'org : elle rachète son trio s'il est encore dans le top WITHDRAWAL.keepTrioRank de sa région, sinon le
- * meilleur roster sans org de la région (les deux rosters s'échangent : son ancien trio garde un nom généré).
+ * meilleur roster sans org de la région (les deux rosters s'échangent ; l'autre équipe garde son nom, voir nameAfterOrg).
  * @param {World} world
  * @param {Team} team
  * @param {string | null} userTeamId
@@ -164,8 +168,11 @@ function buyBackRoster(world, team, userTeamId) {
       p.contract = { ...p.contract, teamId: t.id };
     }
   }
-  // Son ancien trio reste sans org, sous un nom généré par ses joueurs.
-  renameTeam(other, orglessName(world, other), world.players);
+  // Son ancien trio joue pour l'autre équipe, qui garde son nom. Un nom tiré d'un joueur parti suit les nouveaux.
+  const lent = /** @type {any} */ (other).withdrawn && !/** @type {any} */ (other).formerLogo;
+  const name = lent ? orglessName(world, other) : nameAfterOrg(bought);
+  if (name !== bought) renameTeam(other, name, world.players);
+  else for (const id of [...other.playerIds, other.coachId].filter(Boolean)) if (world.players[id ?? ""]) world.players[id ?? ""].teamName = name;
   other.rating = teamRating(other, world.players);
   return bought;
 }

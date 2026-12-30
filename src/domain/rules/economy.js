@@ -888,7 +888,11 @@ export const AMBITION = {
  * (pseudo de son meilleur joueur + suffix, ex. « Lefty Esport ») avec le drapeau de sa région.
  * Au retour, l'org rachète son trio s'il est encore dans le top keepTrioRank de la région, sinon le meilleur roster sans org.
  */
-export const WITHDRAWAL = { chance: 0.01, suffix: "Esport", keepTrioRank: 8 };
+export const WITHDRAWAL = {
+  chance: 0.01, suffix: "Esport", keepTrioRank: 8,
+  /** Équipe laissée par une org : elle reprend son ancien nom, sauf celle-ci, qui en change (Gauthier, 30/12/2026). */
+  rebrand: { "Radosin Corp": "Kaydop Corp" },
+};
 
 /**
  * Mode dette (Gauthier, 02/12/2026, sim/debt.js) : un club dont le budget passe sous 0 est en dette, sous deepBelow

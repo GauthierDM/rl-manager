@@ -8,7 +8,7 @@ import { state } from "../../src/app/state.js";
 import { buildBaseData } from "../../src/infra/persistence/loader.js";
 import { snapshotWorld, restoreWorld, LATE_ORGS } from "../../src/infra/persistence/careerStore.js";
 import { isOrg, startingTreasury } from "../../src/domain/players/players.js";
-import { rollClubEvents, rollNewOrgs, rollOrgSales, resumePausedClubs, returnWithdrawnOrgs } from "../../src/domain/economy/clubEvents.js";
+import { orglessName, rollClubEvents, rollNewOrgs, rollOrgSales, resumePausedClubs, returnWithdrawnOrgs } from "../../src/domain/economy/clubEvents.js";
 import { renameTeam } from "../../src/domain/clubs/clubs.js";
 import { foundUserOrg } from "../../src/domain/clubs/userOrg.js";
 import { takeJob } from "../../src/domain/clubs/managerJobs.js";
@@ -232,7 +232,8 @@ for (const id of LATE_ORGS) {
   const [comeback] = resumePausedClubs({ ...world(), teams: rivals }, career.budgets, career.season, OTHER);
   assert.deepEqual([comeback.kind, comeback.params?.roster], ["comebackRoster", real]);
   career.season++;
-  assert.ok(teamOf(id).name.endsWith(" Esport") && !isOrg(teamOf(id)) && !paid(id));
+  assert.ok(teamOf(id).name === real && !isOrg(teamOf(id)) && !paid(id));
+  renameTeam(teamOf(id), orglessName(world(), teamOf(id)), state.players); // comme avant le 30/12/2026
   again(career);
   const now = picture(id);
   assert.ok(now.org && now.name === real && paid(id) && now.budget === startingTreasury(teamOf(id)), `${id} : ${now.name}`);
