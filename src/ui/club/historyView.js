@@ -53,7 +53,7 @@ const cups = (kind, n) => `<span class="cups" role="img" aria-label="${n} ${t(LA
 const legend = () => `<p class="cup-legend">${[1, 10, 100].map((n) => `<span>${cup("worlds", n)}${t(n === 1 ? "1 title" : "{n} titles", { n })}</span>`).join("")}</p>`;
 
 // ---------- État des vues, gardé tant que le jeu est ouvert ----------
-export const view = { legendPage: 0, org: "all", orgPage: 0, who: "all", playerPage: 0, season: "", from: null, coachPage: 0, trainedSort: "level", trainedPage: 0 };
+export const view = { legendPage: 0, org: "all", orgPage: 0, orgSort: "", who: "all", playerPage: 0, season: "", from: null, coachPage: 0, trainedSort: "level", trainedPage: 0 };
 export const pills = (attr, list, on) => `<div class="seg-pills">${list.map(([k, label]) => `<button type="button" data-hx="${attr}:${k}" aria-pressed="${k === on}">${label}</button>`).join("")}</div>`;
 const ARROW = { [-1]: "m10 3-5 5 5 5", 1: "m6 3 5 5-5 5" };
 const arrow = (attr, to, dir, off) => `<button type="button" class="hx-arrow" data-hx="${attr}:${to}"${off ? " disabled" : ""} aria-label="${t(dir < 0 ? "Previous" : "Next")}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${ARROW[dir]}"/></svg></button>`;
@@ -64,9 +64,15 @@ export const pager = (attr, page, size, total, first = 0) => (total <= size ? ""
 const ORGS_PER_PAGE = 10;
 function orgRows() {
   const list = championOrgs(state.career?.history, nameOfTeam, (s) => String(seasonYear(s)), live()?.run, view.org === "all" && withReal());
-  return list.map((o, i) => ({ org: o.org, rank: i + 1, worlds: o.worlds, majors: majorsOf(o), ewc: o.ewc, opens: regionalsOf(o), challengers: o.challengers, last: o.last, mine: isMine(o.org) }));
+  const rows = list.map((o) => ({ org: o.org, worlds: o.worlds, majors: majorsOf(o), ewc: o.ewc, opens: regionalsOf(o), challengers: o.challengers, last: o.last, wins: o.wins, mine: isMine(o.org) }));
+  // Tri demandé sur une colonne ; à égalité, l'ordre du palmarès reste.
+  if (view.orgSort) rows.sort((a, b) => b[view.orgSort] - a[view.orgSort]);
+  return rows.map((o, i) => ({ ...o, rank: i + 1 }));
 }
-const figures = (o) => `<dl>${Object.keys(LABEL).map((k) => `<div><dt>${t(LABEL[k])}</dt><dd>${o[k]}</dd>${cups(k, o[k])}</div>`).join("")}</dl>`;
+const figures = (o) => `<dl>${Object.keys(LABEL).map((k) => `<div><dt>${t(LABEL[k])}</dt><dd>${o[k]}</dd>${o[k] ? trophyTip(cups(k, o[k]), o.wins, k, "cups-tip") : ""}</div>`).join("")}</dl>`;
+
+/** En-tête de colonne : trie toutes les orgs sur ce titre ; un second clic rend l'ordre du palmarès. */
+const sortHTML = (k) => `<button type="button" data-hx="orgSort:${k}" aria-pressed="${view.orgSort === k}" title="${k === "opens" ? `${t("Regional titles (old regional championships and events, then Opens), real and career")}. ` : ""}${t("Sort by this title")}">${t(LABEL[k])}</button>`;
 
 /** Outils et contenu de chaque vue : la barre du Panthéon affiche les outils à côté des onglets. */
 export function honoursView() {
@@ -80,11 +86,11 @@ export function honoursView() {
     return `<section class="step is-${i + 1}${o.mine ? " is-mine" : ""}" style="--c:${colors[teamOf(o.org)?.id ?? o.org]}">${orgLogo(o.org)}<h3>${teamLinkHTML(teamOf(o.org) ?? o.org)}</h3><div><em>${i + 1}</em>${figures(o)}<p>${t("Last title")} : ${esc(o.last)}</p></div></section>`;
   }).join("");
   const rows = rest.slice(view.orgPage * ORGS_PER_PAGE, (view.orgPage + 1) * ORGS_PER_PAGE)
-    .map((o) => `<li class="${o.mine ? "is-mine" : ""}"><em>${o.rank}</em>${orgHTML(o.org)}${Object.keys(LABEL).map((k) => `<span class="won${o[k] ? "" : " is-none"}"><b>${o[k]}</b>${cups(k, o[k])}</span>`).join("")}<small>${esc(o.last)}</small></li>`).join("");
+    .map((o) => `<li class="${o.mine ? "is-mine" : ""}"><em>${o.rank}</em>${orgHTML(o.org)}${Object.keys(LABEL).map((k) => trophyTip(`<b>${o[k]}</b>${cups(k, o[k])}`, o.wins, k, `won${o[k] ? "" : " is-none"}`)).join("")}<small>${esc(o.last)}</small></li>`).join("");
   const me = list.findIndex((o) => o.mine);
   const tools = `${legend()}${me > 2 ? `<button type="button" class="btn btn--quiet" data-hx="orgPage:${Math.floor((me - 3) / ORGS_PER_PAGE)}">${t("Your org: #{n}", { n: me + 1 })}</button>` : ""}${withReal() ? pills("org", [["all", t("Since 2016")], ["career", t("Your career")]], view.org) : ""}${pager("orgPage", view.orgPage, ORGS_PER_PAGE, rest.length, top.length)}`;
   const html = list.length
-    ? `<div class="honours${rest.length ? "" : " is-short"}"><div class="steps">${steps}</div>${rows ? `<section class="tile honours-list"><ol><li class="th"><em></em><span>${t("Organization")}</span>${Object.keys(LABEL).map((k) => `<span${k === "opens" ? ` title="${t("Regional titles (old regional championships and events, then Opens), real and career")}"` : ""}>${t(LABEL[k])}</span>`).join("")}<small>${t("Last title")}</small></li>${rows}</ol></section>` : ""}</div>`
+    ? `<div class="honours${rest.length ? "" : " is-short"}"><div class="steps">${steps}</div>${rows ? `<section class="tile honours-list"><ol><li class="th"><em></em><span>${t("Organization")}</span>${Object.keys(LABEL).map(sortHTML).join("")}<small>${t("Last title")}</small></li>${rows}</ol></section>` : ""}</div>`
     : `<p class="hint">${t("No tournament played yet. Start the season to fill this list.")}</p>`;
   return { tools, html };
 }
@@ -202,6 +208,7 @@ export function initHistory(/** @type {HTMLElement} */ el, /** @type {() => void
   const set = (key, value) => {
     if (key === "season") view.season = value;
     else if (key === "org") Object.assign(view, { org: value, orgPage: 0 });
+    else if (key === "orgSort") Object.assign(view, { orgSort: view.orgSort === value ? "" : value, orgPage: 0 });
     else if (key === "who") Object.assign(view, { who: value, playerPage: 0 });
     else if (key === "trainedSort") Object.assign(view, { trainedSort: value, trainedPage: 0 });
     else view[key] = Number(value);

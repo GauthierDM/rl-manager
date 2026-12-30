@@ -1,5 +1,13 @@
 # Journal
 
+## 30/12/2026 — Orgs les plus titrées : affichage, tri et détail au survol
+
+- Gauthier : la ligne Utopia du podium était coupée et les médailles du tableau se chevauchaient. Les trophées passent à la ligne, les marches sont plus hautes, les colonnes revues.
+- Un clic sur une colonne (Worlds, Majors, EWC, Opens, Utopia) trie toutes les orgs titrées, podium compris. Un second clic rend l'ordre du palmarès.
+- Au survol des trophées d'une org : chaque titre, avec son lieu quand le jeu le connaît, et son année.
+- Utopia Cups : bien comptées. Les vainqueurs sans autre titre étaient loin dans les pages.
+- Code : domain/history/honours.js (wins), ui/club/historyView.js, styles/pantheon.css.
+
 ## 30/12/2026 — Noms trolls pour les équipes sans vrai nom de club
 
 - Demande de Gauthier : quand une org laisse une équipe au nom pour rire (« 1 », « lsf », « you not a champ. you a clown. »), celle-ci ne reprend plus ce nom mais en reçoit un plus drôle, qu'elle garde ensuite.

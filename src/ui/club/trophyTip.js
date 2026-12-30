@@ -15,8 +15,8 @@ import { orgLogo } from "./historyView.js";
 const ROWS = 10, MAX_LINES = 40;
 
 /** « Major Shanghai » ; sans ville connue (ancienne sauvegarde), « Major 1 ». */
-function titleName({ kind, season, split, city, arena, opens }) {
-  if (kind === "opens") return opens.length ? t("Open {list}", { list: opens.join(", ") }) : t("Opens");
+function titleName({ kind, season, split, city, arena, opens, count }) {
+  if (kind === "opens") return opens.length ? t("Open {list}", { list: opens.join(", ") }) : count > 1 ? `${t("Opens")} ×${count}` : t("Opens");
   if (kind === "ewc") return `${placedName(EWC_NAME, season)}, ${t("August")}`; // jouée en août, comme la vraie ; l'année suit
   if (kind === "challengers") return CUP_NAME.short;
   if (kind === "worlds") {
@@ -33,8 +33,10 @@ function lines(wins, kind) {
   for (const w of wins.filter((x) => x.kind === kind)) {
     const same = kind === "opens" && list.find((x) => x.season === w.season && x.team === w.team);
     const opens = w.open ? [w.open] : [];
-    if (same) same.opens.push(...opens);
-    else list.push({ ...w, opens });
+    if (same) {
+      same.opens.push(...opens);
+      same.count++;
+    } else list.push({ ...w, opens, count: 1 });
   }
   return list.sort((a, b) => b.season - a.season || (b.split ?? 0) - (a.split ?? 0));
 }

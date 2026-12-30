@@ -256,6 +256,7 @@ export const FR = {
   "Utopia Cup": "Utopia Cup",
   "Utopia": "Utopia",
   "Utopia Cups won": "Utopia Cups gagnées",
+  "Sort by this title": "Trier sur ce titre",
   "Above: qualified for the Worlds": "Au-dessus : qualifiés aux Worlds",
   "Above: qualified for the Worlds for now.": "Au-dessus : qualifiés aux Worlds pour l'instant.",
   "Above: {cup}": "Au-dessus : {cup}",

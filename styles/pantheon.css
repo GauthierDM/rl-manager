@@ -30,7 +30,7 @@
 #records .dim { color: var(--color-muted); }
 
 /* ---------- Palmarès ---------- */
-.honours { display: grid; grid-template-columns: 41rem minmax(0, 1fr); gap: 1.2rem; flex: 1; min-height: 0; }
+.honours { display: grid; grid-template-columns: 36rem minmax(0, 1fr); gap: 1.2rem; flex: 1; min-height: 0; }
 .honours.is-short { grid-template-columns: minmax(0, 52rem); justify-content: center; }
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 0.5rem; }
 .step { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; min-width: 0; }
@@ -38,7 +38,7 @@
 .step.is-1 > .logo { width: 7.6rem; height: 7.6rem; }
 .step > h3 { max-width: 100%; font-size: 1.25rem; line-height: 1.15; text-align: center; }
 .step > div { width: 100%; padding: 0.8rem 1rem; border-radius: 0.9rem 0.9rem 0 0; background: color-mix(in oklab, var(--c) 32%, var(--color-paper-3)); }
-.step.is-1 > div { height: 27rem; } .step.is-2 > div { height: 24rem; } .step.is-3 > div { height: 21.5rem; }
+.step.is-1 > div { height: 29rem; } .step.is-2 > div { height: 27.5rem; } .step.is-3 > div { height: 26rem; }
 .step.is-mine > div { box-shadow: inset 0 0 0 0.15rem var(--color-gold); }
 .step em { display: block; font: 800 3.4rem/1 var(--font-display); }
 .step.is-1 em { font-size: 5rem; }
@@ -46,8 +46,8 @@
 .step dl div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0.1rem 0.5rem; }
 .step dt { font-size: 0.9rem; font-weight: 600; }
 .step dd { font: 800 1.6rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
-.step .cups { grid-column: 1 / -1; min-height: 1.5rem; }
-.step .cups:empty { display: none; }
+.step .cups-tip { grid-column: 1 / -1; }
+.step .cups { min-height: 1.5rem; }
 .step .cup { width: 1.15rem; height: 1.15rem; }
 .step .cups :is(.is-10, .is-100) { width: 1.65rem; height: 1.65rem; }
 .step .cup .cut { fill: color-mix(in oklab, var(--c-bg, var(--color-paper-3)) 80%, black); }
@@ -55,11 +55,16 @@
 #records .honours-list { padding: 0.5rem 1.1rem; }
 .honours-list ol { display: grid; }
 .pc .honours-list ol { height: 100%; grid-template-rows: 1.8rem repeat(10, minmax(0, 1fr)); }
-.honours-list li { display: grid; grid-template-columns: 1.7rem minmax(0, 1.5fr) minmax(0, 0.55fr) minmax(0, 0.8fr) minmax(0, 0.6fr) minmax(0, 1.05fr) 3.7rem 4.9rem; align-items: center; gap: 0.5rem; min-height: 2.6rem; border-top: var(--rule-hair) solid var(--color-rule); }
-/* Une seule ligne par org : au-delà de la place, les trophées se chevauchent. */
-.honours-list .cups { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); justify-content: start; min-width: 0; padding-right: 0.5rem; }
-.honours-list li .won { grid-template-columns: minmax(1.7rem, max-content) minmax(0, 1fr); }
+.honours-list li { display: grid; grid-template-columns: 1.4rem minmax(0, 1.6fr) minmax(0, 0.8fr) minmax(0, 0.95fr) minmax(0, 0.85fr) minmax(0, 1.5fr) minmax(0, 1.15fr) 2.6rem; align-items: center; gap: 0.5rem; min-height: 2.6rem; border-top: var(--rule-hair) solid var(--color-rule); }
+/* Beaucoup de titres : les trophées passent à la ligne, sans jamais se chevaucher. */
+.honours-list .cups { min-width: 0; gap: 0; }
+.honours-list li .won { grid-template-columns: minmax(1.2rem, max-content) minmax(0, 1fr); gap: 0.25rem; }
 .honours-list .th { min-height: 0; border: 0; color: var(--color-muted); font-size: 0.78rem; }
+.honours-list .th button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.honours-list .th button:hover { color: var(--color-ink); text-decoration: underline; }
+.honours-list .th button[aria-pressed="true"] { color: var(--color-gold); font-weight: 700; }
+.honours-list .th button[aria-pressed="true"]::after { content: " ▾"; }
+.honours-list .th small { white-space: normal; line-height: 1.1; }
 .honours-list em { color: var(--color-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .honours-list .org .logo { width: 2.1rem; height: 2.1rem; }
 .honours-list small { color: var(--color-muted); font-size: 0.8rem; text-align: right; white-space: nowrap; }
@@ -67,8 +72,8 @@
 :where(#records) .won { display: grid; grid-template-columns: 1.7rem minmax(0, 1fr); align-items: center; gap: 0.35rem; }
 :where(#records) .won > b { font: 800 1.25rem/1 var(--font-display); text-align: right; font-variant-numeric: tabular-nums; }
 :where(#records) .won.is-none > b { color: var(--color-muted); font-weight: 600; }
-:where(#records) .won .cup { width: 1.05rem; height: 1.05rem; }
-:where(#records) .won .cups :is(.is-10, .is-100) { width: 1.45rem; height: 1.45rem; }
+:where(#records) .won .cup { width: 0.9rem; height: 0.9rem; }
+:where(#records) .won .cups :is(.is-10, .is-100) { width: 1.2rem; height: 1.2rem; }
 
 /* ---------- Joueurs titrés ---------- */
 #records .face--xl { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }

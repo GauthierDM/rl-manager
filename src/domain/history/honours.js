@@ -2,6 +2,7 @@
 // Palmarès affiché : titres réels (data/worldChampions.js, data/majorChampions.js, data/ewcChampions.js et data/regionalChampions.js, lecture seule) + titres gagnés dans la carrière.
 // Rien ici n'écrit dans les données de référence : les titres de carrière sont lus dans la sauvegarde.
 import { REAL_WORLD_CHAMPIONS } from "./worldChampions.js";
+import { openNumber } from "./titles.js";
 import { REAL_MAJOR_CHAMPIONS } from "./majorChampions.js";
 import { REAL_REGIONAL_CHAMPIONS } from "./regionalChampions.js";
 import { REAL_EWC_CHAMPIONS } from "./ewcChampions.js";
@@ -42,6 +43,7 @@ import { REAL_EWC_CHAMPIONS } from "./ewcChampions.js";
  * @property {number} worlds  Worlds, réels + carrière.
  * @property {number} total   Tous les titres : Worlds + Majors + Esports World Cups + Régionales + Coupes Challengers.
  * @property {string} last    Dernier titre (année).
+ * @property {import("./titles.js").Win[]} wins Chaque titre, pour sa bulle (saison 0 ou moins : avant la carrière).
  */
 
 const nameKey = (/** @type {string} */ name) => name.trim().toLowerCase();
@@ -144,39 +146,45 @@ export function championOrgs(history, teamName, careerLabel, currentRun = null, 
   /** @type {Map<string, OrgTally>} */
   const tally = new Map();
   /** @typedef {"real"|"career"|"realMajors"|"majors"|"realRegionals"|"regionals"|"ewc"|"challengers"} TitleKind */
-  const add = (/** @type {string} */ org, /** @type {TitleKind} */ kind, /** @type {string} */ label) => {
-    const row = tally.get(nameKey(org)) ?? { org, real: 0, career: 0, realMajors: 0, majors: 0, realRegionals: 0, regionals: 0, ewc: 0, challengers: 0, worlds: 0, total: 0, last: "" };
+  /** @type {Record<TitleKind, import("./titles.js").TitleKind>} */
+  const COLUMN = { real: "worlds", career: "worlds", realMajors: "majors", majors: "majors", realRegionals: "opens", regionals: "opens", ewc: "ewc", challengers: "challengers" };
+  const add = (/** @type {string} */ org, /** @type {TitleKind} */ kind, /** @type {string} */ label, /** @type {{ season: number, team?: string, split?: number, open?: number, city?: string, arena?: string }} */ win) => {
+    const row = tally.get(nameKey(org)) ?? { org, real: 0, career: 0, realMajors: 0, majors: 0, realRegionals: 0, regionals: 0, ewc: 0, challengers: 0, worlds: 0, total: 0, last: "", wins: [] };
     tally.set(nameKey(org), row);
     row[kind]++;
     row.total++;
     if (kind === "real" || kind === "career") row.worlds++;
     row.last = label;
+    row.wins.push({ kind: COLUMN[kind], team: org, ...win });
   };
   // Opens et Majors d'une saison de carrière (archivée ou en cours), dans l'ordre joué.
   const addRun = (/** @type {any} */ run) => {
     const label = careerLabel(run?.season);
-    for (const split of run?.splits ?? []) {
-      for (const open of split.opens ?? []) if (open.ranking?.[0]) add(open.winnerName ?? teamName(open.ranking[0]), "regionals", label);
-      const major = split.major;
-      if (major?.ranking?.[0]) add(major.winnerName ?? teamName(major.ranking[0]), "majors", label);
+    const season = run?.season;
+    const won = (/** @type {any} */ event, /** @type {TitleKind} */ kind, /** @type {{ split?: number, open?: number }} */ detail = {}) => {
+      if (event?.ranking?.[0]) add(event.winnerName ?? teamName(event.ranking[0]), kind, label, { season, team: event.winnerName ?? event.ranking[0], ...detail });
+    };
+    for (const [i, split] of (run?.splits ?? []).entries()) {
+      for (const open of split.opens ?? []) won(open, "regionals", { open: openNumber(open) });
+      won(split.major, "majors", { split: i + 1 });
     }
-    if (run?.ewc?.ranking?.[0]) add(run.ewc.winnerName ?? teamName(run.ewc.ranking[0]), "ewc", label);
-    if (run?.challengers?.ranking?.[0]) add(run.challengers.winnerName ?? teamName(run.challengers.ranking[0]), "challengers", label);
+    won(run?.ewc, "ewc");
+    won(run?.challengers, "challengers");
   };
   // Titres réels dans l'ordre chronologique (Régionales, puis Majors, EWC et Worlds dans une même année),
   // pour que « dernier titre » soit juste.
   const realEvents = [
     ...(!withReal ? [] : [
       ...REAL_REGIONAL_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("realRegionals"), order: 0 })),
-      ...REAL_MAJOR_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("realMajors"), order: 1 })),
-      ...REAL_WORLD_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("real"), order: 3 })),
-      ...REAL_EWC_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("ewc"), order: 2 })),
+      ...REAL_MAJOR_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("realMajors"), order: 1, city: c.location, arena: undefined })),
+      ...REAL_WORLD_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("real"), order: 3, city: c.location, arena: c.arena })),
+      ...REAL_EWC_CHAMPIONS.map((c) => ({ org: c.org, year: c.year, kind: /** @type {TitleKind} */ ("ewc"), order: 2, city: c.location, arena: undefined })),
     ]),
   ].sort((a, b) => a.year - b.year || a.order - b.order);
-  for (const e of realEvents) add(e.org, e.kind, String(e.year));
+  for (const e of realEvents) add(e.org, e.kind, String(e.year), { season: e.year - seasonYear(0), .../** @type {{ city?: string, arena?: string }} */ ({ city: "city" in e ? /** @type {string} */ (e.city) : undefined, arena: "arena" in e ? e.arena : undefined }) });
   for (const h of history ?? []) {
     addRun(h);
-    if (h.champion) add(h.championSquad?.name ?? teamName(h.champion), "career", careerLabel(h.season));
+    if (h.champion) add(h.championSquad?.name ?? teamName(h.champion), "career", careerLabel(h.season), { season: h.season, team: h.champion });
   }
   if (currentRun) addRun(currentRun);
   return [...tally.values()].sort(
