@@ -151,7 +151,7 @@ export function leagueHTML(/** @type {any} */ team) {
   const table = tables[region], where = t(/** @type {Record<string, string>} */ (IN_REGION_LABEL)[region]);
   const done = shown.ties.filter((x) => x.region === region).length, ahead = seasonOver(shown) ? 0 : table.ties.length;
   const title = done ? t(done > 1 ? "The play-offs {where}" : "The play-off {where}", { where }) : seasonOver(shown) ? t("No play-off {where}", { where })
-    : t(ahead > 1 ? "Two play-offs in sight {where}" : ahead ? "A play-off in sight {where}" : "No play-off in sight {where}", { where });
+    : t(ahead > 1 ? "{n} play-offs in sight {where}" : ahead ? "A play-off in sight {where}" : "No play-off in sight {where}", { n: ahead, where });
   const duels = duelsOf(table, shown);
   return `<div class="league"><header><h2>${title}</h2><p>${stillToPlay(shown)}</p><div class="seg-pills">${regions.map((r) => `<button type="button" data-league-region="${r}" aria-pressed="${r === region}">${r}</button>`).join("")}</div></header>
       ${trackHTML(table)}
