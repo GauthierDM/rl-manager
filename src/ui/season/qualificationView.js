@@ -107,7 +107,7 @@ function racesOf(run, last) {
   const lcq = new Set(live && anyMajor ? lcqRegions(run.majorPoints, byRegion) : []);
   const quota = live ? (r) => (run.worldsQuota?.[r] ?? 0) + (r === bonus ? WORLDS_BONUS_SLOTS : 0) : (r) => last.worlds.quota[r] ?? 0;
   // Utopia Cup : si la saison s'arrêtait là, puis la vraie liste une fois le LCQ joué (season/challengers.js).
-  const cup = live ? run.challengers?.field ?? challengersField(run, state.teams).map((x) => x.team.id) : last.challengers?.field ?? [];
+  const cup = live ? run.challengers?.field ?? challengersField(run, state.teams).map((x) => x.id) : last.challengers?.field ?? [];
   const lcqWinners = src.worldsPrep?.lcqWinners ?? src.worlds?.lcqWinners ?? [];
   const splits = src.splits.filter((s) => (live ? s.opens?.length : true));
   return [

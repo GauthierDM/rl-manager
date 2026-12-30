@@ -27,27 +27,26 @@ buildBaseData(readJson("teams.json"), readJson("stats.json"));
 const CUP = SEASON_STEPS.findIndex((s) => s.kind === "challengers"), sum = (/** @type {number[]} */ l) => l.reduce((a, b) => a + b, 0);
 assert.deepEqual([SEASON_STEPS[CUP - 1].kind, SEASON_STEPS[CUP + 1].kind], ["lcq", "worlds"], "entre le LCQ et les Worlds");
 
-// 1. Liste avant le LCQ, puis la vraie : toujours 32 équipes différentes, aucune qualifiée, 2 par région au moins, le plafond au plus.
+// 1. Liste avant le LCQ, puis la vraie : toujours 32 équipes différentes, aucune qualifiée, le nombre de places de chaque région.
 const run = createSeasonRun(state.teams);
 while (run.stepIndex < CUP - 1) playNextStep(run, state.teams);
 const early = challengersField(run, state.teams);
 playNextStep(run, state.teams);
-const places = challengersField(run, state.teams), ids = places.map((x) => x.team.id);
+const places = challengersField(run, state.teams), ids = places.map((x) => x.id);
 const regions = [...new Set(state.teams.map((t) => t.region))];
 for (const list of [early, places]) {
-  assert.equal(new Set(list.map((x) => x.team.id)).size, 32);
-  for (const r of regions) {
-    assert.ok(list.filter((x) => x.team.region === r && !x.invited).length === CHALLENGERS.perRegion, `${r} : 2 garanties`);
-    assert.ok(list.filter((x) => x.team.region === r).length <= CHALLENGERS.maxPerRegion, `${r} : plafond`);
-  }
+  assert.equal(new Set(list.map((x) => x.id)).size, 32);
+  for (const r of regions) assert.equal(list.filter((x) => x.region === r).length, CHALLENGERS.places[r], `${r} : ses places`);
 }
+assert.equal(sum(Object.values(CHALLENGERS.places)), 32);
 const going = new Set([...run.worldsPrep.qualifiedIds, ...run.worldsPrep.lcqWinners]);
 assert.ok(ids.every((id) => !going.has(id)), "aucune équipe des Worlds");
-// Au mérite : hors plafond de sa région, aucune équipe laissée dehors n'a plus de points qu'une invitée.
+// Au mérite : dans sa région, aucune équipe laissée dehors n'a plus de points qu'une équipe prise.
 const pts = (/** @type {string} */ id) => run.totals[id] ?? 0;
-const worst = Math.min(...places.filter((x) => x.invited).map((x) => pts(x.team.id)));
-const full = new Set(regions.filter((r) => places.filter((x) => x.team.region === r).length >= CHALLENGERS.maxPerRegion));
-assert.deepEqual(state.teams.filter((t) => !going.has(t.id) && !ids.includes(t.id) && !full.has(t.region) && pts(t.id) > worst).map((t) => t.id), [], "invitations aux points");
+for (const r of regions) {
+  const worst = Math.min(...places.filter((x) => x.region === r).map((x) => pts(x.id)));
+  assert.deepEqual(state.teams.filter((t) => t.region === r && !going.has(t.id) && !ids.includes(t.id) && pts(t.id) > worst).map((t) => t.id), [], `${r} : aux points`);
+}
 const total = structuredClone(run.totals);
 playNextStep(run, state.teams);
 const cup = run.challengers;
@@ -57,24 +56,20 @@ assert.deepEqual(run.totals, total, "ses points ne comptent pas pour les Worlds"
 const swiss = cup.stage.swiss.matches;
 assert.equal(swiss.length, 80, "5 rondes de 16 matchs");
 for (let round = 1; round <= 5; round++) assert.equal(new Set(swiss.filter((/** @type {any} */ m) => m.round === round).flatMap((/** @type {any} */ m) => [m.teamA, m.teamB])).size, 32, `tout le monde joue la ronde ${round}`);
-const regionOf = Object.fromEntries(places.map((x) => [x.team.id, x.team.region]));
+const regionOf = Object.fromEntries(places.map((x) => [x.id, x.region]));
 assert.ok(swiss.filter((/** @type {any} */ m) => m.round === 1 && regionOf[m.teamA] === regionOf[m.teamB]).length <= 1, "régions séparées en ronde 1");
 assert.equal(cup.stage.playoffs.matches.length, 7);
 playNextStep(run, state.teams);
 assert.ok(run.worlds.field.every((/** @type {string} */ id) => !cup.field.includes(id)));
 
-// 2. Vainqueur de LCQ déjà dans la liste : sa place descend dans sa région, la liste reste complète.
+// 2. Vainqueur de LCQ déjà dans la liste : la suivante de sa région monte, la liste reste complète.
 const base = { ...run, worlds: null, challengers: null };
 const withWinners = (/** @type {string[]} */ lcqWinners) => challengersField({ ...base, worldsPrep: { ...run.worldsPrep, lcqWinners } }, state.teams);
-const before = withWinners([]), sure = before.filter((x) => x.team.region === "SSA" && !x.invited);
-const after = withWinners([sure[0].team.id]), now = after.filter((x) => x.team.region === "SSA" && !x.invited).map((x) => x.team.id);
-assert.ok(after.length === 32 && !after.some((x) => x.team.id === sure[0].team.id) && now.length === 2 && now.includes(sure[1].team.id), "place garantie : à la suivante de la région");
-const guest = before.find((x) => x.invited && x.team.region === "EU");
-assert.ok(guest);
-const swapped = withWinners([guest.team.id]);
-assert.ok(swapped.length === 32 && !swapped.some((x) => x.team.id === guest.team.id));
-assert.equal(new Set([...swapped, ...before].map((x) => x.team.id)).size, 33, "invitation : une seule équipe de plus");
-assert.equal(withWinners(before.slice(0, 4).map((x) => x.team.id)).length, 32);
+const before = withWinners([]), out = before.find((x) => x.region === "EU");
+assert.ok(out);
+const after = withWinners([out.id]);
+assert.ok(after.length === 32 && !after.some((x) => x.id === out.id) && after.filter((x) => x.region === "EU").length === CHALLENGERS.places.EU);
+assert.equal(new Set([...after, ...before].map((x) => x.id)).size, 33, "une seule équipe de plus");
 
 // 3. Argent : 5 % des Worlds pour les gains sportifs. Le dernier de la Coupe, même avec un gros sponsor, touche moins que le dernier des Worlds,
 // qui touche moins que le vainqueur de la Coupe sans sponsor, lui-même sous un quart de finale aux Worlds.
