@@ -6,7 +6,8 @@
 - Un clic sur une colonne (Worlds, Majors, EWC, Opens, Utopia) trie toutes les orgs titrées, podium compris. Un second clic rend l'ordre du palmarès.
 - Au survol des trophées d'une org : chaque titre, avec son lieu quand le jeu le connaît, et son année.
 - Utopia Cups : bien comptées. Les vainqueurs sans autre titre étaient loin dans les pages.
-- Code : domain/history/honours.js (wins), ui/club/historyView.js, styles/pantheon.css.
+- Classement aux points par défaut (Gauthier) : Worlds 30, EWC 12, Major 10, Utopia Cup 2, Open 1. Bulle « Points » à côté de la légende.
+- Code : domain/history/honours.js (wins, TITLE_POINTS), ui/club/historyView.js, styles/pantheon.css.
 
 ## 30/12/2026 — Noms trolls pour les équipes sans vrai nom de club
 

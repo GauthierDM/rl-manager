@@ -8,7 +8,7 @@ import { CUP_NAME } from "../../domain/rules/cupName.js";
 import { EWC_NAME } from "../../domain/competition/season/seasonRunner.js";
 import { eventRange } from "../../domain/competition/placeRange.js";
 import { t, tr } from "../../shared/i18n/i18n.js";
-import { championOrgs, majorsOf, regionalsOf, seasonYear } from "../../domain/history/honours.js";
+import { championOrgs, majorsOf, regionalsOf, seasonYear, titlePoints, TITLE_POINTS } from "../../domain/history/honours.js";
 import { playerTitles, timeline, trophies } from "../../domain/history/titles.js";
 import { REAL_MAJOR_CHAMPIONS } from "../../domain/history/majorChampions.js";
 import { REAL_EWC_CHAMPIONS } from "../../domain/history/ewcChampions.js";
@@ -22,6 +22,7 @@ import { ewcTrophySvg } from "../components/ewcTrophy.js";
 import { trophySvg } from "../components/cupTrophy.js";
 import { bracketColors } from "../components/teamColor.js";
 import { trophyTip } from "./trophyTip.js";
+import { tipHTML } from "../components/tip.js";
 import { optionHTML } from "../components/dropdown.js";
 
 const nameOfTeam = (id) => teamById(id)?.name ?? id;
@@ -65,14 +66,17 @@ const ORGS_PER_PAGE = 10;
 function orgRows() {
   const list = championOrgs(state.career?.history, nameOfTeam, (s) => String(seasonYear(s)), live()?.run, view.org === "all" && withReal());
   const rows = list.map((o) => ({ org: o.org, worlds: o.worlds, majors: majorsOf(o), ewc: o.ewc, opens: regionalsOf(o), challengers: o.challengers, last: o.last, wins: o.wins, mine: isMine(o.org) }));
-  // Tri demandé sur une colonne ; à égalité, l'ordre du palmarès reste.
-  if (view.orgSort) rows.sort((a, b) => b[view.orgSort] - a[view.orgSort]);
-  return rows.map((o, i) => ({ ...o, rank: i + 1 }));
+  // Classement aux points, ou sur la colonne demandée ; à égalité, l'ordre du palmarès reste (Worlds, puis Majors...).
+  const by = view.orgSort || "points";
+  return rows.map((o) => ({ ...o, points: titlePoints(o) })).sort((a, b) => b[by] - a[by]).map((o, i) => ({ ...o, rank: i + 1 }));
 }
 const figures = (o) => `<dl>${Object.keys(LABEL).map((k) => `<div><dt>${t(LABEL[k])}</dt><dd>${o[k]}</dd>${o[k] ? trophyTip(cups(k, o[k]), o.wins, k, "cups-tip") : ""}</div>`).join("")}</dl>`;
 
 /** En-tête de colonne : trie toutes les orgs sur ce titre ; un second clic rend l'ordre du palmarès. */
 const sortHTML = (k) => `<button type="button" data-hx="orgSort:${k}" aria-pressed="${view.orgSort === k}" title="${k === "opens" ? `${t("Regional titles (old regional championships and events, then Opens), real and career")}. ` : ""}${t("Sort by this title")}">${t(LABEL[k])}</button>`;
+
+/** Bulle « comment sont comptés les points », à côté de la légende. */
+const pointsHelp = () => tipHTML(`<i aria-hidden="true">i</i>${t("Points")}`, `<span class="tip-rows points-rows">${Object.keys(TITLE_POINTS).map((k) => `<span>${cup(k)}<b>${t(LABEL[k])}</b><i>${t("{n} pts", { n: TITLE_POINTS[k] })}</i></span>`).join("")}</span><small>${t("Points of an organization: the sum of its titles.")}</small>`, "points-help");
 
 /** Outils et contenu de chaque vue : la barre du Panthéon affiche les outils à côté des onglets. */
 export function honoursView() {
@@ -83,14 +87,14 @@ export function honoursView() {
   const colors = bracketColors(top.map((o) => teamOf(o.org)?.id ?? o.org), state.career.userTeamId);
   const steps = [1, 0, 2].filter((i) => top[i]).map((i) => {
     const o = top[i];
-    return `<section class="step is-${i + 1}${o.mine ? " is-mine" : ""}" style="--c:${colors[teamOf(o.org)?.id ?? o.org]}">${orgLogo(o.org)}<h3>${teamLinkHTML(teamOf(o.org) ?? o.org)}</h3><div><em>${i + 1}</em>${figures(o)}<p>${t("Last title")} : ${esc(o.last)}</p></div></section>`;
+    return `<section class="step is-${i + 1}${o.mine ? " is-mine" : ""}" style="--c:${colors[teamOf(o.org)?.id ?? o.org]}">${orgLogo(o.org)}<h3>${teamLinkHTML(teamOf(o.org) ?? o.org)}</h3><div><em>${i + 1}</em><strong>${t("{n} pts", { n: o.points })}</strong>${figures(o)}<p>${t("Last title")} : ${esc(o.last)}</p></div></section>`;
   }).join("");
   const rows = rest.slice(view.orgPage * ORGS_PER_PAGE, (view.orgPage + 1) * ORGS_PER_PAGE)
-    .map((o) => `<li class="${o.mine ? "is-mine" : ""}"><em>${o.rank}</em>${orgHTML(o.org)}${Object.keys(LABEL).map((k) => trophyTip(`<b>${o[k]}</b>${cups(k, o[k])}`, o.wins, k, `won${o[k] ? "" : " is-none"}`)).join("")}<small>${esc(o.last)}</small></li>`).join("");
+    .map((o) => `<li class="${o.mine ? "is-mine" : ""}"><em>${o.rank}</em>${orgHTML(o.org)}<strong>${o.points}</strong>${Object.keys(LABEL).map((k) => trophyTip(`<b>${o[k]}</b>${cups(k, o[k])}`, o.wins, k, `won${o[k] ? "" : " is-none"}`)).join("")}<small>${esc(o.last)}</small></li>`).join("");
   const me = list.findIndex((o) => o.mine);
-  const tools = `${legend()}${me > 2 ? `<button type="button" class="btn btn--quiet" data-hx="orgPage:${Math.floor((me - 3) / ORGS_PER_PAGE)}">${t("Your org: #{n}", { n: me + 1 })}</button>` : ""}${withReal() ? pills("org", [["all", t("Since 2016")], ["career", t("Your career")]], view.org) : ""}${pager("orgPage", view.orgPage, ORGS_PER_PAGE, rest.length, top.length)}`;
+  const tools = `${legend()}${pointsHelp()}${me > 2 ? `<button type="button" class="btn btn--quiet" data-hx="orgPage:${Math.floor((me - 3) / ORGS_PER_PAGE)}">${t("Your org: #{n}", { n: me + 1 })}</button>` : ""}${withReal() ? pills("org", [["all", t("Since 2016")], ["career", t("Your career")]], view.org) : ""}${pager("orgPage", view.orgPage, ORGS_PER_PAGE, rest.length, top.length)}`;
   const html = list.length
-    ? `<div class="honours${rest.length ? "" : " is-short"}"><div class="steps">${steps}</div>${rows ? `<section class="tile honours-list"><ol><li class="th"><em></em><span>${t("Organization")}</span>${Object.keys(LABEL).map(sortHTML).join("")}<small>${t("Last title")}</small></li>${rows}</ol></section>` : ""}</div>`
+    ? `<div class="honours${rest.length ? "" : " is-short"}"><div class="steps">${steps}</div>${rows ? `<section class="tile honours-list"><ol><li class="th"><em></em><span>${t("Organization")}</span><button type="button" data-hx="orgSort:" aria-pressed="${!view.orgSort}" title="${t("Ranking by points")}">${t("Points")}</button>${Object.keys(LABEL).map(sortHTML).join("")}<small>${t("Last title")}</small></li>${rows}</ol></section>` : ""}</div>`
     : `<p class="hint">${t("No tournament played yet. Start the season to fill this list.")}</p>`;
   return { tools, html };
 }

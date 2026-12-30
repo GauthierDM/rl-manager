@@ -257,6 +257,8 @@ export const FR = {
   "Utopia": "Utopia",
   "Utopia Cups won": "Utopia Cups gagnées",
   "Sort by this title": "Trier sur ce titre",
+  "Points of an organization: the sum of its titles.": "Points d'une org : la somme de ses titres.",
+  "Ranking by points": "Classement aux points",
   "Above: qualified for the Worlds": "Au-dessus : qualifiés aux Worlds",
   "Above: qualified for the Worlds for now.": "Au-dessus : qualifiés aux Worlds pour l'instant.",
   "Above: {cup}": "Au-dessus : {cup}",

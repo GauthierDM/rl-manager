@@ -126,6 +126,13 @@ export function championHistory(history, teamName, playerName, careerLabel, with
   return [...career, ...real];
 }
 
+/** Points d'un titre pour classer les orgs (Gauthier, 30/12/2026). Opens : anciennes Régionales comprises. */
+export const TITLE_POINTS = { worlds: 30, ewc: 12, majors: 10, challengers: 2, opens: 1 };
+
+/** Points d'une ligne à un titre par colonne. */
+export const titlePoints = (/** @type {Record<keyof typeof TITLE_POINTS, number>} */ row) =>
+  /** @type {(keyof typeof TITLE_POINTS)[]} */ (Object.keys(TITLE_POINTS)).reduce((sum, k) => sum + row[k] * TITLE_POINTS[k], 0);
+
 /** Worlds, Majors et Régionales d'une org, réels + carrière. */
 export const worldsOf = (/** @type {OrgTally} */ o) => o.real + o.career;
 export const majorsOf = (/** @type {OrgTally} */ o) => o.realMajors + o.majors;
