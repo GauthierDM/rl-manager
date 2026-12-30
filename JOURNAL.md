@@ -1,5 +1,11 @@
 # Journal
 
+## 30/12/2026 — Générations dorées plus espacées
+
+- Gauthier veut 2 à 3 effectifs au-dessus de 90 dans le monde, pas plus, et propose d'espacer les générations dorées.
+- Une vague tous les 3 à 5 ans (4 en moyenne) au lieu de 2 à 4. Sur 8 carrières simulées (saisons 8 à 18) : 2,1 effectifs au-dessus de 90 en moyenne au lieu de 2,8, plus de 3 dans 8 % des saisons au lieu de 28 %.
+- Code : domain/rules/regionRules.js (GOLDEN.gap).
+
 ## 30/12/2026 — Orgs les plus titrées : affichage, tri et détail au survol
 
 - Gauthier : la ligne Utopia du podium était coupée et les médailles du tableau se chevauchaient. Les trophées passent à la ligne, les marches sont plus hautes, les colonnes revues.
