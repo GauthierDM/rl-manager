@@ -9,9 +9,12 @@ import { buildBaseData } from "../../src/infra/persistence/loader.js";
 import { snapshotWorld, restoreWorld, LATE_ORGS } from "../../src/infra/persistence/careerStore.js";
 import { orglessName, rollClubEvents, rollNewOrgs, rollOrgSales, resumePausedClubs, returnWithdrawnOrgs } from "../../src/domain/economy/clubEvents.js";
 import { renameTeam } from "../../src/domain/clubs/clubs.js";
+import { nameAfterOrg } from "../../src/domain/clubs/formerIdentity.js";
+import { isClubName, keepsItsName, TROLL_NAMES } from "../../src/domain/rules/orgNames.js";
+import { FILL_AMATEUR_NAMES, REAL_AMATEUR_NAMES } from "../../src/domain/competition/season/amateurNames.js";
 import { isOrg } from "../../src/domain/players/players.js";
 import { worldIssues } from "../../src/domain/career/worldCheck.js";
-import { logoFileOf, logoHTML } from "../../src/ui/components/logo.js";
+import { hasLogoImage, logoFileOf, logoHTML } from "../../src/ui/components/logo.js";
 import { kitOf } from "../../src/ui/components/teamKit.js";
 
 const readJson = (/** @type {string} */ f) => JSON.parse(readFileSync(new URL(`../../data/${f}`, import.meta.url), "utf8"));
@@ -161,4 +164,71 @@ renameTeam(teamOf(IKKAKU), "Les Copains", state.players);
 const guest = takeOver(IKKAKU);
 sell(guest);
 always(guest, "Les Copains", IKKAKU, "nom de l'éditeur rendu");
+
+// 6. Nom pour rire (Gauthier, 30/12/2026) : l'équipe en prend un autre, plus drôle, et le garde.
+const trolls = [...TROLL_NAMES.jokes, ...TROLL_NAMES.noobs];
+assert.deepEqual([TROLL_NAMES.jokes.length, TROLL_NAMES.noobs.length], [27, 6]);
+assert.equal(new Set(trolls.map((n) => n.toLowerCase())).size, trolls.length, "pas de doublon");
+load();
+const known = new Set([...state.teams.map((t) => t.name), ...Object.values(REAL_AMATEUR_NAMES).flat(), ...Object.values(FILL_AMATEUR_NAMES).flat()].map((n) => n.toLowerCase()));
+const longest = Math.max(...state.teams.map((t) => t.name.length)); // « you not a champ. you a clown. » tient déjà partout
+for (const name of trolls) assert.ok(name.length <= longest && !isClubName(name) && !keepsItsName(name) && !known.has(name.toLowerCase()), name);
+const funny = state.teams.filter((t) => !isOrg(t) && !keepsItsName(t.name));
+assert.ok(["1", "lsf", "you not a champ. you a clown.", "Club Sandwich"].every((n) => funny.some((t) => t.name === n)));
+assert.ok(["Ikkaku", "INSHALLAH GAMING", "La Masia"].every((n) => !funny.some((t) => t.name === n)));
+// Jamais un nom pour rire à côté d'un vrai logo : ces équipes gardent leur nom (la Radosin Corp devient la Kaydop Corp).
+const withLogo = readJson("teams.json").filter((/** @type {any} */ t) => t.org === false && [t.id, t.logo].some((file) => hasLogoImage(file)));
+assert.ok(withLogo.some((/** @type {any} */ t) => t.id === "marine-region") && withLogo.length > 5);
+for (const { id, name } of withLogo) assert.equal(nameAfterOrg(id, name, false), id === RADOSIN ? "Kaydop Corp" : name, name);
+assert.equal(nameAfterOrg("marine-region", "Marine Region", false), "Marine Region", "son nom dans une carrière d'avant décembre");
+for (const id of ["1", "you-not-a-champ-you-a-clown"]) {
+  start();
+  buyRosterOf(id);
+  const { name } = teamOf(id);
+  assert.ok(trolls.includes(name), name);
+  always(id, name, id, `${id}, roster racheté`);
+  buyRosterOf(id);
+  always(id, name, id, `${id}, même nom la deuxième fois`);
+  start();
+  const org = takeOver(id);
+  sell(org);
+  assert.ok(trolls.includes(teamOf(org).name), teamOf(org).name);
+  always(org, teamOf(org).name, id, `${id}, org partie`);
+  // Carrière d'avant, avec un nom provisoire.
+  start();
+  renameTeam(teamOf(id), orglessName(world(), teamOf(id)), state.players);
+  snapshotWorld(state.career);
+  const file = JSON.stringify(state.career);
+  /** Ouvre la partie sans l'enregistrer. */
+  const open = () => {
+    load();
+    state.career = JSON.parse(file);
+    restoreWorld(state.career);
+    return teamOf(id).name;
+  };
+  const drawn = open();
+  assert.ok(trolls.includes(drawn), drawn);
+  assert.equal(open(), drawn, "rouverte sans enregistrer : le même nom");
+  always(id, teamOf(id).name, id, `${id}, ancienne sauvegarde`);
+}
+// Toutes à la fois : jamais deux fois le même nom, même quand la liste est épuisée.
+start();
+for (const { id } of funny) renameTeam(teamOf(id), nameAfterOrg(id, teamOf(id).name), state.players);
+assert.equal(new Set(state.teams.map((t) => t.name)).size, state.teams.length);
+const renamed = funny.filter(({ id }) => trolls.includes(teamOf(id).name)).length;
+assert.equal(renamed, Math.min(funny.length, trolls.length), "plus de nom libre : l'équipe garde le sien");
+// Les deux styles sortent à peu près autant, et une même équipe n'a pas toujours le même nom d'une partie à l'autre.
+const draws = Array.from({ length: 300 }, (_, i) => {
+  if (!i) start();
+  state.career.season = i + 1;
+  return nameAfterOrg("1", "1", false);
+});
+const noobShare = draws.filter((n) => TROLL_NAMES.noobs.includes(n)).length / draws.length;
+assert.ok(noobShare > 0.4 && noobShare < 0.6, `part des noobs : ${noobShare}`);
+assert.equal(new Set(draws).size, trolls.length, "tous les noms sortent");
+// Choisi par l'utilisateur : gardé.
+start();
+renameTeam(teamOf("1"), "Les Copains", state.players);
+buyRosterOf("1");
+always("1", "Les Copains", "1", "nom de l'éditeur pour une équipe au nom pour rire");
 console.log("OK : une équipe laissée par une org reprend son ancien nom.");

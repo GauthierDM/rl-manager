@@ -62,7 +62,7 @@ function generatedLogo(team) {
   const key = `${seed}|${team.color ?? ""}|${team.name}`;
   let logo = generatedSources.get(key);
   if (!logo) {
-    const { svg, palette } = generateLogo({ seed, name: team.name, colors: { primary: team.color }, responsive: true, ...LOGO_CHOICES[seed] });
+    const { svg, palette } = generateLogo({ seed, name: team.name.replaceAll("œ", "oe"), colors: { primary: team.color }, responsive: true, ...LOGO_CHOICES[seed] });
     const src = canUseBlob ? URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })) : toDataUri(svg);
     logo = { src, colors: [palette.main, palette.accent] };
     generatedSources.set(key, logo);

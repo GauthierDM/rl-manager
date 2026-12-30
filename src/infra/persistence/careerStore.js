@@ -93,7 +93,7 @@ function payLateOrgs(/** @type {any} */ career) {
 
 /**
  * Équipes laissées par une org avant le 30/12/2026 : elles jouaient sous un nom provisoire (« Lefty Esport »). Elles reprennent
- * leur ancien nom, et la Radosin Corp devient la Kaydop Corp (clubs/formerIdentity.js). Rend aussi leur ancien logo aux équipes
+ * leur ancien nom (ou un nom pour rire si le leur en était un), et la Radosin Corp devient la Kaydop Corp (clubs/formerIdentity.js). Rend aussi leur ancien logo aux équipes
  * qu'une nouvelle org a quittées. Une org retirée présente depuis le début garde son nom provisoire ; un nom choisi par l'utilisateur reste.
  * @param {any} career
  * @param {Map<string, string>} realNames noms de teams.json, par id
@@ -112,7 +112,8 @@ function dropProvisionalNames(career, realNames) {
   for (const [id, old] of Object.entries(names)) {
     const real = realNames.get(id);
     if (!real || !provisional(old) || founded.includes(id) || career.clubs?.[id]?.withdrawal) continue;
-    const name = nameAfterOrg(real), team = state.teams.find((t) => t.id === id);
+    const team = state.teams.find((t) => t.id === id);
+    const name = team && isOrg(team) ? real : nameAfterOrg(id, real, false); // devenue une org dans teams.json : son vrai nom
     if (taken(id, name)) continue;
     if (name === real) delete names[id];
     else names[id] = name;
@@ -123,7 +124,7 @@ function dropProvisionalNames(career, realNames) {
     const former = team.withdrawn ? formerIdentity(team) : null;
     if (!former) continue;
     if (provisional(team.name) && !taken(team.id, former.name)) rename(team, (names[team.id] = former.name));
-    if (team.name === former.name) team.formerLogo = former.logo;
+    if (!provisional(team.name)) team.formerLogo = former.logo;
   }
 }
 

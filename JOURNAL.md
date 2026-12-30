@@ -1,5 +1,12 @@
 # Journal
 
+## 30/12/2026 — Noms trolls pour les équipes sans vrai nom de club
+
+- Demande de Gauthier : quand une org laisse une équipe au nom pour rire (« 1 », « lsf », « you not a champ. you a clown. »), celle-ci ne reprend plus ce nom mais en reçoit un plus drôle, qu'elle garde ensuite.
+- Deux styles, son choix : 27 blagues de joueurs (« C'est Le Lag », « who invited us ») et 6 noms de noobs (« gros noobs », « noob academy »). Le style est tiré à une chance sur deux, puis un nom libre. Une partie rouverte sans être enregistrée redonne le même nom.
+- Gardent leur nom : la Radosin Corp (devenue Kaydop Corp), les vrais noms de club (Ikkaku, Pirate Token, INSHALLAH GAMING...), et La Masia, Jungle Juicers, Team Finland, Team Aztra, ROUNDS et Cristobal Colon (ex-Marine Region), qui ont un vrai logo ou une identité connue.
+- Un nom choisi par l'utilisateur ne change pas. Liste et règle : domain/rules/orgNames.js. Test : tests/clubs/formerIdentity.test.js.
+
 ## 30/12/2026 — Une équipe laissée par une org reprend son ancien nom
 
 - Signalé par Gauthier : la Radosin Corp s'appelait « Yanis Esport », avec le logo de la KDC. Une org de retour avait racheté son roster, et l'équipe prenait le nom d'un joueur en gardant son logo.

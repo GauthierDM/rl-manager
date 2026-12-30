@@ -146,7 +146,7 @@ function pauseStructure(world, team, isUser = false) {
 
 /**
  * Retour de l'org : elle rachète son trio s'il est encore dans le top WITHDRAWAL.keepTrioRank de sa région, sinon le
- * meilleur roster sans org de la région (les deux rosters s'échangent ; l'autre équipe garde son nom, voir nameAfterOrg).
+ * meilleur roster sans org de la région (les deux rosters s'échangent ; l'autre équipe garde son nom ou en prend un pour rire, voir nameAfterOrg).
  * @param {World} world
  * @param {Team} team
  * @param {string | null} userTeamId
@@ -170,7 +170,7 @@ function buyBackRoster(world, team, userTeamId) {
   }
   // Son ancien trio joue pour l'autre équipe, qui garde son nom. Un nom tiré d'un joueur parti suit les nouveaux.
   const lent = /** @type {any} */ (other).withdrawn && !/** @type {any} */ (other).formerLogo;
-  const name = lent ? orglessName(world, other) : nameAfterOrg(bought);
+  const name = lent ? orglessName(world, other) : nameAfterOrg(other.id, bought);
   if (name !== bought) renameTeam(other, name, world.players);
   else for (const id of [...other.playerIds, other.coachId].filter(Boolean)) if (world.players[id ?? ""]) world.players[id ?? ""].teamName = name;
   other.rating = teamRating(other, world.players);
