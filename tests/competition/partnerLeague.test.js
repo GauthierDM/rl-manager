@@ -22,12 +22,13 @@ const licenceCount = Object.values(LEAGUE.licences).reduce((a, b) => a + b, 0);
 const season = { totals: { a: 40, b: 10 }, worlds: { ranking: ["a"] }, challengers: { ranking: ["b"] } };
 assert.deepEqual([leaguePoints(season, "a"), leaguePoints(season, "b"), leaguePoints(season, "x")], [40 + REGION_REVIEW.worldsPoints[0], 10 + CHALLENGERS.points[0] / 3, 0]);
 
-// 2. Barrages : le dernier partenaire contre le meilleur club sans licence, seulement s'il a moins de points ; deux places en EU, une ailleurs.
+// 2. Barrages : la meilleure sans licence contre le partenaire le plus faible, puis la suivante contre le suivant, tant qu'elle a plus de points.
 const clubs = (/** @type {string} */ region, /** @type {string} */ ids) => ids.split("").map((id) => ({ id, region }));
 const totals = { a: 50, b: 20, c: 10, d: 30, e: 15, f: 5 };
 const europe = regionTable({ totals }, "EU", clubs("EU", "abcdef"), ["a", "b", "c"]);
-assert.deepEqual([europe.spots, europe.ties], [2, [{ region: "EU", partner: "c", challenger: "d" }]], "e a moins de points que b : pas de second barrage");
-assert.equal(regionTable({ totals }, "OCE", clubs("OCE", "abcdef"), ["a", "b"]).ties.length, 1);
+assert.deepEqual(europe.ties, [{ region: "EU", partner: "c", challenger: "d" }], "e a moins de points que b : pas de second barrage");
+const many = regionTable({ totals: { a: 30, b: 20, c: 10, d: 60, e: 50, f: 40 } }, "SSA", clubs("SSA", "abcdef"), ["a", "b", "c"]);
+assert.deepEqual(many.ties.map((x) => [x.partner, x.challenger]), [["c", "d"], ["b", "e"], ["a", "f"]], "plus de limite par région : un barrage par licence dépassée");
 assert.deepEqual(regionTable({ totals: { a: 5, b: 5 } }, "SSA", clubs("SSA", "ab"), ["a"]).ties, [], "à égalité, le partenaire garde sa licence");
 
 // 3. Cachets : le milieu touche plus que le bas, et le bas plus que le haut, qui vit de ses résultats ; pas de part fixe pour un club riche ; moins dans une petite région.

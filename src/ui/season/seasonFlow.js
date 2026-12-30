@@ -81,7 +81,7 @@ const STEP_TEXT = {
   lcq: "Last Chance Qualifier: same format as an Open, and only the winner goes to the Worlds play-in.",
   challengers: "The Worlds of the teams that did not qualify: 32 teams in one Swiss stage of 5 rounds, then the first 8 in single elimination.",
   worlds: "World Championship: play-in, groups and playoffs.",
-  promotion: "The last partners of each region defend their licence in a best of 7, against a club that has more points.",
+  promotion: "Every partner overtaken in points defends its licence in a best of 7.",
 };
 
 // ---------- Entrée / sortie ----------

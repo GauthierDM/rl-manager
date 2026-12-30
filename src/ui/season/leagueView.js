@@ -1,5 +1,5 @@
 // @ts-check
-// Onglet Ligue (maquette 1, Gauthier 29/12/2026) : la course d'une région avec sa ligne de relégation, ses deux barrages en grand,
+// Onglet Ligue (maquette 1, Gauthier 29/12/2026) : la course d'une région avec sa ligne de relégation, ses deux premiers duels en grand,
 // les barrages des autres régions et le cachet du club. Règles : domain/competition/season/partnerLeague.js.
 import { state, teamById } from "../../app/state.js";
 import { leagueOf, leagueOrgs } from "../../app/league.js";
@@ -61,8 +61,8 @@ function trackHTML(/** @type {RegionTable} */ table) {
   const row = (/** @type {LeagueRow[]} */ rows, /** @type {number[]} */ at, /** @type {string} */ cls) =>
     rows.map((r, i) => `<div class="lg-club ${cls}${r.id === state.career.userTeamId ? " is-mine" : ""}" style="left:${at[i].toFixed(2)}%">${logoLink(r.id)}<b>${points(r.points)}</b></div>`).join("");
   // La zone s'arrête entre le dernier partenaire en danger et le premier à l'abri.
-  const safe = table.partners.length - table.spots - 1;
-  const zone = safe >= 0 ? (top[safe] + top[safe + 1]) / 2 : (top[0] ?? 0) + LOGO_WIDTH / 2;
+  const safe = table.partners.length - table.ties.length - 1;
+  const zone = !table.ties.length ? 0 : safe >= 0 ? (top[safe] + top[safe + 1]) / 2 : (top[0] ?? 0) + LOGO_WIDTH / 2;
   return `<section class="lg-track"><div class="lg-lanes">${marks}<span class="lg-zone" style="width:${zone.toFixed(2)}%"></span><span class="lg-line"></span>
       <h3 class="lg-lane is-top">${t("Partners")}</h3><h3 class="lg-lane is-low">${t("Without a licence")}</h3>${row(table.partners, top, "is-top")}${row(table.others, low, "is-low")}</div></section>`;
 }
@@ -80,13 +80,14 @@ function duelsOf(/** @type {RegionTable} */ table, /** @type {Shown} */ shown) {
     if (hot) return { title: title || t("Play-off in sight"), partner, other, mark: t("BO7"), note: t("{team} have more points", { team: name(other.id) }), hot };
     return { title: title || t("Last licence"), partner, other, mark: gap ? `+${Math.abs(gap)}` : "=", note: t("No play-off"), hot };
   };
-  const pairs = Array.from({ length: table.spots }, (_, i) => [partners.at(-1 - i), others[i]]).filter(([a, b]) => a && b);
+  const spots = Math.max(1, table.ties.length); // sans barrage en vue, on montre quand même la dernière licence
+  const pairs = Array.from({ length: spots }, (_, i) => [partners.at(-1 - i), others[i]]).filter(([a, b]) => a && b);
   /** @type {Duel[]} */ const duels = [];
   const mine = [...partners, ...others].find((r) => r.id === uid);
   const own = pairs.find((p) => p.includes(mine));
   if (own && mine) duels.push(duel(/** @type {LeagueRow} */ (own[0]), /** @type {LeagueRow} */ (own[1]), t("Your place")));
   // Pas de duel direct : un partenaire à l'abri se compare au premier club en danger, les autres à la dernière place de barrage.
-  const mark = mine?.partner ? partners.at(-table.spots) : others[table.spots - 1];
+  const mark = mine?.partner ? partners.at(-spots) : others[spots - 1];
   if (mine && mark && !own) {
     const gap = Math.round(mine.points - mark.points);
     duels.push({ title: t("Your place"), partner: mine, other: mark, mark: gap > 0 ? `+${gap}` : gap < 0 ? `−${-gap}` : "=", note: t(mine.partner ? "above the danger zone" : "for a play-off place"), hot: false });
@@ -133,7 +134,7 @@ function rulesHTML() {
   const rules = [
     t("{n} partner clubs hold a licence. The number per region never changes.", { n: Object.values(LEAGUE.licences).reduce((a, b) => a + b, 0) }),
     t("League points: Opens, Majors, Worlds, and a third of the Utopia Cup points."),
-    t("After the Worlds, the last partners of a region defend their licence in a best of 7, if a club without a licence has more points: 2 places in EU and NA, 1 elsewhere."),
+    t("After the Worlds, every club without a licence that has more points than a partner plays it in a best of 7: the best against the weakest, then the next ones."),
     t("Every club with an org and {n} points is paid at the end of the season. Mid-table earns more than the top, already paid by the Majors and the Worlds.", { n: LEAGUE.minPoints }),
     t("Small partners also get a fixed share. After a relegation, half of it is still paid for one season."),
   ];

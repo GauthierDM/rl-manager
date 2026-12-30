@@ -21,8 +21,6 @@ export const LEAGUE = {
   ranking: [{ upTo: 0.25, amount: 8 }, { upTo: 0.8, amount: 40 }, { upTo: 1, amount: 20 }],
   /** Petites régions : cachets et paliers de revenus réduits. */
   small: { regions: ["OCE", "APAC", "SSA"], pay: 0.85, revenue: 0.5 },
-  /** Partenaires en danger (les derniers), par région ; un seul ailleurs. */
-  inDanger: /** @type {Record<string, number>} */ ({ EU: 2, NA: 2 }),
   /** Part fixe gardée la saison qui suit une relégation. */
   parachute: 0.5,
 };

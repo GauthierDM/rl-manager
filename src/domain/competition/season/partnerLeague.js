@@ -9,7 +9,7 @@ import { CHALLENGERS, REGION_REVIEW } from "./config.js";
 /** @typedef {{ region: string, partner: string, challenger: string }} Tie partner : le partenaire qui défend sa licence */
 /** @typedef {Tie & { winnerId: string, scoreA: number, scoreB: number }} PlayedTie scoreA : manches du partenaire */
 /** @typedef {{ fixed: number, ranking: number, aid: number, total: number }} Fee aid : aide de la saison qui suit une relégation */
-/** @typedef {{ partners: LeagueRow[], others: LeagueRow[], ties: Tie[], spots: number }} RegionTable ties : barrages si la saison s'arrêtait là ; spots : partenaires en danger */
+/** @typedef {{ partners: LeagueRow[], others: LeagueRow[], ties: Tie[] }} RegionTable ties : barrages si la saison s'arrêtait là, du partenaire le plus faible au plus fort */
 
 /**
  * Points de ligue d'un club : Opens, Majors, Worlds, et un tiers de l'Utopia Cup.
@@ -23,7 +23,7 @@ export function leaguePoints(season, id) {
 
 /**
  * Classement de ligue d'une région, et ses barrages : la dernière licence contre le meilleur club sans licence, l'avant-dernière
- * contre le suivant. Un barrage n'a lieu que si le club sans licence a plus de points.
+ * contre le suivant, et ainsi de suite tant que le club sans licence a plus de points.
  * @param {any} season
  * @param {string} region
  * @param {LeagueTeam[]} orgs clubs qui ont une org : une équipe amateur ne peut pas prendre de licence
@@ -36,9 +36,9 @@ export function regionTable(season, region, orgs, partners) {
     .map((t) => ({ id: t.id, points: leaguePoints(season, t.id), partner: partners.includes(t.id) }))
     .sort((a, b) => b.points - a.points || rating[b.id] - rating[a.id]);
   const held = rows.filter((r) => r.partner), others = rows.filter((r) => !r.partner);
-  const spots = Math.min(LEAGUE.inDanger[region] ?? 1, held.length);
-  const ties = held.slice(held.length - spots).reverse().flatMap((last, i) => (others[i] && others[i].points > last.points ? [{ region, partner: last.id, challenger: others[i].id }] : []));
-  return { partners: held, others, ties, spots };
+  const weakest = [...held].reverse(); // les points montent d'un côté et baissent de l'autre : après le premier refus, plus aucun barrage
+  const ties = others.slice(0, held.length).flatMap((o, i) => (o.points > weakest[i].points ? [{ region, partner: weakest[i].id, challenger: o.id }] : []));
+  return { partners: held, others, ties };
 }
 
 /** Barrages de toutes les régions. @returns {Tie[]} */
