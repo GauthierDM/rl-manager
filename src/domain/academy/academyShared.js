@@ -198,7 +198,7 @@ export function releaseGraduate(/** @type {{ coachPool?: any[] }} */ world, /** 
 /** Le coach d'académie redevient un coach libre. */
 export function freeAcademyCoach(/** @type {{ coachPool?: Player[] }} */ world, /** @type {Academy} */ academy) {
   const coach = /** @type {any} */ (academy.coach);
-  if (coach?.diploma) delete coach.trainee; // il avait déjà son diplôme avant ce passage
+  if (coach?.diploma) delete coach.trainee; // parties du 29/12/2026 : un diplômé avait pu repasser en académie, il garde son diplôme
   if (coach) (world.coachPool ??= []).push(coach);
   academy.coach = null;
 }

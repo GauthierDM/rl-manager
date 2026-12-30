@@ -361,6 +361,7 @@ export function ageCoachPool(world, rng, season = 0) {
   const surplus = [...world.coachPool.splice(RETIRED_TO_COACH.poolMax), ...trainees.splice(RETIRED_TO_COACH.poolMax)];
   world.coachPool.push(...trainees);
   for (const c of surplus) {
+    if (!isTrainee(c) && world.retired[c.id]) world.retired[c.id].diploma = true; // le registre des retraités ne le reprend pas
     world.retired[c.id] ??= { name: c.name, age: c.age, teamName: "", teamId: null, region: c.region, season, role: "coach", coachRetired: true, proYears: c.proYears, nationality: c.nationality, coaching: Math.round(coachingOfCoach(c)) };
   }
   return retiredIds;

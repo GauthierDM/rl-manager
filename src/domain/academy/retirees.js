@@ -1,6 +1,6 @@
 // @ts-check
-// Registre des retraités (Gauthier, 29/12/2026) : tout ancien pro sans poste peut devenir coach d'académie, qu'il soit déjà
-// coach libre ou simplement retraité. Réglages : ACADEMY.retirees (rules/economy.js). Lecture seule : la signature est dans academyExits.js.
+// Registre des retraités (Gauthier, 29/12/2026) : tout ancien pro sans poste ni diplôme peut devenir coach d'académie, qu'il soit
+// aspirant libre ou simplement retraité. Un diplômé ne coache plus qu'en équipe première. Réglages : ACADEMY.retirees (rules/economy.js). Lecture seule : la signature est dans academyExits.js.
 import { ACADEMY } from "../rules/economy.js";
 import { RETIRED_TO_COACH } from "../rules/playerRules.js";
 import { seededRng } from "../../shared/random.js";
@@ -12,7 +12,7 @@ import { countTitles } from "./academyRecords.js";
 /** @typedef {import("../clubs/coaches.js").Coach} Coach */
 /**
  * @typedef {{
- *   id: string, coach: Coach & { diploma?: boolean, coachPotential?: number }, ovr: number, years: number,
+ *   id: string, coach: Coach & { coachPotential?: number }, ovr: number, years: number,
  *   teamId: string | null, teamName: string, fee: number, salary: number, own: boolean, star: boolean
  * }} Retiree coach : tel qu'il entrera à l'académie ; teamId, teamName : son dernier club de joueur ; star : ancienne star, elle pose une condition
  */
@@ -26,6 +26,23 @@ function busyIds(/** @type {any} */ career, /** @type {Record<string, Player>} *
   const ids = new Set([...Object.keys(players), ...(career.prospects ?? []).map((/** @type {Player} */ p) => p.id)]);
   for (const a of [career.academy, career.outpost, ...Object.values(career.aiAcademies ?? {}), ...Object.values(career.richOutposts ?? {})]) {
     for (const person of [a?.coach, a?.graduate, ...(a?.players ?? [])]) if (person) ids.add(person.id);
+  }
+  return ids;
+}
+
+/**
+ * Anciens retraités devenus coachs puis sortis des coachs libres : passé le délai pour l'avoir seul (ACADEMY.trainee.alone),
+ * ils ont leur diplôme. entry.diploma le note (coaches.js) ; les parties d'avant ne l'ont que dans leurs rapports d'intersaison
+ * et les bilans d'académie.
+ */
+function diplomaIds(/** @type {any} */ career) {
+  const ids = new Set();
+  for (const h of career.history ?? []) {
+    if (career.season - h.season < ACADEMY.trainee.alone) continue;
+    for (const id of h.offseason?.newCoaches ?? []) ids.add(id);
+  }
+  for (const record of Object.values(/** @type {Record<string, any>} */ (career.academyRecords ?? {}))) {
+    for (const c of record.coaches ?? []) if (c.kind === "diploma") ids.add(c.id);
   }
   return ids;
 }
@@ -56,6 +73,7 @@ function coachOf(/** @type {string} */ id, /** @type {any} */ entry, /** @type {
  */
 export function retirees(career, players) {
   const busy = busyIds(career, players);
+  const qualified = diplomaIds(career);
   const mentals = Object.values(players).filter((p) => p.role !== "coach" && p.age >= RETIRED_TO_COACH.peerAge).map((p) => p.stats.mental);
   const entries = career.retired ?? {};
   /** @type {Retiree[]} */
@@ -68,16 +86,15 @@ export function retirees(career, players) {
     });
   };
   const free = new Set();
-  // Déjà coachs libres. Réservé : le diplômé qu'un club a formé, il passe d'abord par son mercato.
-  for (const c of /** @type {(Coach & { diploma?: boolean })[]} */ (career.coachPool ?? [])) {
+  // Aspirants libres. Un coach libre déjà diplômé ne revient pas en académie.
+  for (const c of /** @type {Coach[]} */ (career.coachPool ?? [])) {
     free.add(c.id);
-    if (busy.has(c.id) || c.reservedFor || generated(c) || !(c.proYears > 0) || c.age > R.maxAge) continue;
-    const coach = c.trainee ? c : { ...c, diploma: true, trainee: { seasons: 0, alone: 0 } };
-    add(coach, entries[c.id]?.ovr ?? Math.round(ovrOf(c)), entries[c.id]);
+    if (busy.has(c.id) || !c.trainee || generated(c) || !(c.proYears > 0) || c.age > R.maxAge) continue;
+    add(c, entries[c.id]?.ovr ?? Math.round(ovrOf(c)), entries[c.id]);
   }
   // Retraités qui ne coachent pas.
   for (const [id, entry] of Object.entries(/** @type {Record<string, any>} */ (entries))) {
-    if (free.has(id) || busy.has(id) || entry.role === "coach" || entry.coachRetired || !(entry.proYears > 0) || !entry.ovr || generated(entry)) continue;
+    if (free.has(id) || busy.has(id) || entry.role === "coach" || entry.coachRetired || entry.diploma || qualified.has(id) || !(entry.proYears > 0) || !entry.ovr || generated(entry)) continue;
     const age = entry.age + Math.max(0, career.season - entry.season);
     if (age <= R.maxAge) add(coachOf(id, entry, age, mentals), entry.ovr, entry);
   }
