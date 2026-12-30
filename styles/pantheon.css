@@ -55,12 +55,12 @@
 #records .honours-list { padding: 0.5rem 1.1rem; }
 .honours-list ol { display: grid; }
 .pc .honours-list ol { height: 100%; grid-template-rows: 1.8rem repeat(10, minmax(0, 1fr)); }
-.honours-list li { display: grid; grid-template-columns: 1.4rem minmax(0, 1.75fr) 2.9rem minmax(0, 0.8fr) minmax(0, 0.95fr) minmax(0, 0.85fr) minmax(0, 1.5fr) minmax(0, 1.15fr) 2.6rem; align-items: center; gap: 0.5rem; min-height: 2.6rem; border-top: var(--rule-hair) solid var(--color-rule); }
+.honours-list li { display: grid; grid-template-columns: 1.4rem minmax(0, 1.75fr) 3.3rem minmax(0, 0.8fr) minmax(0, 0.95fr) minmax(0, 0.85fr) minmax(0, 1.5fr) minmax(0, 1.15fr) 2.6rem; align-items: center; gap: 0.5rem; min-height: 2.6rem; border-top: var(--rule-hair) solid var(--color-rule); }
 /* Beaucoup de titres : les trophées passent à la ligne, sans jamais se chevaucher. */
 .honours-list .cups { min-width: 0; gap: 0; }
 .honours-list li .won { grid-template-columns: minmax(1.2rem, max-content) minmax(0, 1fr); gap: 0.25rem; }
 .honours-list .th { min-height: 0; border: 0; color: var(--color-muted); font-size: 0.78rem; }
-.honours-list .th button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.honours-list .th button { white-space: nowrap; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .honours-list .th button:hover { color: var(--color-ink); text-decoration: underline; }
 .honours-list .th button[aria-pressed="true"] { color: var(--color-gold); font-weight: 700; }
 .honours-list .th button[aria-pressed="true"]::after { content: " ▾"; }
